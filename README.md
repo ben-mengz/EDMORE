@@ -1,193 +1,129 @@
-# EDMORE (Event driven multi-agent orchestrated research engine)
+# Microscopy Hackathon 3
 
-## Authors
+An assistant for electron microscopy, in one desktop app, with two digital twins to play with: a simulated Thermo
+Fisher Talos F200X (TEM) and a simulated ZEISS GeminiSEM 500 (SEM). Ask the assistant to work with them in plain
+language, drive them from your own scripts or another harness, edit the tools they expose, and extend the assistant with
+your own plugins, skills, MCP servers and models.
 
-- Meng Zhao
-- Anton Gladyshev
-- Sherjeel Shabih
-- Christoph T. Koch
-- 
-**EDMORE** stands for **Event Driven Multi-agent Orchestrated Research Engine**, a workflow framework built on top of **FastMCP** for structured and robust orchestration of tool-based tasks. Unlike traditional **prompt-driven systems**, where the interaction between the user, the LLM, and external tools is organized as a sequence of prompts and responses, EDMA adopts an **event-driven architecture** that enables dynamic coordination between agents, tools, and the user interface.
+Built on [EDMORE](docs/harness-design.md#edmore-on-the-harness) (Event-Driven Multi-agent Orchestration for Research
+Microscopy) and [DeepSeek Harness](docs/harness-design.md#what-deepseek-harness-is).
 
-In conventional prompt-driven workflows, each step is typically triggered by a new prompt from the user or by manually chaining prompts within an application. This approach makes complex workflows difficult to manage, as intermediate states, user interactions, and tool outputs must all be encoded within prompts. As the number of steps increases, the workflow becomes fragile, difficult to control, and prone to hallucinations or logical inconsistencies.
+EDMORE authors: Meng Zhao, Manish Kumar, Anton Gladyshev, Sherjeel Shabih, Christoph T. Koch.
 
-EDMA addresses these limitations by introducing an **event-driven coordination layer**. Instead of relying solely on prompt sequences, agents and tools communicate through structured events routed via a central **Event Hub**. When a task progresses, components emit events such as tool execution results, requests for missing parameters, or notifications of state updates. These events can trigger actions in other agents, update the user interface, or request additional user input without requiring a new prompt.
+## How it fits together
 
-This architecture enables **asynchronous and bidirectional communication** between backend agents and the user interface. For example, an agent can request that the user select a region of interest in an image, display intermediate results, or prompt for missing experimental parameters. Because workflow state is managed through events rather than prompt history, complex multi-step processes become more transparent, controllable, and robust.
+Each twin has its own built-in MCP server. The assistant uses both, and any other harness can connect to them too. Each
+twin can also be driven directly through its own API. Every port is shown in the app and can be changed:
 
-By combining this event-driven design with LLM-based reasoning frameworks such as the **OpenAI Agents SDK**, EDMA enables workflows where **manual interaction, assisted operation, and automated execution can seamlessly coexist within a unified system**.
+| Twin | Direct API | MCP server | Python Workbench | Page |
+|---|---|---|---|---|
+| TEM (Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `8780` | in the app |
+| SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `8320` | `8310` |
 
----
+Read the [architecture](docs/architecture.md) for the full picture.
 
-## 🚀 Features & Architecture
+## Cookbook
 
-The codebase is split into two primary packages under `src/edma_mcp/`:
+Five recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
-### 1. The Server (`edma_mcp.server`)
-Built around `BaseMCP` and Starlette/Uvicorn, the Server effortlessly exposes multiple Agents containing custom APIs (`@mcp_tool`) as network endpoints.
-- **`EventMCP` / Event Hub**: A unique internal MCP Server dedicated to ingesting, persisting, and rebroadcasting workflow events (JSON) through streamable HTTP (Server-Sent Events), so the Client application can react instantly to backend processing queues or Server-side UI triggers.
-- **BaseMCP Auto-registration**: Simplifies defining your Agent. Any method marked with `@mcp_tool` is automatically ingested directly into the host FastMCP definitions.
+| I want to | Recipe | You write |
+|---|---|---|
+| Script the TEM or SEM twin myself, without the assistant | [1. Drive the digital twins from Python](docs/cookbook/1-digital-twins.md) | Python |
+| Use the twins from Claude Code, Codex or my own agent, or change the tools the assistant gets | [2. Use the MCP servers](docs/cookbook/2-mcp.md) | nothing, or Python |
+| Teach the assistant a procedure | [3. Import a skill](docs/cookbook/3-skills.md) | Markdown |
+| Give the assistant a new tool written in JavaScript | [4. Install a plugin](docs/cookbook/4-plugins.md) | JavaScript |
+| Click through every twin function, and write my own | [5. The Python Workbench](docs/cookbook/5-workbench.md) | Python |
 
-### 2. The Client (`edma_mcp.client`)
-Designed for sophisticated application integration (especially Desktop GUIs like Tkinter or PyQt), bridging remote MCP Agents natively into robust Python instances.
-- **`EventHubListener` & `EventDispatcher`**: Background asyncio worker that automatically long-polls / streams events from the Server's Event Hub, delegating specific `.on("event_type")` logic down to dedicated callback handlers on the Client UI.
-- **`OpenAIMCPBridge`**: Dynamically fetches the profiles, tools, and introductions of ALL active Agents on the remote `EDMAServer` and reconstructs them into executable `OpenAI Agent` primitives in memory. Supports auto-generating Triage/Router agents for transparent, distributed multi-agent executions.
-- **`ThreadHelper`**: A beautifully engineered utility resolving `asyncio` and Main Thread UI blocking (Deadlocks). Safely pumps arbitrary async callbacks directly onto a strict GUI thread without clunky `sleep()` or `loop.run_until_complete()` polling.
+All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples) and [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters).
 
----
+### Two things every recipe uses
 
-## 🛠 Installation
+**The app's Python.** The app brings its own Python with everything the twins need: the AutoScript TEM client,
+`sem_twin.client`, `fastmcp`, numpy, Pillow and OpenCV. Control panel → **Twins & ports** → **Your own Python
+scripts** shows the command with its full path and a **Copy** button, for example:
 
-You can install the package directly in editable mode:
-
-```bash
-cd EDMA
-pip install -e .
+```sh
+"/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/<id>/venv/bin/python" my_script.py
 ```
 
-To run the full `demo_client.py` capabilities (which showcase Multi-Agent network auto-generation and routing), you will also need the new OpenAI Agents module:
+On Windows the path ends in `venv\Scripts\python.exe`. In PowerShell, put `&` in front of the quoted path. The path
+changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
+one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
+`runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).
 
-```bash
-pip install openai-agents
-```
+**The ports.** The defaults are below. If you changed one under **Twins & ports**, change it in the examples too.
 
-*(Ensure you have an `OPENAI_API_KEY` present in your environment variables before testing LLM integrations).*
+| | Direct API | MCP server | Python Workbench | Page |
+|---|---|---|---|---|
+| TEM (Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
+| SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8310/` |
 
----
+### The data folder
 
-## 🎮 Understanding the Demos
+Your own things live in the app's data folder and are kept when you install a new version:
+`~/Library/Application Support/Microscopy Hackathon 3` on a Mac, `%APPDATA%\Microscopy Hackathon 3` on Windows.
 
-Located in `examples/`, these demos exhibit a full-stack, UI-to-UI Event-Driven toolchain.
+| Folder | What |
+|---|---|
+| `workbench/tem`, `workbench/sem` | Your Workbench functions ([recipe 5](docs/cookbook/5-workbench.md)) |
+| `tools/` | Your edited MCP tool code ([recipe 2](docs/cookbook/2-mcp.md#change-the-tools-the-assistant-gets)) |
+| `dsh/edmore/skills/` | Your skills ([recipe 3](docs/cookbook/3-skills.md)) |
+| `plugins/` | Your plugin list and MCP servers ([recipe 4](docs/cookbook/4-plugins.md)) |
+| `ports.json` | Your ports |
 
-### Demo 1: The Server GUI (`python demo_server.py`)
-This script starts up an asynchronous Uvicorn cluster routing **Three MCP Servers**:
-1. `SearchAgent`: An LLM-driven helper that exposes a `search_weather` tool.
-2. `FFTAgent`: A mockup processor exposing a `perform_fft` image processing tool.
-3. `Event Hub`: The central notification hub.
+## Start here
 
-**What it shows:**
-The Server exposes a minimalist Tkinter GUI representing an "Application Controller". Clicking buttons on this Server GUI pushes specific events (`show` and `trigger` behaviors) into the Event Hub. Essentially, it demonstrates **Server-To-Client** communications, pushing tasks downstream instantly.
+| I want to | Read |
+|---|---|
+| Install the app and try it | [Getting started](docs/getting-started.md) |
+| Connect another harness, or edit the twins' tools | [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md) |
+| Understand the system | [Architecture](docs/architecture.md) |
+| Extend the assistant | [Developing Cordis plugins](docs/cordis-plugins.md) |
+| Work on the code | [Development](docs/development.md) |
 
-### Demo 2: The Client Swarm (`python demo_client.py`)
-This script instantiates the EDMA Client App, featuring a chat interface and background listener.
+## Documentation
 
-**What it shows:**
-1. **Event Listening**: Directly binds `EventDispatcher` to listen for remote Server notifications. If the Server pushes a `"show"` event, the client silently appends a UI log. If the Server pushes a `"trigger"` event, the client intercepts an automatic script instruction (e.g., *"Please use search_weather..."*).
-2. **OpenAIMCPBridge integration**: Upon receiving a prompt, it automatically wraps all active remote Micro-Servers into `openai.Agent` objects, spins up a `MainRouter` triage agent, and starts an LLM Execution cascade (`Runner.run()`). 
-3. **Thread Safety**: Notice that everything executes safely within Tkinter using `ThreadHelper`—async calls are executed in a daemon thread, and UI logs cleanly trigger via cross-thread events (`self.thread_helper.call_on_main_thread(_log)`) avoiding Tkinter crashes on Mac/Windows.
+### Using the app
 
-**How to test the workflow:**
-1. Start `demo_server.py` in Terminal 1.
-2. Start `demo_client.py` in Terminal 2.
-3. In the Server UI, click the **Send 'Trigger' (Ask LLM to Search)** button.
-4. Watch the Client App instantly receive the event over streamable HTTP, boot up the Multi-Agent framework, triage the instruction to the correct remote `SearchAgent`, execute the HTTP Tool cleanly, and print out the weather in Tokyo—all without you typing a word into the Client chat!
+- [Getting started](docs/getting-started.md): install (including the unsigned-app warnings), the control panel, ask the
+  assistant, use your own model, install plugins and skills, get a new version
+- [Digital twins](docs/digital-twin.md): the TEM (Talos F200X) and SEM (GeminiSEM 500) twins, what they simulate and how to open them
+- [Cookbook](docs/cookbook/README.md): five recipes with tested examples: drive the twins from Python, use the MCP
+  servers, import a skill, install a plugin, the Python Workbench
+- [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
+  switching MCP servers on and off, editing and running the twins' MCP tools
 
----
+### How it works
 
-## 🚦 Step-by-Step Guide: Building Your Own Client and Server
+- [Architecture](docs/architecture.md): diagrams, processes, data and trust boundaries
+- [Harness design](docs/harness-design.md): DeepSeek Harness, Cordis, profiles, the tool pipeline, and EDMORE on top
+- [Desktop app](docs/desktop-app.md): packaging, first run, updates, design system
 
-Based on the mechanics demonstrated in the `examples/` directory, here is how you can step-by-step build out your own Server application and a connected Client app.
+### Extending and developing
 
-### Step 1: Create a Server Agent
+- [Developing Cordis plugins](docs/cordis-plugins.md): write, install and share a plugin
+- [Example plugin](docs/plugin-examples/hello-tool): a complete tool in two files
+- [Feature packages](client/docs/feature-plugins.md): built-in EDMORE plugins
+- [Development](docs/development.md): running from source, configuration, API, tests
+- [Open-source projects](docs/open-source.md): the public projects this app is built on
+- [Problems to be solved](docs/problems-to-solve.md): open problems where help is welcome
 
-Define your custom Agent by inheriting from `BaseMCP`. Use the `@mcp_tool` decorator to expose Python functions as remote tools for LLMs.
+### Deployment and records
 
-```python
-from edma_mcp.server.base import BaseMCP, mcp_tool
+- [Plan Judge](client/packages/plan-judge/README.md): the Workflow Engine, not included in the app
+- [Skill format](docs/skill-format-migration.md)
+- [Plugin decoupling plan](docs/plugin-decoupling-plan.zh.md) (Chinese)
 
-class MyDataAgent(BaseMCP):
-    def __init__(self, event_mcp=None):
-        super().__init__(
-            name="data_agent", 
-            introduction="I analyze and process data.", 
-            prompt="You are a data processing assistant.", 
-            model="gpt-4o", 
-            event_mcp=event_mcp
-        )
+## Status
 
-    @mcp_tool()
-    def process_data(self, key: str) -> str:
-        """Process local data based on a key."""
-        return f"Processed data for {key} successfully."
-```
+Built for macOS on Apple Silicon and Windows; Linux is configured but not tested. The app reaches only the two digital
+twins, never a real microscope. The installers are unsigned, so macOS and Windows warn on first open:
+[Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app does not update itself. See [what is not done yet](docs/desktop-app.md#not-yet-done).
 
-### Step 2: Start the EDMA Server
+**Safety:** the twins' MCP servers and Workbenches listen on this computer only and need no token, and the Workbenches
+and the tool editor run any Python you give them. See [trust boundaries](docs/architecture.md#trust-boundaries).
 
-Instantiate the `EDMAServer`, add your agents, and start the server thread. The server will seamlessly expose your agents as well as the central Event Hub.
+## Licence
 
-```python
-import threading
-from edma_mcp.server.server import EDMAServer
-
-# 1. Initialize the central Server
-server = EDMAServer(host="127.0.0.1", port=7300)
-
-# 2. Add your Agent and connect it to the Event Hub
-data_agent = MyDataAgent(event_mcp=server.event_hub)
-server.add_agent(data_agent)
-
-# 3. Run the fast Uvicorn server in the background
-threading.Thread(target=server.run, daemon=True).start()
-print("Server is running on http://127.0.0.1:7300")
-```
-
-*(You can explore `examples/demo_server.py` to see how to manually trigger events and push them into the Event Hub natively via `data_agent.push_event()`).*
-
-### Step 3: Create the EDMA Client Listener
-
-Over on the client application, start an `EventHubListener` to subscribe to the remote Event Hub, and use `EventDispatcher` to map incoming events to local functions.
-
-```python
-from edma_mcp.client.eventHubListener import EventHubListener, EventHubConfig, EventDispatcher
-from typing import Dict, Any
-
-dispatcher = EventDispatcher()
-
-@dispatcher.on("trigger")
-def handle_remote_trigger(event: Dict[str, Any]):
-    agent = event.get('agent', 'unknown')
-    msg = event.get('payload', {}).get('tool_call_message', {}).get('trigger_message', '')
-    print(f"Received remote trigger from {agent}: {msg}")
-    # Here, you would typically pass the `msg` to your LLM framework to continue the workflow
-
-@dispatcher.set_default
-def handle_default(event: Dict[str, Any]):
-    print(f"Unhandled event: {event}")
-
-# Configure and start the background listener
-config = EventHubConfig(
-    base_url="http://127.0.0.1:7300/event_hub/", 
-    resource_base="events://hub/all", scope="all", poll_interval_sec=0.5
-)
-listener = EventHubListener(config=config, dispatcher=dispatcher)
-listener.start()
-```
-
-### Step 4: Dynamically Bridge the LLM Network
-
-With the Client running, use the `OpenAIMCPBridge` to automatically fetch all Server agents over HTTP and translate them into actionable `OpenAI Agent` routines.
-
-```python
-import asyncio
-from edma_mcp.client.openai_bridge import OpenAIMCPBridge
-from agents import Runner
-
-async def run_client_llm(user_message: str):
-    bridge = OpenAIMCPBridge(base_http_url="http://127.0.0.1:7300")
-    
-    # 1. Dynamically build OpenAI Agents from the remote EDMAServer
-    triage_agent, sub_agents = await bridge.build_openai_system_via_fastmcp(
-        model="gpt-4o",
-        triage_name="MainRouter",
-        triage_instructions="Forward the request to the specialist."
-    )
-    
-    # 2. Let OpenAI Agents SDK handle tool routing and execution natively!
-    result = await Runner.run(starting_agent=triage_agent, input=user_message)
-    print(f"LLM Response: {result.final_output}")
-
-# Execute the chain via asyncio
-# asyncio.run(run_client_llm("Please use MyDataAgent to process key 'test_123'"))
-```
-
-*(If you are developing GUI applications like Tkinter or PyQt, utilize `ThreadHelper`—as showcased in `examples/demo_client.py`—to elegantly handle asyncio loops without freezing the main UI thread!)*
+See [LICENSE](LICENSE). The Digital Twin, emtwin and the AutoScript client have their own terms.

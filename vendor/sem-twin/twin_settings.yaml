@@ -1,0 +1,18 @@
+# Settings of the GeminiSEM twin, read at every start (python -m sem_twin; command-line options override them).
+
+instrument: geminisem_500        # a name in instruments/ or a .yaml path
+
+server:
+  host: 127.0.0.1                # EM API clients; 0.0.0.0 lets other computers connect
+  api_port: 8300                 # EM API (TCP, JSON lines) - the drop-in client and the COM shim connect here
+  page_port: 8310                # twin page: http://127.0.0.1:8310
+  workbench: true                # Python workbench next to the twin
+  workbench_port: 8320           # http://127.0.0.1:8320
+  web_host: 127.0.0.1            # twin page and workbench; 0.0.0.0 would expose Python execution to the network
+  open_browser: true
+
+startup:
+  seed: 20261117                 # hidden astigmatism / aperture misalignment; 'random' for a new one each start
+  beam_on: true                  # start with EHT on (false: as after switching on - CMD_BEAM_ON needed)
+  drift: true                    # thermal drift and settling after stage moves
+  time_scale: 0.1                # 1 = real-time frame times, EHT run-up, pumping; 0.1 = ten times faster

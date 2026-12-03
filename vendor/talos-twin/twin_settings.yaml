@@ -1,0 +1,113 @@
+# TEM Alignment Twin 3: settings
+#
+# Read every time the twin starts (start_twin3.bat / .command, the TEM Twin 3 / STEM Twin 3 apps, python -m tem_twin3).
+# Edit, save, restart the twin. A key that is missing or commented out keeps its default (shown here).
+# Command-line options override this file, e.g.  python -m tem_twin3 --port 7600
+# Another file:  python -m tem_twin3 --settings my_settings.yaml
+# Check what the twin uses:  python -m tem_twin3.settings
+
+# ---------------------------------------------------------------- server: ports and window
+server:
+  host: 127.0.0.1          # 0.0.0.0 lets other computers on the network run scripts against this twin
+  web_host: 127.0.0.1      # workbench + WebSocket; 0.0.0.0 exposes Python execution to the network
+  autoscript_port: 7524    # TemMicroscopeClient().connect("localhost", 7524); the real Talos uses 7521
+  link_port: 8777          # between the server and the twin page
+  workbench: true          # Python workbench in the browser
+  workbench_port: 8780     # http://127.0.0.1:8780 (twin page: http://127.0.0.1:8780/twin)
+  window: browser          # browser: opens the twin page | headless: no window (needs playwright) | none
+  mode: both               # both: TEM and STEM | tem | stem
+  instrument: talos_f200x  # which microscope the twin stands for: a profile in twin_3/instruments
+                           # (talos_f200x, talos_f200c, talos_l120c, or your own .yaml / a path). The twin then
+                           # offers only that instrument's operation modes, high tension values and detectors.
+  log_level: info          # info | debug
+  beam_diameter_call: true # false: refuse optics.beam_diameter as a two-condenser AutoScript server (Talos F200X)
+                           # does; also TEM_TWIN_NO_BEAM_DIAMETER=1. For testing code meant for the real Talos.
+  licence_profile: open    # open: the calls the real Talos refuses for want of the JPD licence (optics.alignments.*,
+                           # run_beam_centering, run_aperture_centering, run_rotation_center_alignment) work in the
+                           # twin and correct its misalignment (Meng 2026-11-28). real_talos: refused as on the Talos.
+                           # Also TEM_TWIN_LICENCE, or at run time configuration.get_value('twin.state={"licence": ...}').
+  # The desktop apps keep their own ports so both can run together: TEM Twin 7524 / 8777 / 8780,
+  # STEM Twin 7525 / 8778 / 8781. Their host, start-up and auto-align settings come from this file.
+
+# ---------------------------------------------------------------- startup: the microscope when the twin starts
+startup:
+  high_tension_kv: 200     # 0, 120 or 200 (0: gun off)
+  seed: 20260925           # hidden misalignment of the column; same seed = same column every start.
+                           # "random": a new misalignment every start
+  drift: true              # specimen drift (~0.03 nm/s, settling after stage moves) and lens hysteresis
+  projector_distortion: true   # image rotation per magnification, barrel and spiral distortion
+  intensity_beam_shift_nm: 2000   # the beam moves a little with the intensity (C2), as on the real Talos: nm at the
+                           # specimen per unit of intensity. 2000 = 20 nm per 0.01: a sweep through the crossover keeps
+                           # the beam on the screen below 500 kx and takes it off the screen above. 0: off.
+                           # TEM_TWIN_INTENSITY_SHIFT_NM overrides it.
+                           # auto: from the misalignment (C2 lens off axis, C2 aperture off centre); a level below
+                           # switches to auto.
+  alignment_level: null    # how well the column is aligned, and how much it drifts: perfect | slight | realistic |
+                           # poor | severe (the selector at the top of the twin page). null: the calibrated start
+                           # (aligned residual 0.05, fixed intensity shift). realistic = the real Talos F200X (~20 nm
+                           # of beam per 0.01 of intensity, rotation centre ~1-3 mrad off, minutes of settling).
+                           # TEM_TWIN_ALIGNMENT_LEVEL overrides it; at run time twin.state={"level": "poor"}.
+  misalignment: {}         # override numbers of the level, e.g. {cax: 3, therm: {amp: 20, tau: 300}}:
+                           #   f       fraction of the seed's full misalignment left (beam shift, gun, stigmators,
+                           #           rotation centre, pivot points, eucentric height, objective/SA apertures)
+                           #   ap      the same for the C2 aperture;  cax  µm the beam passes the C2 lens off axis
+                           #   creep   nm/s steady drift; settleV nm/s after a stage move (settleTau s); walk nm/sqrt(s)
+                           #   therm   {amp nm, tau s}: A(1-exp(-t/tau)) after a magnification change (lens: part)
+                           #   hyst    x lens hysteresis; htDrift ppm/sqrt(min) HT walk; gunDrift gun-tilt units/sqrt(min)
+  insert_holder: false     # specimen holder in through the airlock (as the Specimen tab button)
+  open_column_valves: false    # waits until the column vacuum is Ready (needs the holder in)
+  beam_on: false           # unblank once the valves are open
+  # With insert_holder, open_column_valves and beam_on all true, scripts can start straight away.
+
+  specimen: default        # default: Au nanoparticles on holey carbon on a Cu grid.
+  # Your own specimen (any key left out keeps the default value), for example carbon film only:
+  # specimen:
+  #   name: holey carbon only
+  #   grid: true
+  #   film: {type: amorphous, thickness_nm: 20, holes: 0.78}
+  #   particles: null
+  # or other particles:
+  # specimen:
+  #   name: Pt nanoparticles on carbon
+  #   particles: {name: Pt, coverage: 0.4, d_min_nm: 3, d_max_nm: 8, V0: 27, absorb_per_nm: 0.05,
+  #               rings: [{d: 0.2265, I: 1}, {d: 0.1962, I: 0.5}, {d: 0.1387, I: 0.3}]}
+
+# ---------------------------------------------------------------- auto_align: the AutoScript alignment routine
+auto_align:
+  camera: BM-Ceta          # specimen images (eucentric height, rotation centre, coma, Thon rings, SA aperture)
+  beam_camera: Flucam      # focused spot, spread beam, diffraction central beam: the Ceta never sees them.
+                           # BM-Ceta here measures the beam on the Ceta (no longer exposures for a dim beam)
+  cs_mm: 1.2               # Cs for the alignment; the instrument's NeXus column Cs is used when it has one
+  spot_exposure_s: 0.005   # focused spot
+  spread_exposure_s: 0.02  # spread beam
+  image_exposure_s: 0.2    # specimen images
+  beam_size: auto          # auto: optics.beam_diameter if the server has it (three condensers), else the C2 lens
+                           # (optics.intensity) calibrated on the beam camera; or diameter | intensity
+  pivot_parameters: auto   # beam-tilt pivot points: auto = names from optics.alignments.get_available_parameters();
+                           # or {x: [[element, parameter], [element, parameter]], y: [[...], [...]]} (notebook 03 R06)
+  apertures:               # used when a run gets no aperture choice (command line, scripts):
+    c2: as is              # µm (50, 70, 150), none, or "as is"
+    objective: as is       # µm (10, 20, 40), none, or "as is"
+    sa: as is              # µm (10, 40, 100, 200), none, or "as is"
+    objective_at_high_mag: false   # keep the objective aperture in at Mh magnifications
+
+# ---------------------------------------------------------------- full_simulation: optional emtwin simulation
+# The twin's fast model is always used. On request (AutoScript: cfg.get_value("twin.fullsim"), workbench:
+# Full simulation), the current state is simulated with emtwin: Runge-Kutta ray tracing through the column of
+# nexus/talos_f200x_{tem,diffraction,stem}.yaml (NeXus NXem), rays -> wave, abTEM multislice, NeXus output.
+# Needs emtwin installed (see INSTALL.md, "Full simulation"); 1-2 minutes per run.
+full_simulation:
+  emtwin_path: ""          # folder that contains the emtwin package, if it is not pip-installed
+  configs_dir: ""          # NeXus YAML files of the column; empty: twin_3/nexus
+  output_dir: ""           # where the NeXus results go; empty: ~/tem_twin_data/fullsim
+  camera_size: 512         # BM-Ceta readout of the simulated frame (pixels); 4096 needs > 8 GB of memory
+  coherence_modes: 5       # energies in the partially coherent sum (1 = coherent, faster)
+  specimen_extent_nm: 8.0  # size of the simulated MoS2 patch (nm); larger is slower
+
+# ---------------------------------------------------------------- exit_waves: precomputed abTEM exit waves
+# Workbench: Sample > Exit-wave specimen from CIF; twin page: Specimen tab > Exit wave from abTEM (live). With a wave
+# selected, the crystal film / particles of the loaded specimen are imaged from the abTEM wave with the live optics.
+exit_waves:
+  hrtem_calc_path: "koch_exercise1"   # folder with Prof. Koch's hrtem_calc.py (exercise1); relative: inside the twin folder
+  library: "exitwaves"     # where the waves are stored; relative: inside the twin folder; empty: ~/tem_twin_data/exitwaves
+# Computing new waves needs abTEM in the twin's Python: run install_abtem.bat (macOS: install_abtem.command) once.

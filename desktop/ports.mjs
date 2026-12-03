@@ -1,0 +1,56 @@
+// The ports of the two twins. Every one is on 127.0.0.1 and can be changed in the panel (Twins > Ports).
+//   tem.api       AutoScript server of the TEM twin: TemMicroscopeClient().connect('localhost', 7524)
+//   tem.workbench Python Workbench of the TEM twin: http://127.0.0.1:8780/
+//   tem.mcp       MCP server of the TEM twin: http://127.0.0.1:8000/mcp
+//   sem.api       EM API of the SEM twin (SmartSEM Remote API protocol): sem_twin.client.EmApiCtrl('127.0.0.1', 8300)
+//   sem.page      Twin page of the SEM twin: http://127.0.0.1:8310/
+//   sem.workbench Python Workbench of the SEM twin: http://127.0.0.1:8320/
+//   sem.mcp       MCP server of the SEM twin: http://127.0.0.1:8001/mcp
+// The defaults are the twins' own (vendor/talos-twin and vendor/sem-twin twin_settings.yaml).
+import { readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { join } from 'node:path'
+
+export const defaultPorts = Object.freeze({ tem: { api: 7524, workbench: 8780, mcp: 8000 }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
+export const portFields = { tem: ['api', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
+
+export const mcpUrl = port => `http://127.0.0.1:${port}/mcp`
+
+export function validatePorts(input) {
+  const value = {}, seen = new Map()
+  for (const [twin, fields] of Object.entries(portFields)) {
+    value[twin] = {}
+    for (const field of fields) {
+      const port = Number(input?.[twin]?.[field] ?? defaultPorts[twin][field])
+      if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error(`portInvalid:${twin}.${field}`)
+      if (seen.has(port)) throw new Error(`portDuplicate:${port}`)
+      seen.set(port, `${twin}.${field}`)
+      value[twin][field] = port
+    }
+  }
+  return value
+}
+
+export async function readPorts(dataDir) {
+  try { return validatePorts(JSON.parse(await readFile(join(dataDir, 'ports.json'), 'utf8'))) }
+  catch (error) { if (error.code === 'ENOENT' || error instanceof SyntaxError) return validatePorts({}); throw error }
+}
+
+export async function savePorts(dataDir, input) {
+  const value = validatePorts(input)
+  await writeFile(join(dataDir, 'ports.json'), JSON.stringify(value, null, 2))
+  return value
+}
+
+// Resolves true when nothing listens on the port on 127.0.0.1.
+export function portFree(port) {
+  return new Promise(resolve => {
+    const server = createServer()
+    server.once('error', () => resolve(false))
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)))
+  })
+}
+
+export async function requireFree(ports, free = portFree) {
+  for (const port of ports) if (!await free(port)) throw new Error(`portBusy:${port}`)
+}

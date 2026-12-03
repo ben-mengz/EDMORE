@@ -1,0 +1,214 @@
+"""
+Image formation: scan geometry -> specimen (height, material) -> detector signal -> probe PSF -> shot noise ->
+brightness / contrast -> 8-bit image, with the ground truth of every image.
+
+Detector models (yields: SE delta(Z, E, tilt), BSE eta(Z) after Reuter, interaction range after Kanaya-Okayama):
+
+    InLens  SE1 from the probe footprint: tilt (sec theta) and edge contrast, little shadowing, some SE2 haze
+    SE2     Everhart-Thornley at the chamber side: shadowing towards the detector, SE2 from BSE over the
+            interaction range (blurred at high kV)
+    ESB     InLens energy-selective BSE: atomic-number contrast of low-loss BSE, almost no topography, low signal
+    AsB     angle-selective BSE: Z contrast with some topography
+    STEM    transmission through thin regions (mass-thickness contrast)
+"""
+
+import math
+
+import cv2
+import numpy as np
+
+from . import specimen as spec
+
+E = 1.602176634e-19
+DET_EFF = {"InLens": 0.5, "SE2": 0.3, "ESB": 0.05, "AsB": 0.2, "STEM": 0.5}
+
+
+def reuter_eta(z):
+    return np.clip(-0.0254 + 0.016 * z - 1.86e-4 * z ** 2 + 8.3e-7 * z ** 3, 0.01, 0.6)
+
+
+def ko_range_nm(z, a, rho, kv):
+    return 27.6 * a * kv ** 1.67 / (z ** 0.889 * rho)
+
+
+def _gauss(img, sigma_px):
+    if sigma_px < 0.3:
+        return img
+    if sigma_px > 20:                                  # large blur: on a reduced image
+        f = sigma_px / 10.0
+        small = cv2.resize(img, (max(2, int(img.shape[1] / f)), max(2, int(img.shape[0] / f))),
+                           interpolation=cv2.INTER_AREA)
+        small = cv2.GaussianBlur(small, (0, 0), 10.0, borderType=cv2.BORDER_REFLECT)
+        return cv2.resize(small, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    return cv2.GaussianBlur(img, (0, 0), sigma_px, borderType=cv2.BORDER_REFLECT)
+
+
+def blur_ellipse(img, su, sv, ang):
+    """Anisotropic Gaussian blur (sigmas in pixels, angle in radians)."""
+    m = max(su, sv)
+    if m < 0.35:
+        return img
+    f = 1.0
+    if m > 16:
+        f = m / 8.0
+        work = cv2.resize(img, (max(4, int(img.shape[1] / f)), max(4, int(img.shape[0] / f))),
+                          interpolation=cv2.INTER_AREA)
+        su, sv = su / f, sv / f
+    else:
+        work = img
+    su, sv = max(su, 0.3), max(sv, 0.3)
+    r = int(math.ceil(3 * max(su, sv)))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32)
+    c, s = math.cos(ang), math.sin(ang)
+    u = c * xx + s * yy
+    v = -s * xx + c * yy
+    k = np.exp(-0.5 * ((u / su) ** 2 + (v / sv) ** 2))
+    k /= k.sum()
+    out = cv2.filter2D(work, -1, k, borderType=cv2.BORDER_REFLECT)
+    if f != 1.0:
+        out = cv2.resize(out, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
+    return out
+
+
+def scan_grid(st, width, height, pixel_m):
+    """World coordinates (nm) of every pixel and the in-plane coordinate v (nm, image up) for tilt."""
+    p = pixel_m * 1e9
+    j = (np.arange(width, dtype=np.float64) - width / 2 + 0.5) * p
+    i = (height / 2 - np.arange(height, dtype=np.float64) - 0.5) * p
+    u, v = np.meshgrid(j, i)
+    t = math.radians(st.stage["t"])
+    vs = v / max(math.cos(t), 0.05)                    # foreshortening of the tilted specimen
+    cal = getattr(st, "cal", None) or {}
+    sc = cal.get("scan") or {}                         # calibration: scan / stage rotation sense, fixed offset, mirror
+    rot = float(sc.get("rotation_sign", 1.0)) * (st.scanrot_deg if st.scanrot_on else 0.0)
+    phi = -math.radians(rot + float(sc.get("stage_r_sign", 1.0)) * st.stage["r"] + float(sc.get("offset_deg", 0.0)))
+    if sc.get("mirror"):
+        vs = -vs
+    c, s = math.cos(phi), math.sin(phi)
+    b = cal.get("beam_shift_nm_per_pct") or [[100.0, 0.0], [0.0, 100.0]]     # scan centre per % beam shift
+    if cal.get("beam_shift_ref_field_um"):             # measured to scale with the field
+        f = pixel_m * width * 1e6 / float(cal["beam_shift_ref_field_um"])
+        b = [[b[0][0] * f, b[0][1] * f], [b[1][0] * f, b[1][1] * f]]
+    err = getattr(st, "stage_err", None) or [0.0, 0.0]
+    cx = st.stage["x"] * 1e9 + b[0][0] * st.beamshift_x + b[0][1] * st.beamshift_y + st.drift[0] + err[0] * 1e9
+    cy = st.stage["y"] * 1e9 + b[1][0] * st.beamshift_x + b[1][1] * st.beamshift_y + st.drift[1] + err[1] * 1e9
+    return cx + c * u - s * vs, cy + s * u + c * vs, v
+
+
+def detector_signal(det, h, mat, pixel_nm, kv, tilt_deg):
+    """Raw yield per incident electron (before collection efficiency)."""
+    z = spec.MAT_Z[mat]
+    gy, gx = np.gradient(h, pixel_nm)
+    gy = -gy + math.tan(math.radians(tilt_deg))        # image rows run downwards; tilt about the x axis
+    sec = np.minimum(np.sqrt(1.0 + gx * gx + gy * gy), 4.0)
+    eta = reuter_eta(z) * (0.8 + 0.2 * np.sqrt(sec))
+    delta = spec.MAT_SE[mat] * 0.6 * (kv + 0.3) ** -0.55
+    present = mat > 0
+    ok = present.any()
+    zr = float(np.median(z[present])) if ok else 6.0
+    ar = float(np.median(spec.MAT_A[mat][present])) if ok else 12.0
+    rr = float(np.median(spec.MAT_RHO[mat][present])) if ok else 2.0
+    rng_nm = ko_range_nm(zr, ar, rr, kv)
+    rng_px = rng_nm / 4.0 / pixel_nm
+    h32 = h.astype(np.float32)
+    se_px = max((3.0 + 0.01 * rng_nm) / pixel_nm, 0.7)
+    edge = np.clip((h32 - _gauss(h32, se_px)) / max(se_px * pixel_nm, 1.0), -1.0, 2.5)
+    eta32 = eta.astype(np.float32)
+    if det == "InLens":
+        s = delta * sec ** 0.7 * (1 + 0.35 * edge) + 0.12 * _gauss(eta32, rng_px)
+    elif det == "SE2":
+        d = np.array([-0.82, 0.0, 0.57])               # detector at -x, 35 deg elevation
+        lam = np.clip((-gx * d[0] - gy * d[1] + d[2]) / sec, 0.0, 1.0)
+        s = 0.35 * delta * sec * (1 + 0.2 * edge) + _gauss(eta32, rng_px) * (0.4 + 0.8 * lam) + 0.15 * lam
+    elif det == "ESB":
+        s = _gauss((eta ** 1.3 * (1 + 0.05 * (sec - 1))).astype(np.float32), 0.1 * rng_px)
+    elif det == "AsB":
+        s = _gauss((eta * (0.7 + 0.3 * sec)).astype(np.float32), 0.25 * rng_px)
+    elif det == "STEM":
+        mt = np.clip(h, 0, None) * spec.MAT_RHO[mat] / (40.0 * kv)
+        s = np.exp(-mt) * present
+    else:
+        s = delta * sec
+    return np.asarray(s, dtype=np.float32) * present, rng_nm
+
+
+def reference_level(det, kv):
+    """Raw signal that maps to 40 % grey at contrast / brightness 50 %: flat carbon (SE) or flat tin (BSE)."""
+    m = 2 if det in ("ESB", "AsB") else 1
+    flat_h = np.zeros((8, 8))
+    flat_m = np.full((8, 8), m, dtype=np.int8)
+    s, _ = detector_signal(det, flat_h, flat_m, 10.0, kv, 0.0)
+    return float(s.mean()) * (0.85 if m == 2 else 1.15) + 1e-6
+
+
+def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
+    """Image (uint8, height x width) of the current state and its ground truth."""
+    pixel_m = pixel_m * float((getattr(st, "cal", None) or {}).get("field_scale", 1.0))  # true / SmartSEM's field
+    p_nm = pixel_m * 1e9
+    truth = {"pixel_size_m": pixel_m, "field_width_m": pixel_m * width}
+    x, y, v = scan_grid(st, width, height, pixel_m)
+    beam = st.beam_on and not st.blanked and st.vacuum_ok and st.volts > 10
+    if not beam:
+        img = rng.normal(0.02, 0.01, (height, width)).astype(np.float32)
+        truth.update(beam=False)
+        return _to8(img, st), truth
+    h, mat = spec.evaluate(x, y, p_nm, seed=st.specimen_seed)
+    kv = st.volts / 1e3
+    raw, rng_nm = detector_signal(st.detector, h, mat, p_nm, kv, st.stage["t"])   # yield per electron
+
+    # true working distance of every pixel (m): stage Z, specimen height, tilt
+    t = math.radians(st.stage["t"])
+    wd_true = st.profile_z_top - st.stage["z"] - h * 1e-9 - v * math.tan(t) * 1e-9
+    centre = wd_true[height // 3: 2 * height // 3, width // 3: 2 * width // 3]
+    wd_set = st.wd + wd_offset
+    defocus_c = wd_set - float(np.median(centre))
+    su, sv, ang, sx, sy = column.psf(st, defocus_c)
+    if sx or sy:                                         # misaligned aperture: image moves with focus
+        raw = _shift(raw, sx / pixel_m, -sy / pixel_m)
+    if abs(st.stage["t"]) > 0.5 and height >= 24:       # tilted: focus changes from top to bottom
+        bands = 6
+        out = np.empty_like(raw)
+        edges = np.linspace(0, height, bands + 1).astype(int)
+        for b in range(bands):
+            r0, r1 = edges[b], edges[b + 1]
+            dz = wd_set - float(np.median(wd_true[r0:r1]))
+            bu, bv, ba, _, _ = column.psf(st, dz)
+            out[r0:r1] = blur_ellipse(raw, bu / pixel_m, bv / pixel_m, ba)[r0:r1]
+        raw = out
+    else:
+        raw = blur_ellipse(raw, su / pixel_m, sv / pixel_m, ang)
+
+    # shot noise: incident electrons per pixel x collection efficiency
+    cal = getattr(st, "cal", None) or {}
+    eff = dict(DET_EFF, **(cal.get("detector_efficiency") or {}))
+    ne = st.current * st.dwell / E * eff.get(st.detector, 0.3)
+    k = (cal.get("detected_electrons_per_incident") or {}).get(st.detector)
+    if k:                                              # calibrated: mean detected electrons = k x incident electrons
+        present = raw[raw > 0]
+        ne = st.current * st.dwell / E * float(k) / max(float(present.mean()) if present.size else 1.0, 1e-6)
+    ref = reference_level(st.detector, kv)
+    if ne < 5e4:
+        img = rng.poisson(np.clip(raw, 0, None) * ne).astype(np.float32) / ne
+    else:
+        img = raw
+    img = img * (0.3 / ref)                                          # reference material: dark grey
+    img = img + rng.normal(0, 0.01, img.shape).astype(np.float32)   # amplifier
+    truth.update(beam=True, defocus_m=defocus_c, probe_fwhm_m=column.probe_size(st.volts, st.current, st.aperture, st.wd),
+                 psf_sigma_m=(su, sv), astig_deg=math.degrees(ang), aperture_image_shift_m=(sx, sy),
+                 interaction_range_m=rng_nm * 1e-9, electrons_per_pixel=ne,
+                 true_wd_m=float(np.median(centre)), stub=spec.stub_at(st.stage["x"] * 1e3, st.stage["y"] * 1e3))
+    truth["_material"] = mat
+    truth["_height_nm"] = h
+    return _to8(img, st), truth
+
+
+def _shift(img, dx, dy):
+    m = np.float32([[1, 0, dx], [0, 1, dy]])
+    return cv2.warpAffine(img, m, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+
+
+def _to8(img, st):
+    bc = (getattr(st, "cal", None) or {}).get("brightness_contrast") or {}   # calibration: SmartSEM's B / C -> grey
+    g = 2.0 ** ((st.contrast - 50.0) / float(bc.get("contrast_doubling_pct", 10.0)))
+    out = 0.5 + (img - 0.4) * g * 1.2 + (st.brightness - 50.0) * float(bc.get("brightness_per_pct", 0.02))
+    return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)

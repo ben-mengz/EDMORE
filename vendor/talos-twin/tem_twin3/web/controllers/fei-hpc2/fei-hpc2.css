@@ -1,0 +1,36 @@
+.fei-controls h3{margin:0;font-size:16px}
+.fei-controls{display:flex;flex-direction:column;gap:12px}
+.fei-controls .hw-devices,.fei-controls .hw-mappings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.fei-controls .hw-mapping-column{display:flex;flex-direction:column;gap:10px;min-width:0}
+.fei-controls .hw-device{display:flex;align-items:start;gap:8px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:5px}
+.fei-controls .hw-device strong,.fei-controls .hw-device select,.fei-controls .hw-device .note{width:100%}
+.fei-controls .hw-binding{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:8px}
+.fei-controls .hw-binding span{font-size:13px}
+.fei-controls .hw-binding input{width:100%;background:var(--panel-2);border:1px solid var(--line-2);padding:5px}
+.fei-controls .hw-tuning{border-top:1px solid var(--line);padding-top:10px}
+.fei-controls .hw-tuning summary{cursor:pointer;margin-bottom:12px;padding:11px 14px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;font-size:15px;font-weight:600}
+.fei-controls .hw-tuning summary:hover,.fei-controls .hw-tuning[open] summary{border-color:var(--info)}
+.fei-controls .hw-family-actions{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.fei-controls .hw-action{padding:8px 14px;font-size:14px;font-weight:600}
+.fei-controls .hw-action:hover{filter:brightness(1.15)}
+.fei-controls .hw-action.hw-reference-button{background:#234662;border-color:#65a7d0;color:#d9efff}
+.fei-controls .hw-action.hw-reset{background:#523626;border-color:#ce8b47;color:#ffe1b0}
+.fei-controls .hw-axis-toggles{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.fei-controls .hw-axis-toggles label{display:flex;gap:10px;align-items:center;padding:11px 12px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;font-size:14px;font-weight:600;cursor:pointer}
+.fei-controls .hw-axis-toggles label:has(input:checked){border-color:var(--info);background:#234662}
+.fei-controls .hw-axis-toggles input{width:18px;height:18px;margin:0;accent-color:var(--info)}
+.fei-controls .hw-reference{position:relative}
+.fei-controls .hw-popover{position:fixed;inset:15vh auto auto 50%;transform:translateX(-50%);width:min(1100px,94vw);max-height:80vh;overflow:auto;z-index:30;padding:14px;background:var(--well);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 20px 80px #000b}
+.fei-controls .hw-popover object{display:block;width:100%;aspect-ratio:2.5;border:0}
+.fei-controls .hw-close{float:right;margin-bottom:8px}
+.fei-controls .hw-ref-caption{min-height:20px;color:var(--accent);font-size:14px}
+.fei-controls .hw-legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;padding-left:18px;font-size:13px}
+.fei-controls > .btn{align-self:start}
+.fei-controls .hw-steps{margin:0}
+.fei-controls .hw-centering{position:relative}
+.fei-controls .hw-center{position:absolute;left:calc(100% + 10px);top:0;width:260px;max-width:55vw;padding:12px;background:var(--well);border:1px solid var(--line-2);border-radius:6px;box-shadow:0 8px 24px #0008;z-index:20}
+.fei-controls .hw-center p{margin:0 0 10px}
+@media(max-width:700px){.fei-controls .hw-devices,.fei-controls .hw-mappings,.fei-controls .hw-legend{grid-template-columns:1fr}
+.fei-controls .hw-popover{top:8vh;max-height:88vh}
+.fei-controls .hw-binding{grid-template-columns:110px minmax(0,1fr)}
+}

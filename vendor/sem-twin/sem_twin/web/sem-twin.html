@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeminiSEM Twin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
+:root{
+  color-scheme: dark;
+  --console:#171c23; --panel:#1f262f; --panel-2:#28313c; --well:#12161b;
+  --line:#35404d; --line-2:#465363;
+  --ink:#dde4ec; --muted:#8a97a7; --faint:#5f6b79;
+  --accent:#e6ad48; --accent-ink:#1b1408; --accent-soft:rgba(230,173,72,.16);
+  --ok:#5cc98a; --bad:#e06a5c; --info:#7fb2e5; --violet:#b48cf0; --cyan:#5fd3d9;
+  --sans:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html,body{background:var(--console);color:var(--ink)}
+body{font-family:var(--sans);font-size:14px;line-height:1.4;padding-inline:16px;padding-block:12px 28px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--info)}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;max-width:1500px;margin:0 auto 12px}
+.top h1{font-size:19px;font-weight:700;letter-spacing:.02em;margin:0}
+.top .sub{color:var(--muted);font-size:13px}
+.top .spacer{flex:1}
+.top .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.app{max-width:1900px;margin:0 auto;display:grid;gap:12px;grid-template-columns:minmax(340px,42%) minmax(0,1fr);align-items:start}
+.app > .tabbar,.app > .tabarea,.app > .side{grid-column:1}
+.app > .screen-col{grid-column:2;grid-row:1 / span 3;position:sticky;top:8px;align-self:start}
+@media (max-width:700px){.app{grid-template-columns:minmax(0,1fr)}
+  .app > .screen-col{grid-column:1;grid-row:auto;position:static}}
+
+.tabbar{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:-12px;scrollbar-width:thin}
+.tab{all:unset;cursor:pointer;padding:9px 14px 8px;font-size:13.5px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;position:relative;border-radius:5px 5px 0 0}
+.tab:hover{color:var(--ink);background:var(--panel)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tab[aria-selected="true"]{color:var(--ink);background:var(--panel);border-bottom-color:var(--accent)}
+.tab.cue::after{content:"";position:absolute;top:7px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.tabarea{border-top-left-radius:0;min-height:150px;display:flex;flex-direction:column}
+.tabpanel[data-title]:not([hidden])::before{content:attr(data-title);grid-column:1 / -1;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:5px}
+#tab-stig,#tab-ext{order:-1}                           /* Align: focus and stigmation first; Scan: external scan first */
+.tabarea .sec{border-top:0;padding:14px 16px 16px}
+.tabarea .ctl:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 22px;align-items:start}
+.tabarea .ctl .wide{grid-column:1 / -1}
+@media (max-width:620px){.tabarea .ctl .wide{grid-column:auto}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.sec{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.panel > h2,.sec h2,.h{margin:0;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel > h2{padding:10px 12px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cell{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cell > label{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.cell > label .val{text-transform:none;letter-spacing:0}
+.note{font-size:12px;color:var(--muted);margin:0}
+.btn{color:inherit;background:var(--panel-2);border:1px solid var(--line-2);border-radius:4px;padding:5px 10px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--console);border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:2px 7px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:4px;overflow:hidden}
+.seg .btn{border:0;border-radius:0;border-left:1px solid var(--line-2)}
+.seg .btn:first-child{border-left:0}
+select,input[type=number],input[type=text]{background:var(--panel-2);border:1px solid var(--line-2);border-radius:4px;padding:5px 6px;font-size:13px;min-width:0}
+select{width:100%}
+input[type=number]{width:96px;font-family:var(--mono)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.val{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-family:var(--mono);font-size:18px;color:var(--ink)}
+
+.padwrap{display:flex;gap:10px;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,28px);grid-template-rows:repeat(3,28px);gap:2px;flex:none}
+.pad.one{grid-template-rows:28px}
+.pad button{background:var(--panel-2);border:1px solid var(--line-2);border-radius:4px;cursor:pointer;padding:0;display:grid;place-items:center;touch-action:none;user-select:none}
+.pad button:active{background:var(--line-2)}
+.pad .knob{border-radius:50%;background:radial-gradient(circle at 40% 35%,#56626f,#2a323c);cursor:grab}
+.pad .knob:active{cursor:grabbing}
+.pad svg{width:12px;height:12px;fill:var(--ink)}
+.pad .blank{visibility:hidden}
+.padinfo{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.padinfo .name{font-size:12px;font-weight:600}
+
+[data-cue].cue{box-shadow:0 0 0 2px var(--accent);border-radius:6px;background-color:var(--accent-soft)}
+
+/* screen */
+.screen-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.screen-frame{position:relative;background:#0b0d10;border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;justify-content:center}
+.screen-box{position:relative;width:100%;max-width:900px;aspect-ratio:4/3;background:#000}
+.roi{position:absolute;box-sizing:border-box;border:1.5px solid #ffb000;box-shadow:0 0 0 1px rgba(0,0,0,.65);cursor:move;touch-action:none;z-index:3}
+.roi i{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;background:#ffb000;border:1px solid #000;border-radius:2px;cursor:nwse-resize}
+.roi.passive{pointer-events:none;border-style:dashed}
+#screen{width:100%;height:100%;display:block;cursor:crosshair;user-select:none;object-fit:contain}
+.hud,.meter,.scalebar,.frz{position:absolute;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 1px #000;pointer-events:none}
+.hud{left:12px;top:10px;font-family:var(--mono);font-size:11.5px;color:#9fb0bf;line-height:1.5}
+.hud b{color:#e6edf3;font-weight:500}
+.meter{right:12px;top:10px;text-align:right;font-family:var(--mono);font-size:11.5px;color:#9fb0bf}
+.meter .big{font-size:20px;color:#e6edf3}
+.scalebar{left:14px;bottom:12px;color:#fff;font:12px var(--mono)}
+.scalebar i{display:block;height:4px;background:#fff;margin-bottom:3px}
+.frz{right:12px;bottom:12px;font:600 12px var(--mono);color:var(--accent)}
+.statusbar{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.statusbar b{color:var(--ink);font-weight:500}
+.link{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:5px 8px}
+.link::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.link.on{color:var(--ink)}.link.on::before{background:var(--ok)}.link.wait::before{background:var(--accent)}.link.bad::before{background:var(--bad)}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;padding:10px 12px 12px}
+.gallery figure{margin:0;background:var(--well);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer}
+.gallery img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+.gallery figcaption{font:10.5px var(--mono);color:var(--muted);padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);font-size:12px;margin:0}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.raydock canvas{width:100%;display:block;height:430px}
+.steps{list-style:none;margin:0;padding:6px 12px 12px;display:flex;flex-direction:column;gap:4px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:5px 6px;border-radius:5px;font-size:13px;cursor:pointer;counter-increment:s}
+.steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--mono);background:var(--panel-2);color:var(--muted)}
+.steps li.done::before{content:"✓";background:rgba(92,201,138,.2);color:var(--ok)}
+.steps li.now{background:var(--accent-soft)}
+.steps li.now::before{background:var(--accent);color:var(--accent-ink)}
+.steps li small{display:block;color:var(--muted);font-size:12px}
+.log{font:11.5px var(--mono);max-height:260px;overflow:auto;white-space:pre;color:#b9d3ea;padding:0 12px 12px;margin:0}
+
+.colwrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+@media (max-width:900px){.colwrap{grid-template-columns:1fr}}
+#colCanvas{width:100%;height:900px;display:block;background:var(--well);border:1px solid var(--line);border-radius:6px}
+.colside{display:flex;flex-direction:column;gap:10px}
+table.kv{border-collapse:collapse;width:100%;font:12px var(--mono)}
+table.kv td{padding:3px 6px;border-bottom:1px solid var(--line)}
+table.kv td:first-child{color:var(--muted);font-family:var(--sans);font-size:12.5px}
+table.kv td.bad{color:var(--bad)}table.kv td.ok{color:var(--ok)}
+pre.api{font:12px/1.5 var(--mono);background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0;overflow:auto;color:#cfe0f0}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:12px;max-width:95vw}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog img{max-width:90vw;max-height:80vh;display:block}
+</style>
+<style>/* Microscopy Hackathon app: digital twin only, no real-microscope controls */ #modeSem,#extSem,#connBtn,#discBtn,#agentBtn,#agentNote,#extRealNote{display:none!important}</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="title">GeminiSEM Twin</h1>
+    <div class="sub" id="subtitle">Gemini 2 column · Schottky FEG · beam booster · SmartSEM Remote API (CZ.EMApiCtrl.1)</div>
+  </div>
+  <span class="spacer"></span>
+  <div class="grp">
+    <span class="note">Step size</span>
+    <div class="seg" role="group" aria-label="Step size"><button class="btn" id="fine" aria-pressed="true">Fine</button><button class="btn" id="coarse" aria-pressed="false">Coarse</button></div>
+    <div class="seg" role="group" aria-label="Microscope"><button class="btn" id="modeTwin" aria-pressed="true">Digital twin</button><button class="btn" id="modeSem" aria-pressed="false" title="Connect: every tab then controls the real microscope (Disconnect is in the Column tab)">Real microscope</button></div>
+    <button class="btn" id="rayBtn" aria-pressed="true" title="Live ray diagram beside the image">Ray view</button>
+    <button class="btn" id="guideBtn" aria-pressed="false" title="Guide: marks the tab of the next imaging step and shows the Imaging procedure list. Off by default; remembered on this computer.">Guide cues</button>
+    <button class="btn" id="driftBtn" aria-pressed="true">Simulate drift</button>
+    <button class="btn" id="randBtn">New misalignment</button>
+    <a class="btn" id="wbLink" href="#" target="_blank" title="Python workbench: every function as an editable script">Workbench</a>
+    <span class="link" id="linkChip">connecting</span>
+  </div>
+</header>
+
+<div id="hubOff" hidden style="background:#4a3b10;color:#ffe9a8;padding:6px 14px;font-size:13px"><b>SEM device, not connected to the microscope.</b> Nothing here or from the assistant reaches the SEM until you press <i>Connect to the real microscope</i> (Column tab).</div>
+<div id="realBar" hidden style="background:#5c1a1a;color:#ffd7d5;padding:6px 14px;font-size:13px"><b>REAL MICROSCOPE.</b> Every control shown on this page now acts on the real SEM through SmartSEM. <span id="realMsg" style="color:#fff;font-weight:600"></span></div>
+<main class="app">
+  <nav class="tabbar" role="tablist" aria-label="Microscope functions" id="tabbar">
+    <button class="tab" role="tab" data-tab="column">Column</button>
+    <button class="tab" role="tab" data-tab="align">Align</button>
+    <button class="tab" role="tab" data-tab="stage">Stage</button>
+    <button class="tab" role="tab" data-tab="scan">Scan</button>
+    <button class="tab" role="tab" data-tab="spec">Specimen</button>
+    <button class="tab" role="tab" data-tab="rays">Ray diagram</button>
+    <button class="tab" role="tab" data-tab="truth">Ground truth</button>
+    <button class="tab" role="tab" data-tab="api">Scripting</button>
+  </nav>
+
+  <section class="panel tabarea" aria-label="Microscope controls">
+    <!-- COLUMN -->
+    <div class="sec ctl tabpanel" id="tab-column" data-title="Column" hidden>
+      <div class="cell wide"><label>Microscope connection <span class="val" id="connVal"></span></label>
+        <div class="row"><button class="btn primary" id="connBtn">Connect to the real microscope</button><button class="btn" id="discBtn" hidden>Disconnect</button><button class="btn" id="agentBtn" hidden>Assistant access: off</button>
+          <span class="note" id="connNote"></span></div>
+        <p class="note" id="agentNote" hidden>Assistant access lets the AI assistant (through Tango) read and control this real microscope. It is off after every connect. While it is on, stage moves (X, Y, Z, T, R) run without asking; EHT, probe current and aperture still ask for a yes at the microscope.</p></div>
+      <div class="cell" data-cue="vac"><label>Chamber vacuum <span class="val" id="vacVal"></span></label>
+        <div class="row"><button class="btn" id="pumpBtn">Pump</button><button class="btn" id="ventBtn">Vent</button></div>
+        <p class="note">Venting switches EHT off. EHT can be switched on only at Vac OK.</p></div>
+      <div class="cell" data-cue="eht"><label>EHT / gun <span class="val" id="ehtVal"></span></label>
+        <div class="row"><button class="btn primary" id="ehtOn">EHT on</button><button class="btn" id="ehtOff">EHT off</button></div>
+        <p class="note">Schottky field emitter. After CMD_BEAM_ON the EHT runs up (DP_RUNUPSTATE: Running Up → Beam On).</p></div>
+      <div class="cell"><label>Beam blanking</label><button class="btn" id="blankBtn" aria-pressed="false">Blank</button></div>
+      <div class="cell"><label>Vacuum mode <span class="val" id="vacMode"></span></label>
+        <div class="seg"><button class="btn" id="hvBtn">High vacuum</button><button class="btn" id="vpBtn">NanoVP</button></div>
+        <p class="note">NanoVP is an option (instrument profile: vacuum: vp_system).</p></div>
+      <div class="cell wide"><label>Column</label>
+        <table class="kv" id="colTab"></table></div>
+    </div>
+
+    <!-- BEAM -->
+    <div class="sec ctl tabpanel" id="tab-beam" data-title="Beam" hidden>
+      <div class="cell"><label for="kv">EHT (kV) <span class="val" id="kvVal"></span></label>
+        <div class="row"><input type="number" id="kv" step="0.1" min="0.02" max="30"><button class="btn" id="kvSet">Set</button>
+          <select id="kvPreset" style="width:auto"><option value="">presets</option><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option></select></div></div>
+      <div class="cell"><label for="aperture">Aperture</label><select id="aperture"></select>
+        <p class="note">Each aperture hole has its own alignment (Align tab).</p></div>
+      <div class="cell"><label for="ip">Probe current (pA) <span class="val" id="ipRange"></span></label>
+        <div class="row"><input type="number" id="ip" step="1"><button class="btn" id="ipSet">Set</button><button class="btn" id="hcBtn" aria-pressed="false">High current</button></div>
+        <input type="range" id="ipSlider" min="0" max="1000" step="1"></div>
+      <div class="cell wide"><label>Probe size (FWHM) <span class="val" id="probeVal"></span></label>
+        <div id="probeBars"></div>
+        <p class="note">Quadrature sum of source image, diffraction, spherical and chromatic blur. The beam booster keeps the beam at E + 8 keV inside the column below 20 kV, which reduces the chromatic term.</p></div>
+    </div>
+
+    <!-- APERTURE -->
+    <div class="sec ctl tabpanel" id="tab-ap" data-title="Aperture" hidden>
+      <div class="padwrap" data-cue="apal" id="apPad"><div class="padinfo"><span class="name">Aperture alignment</span><span class="val" id="apVal"></span>
+        <span class="note">AP_APERTURE_ALIGN_X / _Y, stored per aperture</span></div></div>
+      <div class="cell"><label>Focus wobbler</label>
+        <div class="row"><button class="btn" id="wobF" aria-pressed="false">Wobble</button><button class="btn" id="wobFast" aria-pressed="true" title="SmartSEM: Wobble Fast">Fast</button><button class="btn" id="wobBox" aria-pressed="false" title="Scan only the box on the image; the rest keeps the last full frame">Scan box</button></div>
+        <p class="note" id="wobNote">Wobble switches the scan box on: only the box is scanned, so it refreshes quickly, and the rest of the picture stays as it was. Drag the box on the image to move it, drag its corner to resize it.</p>
+        <p class="note">With the wobbler on, the image pulses in and out of focus. A misaligned aperture makes it also <b>move sideways</b>. Centre it until the image only breathes about the screen centre. Use a high magnification (10–50 kx) on a small feature.</p></div>
+      <div class="cell"><label>Aperture <span class="val" id="apName"></span></label>
+        <select id="aperture2"></select></div>
+    </div>
+
+    <!-- FOCUS & STIG -->
+    <div class="sec ctl tabpanel" id="tab-stig" data-title="Focus and stigmation" hidden>
+      <div class="padwrap" data-cue="focus" id="focusPad"><div class="padinfo"><span class="name">Focus (working distance)</span><span class="val" id="wdVal"></span>
+        <span class="note">Shift+wheel on the image. Ctrl: fine</span></div></div>
+      <div class="padwrap" data-cue="stig" id="stigPad"><div class="padinfo"><span class="name">Stigmator X / Y</span><span class="val" id="stigVal"></span>
+        <span class="note">Alt+wheel on the image (Alt+Shift: Y)</span></div></div>
+      <div class="padwrap" data-cue="stal" id="stalPad"><div class="padinfo"><span class="name">Stigmator centring X / Y</span><span class="val" id="stalVal"></span>
+        <span class="note">The image must not move while the stigmator wobbles</span></div></div>
+      <div class="cell"><label>Wobbler</label>
+        <div class="seg" role="group" aria-label="Wobbler"><button class="btn" data-wob="off">Off</button><button class="btn" data-wob="focus">Focus</button><button class="btn" data-wob="stig_x">Stig X</button><button class="btn" data-wob="stig_y">Stig Y</button></div>
+        <p class="note">Astigmatism: through focus, the image streaks in one direction under focus and in the perpendicular direction over focus. Set focus between the two streaked images, then make the image sharp with stigmator X and Y.</p></div>
+    </div>
+
+    <!-- DETECTORS -->
+    <div class="sec ctl tabpanel" id="tab-det" data-title="Detector, brightness and contrast" hidden>
+      <div class="cell"><label for="det">Detector (external scan)</label><select id="det"></select><p class="note" id="detNote"></p></div>
+      <div class="cell"><label for="bri">Brightness <span class="val" id="briVal"></span></label><input type="range" id="bri" min="0" max="100" step="0.5"></div>
+      <div class="cell"><label for="con">Contrast <span class="val" id="conVal"></span></label><input type="range" id="con" min="0" max="100" step="0.5"></div>
+      <div class="cell"><label>Auto</label><button class="btn" id="abcBtn">Auto brightness / contrast</button>
+        <p class="note">Sets brightness and contrast from the current frame (workbench-style, through AP_BRIGHTNESS / AP_CONTRAST).</p></div>
+    </div>
+
+    <!-- SCAN -->
+    <div class="sec ctl tabpanel" id="tab-scan" data-title="Field of view" hidden>
+      <div class="cell wide" id="scanExtNote" hidden><p class="note" style="color:var(--accent)">External scan is on: SmartSEM is not scanning, so these controls act on the external scan. Scan speed sets its dwell time, store resolution its number of points, freeze pauses it, Acquire saves its images. Magnification, beam shift and scan rotation act on the beam as always, so they apply to the external scan too.</p></div>
+      <div class="cell wide"><label>Scan mode <span class="val" id="scanModeVal"></span></label>
+        <div class="row"><button class="btn" id="toInternal">Back to internal scan</button><button class="btn" id="snapBtn" hidden title="A Grab freezes SmartSEM and blanks the beam for a moment; it is set live again afterwards.">New snapshot from SmartSEM</button>          <span class="note" id="toInternalMsg">Stops any external scan, switches SmartSEM's external scan control off, opens both blankers and unfreezes.</span></div></div>
+      <div class="cell"><label for="rate">Scan speed</label><select id="rate"></select></div>
+      <div class="cell"><label for="store">Store resolution</label><select id="store"></select></div>
+      <div class="cell"><label>Freeze</label>
+        <div class="row"><button class="btn" id="unfreeze">Unfreeze</button><button class="btn" id="freezeEnd">Freeze (end of frame)</button><button class="btn" id="freezeNow">Freeze now</button></div></div>
+      <div class="padwrap" id="bsPad"><div class="padinfo"><span class="name">Beam shift</span><span class="val" id="bsVal"></span>
+        <span class="note">±100 % = ±10 µm at the specimen</span></div></div>
+    </div>
+
+    <!-- EXTERNAL SCAN -->
+    <div class="sec ctl tabpanel" id="tab-ext" data-title="External scan" hidden>
+      <div class="cell wide"><label for="mag">Magnification <span class="val" id="magVal"></span></label>
+        <div class="row"><div class="seg"><button class="btn" data-mag="0.5">÷2</button><button class="btn" data-mag="0.8">÷1.25</button><button class="btn" data-mag="1.25">×1.25</button><button class="btn" data-mag="2">×2</button></div>
+          <input type="number" id="mag" style="width:120px"><button class="btn" id="magSet">Set</button></div></div>
+      <div class="cell wide"><label for="srot">Scan rotation <span class="val" id="srotVal"></span></label>
+        <div class="row"><button class="btn" id="srotBtn" aria-pressed="false">On</button><input type="range" id="srot" min="0" max="360" step="0.5"></div></div>
+      <div class="cell wide"><label>Scan hardware <span class="val" id="extBackendVal"></span></label>
+        <div class="row"><div class="seg"><button class="btn" id="extTwin" aria-pressed="true">Digital twin</button><button class="btn" id="extSem" aria-pressed="false">Real microscope</button></div></div>
+        <p class="note" id="extRealNote" hidden style="color:#e5534b"><b>Real microscope.</b> Start drives the NI card (Dev1: ao0/ao1 beam, ai0/ai1 detectors, ctr2 → PFI14 fast blanker) and switches SmartSEM to external scan; the image below is then the real external scan. This switch is the same as the one at the top of the page. Close the GUI and notebooks that use the NI card first.</p></div>
+      <div class="cell"><label>Live view <span class="val" id="extState"></span></label>
+        <div class="row"><button class="btn primary" id="extStart">Start live view</button><button class="btn" id="extStop">Stop</button></div>
+        <p class="note">Start: fast blanker closed, DP_EXT_SCAN_CONTROL = On, DP_EXT_SCAN_SELECT = Ext 1, CMD_UNFREEZE_ALL, DP_BEAM_BLANKED = No, then frame after frame. InLens (ai0) and SE2 (ai1) are read together. Stop: blankers closed, beam parked, external scan off (SmartSEM is not frozen).</p>
+        <p class="note" id="extErr" style="color:#e5534b"></p></div>
+      <div class="cell"><label for="extNx">Points X × Y</label>
+        <div class="row"><input type="number" id="extNx" min="8" max="2048" step="8" style="width:84px"><span>×</span><input type="number" id="extNy" min="8" max="2048" step="8" style="width:84px"></div></div>
+      <div class="cell"><label for="extDwell">Dwell per pixel <span class="val">µs</span></label><input type="number" id="extDwell" min="1" max="10000" step="1"></div>
+      <div class="cell"><label for="extSpp">Samples per pixel · discarded</label>
+        <div class="row"><input type="number" id="extSpp" min="1" max="16" step="1" style="width:70px"><span>·</span><input type="number" id="extDisc" min="0" max="15" step="1" style="width:70px"></div>
+        <p class="note">Each position is held for this many samples; the first ones are dropped (beam and detector still settling).</p></div>
+      <div class="cell"><label for="extFov">Scanned area <span class="val" id="extFovVal"></span></label><input type="range" id="extFov" min="1" max="100" step="1">
+        <p class="note">Side of the scanned square as a fraction of the image height, centred. Smaller = zoom without changing the magnification.</p></div>
+      <div class="cell"><label for="extFly">Flyback points per line</label><input type="number" id="extFly" min="0" max="64" step="1"></div>
+      <div class="cell wide"><p class="note" id="extNotice" style="color:var(--accent)"></p></div>
+      <div class="cell wide"><label>External scan now</label><table class="kv" id="extTab"></table></div>
+    </div>
+
+    <!-- STAGE -->
+    <div class="sec ctl tabpanel" id="tab-stage" hidden>
+      <div class="padwrap" id="stagePad"><div class="padinfo"><span class="name">Stage X / Y</span><span class="val" id="stXY"></span>
+        <span class="note">Step = ¼ field (Coarse: one field).</span></div></div>
+      <div class="cell"><label>Click to move</label>
+        <div class="row"><span class="note">max</span><input type="number" id="clickMax" min="0" step="1" value="20" style="width:76px"><span class="note">µm</span>
+          <label class="note" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="clickFlipX">Flip X</label>
+          <label class="note" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="clickFlipY">Flip Y</label></div>
+        <div class="row"><button class="btn" data-auto="stage_calibrate">Calibrate</button><span class="val" id="clickCal"></span></div>
+        <p class="note">Hold <b>S</b> and click a point on the image: the stage moves so that it comes to the centre (as in Nion Swift). On the real microscope a move longer than the maximum is refused. <b>Calibrate</b> moves the stage a small step in X and in Y (and back), measures how the image moves, and checks which way scan rotation turns the image; after that the click uses the measured directions and Flip X / Flip Y are not used.</p></div>
+      <div class="cell"><label>Go to (mm, °) <span class="val" id="stBusy"></span></label>
+        <div class="row"><input type="number" id="sx" step="0.001" title="X mm"><input type="number" id="sy" step="0.001" title="Y mm"><input type="number" id="sz" step="0.01" title="Z mm"></div>
+        <div class="row"><input type="number" id="st" step="1" title="tilt °" style="width:70px"><input type="number" id="sr" step="1" title="rotation °" style="width:70px"><button class="btn primary" id="go">Go</button><button class="btn" id="stop">Stop</button></div></div>
+      <div class="cell"><label>Z (working distance of the specimen) <span class="val" id="stZ"></span></label>
+        <div class="row"><button class="btn" data-z="-1">Z −1 mm</button><button class="btn" data-z="-0.1">−0.1</button><button class="btn" data-z="0.1">+0.1</button><button class="btn" data-z="1">Z +1 mm</button></div>
+        <p class="note">Raising Z shortens the working distance. The twin refuses to bring the specimen within 0.5 mm of the pole piece.</p></div>
+      <div class="cell"><label>Tilt <span class="val" id="stT"></span></label>
+        <div class="row"><button class="btn" data-t="0">0°</button><button class="btn" data-t="30">30°</button><button class="btn" data-t="45">45°</button><button class="btn" data-t="52">52°</button><button class="btn" data-t="70">70°</button></div></div>
+    </div>
+
+    <!-- SPECIMEN -->
+    <div class="sec ctl tabpanel" id="tab-spec" hidden>
+      <div class="cell wide"><label>Holder: three 12.7 mm stubs <span class="val" id="stubVal"></span></label>
+        <div class="row"><button class="btn" data-stub="45">Calibration grid · x 45 mm</button><button class="btn primary" data-stub="65">Tin balls on carbon · x 65 mm</button><button class="btn" data-stub="85">Au particles on carbon · x 85 mm</button></div>
+        <p class="note">Every point of a specimen is a function of its position, so a place looks the same whenever you return, at any magnification. Calibration grid: Si with 10 µm raised squares, a 500 nm Au dot array and a cross every 100 µm. Tin balls: 7 nm–8 µm, the classic resolution standard. Au: 5–60 nm particles in clusters.</p></div>
+      <div class="cell"><label>Specimen variant</label>
+        <div class="row"><input type="number" id="seed" min="1" step="1" value="1"><button class="btn" id="seedSet">Use</button></div>
+        <p class="note">Another random arrangement of the same specimens.</p></div>
+    </div>
+
+    <!-- RAYS -->
+    <div class="sec tabpanel" id="tab-rays" hidden>
+      <div class="colwrap">
+        <canvas id="colCanvas" aria-label="Ray diagram of the Gemini column"></canvas>
+        <div class="colside">
+          <div class="cell"><label>View</label>
+            <div class="seg" role="group"><button class="btn" data-view="x">x–z</button><button class="btn" data-view="y">y–z</button><button class="btn" data-view="both" aria-pressed="true">Both</button></div></div>
+          <div class="cell"><label for="colAnim">Animate</label>
+            <select id="colAnim"><option value="off">Live state only</option><option value="focus">Focus wobble</option><option value="scan">Scan (deflection coils)</option><option value="current">Probe-current sweep (condenser)</option></select></div>
+          <div class="cell"><label for="colRays">Rays per fan</label>
+            <select id="colRays"><option>9</option><option selected>15</option><option>25</option></select></div>
+          <label class="chk"><input type="checkbox" id="colErr" checked> Show the hidden misalignments (off: ideal column)</label>
+          <label class="chk"><input type="checkbox" id="colSig" checked> Signal electrons to the active detector</label>
+          <div class="row"><button class="btn" id="colPng">Save PNG</button></div>
+          <table class="kv" id="colRead"></table>
+          <p class="note">First-order rays through a schematic Gemini column, driven by the live state: Schottky source, condenser (sets the probe current by moving the crossover relative to the aperture), aperture, beam booster, double-deflection scan coils, magnetic/electrostatic objective. Lateral distances and the focus region are exaggerated; z is not to scale. Amber: primary beam; red dot: stopped by the aperture; violet: signal electrons.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUTO -->
+    <div class="sec ctl tabpanel" id="tab-auto" data-title="Auto functions" hidden>
+      <div class="cell wide"><label>Status <span class="val" id="autoVal"></span></label>
+        <div class="row"><div class="big" id="autoBig">Idle</div><span style="flex:1"></span><button class="btn ghost" data-auto="abort" id="autoAbort">Abort</button></div>
+        <p class="note" id="autoResult"></p>
+        <p class="note">These routines run on the external scan (they start it if needed) and use the detector chosen above. On abort or error the values they changed are put back.</p></div>
+      <div class="cell wide"><label>Focus and stigmation · MAPFoSt <span class="val" id="autoCal"></span></label>
+        <div class="row"><button class="btn primary" data-auto="focus">Auto focus + stigmation</button><button class="btn" data-auto="focus_only">Focus only</button><button class="btn" data-auto="focus_coarse">Coarse search</button><button class="btn" data-auto="focus_calibrate">Calibrate</button></div>
+        <p class="note">Focuses with two images at working distance −T and +T (the focus is where both are equally sharp) and corrects the stigmators from the same pair. Coarse search: one image at each of a row of working distances, then to the sharpest; for a start far from focus. Calibrate once at a state focused and stigmated by hand; recalibrate after a large change of magnification, EHT or aperture. Limits: WD ±100 µm or ±12 T (whichever is more), stigmators ±10 % from the start. Scripts and agents can pass options (range, coarse search, steps, tolerances): see the status entry <i>focus_options</i>.</p></div>
+      <div class="cell wide"><label>Brightness and contrast</label>
+        <div class="row"><button class="btn primary" data-auto="bc">Auto brightness / contrast</button></div>
+        <p class="note">Brings the histogram inside 0…255 grey with 10 % margin on both sides. The external signal is converted to SEM grey values with the map <span class="val" id="autoMap"></span>. Limits: ±40 % from the start.</p></div>
+      <div class="cell wide"><label>Aperture alignment · wobble</label>
+        <div class="row"><button class="btn primary" data-auto="aperture">Align aperture</button></div>
+        <p class="note">Measures the image shift between focus −δ and +δ, scans aperture X then Y and sets each to the zero crossing. Limits: aperture ±10 from the start, WD ±100 µm. Takes a few minutes.</p></div>
+      <div class="cell wide"><label>Log</label><pre class="log" id="autoLog" style="max-height:260px"></pre>
+        <a id="wbAlign" href="#" hidden></a></div>
+    </div>
+
+    <!-- TRUTH -->
+    <div class="sec tabpanel" id="tab-truth" hidden>
+      <h2><span>Ground truth</span><button class="btn ghost" id="truthBtn" aria-pressed="false">Show</button></h2>
+      <p class="note">The hidden misalignments the twin generated. An operator or algorithm only sees the image. Open this to check your work.</p>
+      <div id="truthWrap" hidden><table class="kv" id="truth"></table></div>
+    </div>
+
+    <!-- SCRIPTING -->
+    <div class="sec tabpanel" id="tab-api" hidden>
+      <div class="colwrap">
+        <div class="cell"><label>The same with the SmartSEM Remote API</label>
+<pre class="api">from sem_twin.client import connect        # on the GeminiSEM: the real CZ.EMApiCtrl.1
+sem = connect(); sem.InitialiseRemoting()
+
+sem.Get("AP_MAG", 0)[1]                     # (code, value)
+sem.Set("AP_MAG", "20000")
+sem.Set("AP_WD", 5.0e-3)                    # m
+sem.Set("AP_STIG_X", 1.5); sem.Set("AP_STIG_Y", -0.4)   # %
+sem.Set("AP_APERTURE_ALIGN_X", 2.0)         # %
+sem.Set("DP_DETECTOR_TYPE", "InLens")
+sem.Execute("CMD_SCANRATE5")
+sem.Execute("CMD_AUTO_FOCUS_FINE")          # poll DP_AUTO_FN_STATUS until "Idle"
+sem.Set("DP_FREEZE_ON", 2); sem.Execute("CMD_UNFREEZE_ALL"); sem.Execute("CMD_FREEZE_ALL")
+while sem.Get("DP_FROZEN", 0)[1] == "Live": time.sleep(0.1)
+sem.Grab(0, 0, 1024, 768, 0, r"C:\data\image.tif")
+_, x, y, z, t, r, m = sem.GetStagePosition()          # m, degrees
+sem.MoveStage(x + 10e-6, y, z, t, r, m)
+
+sem.TwinTruth()                             # twin only: ground truth</pre>
+          <p class="note">Every control on this page is one of these calls. The log on the right shows each call as you click, ready to copy into a script.</p></div>
+        <div class="cell"><label>API call log <button class="btn sm" id="logCopy">Copy</button></label><pre class="api" id="logFull" style="max-height:420px"></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN -->
+  <section class="screen-col" aria-label="Live image">
+    <div class="screen-frame">
+      <div class="screen-box" id="box">
+        <img id="screen" alt="Live SEM image" draggable="false">
+        <div class="hud" id="hud"></div>
+        <div class="meter"><div>probe current</div><div class="big" id="cur">–</div><div>pA</div></div>
+        <div class="scalebar" id="scalebar"><i></i><span></span></div>
+        <div class="frz" id="frz"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="acqBtn">Acquire</button>
+      <span class="note">One frame at the store resolution and scan speed (freeze at end of frame, then Grab).</span>
+      <span class="note" id="clickMsg" style="color:var(--accent)"></span>
+      <span class="spacer" style="flex:1"></span>
+      <span class="note" id="wheelNote">Wheel: magnification · Shift+wheel: focus · Alt+wheel: stigmator · double-click: centre</span>
+    </div>
+    <div class="statusbar" id="status"></div>
+    <div class="panel">
+      <h2>Acquired images</h2>
+      <div class="gallery" id="gallery"><p class="empty">Nothing acquired yet. Press Acquire to record the current view.</p></div>
+    </div>
+  </section>
+
+  <!-- SIDE -->
+  <aside class="side">
+    <section class="panel raydock" id="rayDock">
+      <h2><span>Ray diagram · live</span><span class="seg"><button class="btn sm" data-dock="x" aria-pressed="true">x</button><button class="btn sm" data-dock="y" aria-pressed="false">y</button><button class="btn sm" id="dockFull">full</button></span></h2>
+      <canvas id="dockCanvas" aria-label="Live ray diagram"></canvas>
+    </section>
+    <section class="panel" id="stepsPanel" hidden>
+      <h2><span>Imaging procedure</span><span class="val" id="stepCount"></span></h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+    <section class="panel">
+      <h2><span>API calls</span></h2>
+      <pre class="log" id="log"></pre>
+    </section>
+  </aside>
+</main>
+<dialog id="askDlg" style="max-width:460px;border:1px solid var(--line);border-radius:8px;background:var(--panel,#161b22);color:inherit;padding:18px"><div id="askText" style="white-space:pre-wrap;line-height:1.5;margin-bottom:16px"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="askNo">Cancel</button><button class="btn primary" id="askYes">Yes</button></div></dialog>
+<dialog id="imgDlg"><img id="imgBig" alt=""><div class="row" style="margin-top:8px"><span class="val" id="imgName"></span><span style="flex:1"></span><a class="btn" id="imgDl" download>Download</a><button class="btn" onclick="imgDlg.close()">Close</button></div></dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let S = null, coarse = false;
+
+// Confirmation inside the page (the browser's own confirm() box is not shown in every embedded browser, where it
+// silently answers "no"). ask(text) resolves to true or false; info = true shows a single OK button.
+function ask(text, info = false) {
+  return new Promise(resolve => {
+    const dlg = $("askDlg");
+    $("askText").textContent = text;
+    $("askNo").hidden = info; $("askYes").textContent = info ? "OK" : "Yes";
+    const done = answer => { dlg.close(); $("askYes").onclick = $("askNo").onclick = dlg.oncancel = null; resolve(answer); };
+    $("askYes").onclick = () => done(true);
+    $("askNo").onclick = () => done(false);
+    dlg.oncancel = ev => { ev.preventDefault(); done(false); };
+    if (dlg.open) dlg.close();
+    dlg.showModal();
+  });
+}
+
+// ------------------------------------------------------------------ API (the page is just another API client)
+async function api(method, ...args) {
+  const r = await fetch("/api", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({method, args})});
+  const j = await r.json();
+  if (j.error) console.warn(method, args, j.error);
+  setTimeout(refresh, 60);
+  return j.result;
+}
+const set = (n, v) => api("Set", n, v);
+const exec = c => api("Execute", c);
+const fmtLen = m => m >= 1e-3 ? (m * 1e3).toPrecision(3) + " mm" : m >= 1e-6 ? (m * 1e6).toPrecision(3) + " µm" : (m * 1e9).toPrecision(3) + " nm";
+const fmtPA = p => p >= 1000 ? (p / 1000).toPrecision(3) + " nA" : p.toPrecision(3) + " pA";
+
+// ------------------------------------------------------------------ tabs
+const tabs = [...document.querySelectorAll(".tab")];
+// A tab shows one or more panels (the panels keep their old names; so do links to them from elsewhere on the page).
+const TAB_PANELS = {column: ["column", "beam"], align: ["stig", "ap", "det", "auto"], stage: ["stage"], scan: ["ext", "scan"],
+                    spec: ["spec"], rays: ["rays"], truth: ["truth"], api: ["api"]};
+const TAB_OF = {beam: "column", ap: "align", stig: "align", det: "align", auto: "align", ext: "scan"};
+function selectTab(name) {
+  name = TAB_OF[name] || (TAB_PANELS[name] ? name : "column");
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll(".tabpanel").forEach(p => p.hidden = !TAB_PANELS[name].includes(p.id.slice(4)));
+  try { localStorage.setItem("semTab", name); } catch (e) {}
+  if (name === "rays") drawCol();
+}
+tabs.forEach(t => t.onclick = () => selectTab(t.dataset.tab));
+let startTab = "column"; try { startTab = localStorage.getItem("semTab") || "column"; } catch (e) {}
+selectTab(startTab);
+
+// ------------------------------------------------------------------ pads (arrows + draggable knob)
+const ARROW = {u: "M6 2 11 9H1z", d: "M6 10 1 3h10z", l: "M2 6 9 1v10z", r: "M10 6 3 11V1z"};
+function makePad(id, onMove, oneAxis = false) {       // oneAxis: left / knob / right only (one quantity, e.g. focus)
+  const wrap = $(id), pad = document.createElement("div");
+  pad.className = oneAxis ? "pad one" : "pad";
+  const cells = oneAxis ? [["l", "-1,0"], ["knob", ""], ["r", "1,0"]]
+    : [["", ""], ["u", "0,1"], ["", ""], ["l", "-1,0"], ["knob", ""], ["r", "1,0"], ["", ""], ["d", "0,-1"], ["", ""]];
+  for (const [k, d] of cells) {
+    const b = document.createElement("button");
+    if (!k) { b.className = "blank"; b.tabIndex = -1; }
+    else if (k === "knob") { b.className = "knob"; b.title = "drag"; b.setAttribute("aria-label", "drag to adjust"); }
+    else { b.innerHTML = `<svg viewBox="0 0 12 12"><path d="${ARROW[k]}"/></svg>`; b.setAttribute("aria-label", k);
+      let timer = null;
+      const step = () => { const [dx, dy] = d.split(",").map(Number); onMove(dx, dy); };
+      b.addEventListener("pointerdown", e => { step(); timer = setInterval(step, 160); b.setPointerCapture(e.pointerId); });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => b.addEventListener(ev, () => clearInterval(timer)));
+    }
+    pad.appendChild(b);
+  }
+  const knob = pad.querySelector(".knob");
+  let last = null;
+  knob.addEventListener("pointerdown", e => { last = [e.clientX, e.clientY]; knob.setPointerCapture(e.pointerId); });
+  knob.addEventListener("pointermove", e => { if (!last) return;
+    const dx = (e.clientX - last[0]) / 12, dy = oneAxis ? 0 : -(e.clientY - last[1]) / 12;
+    if (Math.abs(dx) + Math.abs(dy) >= 0.5) { onMove(dx, dy); last = [e.clientX, e.clientY]; } });
+  ["pointerup", "pointercancel"].forEach(ev => knob.addEventListener(ev, () => last = null));
+  wrap.prepend(pad);
+}
+const k = () => coarse ? 5 : 1;
+const focusStep = () => S.field_um * 1e-6 * 0.06;
+function stepWd(d) { S.wd_mm += d * 1e3; set("AP_WD", S.wd_mm * 1e-3); }
+function stepPair(name, arr, i, d) { arr[i] += d; set(name + "XY"[i], arr[i]); }
+makePad("focusPad", (dx, dy) => stepWd(dx * focusStep() * k()), true);
+makePad("stigPad", (dx, dy) => { if (dx) stepPair("AP_STIG_", S.stig, 0, 0.2 * dx * k()); if (dy) stepPair("AP_STIG_", S.stig, 1, 0.2 * dy * k()); });
+makePad("stalPad", (dx, dy) => { if (dx) stepPair("AP_STIG_ALIGN_", S.stig_align, 0, 0.5 * dx * k()); if (dy) stepPair("AP_STIG_ALIGN_", S.stig_align, 1, 0.5 * dy * k()); });
+makePad("apPad", (dx, dy) => { if (dx) stepPair("AP_APERTURE_ALIGN_", S.ap_align, 0, 0.3 * dx * k()); if (dy) stepPair("AP_APERTURE_ALIGN_", S.ap_align, 1, 0.3 * dy * k()); });
+makePad("bsPad", (dx, dy) => { if (dx) stepPair("AP_BEAMSHIFT_", S.beamshift, 0, 0.5 * dx * k()); if (dy) stepPair("AP_BEAMSHIFT_", S.beamshift, 1, 0.5 * dy * k()); });
+makePad("stagePad", (dx, dy) => {
+  const f = S.field_um * 1e-3 * (coarse ? 1 : 0.25);          // mm
+  const p = S.stage;
+  p.x_mm += dx * f; p.y_mm += dy * f;
+  moveStage(p.x_mm, p.y_mm, p.z_mm, p.t, p.r);
+});
+function moveStage(x, y, z, t, r) { return api("MoveStage", x * 1e-3, y * 1e-3, z * 1e-3, t, r, S.stage.m_mm * 1e-3); }
+
+$("fine").onclick = () => { coarse = false; $("fine").setAttribute("aria-pressed", true); $("coarse").setAttribute("aria-pressed", false); };
+$("coarse").onclick = () => { coarse = true; $("fine").setAttribute("aria-pressed", false); $("coarse").setAttribute("aria-pressed", true); };
+
+// ------------------------------------------------------------------ controls
+function realOnlyHidden() {
+  const row = sel => { const el = document.querySelector(sel); return el ? el.parentElement : null; };
+  const cell = sel => { const el = document.querySelector(sel); return el ? el.closest(".cell") : null; };
+  const pumpRow = $("pumpBtn").parentElement, zRow = row("[data-z]");
+  return [pumpRow, pumpRow.nextElementSibling,                 // pump / vent and their note
+    cell("#hvBtn"),                                            // vacuum mode
+    cell("[data-wob]"),                                        // stigmator wobblers (simulation only)
+    zRow, zRow && zRow.nextElementSibling, row("[data-t]"),    // stage Z and tilt buttons
+    $("sz"), $("st"),                                          // Z and tilt in "Go to"
+    $("driftBtn"), $("randBtn"),                               // simulation switches
+    $("ipSet"), $("ipSlider"), $("ipRange"),                   // probe current: read only here
+    cell("#probeVal"),                                         // probe size comes from the twin's optics model
+    cell("#rate"), cell("#store"), cell("#unfreeze"),          // SmartSEM's own scan: experiments use the external scan
+    cell("#extTwin"),                                          // scan hardware follows the connection
+    cell("#abcBtn"),                                           // the Auto functions panel has the one for the external scan
+    ...tabs.filter(t => SIM_TABS.includes(t.dataset.tab))];
+}
+const SIM_TABS = ["spec", "rays", "truth", "api"];             // tabs that only make sense for the simulation
+async function disconnect() {
+  const after = S.hub ? "The SEM device then lets go of SmartSEM and the NI card; the assistant cannot use the microscope until you connect again here."
+                      : "The page then shows the digital twin.";
+  if (!(await ask("Disconnect from the real microscope?\n\nA running external scan is stopped and SmartSEM gets its own scan back (live, beam not blanked). " + after))) return;
+  $("connNote").textContent = "Disconnecting…";
+  const r = await api("TwinMode", "twin");
+  $("connNote").textContent = r && r.error ? r.error : "";
+}
+$("discBtn").onclick = disconnect;
+$("agentBtn").onclick = async () => {
+  const on = !S.agent_access;
+  if (on && !(await ask("Let the AI assistant control the REAL microscope?\n\nIt can then read the state, change imaging settings, run the external scan and the automatic routines, and MOVE THE STAGE without asking each time (the stage limits still apply). EHT, probe current and aperture still ask for a yes at the microscope. Switch this off again when you are done."))) return;
+  await api("TwinAgentAccess", on);
+};
+$("connBtn").onclick = () => !S.real && setMode("sem");
+async function setMode(mode) {
+  if (mode === "sem" && S.real_page) { window.open(S.real_page, "_blank"); return; }   // the SEM device's page
+  if (mode === "sem" && !(await ask("Connect this page to the REAL microscope?\n\nEvery control shown will then act on the real SEM through SmartSEM on this PC, and the external scan starts at once: the NI card drives the beam and SmartSEM is switched to external scan. The simulated settings are kept and come back when you disconnect."))) return;
+  const r = await api("TwinMode", mode, mode === "sem" ? "real microscope" : null);
+  if (r && r.error) { ask(r.error, true); return; }
+  if (mode === "sem") {                                // experiments use the external scan only: start it on connect
+    const x = await extCall("start", {view: "InLens"});  // one large InLens image; SE2 or both are in the Align tab
+    if (x && x.refused) ask("Connected, but the external scan did not start: " + x.refused, true);
+  }
+}
+$("modeTwin").onclick = () => S.real && setMode("twin");
+$("modeSem").onclick = () => !S.real && setMode("sem");
+const sure = async text => !S.real || await ask(text + "\n\nThis is the REAL microscope.");
+$("pumpBtn").onclick = () => exec("CMD_PUMP");
+$("ventBtn").onclick = async () => (await ask("Vent the chamber? EHT goes off.")) && exec("CMD_VENT");
+$("ehtOn").onclick = async () => (await sure("Switch EHT ON?")) && exec("CMD_BEAM_ON");
+$("ehtOff").onclick = async () => (await sure("Switch EHT OFF?")) && exec("CMD_EHT_OFF");
+$("blankBtn").onclick = () => set("DP_BEAM_BLANKING", S.blanked ? 0 : 1);
+$("hvBtn").onclick = () => exec("CMD_GOTO_HV");
+$("vpBtn").onclick = () => exec("CMD_GOTO_VP");
+$("kvSet").onclick = async () => { const kv = +$("kv").value; if (await sure("Set EHT to " + kv + " kV?")) set("AP_MANUALKV", kv * 1000); };
+$("kvPreset").onchange = async e => { const kv = e.target.value; e.target.value = ""; if (kv && await sure("Set EHT to " + kv + " kV?")) set("AP_MANUALKV", +kv * 1000); };
+const setAperture = async e => { const v = +e.target.value, el = e.target;
+  if (S.real) { if (await ask("Change to aperture " + (v + 1) + "?\n\nThis is the REAL microscope; the alignment belongs to the aperture.")) set("DP_APERTURE", String(v + 1)); else el.value = String(+S.aperture_real - 1); }
+  else set("DP_APERTURE", v); };
+$("aperture").onchange = setAperture;
+$("aperture2").onchange = setAperture;
+$("ipSet").onclick = () => set("AP_IPROBE", +$("ip").value * 1e-12);
+$("ipSlider").onchange = e => { const o = S.optics, lo = 3, hi = o.i_max_pA;
+  set("AP_IPROBE", lo * Math.pow(hi / lo, +e.target.value / 1000) * 1e-12); };
+$("hcBtn").onclick = async () => { const on = S.high_current; if (await sure("Switch high current " + (on ? "OFF" : "ON") + "?")) set("DP_HIGH_CURRENT", on ? 0 : 1); };
+// Detector list: only the detector signals read by the external scan (NI card). SmartSEM's own detectors with its
+// internal scan are not offered: experiments use the external scan only.
+const EXT_VIEWS = [["both", "InLens + SE2"], ["InLens", "InLens (ai0)"], ["SE2", "SE2 (ai1)"]];
+$("det").onchange = async e => {
+  const view = EXT_VIEWS[+e.target.value][0], x = S.ext;
+  if (!x.running && x.real && !(await ask("Start the external scan on the REAL microscope?\n\nThe NI card will drive the beam and SmartSEM is switched to external scan."))) return;
+  await extCall(x.running ? "view" : "start", {view});   // start it, or just change the image shown
+};
+$("bri").oninput = e => $("briVal").textContent = (+e.target.value).toFixed(1) + " %";
+$("bri").onchange = e => set("AP_BRIGHTNESS", +e.target.value);
+$("con").oninput = e => $("conVal").textContent = (+e.target.value).toFixed(1) + " %";
+$("con").onchange = e => set("AP_CONTRAST", +e.target.value);
+$("rate").onchange = e => extMode() ? extCall("set", {dwell_s: +e.target.selectedOptions[0].dataset.us * 1e-6}) : exec("CMD_SCANRATE" + e.target.value);
+$("store").onchange = e => { if (!extMode()) return set("DP_IMAGE_STORE", +e.target.value);
+  const [nx, ny] = e.target.selectedOptions[0].dataset.points.split("x").map(Number); extCall("set", {nx, ny}); };
+$("unfreeze").onclick = () => extMode() ? extCall(S.ext.running ? "resume" : "start") : exec("CMD_UNFREEZE_ALL");
+$("freezeEnd").onclick = async () => { if (extMode()) return extCall("pause"); await set("DP_FREEZE_ON", 2); exec("CMD_FREEZE_ALL"); };
+$("freezeNow").onclick = async () => { if (extMode()) return extCall("pause"); await set("DP_FREEZE_ON", 0); exec("CMD_FREEZE_ALL"); };
+$("magSet").onclick = () => setMag(+$("mag").value);
+document.querySelectorAll("[data-mag]").forEach(b => b.onclick = () => setMag(S.mag * +b.dataset.mag));
+function setMag(m) { if (!(m > 0)) return; m = S.real ? Math.round(m) : Math.round(Math.min(2e6, Math.max(50, m))); S.field_um *= S.mag / m; S.mag = m; set("AP_MAG", String(m)); }
+$("srotBtn").onclick = () => set("DP_SCAN_ROT", S.scanrot[0] ? 0 : 1);      // SmartSEM's rotation turns the external scan too
+// external scan: the page is a client of the twin's scan generator (TwinExtScan)
+async function extCall(action, params) {
+  const r = await api("TwinExtScan", action, params || null);
+  $("extErr").textContent = r && r.refused ? "Refused: " + r.refused : "";
+  return r;
+}
+$("toInternal").onclick = async () => {
+  const b = $("toInternal"), msg = $("toInternalMsg");
+  b.disabled = true; msg.textContent = "Handing the scan back to SmartSEM…";
+  try {
+    const r = await extCall("internal");
+    msg.textContent = r && r.refused ? "Problem: " + r.refused : "Internal scan, live.";
+  } finally { b.disabled = false; }
+};
+$("snapBtn").onclick = async () => {
+  const b = $("snapBtn"); b.disabled = true;
+  try { const r = await api("TwinSnapshot"); if (r && r.error) $("toInternalMsg").textContent = "Snapshot: " + r.error; }
+  finally { b.disabled = false; }
+};
+$("extStart").onclick = async () => {
+  if (S.ext.real && !(await ask("Start the external scan on the REAL microscope?\n\nThe NI card will drive the beam and SmartSEM is switched to external scan."))) return;
+  extCall("start");
+};
+$("extTwin").onclick = () => S.real && setMode("twin");
+$("extSem").onclick = () => !S.real && setMode("sem");
+$("extStop").onclick = () => extCall("stop");
+const EXT_FIELDS = {extNx: ["nx", 1], extNy: ["ny", 1], extDwell: ["dwell_s", 1e-6], extSpp: ["samples_per_pixel", 1],
+                    extDisc: ["discard_samples", 1], extFly: ["flyback_nx", 1], extFov: ["fov_fraction", 0.01]};
+// what the Scan tab's controls mean while the external scan is on
+const EXT_DWELLS_US = [2, 5, 10, 15, 20, 50, 100, 200, 500, 1000];
+const EXT_POINTS = [128, 256, 384, 512, 768, 1024];
+const extMode = () => S && (S.ext.on || S.ext.running);
+for (const [id, [key, f]] of Object.entries(EXT_FIELDS)) $(id).onchange = e => extCall("set", {[key]: +e.target.value * f});
+$("extFov").oninput = e => $("extFovVal").textContent = e.target.value + " %";
+$("srot").onchange = e => set("AP_SCANROTATION", +e.target.value);
+$("go").onclick = () => moveStage(+$("sx").value, +$("sy").value, +$("sz").value, +$("st").value, +$("sr").value);
+$("stop").onclick = () => exec("CMD_STAGE_ABORT");
+document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm + +b.dataset.z, p.t, p.r); });
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm, +b.dataset.t, p.r); });
+document.querySelectorAll("[data-stub]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(+b.dataset.stub, 65, p.z_mm, p.t, p.r); });
+$("seedSet").onclick = () => api("TwinSet", "specimen_seed", +$("seed").value);
+document.querySelectorAll("[data-wob]").forEach(b => b.onclick = () => api("TwinSet", "wobble", b.dataset.wob));
+// Focus wobbler (real microscope: SmartSEM's own, DP_WOBBLE) and the scan box that goes with it
+async function wobble(on, fast, box) {
+  const r = await api("TwinWobble", on, fast, box);
+  $("wobNote").style.color = r && r.error ? "#e5534b" : "";
+  if (r && r.error) $("wobNote").textContent = "Wobbler: " + r.error;
+}
+$("wobF").onclick = async () => {
+  const on = !S.wobbler.on;
+  if (on && !S.ext.running) await extCall("start");     // the wobbler is watched on the external scan
+  wobble(on, null, null);
+};
+$("wobFast").onclick = () => wobble(null, !S.wobbler.fast, null);
+$("wobBox").onclick = () => wobble(null, null, !S.wobbler.box);
+
+// The scan box on the image: drag to move, drag the corner to resize (fractions of the scanned area)
+const roiEls = [0, 1].map(k => { const d = document.createElement("div"); d.className = "roi" + (k ? " passive" : ""); d.hidden = true;
+  if (!k) d.innerHTML = "<i></i>"; $("box").appendChild(d); return d; });
+let roi = null, roiDrag = null, roiSent = 0;
+function drawRoi() {
+  const x = S.ext, on = x && x.box && x.box.on;
+  if (on && !roiDrag) { const p = x.params; roi = {cx: p.box_cx, cy: p.box_cy, w: p.box_w, h: p.box_h}; }
+  roiEls.forEach((el, k) => {
+    const a = on && x.area[k];
+    el.hidden = !a;
+    if (!a) return;
+    el.style.left = (a.x + a.w * (roi.cx - roi.w / 2)) * 100 + "%"; el.style.top = (a.y + a.h * (roi.cy - roi.h / 2)) * 100 + "%";
+    el.style.width = a.w * roi.w * 100 + "%"; el.style.height = a.h * roi.h * 100 + "%";
+  });
+}
+function sendRoi(force) {
+  if (!force && Date.now() - roiSent < 150) return;
+  roiSent = Date.now();
+  extCall("set", {box_cx: roi.cx, box_cy: roi.cy, box_w: roi.w, box_h: roi.h});
+}
+roiEls[0].addEventListener("pointerdown", e => {
+  e.stopPropagation(); e.preventDefault();
+  const r = $("box").getBoundingClientRect(), a = S.ext.area[0];
+  roiDrag = {size: e.target.tagName === "I", x: e.clientX, y: e.clientY, sx: r.width * a.w, sy: r.height * a.h, start: {...roi}};
+  roiEls[0].setPointerCapture(e.pointerId);
+});
+roiEls[0].addEventListener("pointermove", e => {
+  if (!roiDrag) return;
+  const d = roiDrag, dx = (e.clientX - d.x) / d.sx, dy = (e.clientY - d.y) / d.sy, s = d.start, clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+  if (d.size) {                                          // the top-left corner stays where it is
+    const left = s.cx - s.w / 2, top = s.cy - s.h / 2;
+    roi.w = clamp(s.w + dx, 0.05, 1 - left); roi.h = clamp(s.h + dy, 0.05, 1 - top);
+    roi.cx = left + roi.w / 2; roi.cy = top + roi.h / 2;
+  } else {
+    roi.cx = clamp(s.cx + dx, s.w / 2, 1 - s.w / 2); roi.cy = clamp(s.cy + dy, s.h / 2, 1 - s.h / 2);
+  }
+  drawRoi(); sendRoi(false);
+});
+["pointerup", "pointercancel"].forEach(ev => roiEls[0].addEventListener(ev, e => { if (!roiDrag) return; e.stopPropagation(); sendRoi(true); roiDrag = null; }));
+["click", "dblclick", "wheel"].forEach(ev => roiEls[0].addEventListener(ev, e => e.stopPropagation()));
+document.querySelectorAll("[data-exec]").forEach(b => b.onclick = () => exec(b.dataset.exec));
+$("driftBtn").onclick = () => api("TwinSet", "drift", !S.drift);
+$("randBtn").onclick = async () => (await ask("New hidden astigmatism, aperture and stigmator misalignment?")) && api("TwinRandomize", Math.floor(Math.random() * 1e9));
+$("rayBtn").onclick = () => { const on = $("rayBtn").getAttribute("aria-pressed") !== "true"; $("rayBtn").setAttribute("aria-pressed", on); $("rayDock").hidden = !on; };
+$("dockFull").onclick = () => selectTab("rays");
+// automatic routines (sem_twin.autotune): ports of the Simple_GUI notebooks, running on the external scan
+const AUTO_NAMES = {stage_calibrate: "Click-to-move calibration", focus: "Auto focus + stigmation", focus_only: "Auto focus", focus_calibrate: "Focus calibration", bc: "Auto brightness / contrast", aperture: "Aperture alignment"};
+async function runAuto(action) {
+  if (action !== "abort" && S.real && !(await ask(AUTO_NAMES[action] + " on the REAL microscope?\n\nIt takes external-scan frames and changes " +
+      ({stage_calibrate: "the stage position by a small step in X and Y (and back) and briefly the scan rotation", focus: "working distance and stigmators", focus_only: "the working distance", focus_calibrate: "working distance and stigmators (and puts them back)", bc: "brightness and contrast", aperture: "the aperture alignment and the working distance"})[action] + "."))) return;
+  const r = await api("TwinAuto", action);
+  if (r && r.refused) ask(r.refused, true);
+}
+document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => runAuto(b.dataset.auto));
+$("abcBtn").onclick = () => runAuto("bc");
+$("truthBtn").onclick = () => { const on = $("truthBtn").getAttribute("aria-pressed") !== "true"; $("truthBtn").setAttribute("aria-pressed", on); $("truthBtn").textContent = on ? "Hide" : "Show"; $("truthWrap").hidden = !on; };
+$("logCopy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(S.calls.map(c => c[1]).join("\n"));
+
+async function autoBC() {
+  // look at the live frame, then put its 1-99 % range on 5-95 % grey with the twin's B/C mapping
+  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = "/live.jpg?w=256&t=" + Date.now(); });
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, v = [];
+  for (let i = 0; i < d.length; i += 16) v.push(d[i]);
+  v.sort((a, b) => a - b);
+  const lo = v[Math.floor(v.length * 0.01)] / 255, hi = v[Math.floor(v.length * 0.99)] / 255;
+  if (hi - lo < 0.01) return;
+  // grey = 0.5 + (s - 0.4) * 1.2 * 2^((C-50)/10) + (B-50)/50 ; invert for the signal range, then map to 0.05..0.95
+  const G0 = 1.2 * Math.pow(2, (S.contrast - 50) / 10), B0 = (S.brightness - 50) / 50;
+  const sLo = (lo - 0.5 - B0) / G0 + 0.4, sHi = (hi - 0.5 - B0) / G0 + 0.4;
+  const G = 0.9 / (sHi - sLo), C = 50 + 10 * Math.log2(G / 1.2);
+  const B = 50 * (0.05 - 0.5 - (sLo - 0.4) * G);
+  await set("AP_CONTRAST", Math.max(0, Math.min(100, C)));
+  set("AP_BRIGHTNESS", Math.max(0, Math.min(100, B)));
+}
+
+// ------------------------------------------------------------------ live image
+const scr = $("screen");
+function nextFrame() {
+  const w = Math.min(1024, Math.max(320, Math.round($("box").clientWidth * Math.min(devicePixelRatio, 1.5) / 64) * 64));
+  scr.src = "/live.jpg?w=" + w + "&t=" + Date.now();
+}
+scr.onload = () => setTimeout(nextFrame, 30);
+scr.onerror = () => setTimeout(nextFrame, 1000);
+nextFrame();
+// Mouse wheel on the REAL microscope: small steps, at most one change per interval, and only inside a window around
+// the values found when real mode was entered (the microscope's own limits apply as well).
+const WHEEL_REAL = {
+  minIntervalMs: 400,     // at most one change in this time; faster scrolling is ignored
+  magFactor: 1.03,        // magnification changes by 3 % per notch (twin: 15 %)
+  magRange: 3,            // stays between start / 3 and start x 3
+  focusFraction: 0.2,     // focus step = 0.2 x the twin's step (0.06 x field)
+  focusRangeUm: 20,       // working distance stays within +- 20 um of the start
+  stigStep: 0.05,         // % per notch (twin: 0.25)
+  stigRange: 2,           // stigmators stay within +- 2 % of the start
+};
+let wheelRef = null, wheelLast = 0;
+const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function wheelReal(ev, d) {
+  const now = Date.now();
+  if (now - wheelLast < WHEEL_REAL.minIntervalMs) return;
+  wheelLast = now;
+  if (!wheelRef) wheelRef = {mag: S.mag, wd_mm: S.wd_mm, stig: [...S.stig]};
+  const W = WHEEL_REAL;
+  if (ev.altKey) {
+    const i = ev.shiftKey ? 1 : 0;
+    const v = clampTo(S.stig[i] + d * W.stigStep, wheelRef.stig[i] - W.stigRange, wheelRef.stig[i] + W.stigRange);
+    if (v !== S.stig[i]) { S.stig[i] = v; set("AP_STIG_" + "XY"[i], v); }
+  } else if (ev.shiftKey) {
+    const v = clampTo(S.wd_mm + d * focusStep() * 1e3 * W.focusFraction, wheelRef.wd_mm - W.focusRangeUm * 1e-3, wheelRef.wd_mm + W.focusRangeUm * 1e-3);
+    if (v !== S.wd_mm) { S.wd_mm = v; set("AP_WD", v * 1e-3); }
+  } else {
+    const m = clampTo(S.mag * Math.pow(W.magFactor, d), wheelRef.mag / W.magRange, wheelRef.mag * W.magRange);
+    if (Math.round(m) !== Math.round(S.mag)) setMag(m);
+  }
+}
+$("box").addEventListener("wheel", ev => {
+  if (!S) return; ev.preventDefault();
+  const d = ev.deltaY < 0 ? 1 : -1;
+  if (S.real) return wheelReal(ev, d);
+  if (ev.altKey) stepPair("AP_STIG_", S.stig, ev.shiftKey ? 1 : 0, d * (ev.ctrlKey ? 0.05 : 0.25) * k());
+  else if (ev.shiftKey) stepWd(d * focusStep() * (ev.ctrlKey ? 0.2 : 1) * k());
+  else setMag(S.mag * Math.pow(1.15, d));
+}, {passive: false});
+// ---- click to move, as in Nion Swift: hold S and click a point; the stage moves so that point comes to the centre.
+// (Double-click does the same on the twin's internal image, as before.)
+const EXT_CANVAS = {w: 1024, h: 768, gap: 8, panel: 500, single: 696};      // layout of the external-scan picture
+let sDown = false;
+const typing = () => ["INPUT", "SELECT", "TEXTAREA"].includes((document.activeElement || {}).tagName);
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "s" && !typing()) { sDown = true; scr.style.cursor = "cell"; } });
+addEventListener("keyup", e => { if (e.key.toLowerCase() === "s") { sDown = false; scr.style.cursor = ""; } });
+addEventListener("blur", () => { sDown = false; scr.style.cursor = ""; });
+const clickCfg = {
+  get max() { const v = +$("clickMax").value; return v > 0 ? v : 0; },
+  get flipX() { return $("clickFlipX").checked ? -1 : 1; },
+  get flipY() { return $("clickFlipY").checked ? -1 : 1; },
+};
+["clickMax", "clickFlipX", "clickFlipY"].forEach(id => {
+  const el = $(id), key = "sem2_" + id;
+  try { const v = localStorage.getItem(key); if (v !== null) { if (el.type === "checkbox") el.checked = v === "1"; else el.value = v; } } catch (e) {}
+  el.addEventListener("change", () => { try { localStorage.setItem(key, el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value); } catch (e) {} });
+});
+function clickOffset(ev) {
+  // offset of the clicked point from the image centre: u to the right, d downwards, in metres (null: not on an image)
+  const r = scr.getBoundingClientRect(), fx = (ev.clientX - r.left) / r.width, fy = (ev.clientY - r.top) / r.height;
+  const x = S.ext;
+  if (x.on || x.running) {                               // external scan: one or two square panels on a 4:3 picture
+    const C = EXT_CANVAS, px = fx * C.w, py = fy * C.h, two = x.view === "both", size = two ? C.panel : C.single;
+    const y0 = (C.h - size) / 2, starts = two ? [C.gap, C.gap + C.panel + C.gap] : [(C.w - size) / 2];
+    const x0 = starts.find(a => px >= a && px <= a + size);
+    if (x0 === undefined || py < y0 || py > y0 + size) return null;
+    const field = x.field_um * 1e-6;                     // side of the scanned square
+    return {u: (px - x0 - size / 2) / size * field, d: (py - y0 - size / 2) / size * field};
+  }
+  const field = S.field_um * 1e-6;                       // internal scan: the frame fills the screen, 4:3
+  return {u: (fx - 0.5) * field, d: (fy - 0.5) * field * 0.75};
+}
+// Stage axes in the image, measured on the GeminiSEM 500 (2026-11-18, external scan, scan rotation 80.5 deg, 2 um steps):
+// stage +X moves the features along the scan-rotation angle (+78 deg measured), stage +Y at -10 deg, so the image is
+// mirrored in Y against the stage. That is built in below; Flip X / Flip Y remain as manual overrides.
+async function centreOn(ev) {
+  if (!S) return;
+  const o = clickOffset(ev), msg = $("clickMsg");
+  if (!o) { msg.textContent = "click on the image itself"; return; }
+  const p = S.stage, rot = (S.scanrot[0] ? S.scanrot[1] : 0) * Math.PI / 180;
+  let dx, dy;                                            // stage move in metres
+  const cm = S.real && S.auto ? S.auto.stage_map : null;
+  if (S.real && cm) {
+    // Measured map (Stage tab, Calibrate): image displacement = R(sign x change of scan rotation) . A . stage move.
+    // To bring the clicked point to the centre the image has to move by (-u, -d).
+    const now = S.scanrot[0] ? S.scanrot[1] : 0, dth = (now - cm.theta0) * Math.PI / 180;
+    if (Math.abs(now - cm.theta0) > 1 && !cm.sign) { msg.textContent = "scan rotation changed since the click-to-move calibration: calibrate again (Stage tab)"; return; }
+    const a = -dth * (cm.sign || 0), wu = -o.u, wd = -o.d;
+    const tu = Math.cos(a) * wu - Math.sin(a) * wd, td = Math.sin(a) * wu + Math.cos(a) * wd;      // back to the calibration's rotation
+    // Only the directions of the measured matrix are used (its nearest rotation / mirror, scale 1): the small test
+    // steps of the calibration under-travel, while a test click of 2 µm showed image and stage read-out agree.
+    const [[m11, m12], [m21, m22]] = cm.A, sg = Math.sign(m11 * m22 - m12 * m21) || 1;
+    const q11 = m11 + sg * m22, q12 = m12 - sg * m21, q21 = m21 - sg * m12, q22 = m22 + sg * m11, qn = Math.sqrt(Math.abs(q11 * q22 - q12 * q21)) || 1;
+    const a11 = q11 / qn, a12 = q12 / qn, a21 = q21 / qn, a22 = q22 / qn, det = a11 * a22 - a12 * a21;
+    dx = (a22 * tu - a12 * td) / det; dy = (-a21 * tu + a11 * td) / det;
+    const dist = Math.hypot(dx, dy), max = clickCfg.max * 1e-6;
+    if (dist > max) { msg.textContent = `refused: ${fmtLen(dist)} is more than the click-to-move limit of ${clickCfg.max} µm (Stage tab)`; return; }
+    if (S.ext.running && !S.ext.paused) {              // external scan running: move, look at the image, correct
+      const r = await api("TwinAuto", "click_move", {u: o.u, d: o.d, max_um: clickCfg.max});
+      msg.textContent = r && r.refused ? r.refused : "moving and checking the image …";
+      return;
+    }
+  } else if (S.real) {
+    // Not calibrated: Nion convention (stage opposite to the offset, Flip X / Flip Y), scan rotation turned back.
+    const ur = Math.cos(rot) * o.u + Math.sin(rot) * o.d, dr = -Math.sin(rot) * o.u + Math.cos(rot) * o.d;
+    dx = -ur * clickCfg.flipX; dy = +dr * clickCfg.flipY;      // Y: measured on this stage (see the note above centreOn)
+    const dist = Math.hypot(dx, dy), max = clickCfg.max * 1e-6;
+    if (dist > max) { msg.textContent = `refused: ${fmtLen(dist)} is more than the click-to-move limit of ${clickCfg.max} µm (Stage tab)`; return; }
+  } else {                                               // the twin: its own geometry (scan rotation, stage rotation, tilt)
+    const phi = -(rot + S.stage.r * Math.PI / 180), v = -o.d / Math.max(Math.cos(S.stage.t * Math.PI / 180), 0.05);
+    dx = Math.cos(phi) * o.u - Math.sin(phi) * v; dy = Math.sin(phi) * o.u + Math.cos(phi) * v;
+  }
+  const code = await moveStage(p.x_mm + dx * 1e3, p.y_mm + dy * 1e3, p.z_mm, p.t, p.r);
+  msg.textContent = code === 0 ? `stage moved: X ${dx >= 0 ? "+" : "−"}${fmtLen(Math.abs(dx))}, Y ${dy >= 0 ? "+" : "−"}${fmtLen(Math.abs(dy))}`
+                               : "the stage move was refused" + (S.real ? " (see the red bar)" : "");
+}
+scr.addEventListener("click", ev => { if (sDown) centreOn(ev); });
+scr.addEventListener("dblclick", ev => { if (S && !S.real && !(S.ext.on || S.ext.running)) centreOn(ev); });
+
+// ------------------------------------------------------------------ acquisition + gallery
+const gallery = [];
+$("acqBtn").onclick = async () => {
+  $("acqBtn").disabled = true;
+  try {
+    if (extMode()) {                                   // external scan: save what it recorded (PNG as shown + volts as .npy)
+      const r = await extCall("save");
+      (r.saved || []).forEach(name => gallery.unshift({name, label: `${name.split("_").pop().replace(".png", "")} · external scan · ${S.ext.params.nx} × ${S.ext.params.ny}`}));
+      if (r.saved && r.saved.length) renderGallery(); else $("extErr").textContent = "Nothing to save yet: no external frame was taken.";
+      return;
+    }
+    await set("DP_FREEZE_ON", 2); await exec("CMD_UNFREEZE_ALL"); await exec("CMD_FREEZE_ALL");
+    const t0 = Date.now();
+    while ((await api("Get", "DP_FROZEN", 0))[1] === "Live" && Date.now() - t0 < 120000) await new Promise(r => setTimeout(r, 150));
+    const name = "acq_" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".png";
+    const code = await api("Grab", 0, 0, 1024, 768, 0, "images/" + name);
+    await exec("CMD_UNFREEZE_ALL");
+    if (code === 0) { gallery.unshift({name, label: `${S.detector} · ${Math.round(S.mag).toLocaleString()}× · ${S.kv.toFixed(1)} kV`}); renderGallery(); }
+  } finally { $("acqBtn").disabled = false; }
+};
+function renderGallery() {
+  $("gallery").innerHTML = gallery.map((g, i) => `<figure data-i="${i}"><img src="/images/${esc(g.name)}" alt=""><figcaption>${esc(g.label)}</figcaption></figure>`).join("")
+    || '<p class="empty">Nothing acquired yet. Press Acquire to record the current view.</p>';
+}
+$("gallery").onclick = e => { const f = e.target.closest("figure"); if (!f) return; const g = gallery[+f.dataset.i];
+  $("imgBig").src = "/images/" + g.name; $("imgName").textContent = "images/" + g.name; $("imgDl").href = "/images/" + g.name; $("imgDlg").showModal(); };
+const imagesSeen = new Set();                         // every name listed so far, shown or not
+fetch("/images").then(r => r.json()).then(l => { l.forEach(n => imagesSeen.add(n)); l.slice(0, 24).forEach(n => gallery.push({name: n, label: n})); renderGallery(); }).catch(() => {});
+// Images saved by others (the assistant through the API, a script) appear here too, without reloading the page.
+setInterval(() => fetch("/images").then(r => r.json()).then(l => {
+  gallery.forEach(g => imagesSeen.add(g.name));
+  const fresh = l.filter(n => !imagesSeen.has(n)).slice(0, 24);
+  fresh.forEach(n => imagesSeen.add(n));
+  if (!fresh.length) return;
+  gallery.unshift(...fresh.map(n => ({name: n, label: n})));
+  gallery.splice(48);
+  renderGallery();
+}).catch(() => {}), 3000);
+
+// ------------------------------------------------------------------ status
+function fill(sel, items, cur) {
+  if (sel.options.length !== items.length || [...sel.options].some((o, i) => o.textContent !== items[i]))
+    sel.innerHTML = items.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join("");
+  if (document.activeElement !== sel) sel.value = String(cur);
+}
+function fillData(sel, items, cur) {              // items: [label, data key, data value]
+  if (sel.options.length !== items.length || [...sel.options].some((o, i) => o.textContent !== items[i][0]))
+    sel.innerHTML = items.map(([t, k, v], i) => `<option value="${i}" data-${k}="${esc(v)}">${esc(t)}</option>`).join("");
+  if (document.activeElement !== sel) sel.value = String(cur);
+}
+const setIdle = (el, v) => { if (document.activeElement !== el) el.value = v; };
+const press = (el, on) => el.setAttribute("aria-pressed", !!on);
+const DET_NOTE = {InLens: "In-lens SE detector: SE1 from the probe footprint, surface and edge contrast, high resolution at short WD.",
+  SE2: "Everhart–Thornley in the chamber: topography with shadowing, SE2 from backscattered electrons (blurred at high kV).",
+  ESB: "In-lens energy-selective backscatter: material (Z) contrast of low-loss BSE, almost no topography, weak signal.",
+  AsB: "Angle-selective backscatter below the pole piece: Z contrast with some topography.",
+  STEM: "Transmission detector below the specimen: mass-thickness contrast of thin regions."};
+
+async function refresh() {
+  let s;
+  try { s = await (await fetch("/status")).json(); } catch (e) { $("linkChip").className = "link bad"; $("linkChip").textContent = "twin server stopped"; return; }
+  S = s; const o = s.optics;
+  const real = !!s.real;
+  if (!real) wheelRef = null;
+  $("wheelNote").textContent = real
+    ? `Real microscope · wheel: magnification ${Math.round((WHEEL_REAL.magFactor - 1) * 100)} % per step, within ÷${WHEEL_REAL.magRange} … ×${WHEEL_REAL.magRange} of the start · Shift+wheel: focus, within ±${WHEEL_REAL.focusRangeUm} µm · Alt+wheel: stigmator, within ±${WHEEL_REAL.stigRange} % · one step per ${WHEEL_REAL.minIntervalMs} ms · S+click: centre the point`
+    : "Wheel: magnification · Shift+wheel: focus · Alt+wheel: stigmator · S+click or double-click: centre the point";
+  // hub: this page belongs to the SEM device that holds the real microscope (never a simulation).
+  // real_page: this twin is simulation only; the real microscope is that device, whose page is at real_page.
+  const hub = !!s.hub;
+  $("modeTwin").parentElement.hidden = hub;
+  $("modeSem").title = s.real_page ? "Open the SEM device's page: it holds the real microscope" : $("modeSem").title;
+  $("hubOff").hidden = !(hub && !real);
+  press($("modeTwin"), !real); press($("modeSem"), real); $("realBar").hidden = !real; $("realMsg").textContent = real ? (s.real_message || "") : "";
+  document.body.style.boxShadow = real ? "inset 0 0 0 3px #b62324" : "";
+  // real microscope: what cannot be used from this page is not shown at all
+  realOnlyHidden().forEach(el => { if (el) el.style.display = real || hub ? "none" : ""; });
+  $("ip").disabled = real || hub;
+  if ((real || hub) && SIM_TABS.some(n => !$("tab-" + n).hidden)) selectTab("column");
+  $("connBtn").hidden = real; $("discBtn").hidden = !real;
+  $("agentBtn").hidden = !real; $("agentNote").hidden = !real;
+  $("agentBtn").textContent = "Assistant access: " + (s.agent_access ? "ON" : "off");
+  $("agentBtn").classList.toggle("primary", !!s.agent_access);
+  $("connVal").textContent = real ? "connected · " + s.name : hub ? "not connected" : s.real_page ? "simulation only (the real microscope is the SEM device)" : "not connected (digital twin)";
+  $("connBtn").textContent = s.real_page ? "Open the real microscope's page" : "Connect to the real microscope";
+  $("title").textContent = hub ? (real ? s.name : "SEM device") + " · real microscope" : s.real ? s.name : s.name + " Twin";
+  $("linkChip").className = "link " + (s.runup === "Beam On" ? "on" : "wait");
+  $("linkChip").textContent = "API :" + (s.api_port || 8300) + " · " + s.clients + " client" + (s.clients === 1 ? "" : "s");
+  if (s.workbench_url) { $("wbLink").href = s.workbench_url; $("wbAlign").href = s.workbench_url + "#al"; }
+  else { $("wbLink").hidden = true; }
+  // column
+  $("vacVal").textContent = (real ? s.vac_text : s.vacuum) + " · " + s.pressure_mbar.toExponential(1) + " mbar";
+  $("ehtVal").textContent = s.runup + (s.kv ? " · " + s.kv.toFixed(2) + " kV" : "");
+  press($("blankBtn"), s.blanked); $("vacMode").textContent = s.pressure_mbar > 1e-3 && s.vacuum === "Vac OK" ? "variable pressure" : "high vacuum";
+  $("colTab").innerHTML = [["Source", "Schottky FEG, " + (s.limits.eht.min_kv * 1000) + " V – " + s.limits.eht.max_kv + " kV"],
+    ["Beam booster", o.booster_kv ? "+" + o.booster_kv + " kV (on below 20 kV)" : "off (EHT ≥ 20 kV)"],
+    ["Objective Cs / Cc at this WD", o.cs_mm.toFixed(2) + " / " + o.cc_mm.toFixed(2) + " mm"],
+    ["Convergence half-angle α", o.alpha_mrad.toFixed(2) + " mrad"],
+    ["Depth of field (1 px)", s.dof_um.toPrecision(3) + " µm"],
+    ["Wobble amplitude", (s.wobble_amp[0] * 1e6).toPrecision(2) + " µm focus, " + s.wobble_amp[1] + " % stig"]]
+    .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  // beam
+  $("kvVal").textContent = s.kv.toFixed(2) + " kV actual"; setIdle($("kv"), s.kv_target.toFixed(2));
+  const apn = real ? Array.from({length: 7}, (_, i) => "aperture " + (i + 1) + (String(i + 1) === s.aperture_real ? " · " + s.aperture_um + " µm" : ""))
+                   : s.apertures_um.map((a, i) => a + " µm" + (i === s.aperture ? "" : ""));
+  const apCur = real ? +s.aperture_real - 1 : s.aperture;
+  fill($("aperture"), apn, apCur); fill($("aperture2"), apn, apCur);
+  setIdle($("ip"), s.iprobe_pA.toFixed(1)); press($("hcBtn"), s.high_current);
+  $("ipRange").textContent = "3 pA – " + fmtPA(o.i_max_pA) + " with this aperture";
+  setIdle($("ipSlider"), Math.round(1000 * Math.log(s.iprobe_pA / 3) / Math.log(o.i_max_pA / 3)));
+  $("probeVal").textContent = s.probe_nm.toFixed(2) + " nm";
+  const parts = o.probe_parts_nm, pmax = Math.max(...Object.values(parts), 1e-9);
+  $("probeBars").innerHTML = Object.entries(parts).map(([n, v]) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><span class="val" style="width:78px">${n}</span><div style="flex:1;height:7px;background:var(--well);border-radius:3px"><div style="height:7px;width:${100 * v / pmax}%;background:var(--accent);border-radius:3px"></div></div><span class="val" style="width:60px;text-align:right">${v.toFixed(2)} nm</span></div>`).join("");
+  // aperture / stig
+  $("apVal").textContent = `X ${s.ap_align[0].toFixed(2)} %   Y ${s.ap_align[1].toFixed(2)} %`; $("apName").textContent = s.aperture_um + " µm";
+  $("wdVal").textContent = s.wd_mm.toFixed(4) + " mm"; $("stigVal").textContent = `X ${s.stig[0].toFixed(2)} %   Y ${s.stig[1].toFixed(2)} %`;
+  $("stalVal").textContent = `X ${s.stig_align[0].toFixed(2)} %   Y ${s.stig_align[1].toFixed(2)} %`;
+  if (!s.wobbler) s.wobbler = {on: s.wobble === "focus", fast: true, box: false};   // a twin server from before the wobbler
+  press($("wobF"), s.wobbler.on); press($("wobFast"), s.wobbler.fast); press($("wobBox"), s.wobbler.box); drawRoi();
+  document.querySelectorAll("[data-wob]").forEach(b => press(b, b.dataset.wob === s.wobble));
+  // detectors / scan
+  const extShown = s.ext.running || s.ext.on;
+  fill($("det"), EXT_VIEWS.map(v => v[1]), Math.max(0, EXT_VIEWS.findIndex(v => v[0] === s.ext.view)));
+  $("detNote").textContent = extShown
+    ? "External scan: the NI card positions the beam and reads the detector signals directly. Points, dwell and scanned area are on the Scan tab."
+    : "The external scan is not running: choose a detector here or press Start live view on the Scan tab.";
+  setIdle($("bri"), s.brightness); setIdle($("con"), s.contrast);
+  $("briVal").textContent = s.brightness.toFixed(1) + " %"; $("conVal").textContent = s.contrast.toFixed(1) + " %";
+  $("magVal").textContent = Math.round(s.mag).toLocaleString() + " ×  ·  field " + fmtLen(s.field_um * 1e-6);
+  setIdle($("mag"), Math.round(s.mag));
+  const rates = s.rate_dwell_s || [];
+  if (s.ext.on || s.ext.running) {                      // external scan: dwell times and point counts instead
+    const ep = s.ext.params, us = +(ep.dwell_s * 1e6).toPrecision(6);
+    const dw = EXT_DWELLS_US.includes(us) ? EXT_DWELLS_US : EXT_DWELLS_US.concat([us]).sort((a, b) => a - b);
+    fillData($("rate"), dw.map(d => [d === us ? `${d} µs/px · frame ${s.ext.frame_time_s.toPrecision(3)} s` : `${d} µs/px`, "us", d]), dw.indexOf(us));
+    const key = ep.nx + "x" + ep.ny, pts = EXT_POINTS.map(n => n + "x" + n);
+    if (!pts.includes(key)) pts.push(key);
+    fillData($("store"), pts.map(k => [k.replace("x", " × ") + " points", "points", k]), pts.indexOf(key));
+  } else {
+    fill($("rate"), Array.from({length: 16}, (_, i) => i === s.scan_rate ? `${i} · ${(s.dwell_s * 1e6).toPrecision(3)} µs/px · frame ${s.frame_time_s.toPrecision(3)} s` : String(i)), s.scan_rate);
+    fill($("store"), s.stores, s.stores.indexOf(s.store));
+  }
+  $("bsVal").textContent = `X ${s.beamshift[0].toFixed(1)} %   Y ${s.beamshift[1].toFixed(1)} %`;
+  const x = s.ext, xp = x.params, extOn = x.on;
+  $("scanExtNote").hidden = !extOn || !!s.real;
+  $("snapBtn").hidden = !s.real || x.running;
+  $("scanModeVal").textContent = (x.running ? "external scan running" : extOn ? "external scan on" : "internal") + (s.frozen ? " · frozen" : "");
+  $("extNotice").textContent = x.notice || "";
+  $("extStart").disabled = x.running; $("extStop").disabled = !x.running && !extOn;
+  press($("extTwin"), !x.real); press($("extSem"), x.real); $("extTwin").disabled = $("extSem").disabled = x.running;
+  $("extRealNote").hidden = !x.real; $("extBackendVal").textContent = x.real ? "REAL MICROSCOPE" : "digital twin";
+  $("extStart").textContent = x.real ? "Start live view (real SEM)" : "Start live view";
+  $("extState").textContent = x.running && x.paused ? "frozen · frame " + x.frames : x.running ? "running · frame " + x.frames : extOn ? "external scan on, no scan running" : "off";
+  if (x.error) $("extErr").textContent = "Stopped: " + x.error;
+  for (const [id, [key, f]] of Object.entries(EXT_FIELDS)) setIdle($(id), +(xp[key] / f).toPrecision(6));
+  if (document.activeElement !== $("extFov")) $("extFovVal").textContent = Math.round(xp.fov_fraction * 100) + " %";
+  const overRate = x.aggregate_rate > x.ai_max_aggregate * 1.0001;
+  const pixTxt = x.real && !x.hw_field_known ? "read from SmartSEM (AP_WIDTH) when the scan runs" : x.pixel_nm.toPrecision(3) + " nm · " + fmtLen(x.field_um * 1e-6);
+  const lastV = x.real && x.last && x.last.volts ? x.last.volts.map((v, i) => Object.values(x.channels)[i] + " " + v[0].toFixed(3) + " … " + v[1].toFixed(3) + " V").join(" · ") : null;
+  $("extTab").innerHTML = (x.real
+    ? [["Hardware", "REAL microscope: NI card Dev1 + SmartSEM (states are set by Start / Stop, not read back here)"]]
+    : [["DP_EXT_SCAN_CONTROL / SELECT", (extOn ? "On" : "Off") + " / " + x.select],
+       ["Slow blanker (DP_BEAM_BLANKED) / fast blanker", (x.beam_blanked ? "Yes" : "No") + " / " + (x.fast_blanked ? "closed" : "open")]]).concat(lastV ? [["Signal of the last frame", lastV]] : []).concat([
+    ["Pixel size · field", pixTxt],
+    ["Frame time", x.frame_time_s.toPrecision(3) + " s  (" + x.samples.toLocaleString() + " samples)"],
+    ["Sample rate", (x.ai_rate / 1e3).toFixed(0) + " kS/s per input, " + (x.aggregate_rate / 1e6).toFixed(2) + " MS/s in total" + (overRate ? "  — above the card's 1 MS/s" : "")],
+    ["Scan voltages", `X ${x.volts_x[0].toFixed(2)} … ${x.volts_x[1].toFixed(2)} V · Y ${x.volts_y[0].toFixed(2)} … ${x.volts_y[1].toFixed(2)} V`],
+    ["Inputs", Object.entries(x.channels).map(([a, d]) => a + " = " + d).join(", ")]])
+    .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+  press($("srotBtn"), s.scanrot[0]); setIdle($("srot"), s.scanrot[1]); $("srotVal").textContent = s.scanrot[0] ? s.scanrot[1].toFixed(1) + "°" : "off";
+  // stage / specimen
+  const p = s.stage;
+  $("stXY").textContent = `${p.x_mm.toFixed(4)}, ${p.y_mm.toFixed(4)} mm`; $("stZ").textContent = `Z ${p.z_mm.toFixed(3)} mm · specimen WD ${s.true_wd_mm != null ? s.true_wd_mm.toFixed(3) : "?"} mm`;
+  $("stT").textContent = p.t.toFixed(1) + "°"; $("stBusy").textContent = s.stage_busy ? "moving…" : "";
+  [["sx", p.x_mm, 4], ["sy", p.y_mm, 4], ["sz", p.z_mm, 3], ["st", p.t, 1], ["sr", p.r, 1]].forEach(([id, v, n]) => setIdle($(id), v.toFixed(n)));
+  $("stubVal").textContent = s.stub.replace("_", " ");
+  // auto
+  const au = s.auto || {running: false, state: "idle", task: "", lines: [], result: "", error: "restart the twin to use the automatic routines", focus_calibration: "", grey_map: ""};
+  $("autoBig").textContent = au.running ? (AUTO_NAMES[au.task] || au.task) + " running…" : au.state === "idle" ? "Idle" : (AUTO_NAMES[au.task] || au.task) + ": " + au.state;
+  $("autoVal").textContent = au.error || "";
+  $("autoResult").textContent = au.result || "";
+  if (au.task === "click_move" && au.state !== "idle") $("clickMsg").textContent = au.running ? "moving and checking the image …" : (au.error || au.result);
+  const sm = au.stage_map;
+  $("clickCal").textContent = !real ? "not needed on the twin" : sm ? `calibrated ${(sm.date || "").replace("T", " ")} · scale ${sm.scale.toFixed(2)} · rotation sense ${sm.sign > 0 ? "+" : sm.sign < 0 ? "−" : "unknown"}` : "not calibrated: directions are a guess";
+  $("autoCal").textContent = "calibration: " + au.focus_calibration; $("autoMap").textContent = au.grey_map;
+  document.querySelectorAll("[data-auto]").forEach(b => b.disabled = b.dataset.auto === "abort" ? !au.running : au.running);
+  $("abcBtn").disabled = au.running;
+  const al = $("autoLog"), alEnd = !al.textContent || al.scrollTop + al.clientHeight >= al.scrollHeight - 4;
+  al.textContent = au.lines.join("\n"); if (alEnd) al.scrollTop = al.scrollHeight;
+  // header
+  press($("driftBtn"), s.drift);
+  // screen HUD
+  $("hud").innerHTML = (extOn
+      ? x.real ? `<b style="color:#ff7b72">REAL MICROSCOPE · external scan</b><br>${xp.nx} × ${xp.ny} · dwell ${(xp.dwell_s * 1e6).toPrecision(3)} µs · values on the status bar below are the twin's`
+      : `<b>External scan</b> · ${s.kv.toFixed(2)} kV · WD <b>${s.wd_mm.toFixed(3)}</b> mm<br>Mag <b>${Math.round(s.mag).toLocaleString()} ×</b> · ${xp.nx} × ${xp.ny} · dwell ${(xp.dwell_s * 1e6).toPrecision(3)} µs`
+      : `<b>${esc(s.detector)}</b> · ${s.kv.toFixed(2)} kV · WD <b>${s.wd_mm.toFixed(3)}</b> mm<br>Mag <b>${Math.round(s.mag).toLocaleString()} ×</b> · ${s.store} · speed ${s.scan_rate}`) +
+    (s.wobble !== "off" ? `<br><span style="color:var(--accent)">wobble: ${s.wobble}</span>` : "");
+  $("cur").textContent = s.iprobe_pA >= 1000 ? (s.iprobe_pA / 1000).toFixed(2) + "k" : s.iprobe_pA.toFixed(1);
+  const field = extOn ? x.field_um * 1e-6 / x.panel_fraction : s.field_um * 1e-6, target = field * 0.2, pw = Math.pow(10, Math.floor(Math.log10(target)));
+  const bar = [5, 2, 1].map(m => m * pw).find(v => v <= target) || pw;
+  $("scalebar").querySelector("i").style.width = (bar / field * $("box").clientWidth) + "px";
+  $("scalebar").querySelector("span").textContent = fmtLen(bar);
+  $("frz").textContent = extOn || x.running ? (x.running ? (x.paused ? "FROZEN · external scan paused" : "") : "external scan on · no scan running") : s.frozen ? "FROZEN" : s.freeze_pending ? "freezing at end of frame…" : s.stage_busy ? "stage moving" : "";
+  $("status").innerHTML = [["EHT", s.kv.toFixed(2) + " kV"], ["I probe", fmtPA(s.iprobe_pA)], ["Aperture", s.aperture_um + " µm"], ["WD", s.wd_mm.toFixed(3) + " mm"],
+    ["Mag", Math.round(s.mag).toLocaleString() + "×"], ["Pixel", (extOn ? x.pixel_nm : s.pixel_nm).toPrecision(3) + " nm"], ["Probe", s.probe_nm.toFixed(2) + " nm"],
+    ["Dwell", ((extOn ? xp.dwell_s : s.dwell_s) * 1e6).toPrecision(3) + " µs"], ["Scan", extOn ? "external" : "internal"], ["Stage", p.x_mm.toFixed(3) + ", " + p.y_mm.toFixed(3) + " mm"], ["T", p.t.toFixed(1) + "°"],
+    ["Vac", s.vacuum]].map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join("");
+  // logs
+  const lines = s.calls.map(c => c[0] + "  " + c[1]).join("\n"), lg = $("log"), atEnd = !lg.textContent || lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 4;
+  lg.textContent = lines; if (atEnd) lg.scrollTop = lg.scrollHeight;
+  $("logFull").textContent = s.calls.map(c => c[1]).join("\n");
+  procedure(s);
+  if (!$("truthWrap").hidden) loadTruth();
+  if (!$("tab-rays").hidden) drawCol();
+}
+setInterval(refresh, 600);
+refresh();
+
+async function loadTruth() {
+  const t = await (await fetch("/truth")).json();
+  const r = (a, n = 2) => Array.isArray(a) ? a.map(v => (+v).toFixed(n)).join(", ") : a;
+  const rows = [["Defocus (focus − surface)", (t.defocus_m * 1e6).toFixed(3) + " µm", Math.abs(t.defocus_m) < t.depth_of_field_m],
+    ["Depth of field (1 px)", (t.depth_of_field_m * 1e6).toPrecision(3) + " µm"],
+    ["True specimen WD", (t.true_wd_m * 1e3).toFixed(4) + " mm"],
+    ["Hidden astigmatism", r(t.hidden_stig) + " %"], ["Stigmator for zero astigmatism", r(t.stig_to_set) + " %"],
+    ["Residual astigmatism", r(t.residual_stig) + " %", Math.hypot(...t.residual_stig) < 0.5],
+    ["Hidden aperture offset", r(t.hidden_aperture) + " %"], ["Aperture alignment for centred", r(t.aperture_align_to_set) + " %"],
+    ["Residual aperture offset", r(t.residual_aperture) + " %", Math.hypot(...t.residual_aperture) < 1.5],
+    ["Residual stigmator centring", r(t.residual_stig_centring) + " %", Math.hypot(...t.residual_stig_centring) < 2],
+    ["Drift since last stage move", r(t.drift_nm, 1) + " nm"], ["Stub", t.stub], ["Probe (last image)", t.probe_fwhm_m ? (t.probe_fwhm_m * 1e9).toFixed(2) + " nm" : "–"],
+    ["Electrons per pixel", t.electrons_per_pixel ? Math.round(t.electrons_per_pixel) : "–"],
+    ["Interaction range", t.interaction_range_m ? fmtLen(t.interaction_range_m) : "–"]];
+  $("truth").innerHTML = rows.map(([a, b, ok]) => `<tr><td>${a}</td><td class="${ok === undefined ? "" : ok ? "ok" : "bad"}">${esc(b)}</td></tr>`).join("");
+}
+
+// ------------------------------------------------------------------ imaging procedure (cues from the twin's state)
+const STEPS = [
+  ["Pump and switch EHT on", "Column tab: Vac OK, then EHT on.", s => s.vacuum === "Vac OK" && s.runup === "Beam On", "column"],
+  ["Find the specimen at low magnification", "Scan tab: 100–500×. Specimen tab: choose a stub.", s => s.stub !== "holder", "spec"],
+  ["Focus roughly", "Shift+wheel at 1–5 kx until the edges are sharp.", s => Math.abs(s.defocus_um) < 3 * s.dof_um || s.mag > 5000, "stig"],
+  ["Centre the aperture", "Align tab: wobble focus at 10–50 kx, centre until the image only breathes.", s => Math.hypot(...s.optics.aperture_offset_pct) < 1.5, "ap"],
+  ["Centre the stigmators", "Align tab: wobble stig X, then Y; centre until the image stays still.", s => Math.hypot(...s.optics.stig_centre_pct) < 2, "stig"],
+  ["Correct astigmatism", "At 50–100 kx: focus between the two streaked images, sharpen with stig X / Y.", s => s.optics.astig_um < 0.3, "stig"],
+  ["Focus at the working magnification", "Fine focus (Ctrl+Shift+wheel) or Auto focus.", s => s.mag >= 20000 && Math.abs(s.defocus_um) < s.dof_um, "stig"],
+  ["Brightness / contrast, acquire", "Align tab: auto B/C, then Acquire.", s => gallery.length > 0, "det"],
+];
+let stepsBuilt = false;
+// The guide (tab cues and the procedure list) is off unless switched on with "Guide cues"; the choice is kept on this computer.
+let guideOn = false;
+try { guideOn = localStorage.getItem("sem2_guide") === "1"; } catch (e) {}
+function showGuide() { press($("guideBtn"), guideOn); $("stepsPanel").hidden = !guideOn; if (!guideOn) tabs.forEach(t => t.classList.remove("cue")); }
+$("guideBtn").onclick = () => { guideOn = !guideOn; try { localStorage.setItem("sem2_guide", guideOn ? "1" : "0"); } catch (e) {} showGuide(); if (S) procedure(S); };
+showGuide();
+function procedure(s) {
+  if (!stepsBuilt) {
+    $("steps").innerHTML = STEPS.map(([t, h], i) => `<li data-i="${i}"><div>${esc(t)}<small>${esc(h)}</small></div></li>`).join("");
+    $("steps").onclick = e => { const li = e.target.closest("li"); if (li) selectTab(STEPS[+li.dataset.i][3]); };
+    stepsBuilt = true;
+  }
+  let first = -1, n = 0;
+  STEPS.forEach((st, i) => { let ok = false; try { ok = st[2](s); } catch (e) {}
+    const li = $("steps").children[i]; li.classList.toggle("done", ok); li.classList.remove("now");
+    if (ok) n++; else if (first < 0) first = i; });
+  if (first >= 0) $("steps").children[first].classList.add("now");
+  $("stepCount").textContent = n + " / " + STEPS.length;
+  tabs.forEach(t => t.classList.toggle("cue", guideOn && first >= 0 && STEPS[first][3] === t.dataset.tab));
+}
+
+// ------------------------------------------------------------------ ray diagram of the Gemini column
+let colView = "both", dockView = "x";
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { colView = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(x => press(x, x === b)); drawCol(); });
+document.querySelectorAll("[data-dock]").forEach(b => b.onclick = () => { dockView = b.dataset.dock;
+  document.querySelectorAll("[data-dock]").forEach(x => press(x, x === b)); });
+["colAnim", "colRays", "colErr", "colSig"].forEach(id => $(id).onchange = drawCol);
+$("colPng").onclick = () => { const a = document.createElement("a"); a.download = "gemini_ray_diagram.png"; a.href = $("colCanvas").toDataURL("image/png"); a.click(); };
+
+const Z = {gun: 40, ext: 85, anode: 125, cond: 230, ap: 330, esb: 420, inlens: 500, scan1: 560, scan2: 620, obj: 720, elec: 768};
+function zSpec(s) { return 790 + 150 * (1 - Math.exp(-(s.true_wd_mm ?? s.wd_mm) / 8)); }
+
+function rays(s, axis, opt, t) {
+  // first-order trace in display units: lateral x (px), z (px).  Returns ray polylines + stops + focus info.
+  const o = s.optics, err = opt.err;
+  const nR = opt.n, i = axis === "x" ? 0 : 1;
+  let frac = o.current_fraction;
+  if (opt.anim === "current") frac = 0.05 + 0.95 * (0.5 + 0.5 * Math.sin(t * 1.4));
+  const Rap = 5 + 16 * Math.sqrt(o.aperture_um / 120);                  // aperture radius (display)
+  const apOff = err ? Math.max(-14, Math.min(14, o.aperture_offset_pct[i] * 0.45)) : 0;
+  const Rc = 34, Rb = Rap / Math.sqrt(Math.max(frac, 0.02));            // beam radius at the aperture: I ∝ (Rap/Rb)²
+  const zx = (Z.ap * Rc + Z.cond * Rb) / (Rc + Rb);                     // condenser crossover
+  const zs = zSpec(s);
+  // focus position relative to the specimen (exaggerated): defocus ± astigmatism, ±60 px
+  let dfu = err ? (s.defocus_um || 0) : 0;
+  if (opt.anim === "focus") dfu += s.wobble_amp[0] * 1e6 * Math.sin(t * 5);
+  if (s.wobble === "focus" && opt.anim !== "focus") dfu += s.wobble_amp[0] * 1e6 * Math.sin(Date.now() / 1200 * 2 * Math.PI);
+  const ast = err ? o.astig_xy_um[0] * (axis === "x" ? 1 : -1) : 0;
+  const scale = Math.max(s.dof_um * 3, 0.05);
+  const zf = zs - 60 * Math.tanh((dfu + ast) / scale);
+  const scan = opt.anim === "scan" ? 10 * Math.sin(t * 2.2) : 0;     // deflection angle (display)
+  const out = [], stops = [];
+  for (let k = 0; k < nR; k++) {
+    const a0 = (k / (nR - 1) - 0.5) * 2;                               // -1..1 across the source cone
+    const pts = [[0, Z.gun]];
+    // gun -> condenser: cone opening to ±Rc
+    const xc = a0 * Rc; pts.push([a0 * 8, Z.anode], [xc, Z.cond]);
+    // condenser -> crossover -> aperture
+    const xap = xc * (Z.ap - zx) / (Z.cond - zx);
+    if (Math.abs(xap - apOff) > Rap) { pts.push([xap, Z.ap]); stops.push([xap, Z.ap]); out.push({pts, stopped: true}); continue; }
+    pts.push([xap, Z.ap]);
+    // below the aperture the cone keeps diverging from the crossover (display: about 1.8x wider at the objective)
+    let slope = (0.8 * xap) / (Z.obj - Z.ap);
+    // scan coils: double deflection pivoting at the objective
+    let x1 = xap + slope * (Z.scan1 - Z.ap); pts.push([x1, Z.scan1]);
+    slope += scan / (Z.scan2 - Z.scan1) * 0.5;
+    let x2 = x1 + slope * (Z.scan2 - Z.scan1); pts.push([x2, Z.scan2]);
+    slope -= scan / (Z.obj - Z.scan2) * 1.0;
+    const xo = x2 + slope * (Z.obj - Z.scan2); pts.push([xo, Z.obj]);
+    // objective: images the crossover (object at zx, virtual through the aperture offset) to zf
+    const chief = scan * 0.6 + (err ? apOff * 0.25 * (zf - zs) / 60 : 0);    // landing point: scan + aperture shift with focus
+    const sl = (chief - xo) / (zf - Z.obj);
+    pts.push([xo + sl * (zs - Z.obj), zs]);
+    out.push({pts, stopped: false});
+  }
+  return {rays: out, stops, zx, zf, zs, Rap, apOff, Rb, frac};
+}
+
+function drawColumn(cv, s, views, opt, t) {
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue(n).trim();
+  const labelW = opt.labels ? 150 : 8, nv = views.length, colW = (W - labelW - 8) / nv;
+  const sy = (opt.labels ? H - 160 : H) / 1000, small = !opt.labels;      // full view: room for the focus inset below
+  g.font = (small ? "10px " : "12px ") + C("--sans");
+  const zs = zSpec(s);
+  const items = [["Schottky FEG", Z.gun, (s.kv).toFixed(2) + " kV"], ["Extractor", Z.ext, ""], ["Anode · booster", Z.anode, s.optics.booster_kv ? "+" + s.optics.booster_kv + " kV" : ""],
+    ["Condenser", Z.cond, fmtPA(s.iprobe_pA)], ["Aperture", Z.ap, s.aperture_um + " µm"], ["EsB detector", Z.esb, "filter grid"],
+    ["InLens SE detector", Z.inlens, ""], ["Scan coils", Z.scan1, ""], ["", Z.scan2, ""], ["Objective (magnetic)", Z.obj, "WD " + s.wd_mm.toFixed(3) + " mm"],
+    ["Electrostatic lens", Z.elec, ""], ["Specimen", zs, s.true_wd_mm != null ? "at " + s.true_wd_mm.toFixed(3) + " mm" : ""]];
+  if (opt.labels) items.forEach(([n, z, v]) => { if (!n) return; g.fillStyle = C("--ink"); g.fillText(n, 8, z * sy + 4); if (v) { g.fillStyle = C("--muted"); g.fillText(v, 8, z * sy + 18); } });
+  views.forEach((ax, vi) => {
+    const x0 = labelW + colW * vi + colW / 2, sx = Math.min(colW / 130, 2.6);
+    const X = x => x0 + x * sx, Y = z => z * sy;
+    const r = rays(s, ax, opt, t);
+    g.save();
+    g.fillStyle = C("--muted"); g.textAlign = "center"; g.fillText(ax + "–z view", x0, 14);
+    // axis
+    g.strokeStyle = C("--line-2"); g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x0, Y(20)); g.lineTo(x0, Y(990)); g.stroke(); g.setLineDash([]);
+    // booster tube
+    if (s.optics.booster_kv) { g.fillStyle = "rgba(127,178,229,.07)"; g.fillRect(X(-48), Y(Z.anode), 96 * sx, Y(Z.elec) - Y(Z.anode)); }
+    // elements
+    const lens = (z, w) => { g.strokeStyle = C("--ink"); g.lineWidth = 1.2; g.beginPath(); g.ellipse(x0, Y(z), w * sx, 5, 0, 0, 2 * Math.PI); g.stroke(); };
+    g.strokeStyle = C("--muted"); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(X(-6), Y(Z.gun) - 10); g.lineTo(x0, Y(Z.gun)); g.lineTo(X(6), Y(Z.gun) - 10); g.stroke();       // tip
+    [[Z.ext, 10], [Z.anode, 14]].forEach(([z, w]) => { g.beginPath(); g.moveTo(X(-50), Y(z)); g.lineTo(X(-w), Y(z)); g.moveTo(X(w), Y(z)); g.lineTo(X(50), Y(z)); g.stroke(); });
+    lens(Z.cond, 50);
+    // aperture strip (offset = misalignment)
+    g.strokeStyle = C("--accent"); g.lineWidth = 3;
+    g.beginPath(); g.moveTo(X(-60), Y(Z.ap)); g.lineTo(X(r.apOff - r.Rap), Y(Z.ap)); g.moveTo(X(r.apOff + r.Rap), Y(Z.ap)); g.lineTo(X(60), Y(Z.ap)); g.stroke();
+    // detectors
+    const det = s.detector;
+    const detBox = (z, name, w) => { g.lineWidth = 3; g.strokeStyle = det === name ? C("--violet") : C("--line-2");
+      g.beginPath(); g.moveTo(X(-w - 30), Y(z)); g.lineTo(X(-w), Y(z)); g.moveTo(X(w), Y(z)); g.lineTo(X(w + 30), Y(z)); g.stroke(); };
+    detBox(Z.esb, "ESB", 6); detBox(Z.inlens, "InLens", 10);
+    g.lineWidth = 1; g.strokeStyle = C("--line-2"); [Z.scan1, Z.scan2].forEach(z => { g.strokeRect(X(-40), Y(z) - 5, 8 * sx, 10); g.strokeRect(X(32), Y(z) - 5, 8 * sx, 10); });
+    // objective pole piece + electrostatic electrode
+    g.fillStyle = "#3a4552"; g.beginPath(); g.moveTo(X(-62), Y(Z.obj - 40)); g.lineTo(X(-18), Y(Z.obj - 40)); g.lineTo(X(-10), Y(Z.elec - 6)); g.lineTo(X(-62), Y(Z.elec - 6)); g.fill();
+    g.beginPath(); g.moveTo(X(62), Y(Z.obj - 40)); g.lineTo(X(18), Y(Z.obj - 40)); g.lineTo(X(10), Y(Z.elec - 6)); g.lineTo(X(62), Y(Z.elec - 6)); g.fill();
+    lens(Z.obj, 18);
+    g.strokeStyle = C("--info"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(-40), Y(Z.elec)); g.lineTo(X(-8), Y(Z.elec)); g.moveTo(X(8), Y(Z.elec)); g.lineTo(X(40), Y(Z.elec)); g.stroke();
+    if (det === "AsB") { g.strokeStyle = C("--violet"); g.lineWidth = 3; g.beginPath(); g.moveTo(X(-30), Y(Z.elec + 10)); g.lineTo(X(-6), Y(Z.elec + 10)); g.moveTo(X(6), Y(Z.elec + 10)); g.lineTo(X(30), Y(Z.elec + 10)); g.stroke(); }
+    // SE2 (ETD) at the side, STEM below
+    g.strokeStyle = det === "SE2" ? C("--violet") : C("--line-2"); g.lineWidth = 2; g.strokeRect(X(52), Y(zs) - 40, 10 * sx, 22);
+    g.strokeStyle = det === "STEM" ? C("--violet") : C("--line-2"); g.beginPath(); g.moveTo(X(-25), Y(975)); g.lineTo(X(25), Y(975)); g.stroke();
+    // specimen surface
+    g.strokeStyle = C("--ink"); g.lineWidth = 2; g.beginPath(); g.moveTo(X(-60), Y(zs)); g.lineTo(X(60), Y(zs)); g.stroke();
+    // focus plane marker
+    g.setLineDash([2, 3]); g.strokeStyle = C("--cyan"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(-22), Y(r.zf)); g.lineTo(X(22), Y(r.zf)); g.stroke(); g.setLineDash([]);
+    // rays
+    const beamOn = s.runup === "Beam On" && !s.blanked;
+    if (beamOn) {
+      g.strokeStyle = "rgba(230,173,72,.75)"; g.lineWidth = 1;
+      r.rays.forEach(ray => { g.beginPath(); ray.pts.forEach(([x, z], j) => j ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.stroke(); });
+      g.fillStyle = C("--bad"); r.stops.forEach(([x, z]) => { g.beginPath(); g.arc(X(x), Y(z), 2.2, 0, 7); g.fill(); });
+      g.fillStyle = C("--accent"); g.beginPath(); g.arc(x0, Y(r.zx), 2.5, 0, 7); g.fill();
+      if (opt.labels) { g.fillStyle = C("--muted"); g.textAlign = "left"; g.fillText("crossover", X(6), Y(r.zx) + 4); }
+      // signal electrons
+      if (opt.sig) {
+        const land = r.rays.find(q => !q.stopped); const xl = land ? land.pts[land.pts.length - 1][0] : 0;
+        g.strokeStyle = "rgba(180,140,240,.85)"; g.lineWidth = 1.2; g.beginPath();
+        for (let q = -1; q <= 1; q += 2) {
+          if (det === "InLens" || det === "ESB") {
+            const zt = det === "InLens" ? Z.inlens : Z.esb;
+            g.moveTo(X(xl), Y(zs));
+            for (let z = zs; z >= zt; z -= 6) { const ph = (zs - z) / 25; g.lineTo(X(xl + q * (6 + 4 * Math.sin(ph)) * (det === "ESB" ? 0.5 : 1) + (det === "InLens" ? q * Math.min(18, (zs - z) / 20) : 0)), Y(z)); }
+          } else if (det === "SE2") { g.moveTo(X(xl), Y(zs)); g.quadraticCurveTo(X(30 + q * 4), Y(zs - 50), X(52), Y(zs) - 30); }
+          else if (det === "AsB") { g.moveTo(X(xl), Y(zs)); g.lineTo(X(q * 20), Y(Z.elec + 10)); }
+          else if (det === "STEM") { g.moveTo(X(xl), Y(zs)); g.lineTo(X(q * 15), Y(975)); }
+        }
+        g.stroke();
+      }
+    } else { g.fillStyle = C("--muted"); g.textAlign = "center"; g.fillText(s.runup !== "Beam On" ? "EHT off" : "beam blanked", x0, Y(500)); }
+    g.restore();
+  });
+  if (opt.labels) {          // focus inset: what the probe looks like at the specimen
+    const o = s.optics, bw = Math.min(420, W - 16), bx = (W - bw) / 2, by = H - 148, bh = 140;
+    g.fillStyle = "rgba(18,22,27,.92)"; g.strokeStyle = C("--line-2"); g.lineWidth = 1; g.fillRect(bx, by, bw, bh); g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = C("--muted"); g.font = "11px " + C("--sans"); g.textAlign = "left";
+    g.fillText("Probe at the specimen, x–z (vertical in µm; band: depth of field)", bx + 8, by + 14);
+    const zsc = (bh - 40) / Math.max(4 * s.dof_um, Math.abs(s.defocus_um || 0) * 2.4, 0.2), cx = bx + bw / 2, cy = by + 26 + (bh - 40) / 2;
+    const df = (opt.err ? (s.defocus_um || 0) + o.astig_xy_um[0] : 0), a = o.alpha_mrad * 1e-3;
+    const fy = cy - df * zsc;                   // focus above (+) / below the surface line
+    const hw = Math.min(bw / 2 - 10, 60);
+    g.strokeStyle = "rgba(230,173,72,.85)"; g.beginPath(); g.moveTo(cx - hw, fy - hw / Math.max(a * 1e3 / 4, 0.3)); g.lineTo(cx, fy); g.lineTo(cx + hw, fy - hw / Math.max(a * 1e3 / 4, 0.3)); g.stroke();
+    g.beginPath(); g.moveTo(cx, fy); g.lineTo(cx - hw * 0.6, fy + hw * 0.6 / Math.max(a * 1e3 / 4, 0.3)); g.moveTo(cx, fy); g.lineTo(cx + hw * 0.6, fy + hw * 0.6 / Math.max(a * 1e3 / 4, 0.3)); g.stroke();
+    g.strokeStyle = C("--ink"); g.lineWidth = 2; g.beginPath(); g.moveTo(bx + 10, cy); g.lineTo(bx + bw - 10, cy); g.stroke();
+    g.fillStyle = "rgba(95,211,217,.2)"; g.fillRect(bx + 10, cy - s.dof_um / 2 * zsc, bw - 20, s.dof_um * zsc);
+    g.fillStyle = C("--ink"); g.font = "11px " + C("--mono");
+    g.fillText(`defocus ${(s.defocus_um || 0).toFixed(2)} µm  α ${o.alpha_mrad.toFixed(1)} mrad`, bx + 8, by + bh - 6);
+  }
+}
+
+function drawCol() {
+  if (!S || $("tab-rays").hidden) return;
+  const opt = {n: +$("colRays").value, err: $("colErr").checked, sig: $("colSig").checked, anim: $("colAnim").value, labels: true};
+  drawColumn($("colCanvas"), S, colView === "both" ? ["x", "y"] : [colView], opt, performance.now() / 1000);
+  const o = S.optics, r = rays(S, "x", opt, 0);
+  $("colRead").innerHTML = [["Convergence α", o.alpha_mrad.toFixed(2) + " mrad"], ["Beam through the aperture", (100 * o.current_fraction).toFixed(1) + " %"],
+    ["Probe current (max)", fmtPA(S.iprobe_pA) + " (" + fmtPA(o.i_max_pA) + ")"], ["Probe size", S.probe_nm.toFixed(2) + " nm"],
+    ["Cs / Cc", o.cs_mm.toFixed(2) + " / " + o.cc_mm.toFixed(2) + " mm"], ["Booster", o.booster_kv ? "+" + o.booster_kv + " kV" : "off"],
+    ["Defocus", (S.defocus_um ?? 0).toFixed(3) + " µm"], ["Depth of field", S.dof_um.toPrecision(3) + " µm"],
+    ["Astigmatism (line foci ±)", o.astig_um.toFixed(2) + " µm @ " + o.astig_angle_deg.toFixed(0) + "°"],
+    ["Aperture offset", o.aperture_offset_pct.map(v => v.toFixed(1)).join(", ") + " %"]]
+    .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+}
+(function animate() {
+  const t = performance.now() / 1000;
+  if (S) {
+    if (!$("rayDock").hidden) drawColumn($("dockCanvas"), S, [dockView], {n: 9, err: true, sig: true, anim: S.wobble === "focus" ? "off" : "off", labels: false}, t);
+    if (!$("tab-rays").hidden && ($("colAnim").value !== "off" || S.wobble !== "off")) drawCol();
+  }
+  requestAnimationFrame(animate);
+})();
+window.addEventListener("resize", drawCol);
+</script>
+</body>
+</html>

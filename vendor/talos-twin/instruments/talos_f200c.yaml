@@ -1,0 +1,19 @@
+# Instrument profile: Talos F200C (TEM and STEM, no EDS). See talos_f200x.yaml for the keys.
+instrument:
+  id: talos_f200c
+  name: Talos F200C
+  vendor: Thermo Fisher Scientific
+  model: Talos F200C G2
+  description: 200 kV X-FEG, C-TWIN objective, BM-Ceta, HAADF / BF STEM, no EDS
+  location: ""
+  high_tension_kv: [120, 200]
+  operation_modes: [tem_imaging, tem_diffraction, stem]
+  detectors:
+    cameras: [BM-Ceta, Flucam]
+    scanning: [HAADF, BF]
+    eds: null
+  autoscript: {host: "", port: 7521}
+  nexus:
+    tem_imaging: nexus/talos_f200x_tem.yaml        # the F200X column files stand in (same twin model)
+    tem_diffraction: nexus/talos_f200x_diffraction.yaml
+    stem: nexus/talos_f200x_stem.yaml

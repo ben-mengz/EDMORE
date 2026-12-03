@@ -1,0 +1,86 @@
+// Builds the documentation site into site/dist from docs/*.md and site/index.html.
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { dirname, join, normalize, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { marked } from 'marked'
+
+const site = dirname(fileURLToPath(import.meta.url))
+const root = join(site, '..')
+const docs = join(root, 'docs')
+const dist = join(site, 'dist')
+const repo = `https://github.com/ben-mengz/EDMORE/blob/${process.env.GITHUB_REF_NAME || 'main'}`
+
+export const sections = [
+  ['Use the app', [['getting-started', 'Getting started'], ['digital-twin', 'Digital twins'], ['twins-ports-and-tools', 'Ports, MCP and tool editor']]],
+  ['How it works', [['architecture', 'Architecture'], ['harness-design', 'Harness design'], ['desktop-app', 'Desktop app']]],
+  ['Build on it', [['cordis-plugins', 'Developing Cordis plugins'], ['development', 'Development'], ['open-source', 'Open-source projects']]],
+  ['Get involved', [['problems-to-solve', 'Problems to be solved']]],
+]
+const pages = sections.flatMap(([, items]) => items)
+
+// A link to a published page stays on the site; anything else in the repository goes to GitHub.
+export function rewriteLink(href, from = 'docs') {
+  if (/^(https?:|mailto:|#)/.test(href)) return href
+  const [path, anchor] = href.split('#')
+  const target = normalize(join(from, path))
+  const hash = anchor ? `#${anchor}` : ''
+  if (target === 'README.md') return `index.html${hash}`
+  const page = /^docs\/([^/]+)\.md$/.exec(target)?.[1]
+  if (page && pages.some(([id]) => id === page)) return `${page}.html${hash}`
+  if (target.startsWith('docs/diagrams/')) return target.slice('docs/'.length)
+  return `${repo}/${target}${hash}`
+}
+
+// Matches GitHub's heading anchors, so links work the same on the site and in the repository.
+const slug = text => text.replace(/[`*]/g, '').trim().toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-')
+
+function renderPage(id, title, markdown) {
+  // The first lines of each document are its title and a navigation row; the site has its own.
+  const body = markdown.replace(/^# .*\n+(\[Documentation home\].*\n+)?/, '')
+  const renderer = new marked.Renderer()
+  const link = renderer.link.bind(renderer)
+  const image = renderer.image.bind(renderer)
+  renderer.link = token => link({ ...token, href: rewriteLink(token.href) })
+  renderer.image = token => image({ ...token, href: rewriteLink(token.href) })
+  renderer.heading = ({ tokens, depth, text }) =>
+    `<h${depth} id="${slug(text)}">${renderer.parser.parseInline(tokens)}</h${depth}>\n`
+  const html = marked.parse(body, { renderer, gfm: true })
+  const nav = sections.map(([name, items]) => `<h2>${name}</h2><ul>${items.map(([page, label]) =>
+    `<li><a href="${page}.html"${page === id ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul>`).join('')
+  const at = pages.findIndex(([page]) => page === id)
+  const next = pages[at + 1]
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title} · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary>${nav}</details>
+<main><h1>${title}</h1>${html}${next ? `<a class="next" href="${next[0]}.html"><span>Next</span>${next[1]}</a>` : ''}</main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>
+`
+}
+
+export async function build() {
+  await rm(dist, { recursive: true, force: true })
+  await mkdir(join(dist, 'diagrams'), { recursive: true })
+  await cp(join(site, 'index.html'), join(dist, 'index.html'))
+  await cp(join(site, 'style.css'), join(dist, 'style.css'))
+  await cp(join(docs, 'diagrams'), join(dist, 'diagrams'), { recursive: true, filter: file => !file.endsWith('.excalidraw') })
+  await writeFile(join(dist, '.nojekyll'), '')
+  for (const [id, title] of pages) {
+    const markdown = await readFile(join(docs, `${id}.md`), 'utf8')
+    await writeFile(join(dist, `${id}.html`), renderPage(id, title, markdown))
+  }
+  return relative(root, dist)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(`Built ${await build()}`)

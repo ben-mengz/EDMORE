@@ -1,0 +1,34 @@
+# Replay of the real talos_10 run (Meng, 2026-11-27; talos/notebooks/talos_10_mag_change_workflow.ipynb, outputs kept,
+# and talos/notebooks/results/2026-11-27/README.md) on the calibrated twin. Used by
+# plugin-talos/python/tests/test_twin_talos10_replay.py; set on a running twin with the configuration key
+#   twin.scenario={"beam_offset_nm": {...}}      ({"beam_offset_nm": null} takes it off)
+scenario:
+  name: talos_10, SA 58000 x -> SA 190 kx, the beam centre leaves the screen
+  start:                         # talos_10 A01, but spot 3: Meng 2026-11-28, TEM mode always runs at spot 3
+    magnification: SA 58000 x     # (the real run was at spot 2; the currents below are scaled by 1 / 1.89)
+    spot_size_index: 3
+    intensity: 0.457138
+  to: SA 190 kx                  # talos_10 S2 (one step of the plan: SA 58000 x -> SA 190 kx)
+  # The beam position error (nm at the specimen) the step leaves at every step above SA 58000 x (page steps, label
+  # values). Twin setting chosen so that the twin reads what the Talos read (below); the Talos itself gave no
+  # position: S5 moved the beam shift by about 280 nm ((+640, -389) -> (+406, -234) nm) and the beam was still out.
+  beam_offset_nm:
+    "74000": [-325, 195]
+    "94000": [-325, 195]
+    "120000": [-325, 195]
+    "150000": [-325, 195]
+    "190000": [-325, 195]
+    "245000": [-325, 195]
+    "310000": [-325, 195]
+    "390000": [-325, 195]
+    "500000": [-325, 195]
+    "630000": [-325, 195]
+    "650000": [-325, 195]
+    "820000": [-325, 195]
+    "1050000": [-325, 195]
+  real:                          # what the Talos read at SA 190 kx
+    s3_intensity: 0.48081        # S3 look: intensity 0.48081, spot 2
+    s3_current_pA: 0             # S3: 0 pA (the Flucam showed noise)
+    s4_range: [0.4658, 0.4858]   # S4 condense scan, intensity 0.4658 .. 0.4858 around the crossover
+    s4_max_pA: [80, 400]         # S4 at spot 2: at most about 550 pA (0.4713: 452 pA, 0.4728: 550 pA), so ~290 pA at
+                                 # spot 3 (talos_10 S7: spot 3 -> 2 x 1.89); 0 pA at 0.4743 .. 0.4808

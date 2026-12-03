@@ -1,0 +1,19 @@
+# Instrument profile: Talos L120C (120 kV TEM only: imaging and diffraction, no STEM, no EDS).
+# See talos_f200x.yaml for the keys.
+instrument:
+  id: talos_l120c
+  name: Talos L120C
+  vendor: Thermo Fisher Scientific
+  model: Talos L120C G2
+  description: 120 kV TEM (LaB6), C-TWIN objective, Ceta camera; imaging and diffraction
+  location: ""
+  high_tension_kv: [120]           # the real L120C also runs 20-80 kV; the twin models 120 kV
+  operation_modes: [tem_imaging, tem_diffraction]
+  detectors:
+    cameras: [BM-Ceta, Flucam]
+    scanning: []
+    eds: null
+  autoscript: {host: "", port: 7521}
+  nexus:
+    tem_imaging: nexus/talos_f200x_tem.yaml
+    tem_diffraction: nexus/talos_f200x_diffraction.yaml

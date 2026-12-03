@@ -1,0 +1,170 @@
+# Calibration of the SEM twin to GeminiSEM 500-70-26 (SmartSEM V05.09.00.00 : 16-Apr-15), from semcal_sem_20261203-145113 + semcal_sem_20261203-143123.
+# Written by calibration/sem/semcal_analyze.py; loaded by vendor/sem-twin/sem_twin/calibration.py when the
+# instrument profile names this file (calibration: ...). SEM_TWIN_CALIBRATION=off gives the uncalibrated twin.
+# `sources` says where every number comes from; `checks` holds measured numbers the twin does not use.
+calibration:
+  measured: '20261203-145113 .. 20261203-150610, GeminiSEM 500-70-26, SmartSEM V05.09.00.00 : 16-Apr-15'
+  bundle: semcal_sem_20261203-145113 + semcal_sem_20261203-143123
+  target: microscope
+  acquire: external
+  profile:
+    objective: {wd_min_mm: 0.0, wd_max_mm: 38.0}
+    eht: {min_kv: 0.01, max_kv: 30.0}
+    stage:
+      x_mm: [0.0, 130.0]
+      y_mm: [0.0, 130.0]
+      z_mm: [0.0, 41.9175]
+      r_deg: [-360.0, 360.0]
+      speed_mm_s: 7.9308
+      z_top_mm: 47.3248
+    store_resolutions: [1024 * 768, 512 * 384, 2048 * 1536, 3072 * 2304, 4096 * 3072, 4096 * 3072, 6144 * 4608, 8192 * 6144,
+      12288 * 9216, 16384 * 12288, 24576 * 18432, 32768 * 24576]
+    default_store: 0
+    scan_rate_dwell_s: [6.17202e-08, 1.12484e-07, 2.15573e-07, 4.15472e-07, 8.15123e-07, 1.61247e-06, 3.21145e-06, 6.40912e-06,
+      1.28091e-05, 2.56088e-05, 5.12088e-05, 0.000102409, 0.000204809, 0.000409609, 0.000819209, 0.00163841]
+    scan_line_overhead_s: [0.000170665, 8.86419e-05, 0.000105054, 0.000141633, 0.000168831, 0.000234744, 0.000257913, 0.000306608,
+      0.000306607, 0.000312373, 0.000312376, 0.000312383, 0.000312405, 0.000312429, 0.000312451, 0.000312734]
+    magnification: {reference_width_mm: 1003.4, min: 1137.0, max: 17552700.0}
+    detectors: [InLens, SE2, ESB]
+    default_detector: InLens
+    apertures_um: [20.0, 7.0, 10.0, 15.0, 30.0, 60.0, 120.0]
+    default_aperture: 1
+    probe_current_A: {min: 3.69706e-09, max: 1.13557e-08, per_um2_at_20kv: 5.5e-13}
+  api:
+    get_scale: {AP_FRAME_TIME: 1000.0, AP_LINE_TIME: 1000.0}
+    line_time: true
+    state_text:
+      DP_AUTO_FUNCTION: {'Off': Idle}
+      DP_VAC_MODE: {High vacuum: High Vacuum}
+      DP_VACSTATUS: {Vac OK: Ready}
+    aliases: {DP_VACSTATUS: DP_VACUUM, DP_DETECTOR_CHANNEL: DP_DETECTOR_TYPE}
+    constants: {AP_STAGE_LOW_X: 0.0, AP_STAGE_HIGH_X: 0.13, AP_STAGE_LOW_Y: 0.0, AP_STAGE_HIGH_Y: 0.13, AP_STAGE_LOW_Z: 0.0,
+      AP_STAGE_HIGH_Z: 0.0419175, AP_STAGE_LOW_T: 0.0, AP_STAGE_HIGH_T: 0.0, AP_STAGE_LOW_R: -360.0, AP_STAGE_HIGH_R: 360.0,
+      AP_STAGE_LOW_M: 0.0, AP_STAGE_HIGH_M: 0.0, DP_STAGE_INIT: 'Yes', DP_STAGE_TOUCH: 'No', DP_COLUMN_TYPE: '1500', DP_OPERATING_MODE: Normal,
+      DP_X_LIMIT_HIT: None, DP_Y_LIMIT_HIT: None, DP_Z_LIMIT_HIT: None, DP_T_LIMIT_HIT: None, DP_R_LIMIT_HIT: None, DP_M_LIMIT_HIT: None,
+      DP_EHT_VAC_READY: 'Yes', DP_AUTO_VIDEO: 'BC ', DP_WOBBLE: 'Off', DP_WOBBLE_SPEED: 'Yes', DP_NOISE_REDUCTION: Pixel Avg.,
+      DP_ZOOM: 'Off', DP_TILTED: 'No', DP_TILT_CORRECTION: 'Off', DP_STAGE_TYPE: 348245-9001-500, SV_VERSION: 'V05.09.00.00
+        : 16-Apr-15', SV_SERIAL_NUMBER: GeminiSEM 500-70-26}
+    limits:
+      AP_WD: [0.0, 0.038]
+      AP_MANUALKV: [10.0, 30000.0]
+      AP_STIG_X: [-100.0, 100.0]
+      AP_STIG_Y: [-100.0, 100.0]
+      AP_SCANROTATION: [-10.0, 370.0]
+      AP_BRIGHTNESS: [0.0, 100.0]
+      AP_CONTRAST: [0.0, 100.0]
+      AP_BEAMSHIFT_X: [-100.0, 100.0]
+      AP_BEAMSHIFT_Y: [-100.0, 100.0]
+      AP_APERTURE_ALIGN_X: [-100.0, 100.0]
+      AP_APERTURE_ALIGN_Y: [-100.0, 100.0]
+      AP_HP_TARGET: [5.0e-05, 0.0003]
+      AP_CC_PRESSURE: [0.0, 100.0]
+      AP_SPOT: [0.0, 0.0]
+      AP_ZOOM_FACTOR: [1.0, 20.0]
+    mag_limits_vs_wd:
+    - [0.00490202, 1137.0, 17552700.0]
+    - [0.00515202, 1137.0, 17552700.0]
+    - [0.00540202, 1137.0, 17552700.0]
+    - [0.00565202, 1137.0, 17552700.0]
+    - [0.00590202, 1137.0, 17552700.0]
+    grab_region: display_1024
+  response:
+    scan: {rotation_sign: -1.0, stage_r_sign: -1.0, mirror: false, offset_deg: 170.716}
+    stage:
+      scale_mean: 0.892303
+      scale_sigma: 0.229233
+      backlash_nm: [280.627, 759.778]
+    stigmator_sep_um_per_pct:
+    - [-0.541286, -0.762602]
+    - [0.787477, -0.490807]
+    alpha_scale: 2.93707
+    aperture_shift_per_defocus_per_pct:
+    - [-0.00047572, 0.000294345]
+    - [0.000161223, 0.00028803]
+    brightness_contrast: {contrast_doubling_pct: 2.95277}
+    detected_electrons_per_incident: {InLens: 0.00264003}
+    drift:
+      settle_nm_s: 52.2513
+      settle_tau_s: 5.0
+      steady_nm_s: [-0.192449, -0.225809]
+      random_nm_s: 8.23478
+    probe_current:
+      kv: [1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 20.0, 30.0]
+      0,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      0,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      1,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      1,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      2,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      2,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      3,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      3,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      4,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      4,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      5,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      5,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      6,Off: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+      6,On: [3.69706e-09, 4.0337e-09, 4.37315e-09, 5.06046e-09, 6.82784e-09, 8.66536e-09, 1.0573e-08, 1.13557e-08]
+    beam_shift_nm_per_pct:
+    - [-1444.58, 284.862]
+    - [-276.677, -1432.73]
+  sources: {api.get_scale.AP_FRAME_TIME: 'inventory: known (no freeze in external mode) (semcal_sem_20261203-145113)', api.state_text: 'inventory:
+      state texts SmartSEM answered (semcal_sem_20261203-145113)', api.constants: 'inventory: names the twin did not know,
+      with the value SmartSEM answered (semcal_sem_20261203-145113)', api.limits: 'inventory: GetLimits (semcal_sem_20261203-145113)',
+    profile.stage.ranges: 'inventory: AP_STAGE_LOW_* / AP_STAGE_HIGH_* (semcal_sem_20261203-145113)', profile.store_resolutions: 'stores_rates:
+      DP_IMAGE_STORE read back for each index (semcal_sem_20261203-145113)', profile.scan_rate_dwell_s: 'stores_rates: AP_FRAME_TIME
+      / lines against the store width, per rate (semcal_sem_20261203-145113)', api.mag_limits_vs_wd: 'magnification: GetLimits(AP_MAG)
+      at 5 working distances (semcal_sem_20261203-145113)', profile.magnification: 'magnification: AP_WIDTH x AP_MAG over
+      24 magnifications (spread 6.6e-08) (semcal_sem_20261203-145113)', response.scan: 'stage_xy: content direction of +x
+      / +y stage moves (theta -179.0 deg at scan rotation 0.0, stage r 10.33), scan rotation 0 -> 30 deg (semcal_sem_20261203-145113)',
+    response.stage: 'stage_xy: 14 moves of 3.33 um; scale = picture move / asked move (with SmartSEM''s pixel size: a field-width
+      error would show here too) (semcal_sem_20261203-145113)', profile.stage.speed_mm_s: 'stage_xy: move time against distance
+      (0.97 s fixed part) (semcal_sem_20261203-145113)', response.scan.stage_r_sign: 'stage_r: picture turned [-3.5, 0.0]
+      for [3.0, -3.0] deg (semcal_sem_20261203-145113)', profile.stage.z_top_mm: 'stage_z: WD at best focus + stage z at 3
+      heights (dWD/dz = -1.099) (semcal_sem_20261203-145113)', response.stigmator_sep_um_per_pct: 'focus_stig: line-focus
+      separation (um) per % from the sharpest WD along 0/45/90/135 deg in 9 through-focus series (semcal_sem_20261203-145113)',
+    response.alpha_scale: 'focus_stig: blur growth through focus gives alpha 7.46 mrad (twin model 2.54 mrad at that aperture
+      and WD) (semcal_sem_20261203-145113)', response.aperture_shift_per_defocus_per_pct: 'aperture_wobble: picture move between
+      WD -+15 um against aperture alignment (semcal_sem_20261203-145113)', response.brightness_contrast: 'brightness_contrast:
+      grey-level quantiles against B (7 images), log2 of their spread against C (7) (semcal_sem_20261203-145113)', response.detected_electrons_per_incident: 'noise_dwell:
+      (signal - black)^2 / shot-noise variance of frame pairs at 7 scan rates, per incident electron (AP_IPROBE x dwell) (semcal_sem_20261203-145113)',
+    profile.detectors: 'detectors: names DP_DETECTOR_TYPE accepted and read back (semcal_sem_20261203-145113)', response.drift: 'drift:
+      18 frames over 170 s after a 20 um stage move (semcal_sem_20261203-145113)', profile.apertures_um: 'current_table: AP_APERTURESIZE
+      for each DP_APERTURE index (semcal_sem_20261203-145113)', response.probe_current: 'current_table: AP_IPROBE at 8 EHT
+      x 7 apertures x high current (semcal_sem_20261203-145113)', api.grab_region: 'stores_rates: Grab(0, 0, 1024, 768) at
+      2048*1536 saved [1536, 2048] (semcal_sem_20261203-143123)', response.scan.rotation_sign: 'scan_rotation: image rotation
+      against AP_SCANROTATION (semcal_sem_20261203-143123)', response.beam_shift_nm_per_pct: 'beam_shift: picture move per
+      % at 20 um field: 1465.8 nm/% (semcal_sem_20261203-143123)'}
+  checks:
+    frame_time_unit: ms
+    scan_rotation_turn_deg: [-29.9388, 30.0]
+    stage_move_fixed_s: 0.970022
+    stage_readback_error_nm: 4.52677
+    scan_rotation_images:
+    - [0.0, -5.375, 0.140427]
+    - [10.0, -10.625, 0.122256]
+    - [30.0, -26.875, 0.134322]
+    - [90.0, -92.75, 0.108624]
+    - [-10.0, 4.0, 0.1253]
+    dwd_dz: -1.09941
+    stig_residual_um_at_start: [0.327712, 0.85056]
+    alpha_mrad: 7.45607
+    aperture_offset_shift_at_start: [-2.94538e-05, -0.00145072]
+    extscan_brightness_v_per_pct: 0.104049
+    black_level:
+    - [37.9307, -1.25368, 0.0105294]
+    - [47.9307, -0.187177, 0.00212806]
+    - [57.9307, 0.840091, 0.00203679]
+    noise_rows:
+    - [2us, 2.0e-06, 14.4758, 0.0106034]
+    - [4us, 2.0e-06, 10.0896, 0.00739057]
+    - [8us, 6.0e-06, 29.454, 0.00719161]
+    - [16us, 1.2e-05, 21.6251, 0.00264003]
+    - [32us, 2.4e-05, 19.5049, 0.0011906]
+    - [64us, 4.8e-05, 18.9383, 0.000578006]
+    - [128us, 9.6e-05, 18.5079, 0.000282434]
+    detector_index: {'0': '', '1': '', '2': SE2, '3': '', '4': '', '5': '', '6': '', '7': '', '8': '', '9': InLens, '10': '',
+      '11': ''}
+    smartsem_autofocus_s: 8.90827
+    probe_fwhm_nm_upper_bound: 5.752
+    kv_change_s: 3.736
+    frame_wall_over_readback: 0.381448

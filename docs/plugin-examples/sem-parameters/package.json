@@ -1,0 +1,9 @@
+{
+  "name": "hackathon-sem-parameters",
+  "version": "0.1.0",
+  "description": "A Cordis plugin that gives the assistant one tool: read SmartSEM parameters from the SEM digital twin.",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js" },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+}

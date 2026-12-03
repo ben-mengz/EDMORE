@@ -1,4 +1,10 @@
 test*
+!client/tests/
+!client/tests/**
+!client/packages/*/tests/
+!client/packages/*/tests/**
+!desktop/tests/
+!desktop/tests/**
 .vscode/
 .venv/
 *.egg-info/
@@ -10,3 +16,7 @@ dist/
 # macOS metadata files
 .DS_Store
 ._*
+
+# Private deployment configuration and records
+edmore.deploy.env
+deployment/private/
