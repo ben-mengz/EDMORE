@@ -11,7 +11,7 @@ option) and in the workbench (function groups hidden).
     high_tension_kv   any values from 20 to 400 kV (the wavelength follows; e.g. [60, 80, 120, 200, 300])
     detectors         cameras, scanning (HAADF, BF, DF2, DF4, BF-S, DF-S), eds (Super-X or none)
     optics            the twin's lens tables: magnification steps per range (LM, Mi, SA, Mh), STEM magnifications,
-                      camera lengths, probe convergence per µm of C2 aperture, gun name (missing keys: Talos values)
+                      TEM and STEM camera lengths, probe convergence per µm of C2 aperture, gun name
     nexus             the column files (Cs, C5, Cc, energy spread, apertures, camera, stage limits: nexus_params.py)
     column            the same column values written directly in the profile (they override the NeXus file):
                       cs_mm, c5_mm, cc_mm, energy_spread_ev, probe_cs_mm, probe_c5_mm, apertures_um {c2, objective,
@@ -19,6 +19,7 @@ option) and in the workbench (function groups hidden).
                       beta_deg}
     autoscript.server how the instrument's AutoScript server answers: refused calls, error texts, data shapes
                       (tem_twin3/server_profile.py; measured on the instrument with talos/notebooks 00-03)
+    column_geometry   optional mechanical layout (components, axial positions and pole-piece gap)
 
 Everything not given keeps the twin's Talos F200X value, so a profile only needs what differs. Read it with
     microscope.service.autoscript.server.configuration.get_value("twin.instrument")
@@ -26,6 +27,7 @@ Everything not given keeps the twin's Talos F200X value, so a profile only needs
 """
 import copy
 import json
+import math
 import os
 from pathlib import Path
 
@@ -72,6 +74,8 @@ TALOS_OPTICS = {
                             110000, 160000, 225000, 320000, 450000, 640000, 910000, 1.3e6, 1.8e6, 2.55e6, 3.6e6,
                             5.1e6, 7.2e6, 10.5e6, 14.5e6, 20.5e6],
     "camera_lengths_mm": [27, 34, 44, 55, 70, 98, 125, 160, 205, 260, 330, 420, 520, 660, 820, 1050],
+    "tem_camera_lengths_mm": [250],
+    "preserve_magnification_order": False,
     "stem_convergence_mrad_per_um": 0.15,   # probe semi-angle per µm of C2 diameter (50/70/150 µm -> 7.5/10.5/22.5)
 }
 RANGES = ("LM", "Mi", "SA", "Mh")
@@ -118,7 +122,14 @@ def _optics(given, warn):
     """The profile's optics: section merged over TALOS_OPTICS and checked (bad entries keep the Talos value)."""
     o = copy.deepcopy(TALOS_OPTICS)
     given = given or {}
+    preserve = given.get("preserve_magnification_order", False)
+    if not isinstance(preserve, bool):
+        warn.append("optics.preserve_magnification_order: expected true or false")
+        preserve = False
+    o["preserve_magnification_order"] = preserve
     for k, v in given.items():
+        if k == "preserve_magnification_order":
+            continue
         if k not in o:
             warn.append("optics: unknown key %r (known: %s)" % (k, ", ".join(o)))
             continue
@@ -128,13 +139,15 @@ def _optics(given, warn):
                     if r not in RANGES:
                         warn.append("optics.magnifications: unknown range %r (ranges: %s)" % (r, ", ".join(RANGES)))
                         continue
-                    steps = sorted(float(x) for x in steps)
-                    if not steps or steps[0] <= 0:
+                    steps = [float(x) for x in steps]
+                    if any(not math.isfinite(x) or x <= 0 for x in steps):
                         raise ValueError("%s: positive values needed" % r)
+                    if not preserve:
+                        steps.sort()
                     o[k][r] = [int(x) if x == int(x) else x for x in steps]
-            elif k in ("stem_magnifications", "camera_lengths_mm"):
+            elif k in ("stem_magnifications", "camera_lengths_mm", "tem_camera_lengths_mm"):
                 vals = sorted(float(x) for x in v)
-                if not vals or vals[0] <= 0:
+                if not vals or any(not math.isfinite(x) or x <= 0 for x in vals):
                     raise ValueError("positive values needed")
                 o[k] = [int(x) if x == int(x) else x for x in vals]
             elif k == "stem_convergence_mrad_per_um":
@@ -145,7 +158,62 @@ def _optics(given, warn):
                 o[k] = str(v)
         except (TypeError, ValueError) as ex:
             warn.append("optics.%s not used (%s); the Talos value is kept" % (k, ex))
+    if not any(o["magnifications"].values()):
+        warn.append("optics.magnifications: no steps available; the Talos values are kept")
+        o["magnifications"] = copy.deepcopy(TALOS_OPTICS["magnifications"])
     return o
+
+
+def _column_geometry(given, warn):
+    """Optional mechanical layout in mm, specimen at zero and positive z towards the source."""
+    if given is None:
+        return None
+    try:
+        if not isinstance(given, dict):
+            raise ValueError("expected a mapping")
+        elements = given.get("elements")
+        if not isinstance(elements, list) or not elements:
+            raise ValueError("elements must be a non-empty list")
+        checked = []
+        seen = set()
+        for item in elements:
+            if not isinstance(item, dict):
+                raise ValueError("each element must be a mapping")
+            name, kind = item.get("id"), item.get("kind")
+            if not isinstance(name, str) or not name.strip() or name in seen:
+                raise ValueError("element ids must be non-empty and unique")
+            if kind not in ("lens", "aperture", "deflector", "stigmator", "blanker", "specimen", "screen", "detector"):
+                raise ValueError("unknown kind for %s" % name)
+            z = float(item["z_mm"])
+            if not math.isfinite(z) or (kind == "specimen" and z != 0):
+                raise ValueError("%s needs a finite z_mm (zero for the specimen)" % name)
+            entry = {"id": name, "kind": kind, "z_mm": z, "label": str(item.get("label", name))}
+            if "note" in item:
+                entry["note"] = str(item["note"])
+            if "diameters_um" in item:
+                diameters = item["diameters_um"]
+                if kind != "aperture" or not isinstance(diameters, list) or not diameters:
+                    raise ValueError("%s: diameters_um needs a list of aperture diameters" % name)
+                diameters = sorted(float(d) for d in diameters)
+                if any(not math.isfinite(d) or d <= 0 for d in diameters):
+                    raise ValueError("%s: aperture diameters must be positive and finite" % name)
+                entry["diameters_um"] = diameters
+            checked.append(entry)
+            seen.add(name)
+        out = {"elements": sorted(checked, key=lambda e: -e["z_mm"])}
+        if "pole_piece_gap_mm" in given:
+            gap = float(given["pole_piece_gap_mm"])
+            if not math.isfinite(gap) or gap <= 0:
+                raise ValueError("pole_piece_gap_mm must be positive and finite")
+            out["pole_piece_gap_mm"] = gap
+        if "source" in given:
+            out["source"] = str(given["source"])
+        return out
+    except (KeyError, TypeError, ValueError, OverflowError) as ex:
+        warn.append("column_geometry not used (%s)" % ex)
+        return None
+
+
 _current = None
 
 
@@ -176,7 +244,7 @@ def load(name=None):
     out.update({"name": p.stem, "vendor": "", "model": "", "description": "", "location": "", "nexus": {}})
     optics, column = d.get("optics"), d.get("column")
     for k, v in d.items():
-        if k in ("optics", "column"):
+        if k in ("optics", "column", "column_geometry"):
             continue
         if isinstance(v, dict) and isinstance(out.get(k), dict):
             out[k].update(v)
@@ -187,6 +255,9 @@ def load(name=None):
     warn = []
     out["optics"] = _optics(optics, warn)
     out["column_profile"] = _column(column, warn)
+    geometry = _column_geometry(d.get("column_geometry"), warn)
+    if geometry is not None:
+        out["column_geometry"] = geometry
     modes = [str(m).lower() for m in (out.get("operation_modes") or [])]
     out["not_modelled"] = [m for m in modes if m not in MODES]
     for m in out["not_modelled"]:
@@ -228,11 +299,11 @@ def current():
     return _current
 
 
-def use(name):
-    """Choose the profile for this process (the server sets TEM_TWIN_INSTRUMENT so the workbench sees the same).
-    The column parameters (Cs, Cc, apertures, camera, stage limits) come from the profile's NeXus file."""
-    global _current
-    prof, warn = load(name)
+def column_parameters(prof=None):
+    """Resolve the NeXus column and the instrument profile's overrides."""
+    prof = current() if prof is None else prof
+    if "column" in prof:
+        return prof["column"]
     from . import nexus_params
     col = nexus_params.for_profile(prof)
     over = prof.get("column_profile") or {}
@@ -245,7 +316,14 @@ def use(name):
             else:
                 col[k] = v
         col["from_profile"] = sorted(over)
-    prof["column"] = col
+    return col
+
+
+def use(name):
+    """Choose the profile for this process (the server sets TEM_TWIN_INSTRUMENT so the workbench sees the same)."""
+    global _current
+    prof, warn = load(name)
+    prof["column"] = column_parameters(prof)
     os.environ["TEM_TWIN_INSTRUMENT"] = prof["file"]
     _current = prof
     from . import server_profile
@@ -266,6 +344,13 @@ def apply_optics(prof=None):
     from . import calibration
     handlers.MAGS[:] = [(mag, sub, "LM" if sub == "LM" else "HM", calibration.half_field_nm(mag) or 5e7 / mag)
                         for sub in RANGES for mag in handlers.MAG_TABLE[sub]]
+
+
+def tem_camera_length(state, prof=None):
+    """Selected nominal TEM camera length in mm, shared by live and full simulation."""
+    lengths = (prof or current())["optics"]["tem_camera_lengths_mm"]
+    selected = state.get("tem_cl_mm")
+    return selected if selected in lengths else min(lengths, key=lambda mm: abs(math.log(mm / 250)))
 
 
 def ht_nearest(volts, prof=None):
@@ -293,7 +378,8 @@ def require(mode, what=None):
 def summary(p=None):
     p = p or current()
     keep = ("id", "name", "vendor", "model", "description", "location", "high_tension_kv", "operation_modes",
-            "not_modelled", "detectors", "optics", "autoscript", "nexus", "column", "file", "warnings", "calibration")
+            "not_modelled", "detectors", "optics", "autoscript", "nexus", "column", "file", "warnings", "calibration",
+            "column_geometry")
     return {k: p.get(k) for k in keep if k in p}
 
 

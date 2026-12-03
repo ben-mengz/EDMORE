@@ -16,7 +16,6 @@ export function trayTemplate(state, language, commands) {
     ...(commands.semTwin ? [{ label: t.semTwin, click: commands.semTwin }] : []),
     { label: t.tools, click: () => commands.tab('tools') },
     { type: 'separator' },
-    { label: t.language, submenu: ['zh', 'en'].map(id => ({ label: id === 'zh' ? '中文' : 'English', type: 'radio', checked: language === id, click: () => commands.language(id) })) },
     { id: 'background', label: t.background, click: commands.background },
     { id: 'quit-completely', label: t.fullQuit, click: commands.quit },
   ]

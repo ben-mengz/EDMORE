@@ -2,7 +2,7 @@
 
 [Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the tool editor](../twins-ports-and-tools.md)
 
-Five recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Six recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
@@ -12,8 +12,9 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Teach the assistant a procedure | [3. Import a skill](3-skills.md) | Markdown |
 | Give the assistant a new tool written in JavaScript | [4. Install a plugin](4-plugins.md) | JavaScript |
 | Click through every twin function, and write my own | [5. The Python Workbench](5-workbench.md) | Python |
+| Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](6-tango.md) | Python, and JavaScript for a plugin |
 
-All example files are in [`examples/`](examples) and [`../plugin-examples/sem-parameters`](../plugin-examples/sem-parameters).
+All example files are in [`examples/`](examples), [`../plugin-examples/sem-parameters`](../plugin-examples/sem-parameters) and [`../plugin-examples/tango-twins`](../plugin-examples/tango-twins).
 
 ## Two things every recipe uses
 
@@ -34,7 +35,7 @@ one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and 
 
 | | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
+| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8310/` |
 
 ## The data folder

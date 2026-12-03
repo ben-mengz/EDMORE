@@ -16,8 +16,8 @@ server:
   workbench_port: 8780     # http://127.0.0.1:8780 (twin page: http://127.0.0.1:8780/twin)
   window: browser          # browser: opens the twin page | headless: no window (needs playwright) | none
   mode: both               # both: TEM and STEM | tem | stem
-  instrument: talos_f200x  # which microscope the twin stands for: a profile in twin_3/instruments
-                           # (talos_f200x, talos_f200c, talos_l120c, or your own .yaml / a path). The twin then
+  instrument: titan_3217   # which microscope the twin stands for: a profile in twin_3/instruments
+                           # (titan_3217, talos_f200x, talos_f200c, talos_l120c, or your own .yaml / a path). The twin then
                            # offers only that instrument's operation modes, high tension values and detectors.
   log_level: info          # info | debug
   beam_diameter_call: true # false: refuse optics.beam_diameter as a two-condenser AutoScript server (Talos F200X)

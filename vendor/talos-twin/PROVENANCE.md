@@ -14,8 +14,32 @@ Hackathon changes (2026-12-02):
 - `tem_twin3/mcp_server.py`: `microscope_status` reads each deflector and stigmator on its own and reports `null` for
   one the twin refuses (the calibrated twin refuses the diffraction stigmator outside diffraction, as the Talos does),
   instead of failing the whole status.
+- `tem_twin3/web/tem-alignment-twin.html`: the live camera view starts on "Full field", as on main-dev since a7e7406
+  (2026-12-01).
 - `tem_twin3/web/tem-alignment-twin.html`: Manish Kumar's fix for the wraparound at the edge of HR images, from the
   unmerged `fix-hr-edge-wraparound` branch of `ManishKumarDhillon/tem-alignment-twin`.
+
+Hackathon change (2026-12-02, Meng): the TEM twin stands for the Titan 300 (3217) by default.
+
+- Merged the unmerged PR #14 of `ManishKumarDhillon/tem-alignment-twin` (`feat/modular-titan-column`, 70dcc14, by
+  hueseyincelik): Titan profile `instruments/titan_3217.yaml` with its NeXus files, TEM camera lengths, low
+  magnification optics (`tem_twin3/fullsim_lm.py`), image-phase calibration of the full simulation. Its
+  `emtwin_koch/` changes are left out (the app does not carry emtwin). Conflicts resolved in `handlers.py`,
+  `instrument.py` and the twin page (keeping the local changes).
+- `instruments/titan_3217.yaml` (hackathon additions): STEM and EDS, the scanning detectors and STEM camera lengths of
+  the Talos F200X; the Talos AutoScript server behaviour (`autoscript.server`, without its magnification and camera
+  length tables, which hold Talos steps); the Talos calibration `talos_f200x_calibration.yaml`, with the Talos
+  magnification table as `calibration_table`. So every call and misalignment level of the Talos twin works the same.
+- `tem_twin3/calibration.py`: reads `calibration_table` when the profile has no measured `table`, and scales the
+  BM-Ceta field by the nearest Talos step's calibrated / nominal ratio for steps the table does not have.
+- `tem_twin3/__main__.py`: the calibrated start magnification falls back to the nearest step of the column.
+- `twin_settings.yaml`: `instrument: titan_3217`. The app chooses the instrument under Twins & ports
+  (`--instrument`).
+
+Hackathon change (2026-12-03, Meng): no STEM mode. Both profiles (`titan_3217`, `talos_f200x`) offer only TEM
+imaging and diffraction (the twin then refuses STEM and EDS calls and hides them on the page and in the workbench).
+The MCP server drops `stem_mode`, `stem_detector`, `acquire_stem`, `eds_spectrum` and the asyncroscopy scanning tools
+(`set_scan_settings`, `acquire_scanned_image`, `place_beam`, `set_fov`, `get_fov`): 32 tools remain.
 
 ## From main-dev
 

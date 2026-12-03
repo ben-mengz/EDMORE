@@ -116,7 +116,7 @@ export class TwinController extends TwinBase {
       await requireFree([ports.api, ports.workbench, ...(this.mcp ? [ports.mcp] : [])], this.free)
       linkPort = await this.port()
       child = this.launch(this.python, ['-m', 'tem_twin3', '--no-browser', '--port', String(ports.api), '--link-port', String(linkPort),
-        '--workbench-port', String(ports.workbench)], {
+        '--workbench-port', String(ports.workbench), ...(ports.instrument ? ['--instrument', ports.instrument] : [])], {
         cwd: this.root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
         env: { ...this.env, PYTHONPATH: this.root, PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '' } })
     } catch (error) { this.publish({ phase: 'error', error: error.message }); throw error }

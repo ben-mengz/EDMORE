@@ -1,4 +1,5 @@
-import { currentLanguage, setLanguage, startTranslation } from './i18n.js'
+import { startTranslation } from './i18n.js'
+import { createDataPanel } from './data-panel.js'
 import { conversationExtensions } from './extensions.js'
 
 const extensions = conversationExtensions(document.querySelector('#conversationExtensions'), api, () => sessionId)
@@ -56,9 +57,6 @@ settingsPanels.forEach((panel, index) => {
   settingsNavigation.append(button)
 })
 startTranslation()
-const languageSelect = document.querySelector('#languageSelect')
-languageSelect.value = currentLanguage()
-languageSelect.onchange = () => setLanguage(languageSelect.value)
 if (window.edmoreDesktop) {
   const openTwin = document.createElement('button')
   openTwin.type = 'button'; openTwin.id = 'openTwin'; openTwin.textContent = 'Digital twin'
@@ -71,6 +69,22 @@ if (window.edmoreDesktop) {
   }
   document.querySelector('#openSettings').before(openTwin)
 }
+// The Data panel (data-panel.js): every picture the tools returned, beside the conversation.
+const dataPanel = createDataPanel({
+  workspace: document.querySelector('.workspace'),
+  conversationCallIds: () => [...document.querySelectorAll('#chatHistory [data-call-id]')].map(card => card.dataset.callId),
+})
+{
+  const openData = document.createElement('button')
+  openData.type = 'button'; openData.id = 'openData'; openData.textContent = 'Data'
+  openData.title = 'Pictures from the tools: zoom, contrast, scale bar and their numbers'
+  openData.onclick = () => dataPanel.toggle()
+  const pressed = open => openData.setAttribute('aria-pressed', String(open))
+  dataPanel.onToggle(pressed); pressed(dataPanel.isOpen())
+  document.querySelector('#openSettings').before(openData)
+}
+// While a conversation's history is drawn again, its pictures are not opened in the Data panel.
+let replaying = false
 document.querySelector('#openSettings').onclick = () => settingsDialog.showModal()
 // The desktop app opens a section directly (Models: /edmore?settings=models).
 {
@@ -159,6 +173,74 @@ const deleteProvider = document.querySelector('#deleteProvider')
 const providerHint = document.querySelector('#providerHint')
 // True while the form holds a new OpenAI-compatible profile that is not saved yet.
 let creatingProvider = false
+// The last test of the model in the form; its options are offered only while endpoint and model match it.
+let providerProbe, providerProbeChoice = { imageInput: false, thinking: 'off' }
+const providerProbeView = document.querySelector('#providerProbe')
+const testProvider = document.querySelector('#testProvider')
+
+function probeMatchesForm() {
+  return providerProbe !== undefined && providerProbe.model === providerModel.value.trim()
+    && (providerProbe.baseURL === providerBaseUrl.value.trim() || (providerProbe.baseURL === '' && providerBaseUrl.value.trim() === ''))
+}
+
+function renderProviderProbe() {
+  providerProbeView.replaceChildren()
+  providerProbeView.hidden = providerProbe === undefined
+  if (providerProbe === undefined) return
+  const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node }
+  const heading = el('div', 'probe-heading', `Test of ${providerProbe.model}, ${new Date(providerProbe.at).toLocaleString()}`)
+  providerProbeView.append(heading)
+  if (!probeMatchesForm()) {
+    providerProbeView.append(el('p', 'small-status', 'The endpoint or model changed since this test. Test again to choose options.'))
+    return
+  }
+  const rows = el('ul', 'probe-results')
+  const row = (name, check) => {
+    const item = el('li', check.ok ? 'ok' : 'no')
+    item.append(el('span', 'probe-mark', check.ok ? '✓' : '✗'), el('strong', '', name), el('span', 'probe-detail', check.detail))
+    rows.append(item)
+  }
+  row('Answers', providerProbe.text)
+  if (providerProbe.text.ok) {
+    row('Tool calls', providerProbe.tools)
+    row('Image input', providerProbe.image)
+    if (providerProbe.alwaysThinks) row('Thinks by default', { ok: true, detail: 'its thinking is shown without a switch' })
+    for (const format of providerProbe.thinking) row(`Thinking: ${format.label}`, format)
+  }
+  providerProbeView.append(rows)
+  if (!providerProbe.text.ok) return
+  if (!providerProbe.tools.ok) providerProbeView.append(el('p', 'small-status warn', 'This model did not call the test tool, so it cannot drive the microscopes.'))
+  const options = el('div', 'probe-options')
+  if (providerProbe.image.ok) {
+    const label = el('label', 'probe-check')
+    const box = el('input'); box.type = 'checkbox'; box.id = 'providerImageInput'; box.checked = providerProbeChoice.imageInput
+    box.onchange = () => { providerProbeChoice.imageInput = box.checked }
+    label.append(box, document.createTextNode(' Send pictures from tools to the model'))
+    options.append(label)
+  }
+  const working = providerProbe.thinking.filter(format => format.ok)
+  if (working.length) {
+    const label = el('label', 'probe-select', 'Thinking ')
+    const select = el('select'); select.id = 'providerThinking'
+    select.append(new Option('Off', 'off'), ...working.map(format => new Option(format.label, format.format)))
+    select.value = working.some(format => format.format === providerProbeChoice.thinking) ? providerProbeChoice.thinking : 'off'
+    providerProbeChoice.thinking = select.value
+    select.onchange = () => { providerProbeChoice.thinking = select.value }
+    label.append(select)
+    options.append(label)
+  }
+  if (options.childElementCount) {
+    providerProbeView.append(options, el('p', 'small-status', 'Save to keep these options.'))
+  } else {
+    providerProbeView.append(el('p', 'small-status', 'No extra options to turn on for this model.'))
+  }
+}
+
+function setProviderProbe(probe, choice = { imageInput: false, thinking: 'off' }) {
+  providerProbe = probe
+  providerProbeChoice = { ...choice }
+  renderProviderProbe()
+}
 const harnessTools = document.querySelector('#harnessTools')
 const refreshHarnessTools = document.querySelector('#refreshHarnessTools')
 const agentRoles = document.querySelector('#agentRoles')
@@ -479,6 +561,105 @@ function addMessage(role, message, id) {
   const body = bubble.querySelector('.message-body')
   if (role === 'bot') body.innerHTML = renderMarkdown(message)
   else body.textContent = message
+  chatHistory.scrollTop = chatHistory.scrollHeight
+}
+
+// Tool calls and thinking, shown in the conversation between the question and the answer.
+function toolLabel(name) {
+  const match = /^mcp__(.+?)__(.+)$/.exec(name || '')
+  return match ? { server: match[1].replace(/_/g, ' '), tool: match[2] } : { server: '', tool: name || 'tool' }
+}
+
+function toolCard(callId, name) {
+  let card = callId ? chatHistory.querySelector(`[data-call-id="${CSS.escape(callId)}"]`) : null
+  if (card) return card
+  card = document.createElement('div')
+  card.className = 'tool-card running'
+  if (callId) card.dataset.callId = callId
+  const details = document.createElement('details')
+  const summary = document.createElement('summary')
+  const label = toolLabel(name)
+  const icon = document.createElement('span'); icon.className = 'tool-icon'; icon.setAttribute('aria-hidden', 'true')
+  const title = document.createElement('span'); title.className = 'tool-name'; title.textContent = label.tool
+  const server = document.createElement('span'); server.className = 'tool-server'; server.textContent = label.server
+  const state = document.createElement('span'); state.className = 'tool-state'; state.textContent = 'running…'
+  summary.append(icon, title, server, state)
+  const body = document.createElement('div'); body.className = 'tool-body'
+  details.append(summary, body)
+  const pictures = document.createElement('div'); pictures.className = 'tool-pictures'; pictures.hidden = true
+  card.append(details, pictures)
+  chatHistory.append(card)
+  return card
+}
+
+function toolSection(card, heading, text) {
+  const section = document.createElement('div'); section.className = 'tool-section'
+  const h = document.createElement('div'); h.className = 'tool-heading'; h.textContent = heading
+  const pre = document.createElement('pre'); pre.textContent = text
+  section.append(h, pre)
+  card.querySelector('.tool-body').append(section)
+}
+
+function addToolCall(payload) {
+  const card = toolCard(payload.call_id, payload.name)
+  const args = payload.arguments && Object.keys(payload.arguments).length ? JSON.stringify(payload.arguments, null, 2) : '(none)'
+  if (!card.querySelector('.tool-section.arguments')) {
+    toolSection(card, 'Arguments', args)
+    card.querySelector('.tool-section:last-child').classList.add('arguments')
+  }
+  chatHistory.scrollTop = chatHistory.scrollHeight
+}
+
+async function addToolResult(payload) {
+  const live = !replaying
+  const card = toolCard(payload.call_id, '')
+  card.classList.remove('running')
+  card.classList.toggle('failed', Boolean(payload.is_error))
+  card.querySelector('.tool-state').textContent = payload.is_error ? 'failed' : 'done'
+  const shown = text(payload.text).replace(/\[image unavailable:[^\]]*\]|\[image\]/g, '[picture]')
+  if (!card.querySelector('.tool-section.result')) {
+    toolSection(card, payload.is_error ? 'Error' : 'Result', shown.length > 6000 ? `${shown.slice(0, 6000)}\n… (${shown.length - 6000} more characters)` : shown || '(empty)')
+    card.querySelector('.tool-section:last-child').classList.add('result')
+  }
+  if (payload.is_error) card.querySelector('details').open = true
+  if (!payload.call_id) return
+  try {
+    const { files } = await api(`/api/edmore/tool-pictures?call_id=${encodeURIComponent(payload.call_id)}`)
+    const strip = card.querySelector('.tool-pictures')
+    if (!files?.length || strip.childElementCount) return
+    strip.hidden = false
+    files.forEach((file, index) => {
+      const button = document.createElement('button')
+      button.type = 'button'; button.className = 'tool-picture'; button.title = 'Show in the Data panel'
+      const img = document.createElement('img')
+      img.src = `/api/edmore/tool-pictures/${encodeURIComponent(file)}`
+      img.alt = `Picture from ${toolLabel(card.querySelector('.tool-name')?.textContent).tool}`
+      img.loading = 'lazy'
+      img.onload = () => { if (chatHistory.scrollHeight - chatHistory.scrollTop - chatHistory.clientHeight < 400) chatHistory.scrollTop = chatHistory.scrollHeight }
+      button.append(img)
+      button.onclick = () => void dataPanel.show(payload.call_id, index)
+      strip.append(button)
+    })
+    if (!live) dataPanel.refresh()
+    else void dataPanel.added(payload.call_id)
+    if (!payload.model_saw_pictures) {
+      const note = document.createElement('p'); note.className = 'tool-note'
+      note.textContent = 'The model did not see this picture: its image input is off. Test the model in Settings → Models to turn it on.'
+      strip.append(note)
+    }
+  } catch {}
+}
+
+function addThinking(payload, id) {
+  const thinking = text(payload.text).trim()
+  if (!thinking) return
+  const card = document.createElement('details')
+  card.className = 'thinking-card'
+  card.dataset.thinkingId = id
+  const summary = document.createElement('summary'); summary.textContent = 'Thinking'
+  const body = document.createElement('div'); body.className = 'thinking-body'; body.textContent = thinking
+  card.append(summary, body)
+  chatHistory.append(card)
   chatHistory.scrollTop = chatHistory.scrollHeight
 }
 
@@ -922,6 +1103,12 @@ function renderUiEvent(event) {
       touchConversation({ last_message_preview: text(event.payload?.text) })
       settleProcess()
     }
+  } else if (event.type === 'edmore.ui.tool.call') {
+    if (belongsToCurrentConversation(event)) { addToolCall(event.payload || {}); showProcess(`Running ${toolLabel(event.payload?.name).tool}`) }
+  } else if (event.type === 'edmore.ui.tool.result') {
+    if (belongsToCurrentConversation(event)) { void addToolResult(event.payload || {}); showProcess('Thinking') }
+  } else if (event.type === 'edmore.ui.thinking') {
+    if (belongsToCurrentConversation(event)) addThinking(event.payload || {}, event.event_id)
   } else if (event.type === 'edmore.ui.workflow.pending_plan') {
     if (belongsToCurrentConversation(event)) setPending(event.payload?.plan)
   } else if (event.type === 'edmore.ui.workflow.replan_requested') {
@@ -1092,6 +1279,7 @@ function fillProviderForm(profile) {
   providerEmbeddingModel.value = profile.embeddingModel || ''
   providerApiKey.value = ''
   creatingProvider = false
+  setProviderProbe(profile.probe, { imageInput: profile.imageInput === true, thinking: profile.thinking || 'off' })
   providerHint.hidden = !profile.userAdded
   deleteProvider.hidden = !profile.userAdded || Boolean(authenticatedUser)
   const shared = authenticatedUser && profile.id !== 'openai'
@@ -1308,7 +1496,9 @@ async function replayUiState() {
   runtime.textContent = `Runtime: ${data.runtime}; Session: ${sessionId}`
   mcpStatus.textContent = `MCP: ${data.nionswift?.ok ? 'online' : 'offline'}`
   mcpStatus.title = data.nionswift?.message || ''
-  for (const event of data.events || []) renderUiEvent(event)
+  replaying = true
+  try { for (const event of data.events || []) renderUiEvent(event) } finally { replaying = false }
+  dataPanel.refresh()
   await refreshPendingFromState()
 }
 
@@ -1316,6 +1506,7 @@ providerSelect.addEventListener('change', () => fillProviderForm(selectedProvide
 loadProvider.addEventListener('click', () => fillProviderForm(selectedProvider()))
 newProvider.addEventListener('click', () => {
   creatingProvider = true
+  setProviderProbe(undefined)
   for (const field of [providerId, providerBaseUrl, providerModel, providerEmbeddingModel, providerApiKey]) { field.disabled = false; field.value = '' }
   document.querySelector('#providerForm button[type=submit]').disabled = false
   providerName.value = ''
@@ -1324,6 +1515,34 @@ newProvider.addEventListener('click', () => {
   deleteProvider.hidden = true
   providerStatus.textContent = 'Enter a name, endpoint, API key, and model, then Save.'
   providerId.focus()
+})
+
+for (const field of [providerBaseUrl, providerModel]) field.addEventListener('input', () => renderProviderProbe())
+
+testProvider.addEventListener('click', async () => {
+  if (!providerModel.value.trim()) { providerStatus.textContent = 'Enter the model name first.'; return }
+  testProvider.disabled = true
+  const label = testProvider.textContent
+  testProvider.textContent = 'Testing…'
+  providerStatus.textContent = 'Asking the model a few short questions (text, a tool call, a picture, thinking switches). This can take a minute.'
+  try {
+    const data = await api('/api/edmore/llm/providers/probe', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...creatingProvider ? {} : { id: providerSelect.value },
+        baseURL: providerBaseUrl.value.trim(),
+        model: providerModel.value.trim(),
+        apiKey: providerApiKey.value,
+      }),
+    })
+    setProviderProbe(data.probe, providerProbeChoice)
+    providerStatus.textContent = data.probe.text.ok ? 'Test finished. Choose the options below, then Save.' : `The model did not answer: ${data.probe.text.detail}`
+  } catch (error) {
+    providerStatus.textContent = `Test failed: ${error.message}`
+  } finally {
+    testProvider.disabled = false
+    testProvider.textContent = label
+  }
 })
 
 deleteProvider.addEventListener('click', async () => {
@@ -1423,6 +1642,10 @@ document.querySelector('#providerForm').addEventListener('submit', async (event)
         model: providerModel.value,
         embeddingModel: providerEmbeddingModel.value,
         apiKey: providerApiKey.value,
+        // Untested options stay off.
+        ...probeMatchesForm()
+          ? { probe: providerProbe, imageInput: providerProbeChoice.imageInput, thinking: providerProbeChoice.thinking }
+          : { imageInput: false, thinking: 'off' },
       }),
     })
     await api('/api/edmore/llm/active', {

@@ -6,12 +6,15 @@
 //   sem.page      Twin page of the SEM twin: http://127.0.0.1:8310/
 //   sem.workbench Python Workbench of the SEM twin: http://127.0.0.1:8320/
 //   sem.mcp       MCP server of the SEM twin: http://127.0.0.1:8001/mcp
+//   tem.instrument which microscope the TEM twin stands for: an instrument profile in vendor/talos-twin/instruments
 // The defaults are the twins' own (vendor/talos-twin and vendor/sem-twin twin_settings.yaml).
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 
-export const defaultPorts = Object.freeze({ tem: { api: 7524, workbench: 8780, mcp: 8000 }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
+export const defaultPorts = Object.freeze({ tem: { api: 7524, workbench: 8780, mcp: 8000, instrument: 'titan_3217' }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
+// The microscopes the TEM twin can stand for (Titan: the Talos calibration and AutoScript behaviour). No STEM.
+export const temInstruments = ['titan_3217', 'talos_f200x']
 export const portFields = { tem: ['api', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
 
 export const mcpUrl = port => `http://127.0.0.1:${port}/mcp`
@@ -28,6 +31,9 @@ export function validatePorts(input) {
       value[twin][field] = port
     }
   }
+  const instrument = input?.tem?.instrument ?? defaultPorts.tem.instrument
+  if (!temInstruments.includes(instrument)) throw new Error(`instrumentInvalid:${instrument}`)
+  value.tem.instrument = instrument
   return value
 }
 

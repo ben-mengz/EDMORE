@@ -1,0 +1,851 @@
+'@NX_class': NXroot
+'@default': entry1
+entry1:
+  '@NX_class': NXentry
+  definition: NXem
+  title: Titan 300 (3217) - TEM diffraction
+  experiment_description: TEM diffraction at 300 kV
+  column_reference_frame:
+    '@NX_class': NXcoordinate_system
+    alias: column
+    type: cartesian
+    handedness: right_handed
+    origin: virtual electron source
+    z_direction: direction of electron travel (down the column)
+  measurement:
+    '@NX_class': NXem_measurement
+    instrument:
+      '@NX_class': NXem_instrument
+      name: Titan 300 (3217)
+      type: tem
+      location: digital twin
+      fabrication:
+        '@NX_class': NXfabrication
+        vendor: Thermo Fisher Scientific
+        model: Titan 300
+        capability:
+        - TEM imaging
+        - TEM diffraction
+      ebeam_column:
+        '@NX_class': NXebeam_column
+        operation_mode: TEM diffraction
+        electron_source:
+          '@NX_class': NXsource
+          probe: electron
+          type: Schottky field emitter
+          emitter_type: schottky
+          emitter_material: ZrO/W(100)
+          voltage: {value: 300, '@units': kV}
+          extraction_voltage: {value: 4.5, '@units': kV}
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 0.0, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: virtual_point_source
+            start_potential: {value: 4500.0, '@units': V}
+            energy_spread: {value: 0.8, '@units': eV}
+            virtual_source_size: {value: 15.0, '@units': nm}
+            brightness: {value: 100000000.0, '@units': A/cm^2/sr/kV}
+        gun_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: gun lens (electrostatic, einzel type)
+          type: single
+          description: Electrostatic gun lens
+          voltage: {value: -2366.968821, '@units': V}
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 35.0, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: einzel
+            role: gun lens
+            electrode_length: {value: 6.0, '@units': mm}
+            fringe: {value: 1.5, '@units': mm}
+            voltage: {value: -2366.968821, '@units': V}
+            excitation:
+              '@NX_class': NXparameters
+              mode: focus
+              rays: illumination
+              target: {value: 110.0, '@units': mm}
+              search_range: {value: [-1.0, -4000.0], '@units': V}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 1.5, '@units': mm}
+            outer_radius: {value: 10.0, '@units': mm}
+            height: {value: 10.0, '@units': mm}
+            electrodes: 3
+            label: gun lens
+        accelerator:
+          '@NX_class': NXelectromagnetic_lens
+          name: accelerator
+          type: single
+          description: Multi-stage accelerator
+          voltage: {value: 295.5, '@units': kV}
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 150.0, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: electrostatic_steps
+            role: accelerator
+            step_positions: {value: [0.0, 50.0, 100.0, 150.0, 200.0, 250.0], '@units': mm}
+            step_widths: {value: [8.0, 8.0, 8.0, 8.0, 8.0, 8.0], '@units': mm}
+            step_potentials: {value: [49250.0, 49250.0, 49250.0, 49250.0, 49250.0, 49250.0], '@units': V}
+          geometry:
+            '@NX_class': NXparameters
+            shape: tube
+            length: {value: 250.0, '@units': mm}
+            bore_radius: {value: 5.0, '@units': mm}
+            outer_radius: {value: 40.0, '@units': mm}
+            label: accelerator
+        gun_deflector:
+          '@NX_class': NXdeflector
+          name: gun shift / gun tilt deflector
+          type: dipole
+          description: Gun upper
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 337.7, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x: {value: 0.0, '@units': mT}
+            field_y: {value: 0.0, '@units': mT}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 4
+            length: {value: 10.0, '@units': mm}
+            label: gun shift/tilt
+        c1_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: C1 condenser lens
+          type: single
+          description: C1 lens
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 537.8, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: condenser
+            half_width: {value: 8.0, '@units': mm}
+            peak_field: {value: 0.2772872795, '@units': T}
+            tail_cutoff: 20.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: focus
+              target: {value: 552.8, '@units': mm}
+              rays: illumination
+            hysteresis:
+              '@NX_class': NXparameters
+              model: jiles_atherton
+              material: annealed soft iron
+              description: 'magnetic circuit of the lens yoke: N I = H l_core + H_gap gap, r (H + M) = H_gap; Glaser peak field B0 =
+                mu0 H_gap gap / (pi a) (emtwin.Imperfections.HystereticLens)'
+              turns: 1500.0
+              core_length: {value: 250.0, '@units': mm}
+              gap: {value: 8.0, '@units': mm}
+              area_ratio: 2.0
+              Ms: {value: 1700000.0, '@units': A/m}
+              a: {value: 200.0, '@units': A/m}
+              k: {value: 80.0, '@units': A/m}
+              c: 0.3
+              alpha: 0.0002
+            ampere_turns: {value: 5545.74559, '@units': A}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 20.0, '@units': mm}
+            outer_radius: {value: 96.0, '@units': mm}
+            height: {value: 48.0, '@units': mm}
+            label: C1
+        c2_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: C2 condenser lens
+          type: single
+          description: C2 lens
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 634.5, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: condenser
+            half_width: {value: 8.0, '@units': mm}
+            peak_field: {value: 0.1013360026, '@units': T}
+            tail_cutoff: 20.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: parallel
+              target: sample
+              rays: illumination
+            hysteresis:
+              '@NX_class': NXparameters
+              model: jiles_atherton
+              material: annealed soft iron
+              description: 'magnetic circuit of the lens yoke: N I = H l_core + H_gap gap, r (H + M) = H_gap; Glaser peak field B0 =
+                mu0 H_gap gap / (pi a) (emtwin.Imperfections.HystereticLens)'
+              turns: 1500.0
+              core_length: {value: 250.0, '@units': mm}
+              gap: {value: 8.0, '@units': mm}
+              area_ratio: 2.0
+              Ms: {value: 1700000.0, '@units': A/m}
+              a: {value: 200.0, '@units': A/m}
+              k: {value: 80.0, '@units': A/m}
+              c: 0.3
+              alpha: 0.0002
+            ampere_turns: {value: 2026.720052, '@units': A}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 20.0, '@units': mm}
+            outer_radius: {value: 96.0, '@units': mm}
+            height: {value: 48.0, '@units': mm}
+            label: C2
+        c2_aperture:
+          '@NX_class': NXaperture
+          description: C2 aperture
+          shape: circle
+          size: {value: 70, '@units': um}
+          material: Pt
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 656.94, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          geometry:
+            '@NX_class': NXparameters
+            outer_radius: {value: 5.0, '@units': mm}
+            label: C2 aperture
+          positioner_x:
+            '@NX_class': NXpositioner
+            name: C2 aperture mechanism x drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.3, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.0, '@units': um}
+            repeatability: {value: 0.3, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          positioner_y:
+            '@NX_class': NXpositioner
+            name: C2 aperture mechanism y drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.3, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.0, '@units': um}
+            repeatability: {value: 0.3, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          holes:
+            '@NX_class': NXparameters
+            description: 'apertures of the mechanism: index, nominal centre (strip coordinates), diameter'
+            calibration_error: {value: 0.5, '@units': um}
+            hole_0:
+              '@NX_class': NXparameters
+              index: 0
+              position: {value: [0.0, 0.0], '@units': um}
+              diameter: {value: 50.0, '@units': um}
+            hole_1:
+              '@NX_class': NXparameters
+              index: 1
+              position: {value: [1500.0, 0.0], '@units': um}
+              diameter: {value: 70.0, '@units': um}
+            hole_2:
+              '@NX_class': NXparameters
+              index: 2
+              position: {value: [3000.0, 0.0], '@units': um}
+              diameter: {value: 100.0, '@units': um}
+            hole_3:
+              '@NX_class': NXparameters
+              index: 3
+              position: {value: [4500.0, 0.0], '@units': um}
+              diameter: {value: 150.0, '@units': um}
+        c3_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: c3
+          type: single
+          description: c3
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 734.9, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: condenser
+            half_width: {value: 8.0, '@units': mm}
+            peak_field: {value: 0.12, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 20.0, '@units': mm}
+            outer_radius: {value: 96.0, '@units': mm}
+            height: {value: 48.0, '@units': mm}
+            label: c3
+        condenser_stigmator:
+          '@NX_class': NXdeflector
+          name: condenser stigmator
+          type: quadrupole
+          description: Condenser stigmator
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 792.7, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 2
+            pole_field: {value: 0.0, '@units': mT}
+            reference_radius: {value: 2.0, '@units': mm}
+            azimuth: {value: 0.0, '@units': deg}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 8
+            length: {value: 10.0, '@units': mm}
+            label: C stig
+        beam_deflector_upper:
+          '@NX_class': NXdeflector
+          name: beam shift / tilt deflector (upper)
+          type: dipole
+          description: Beam upper
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 814.8, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x: {value: 0.0, '@units': mT}
+            field_y: {value: 0.0, '@units': mT}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 4
+            length: {value: 10.0, '@units': mm}
+            label: beam defl. 1
+        beam_deflector_lower:
+          '@NX_class': NXdeflector
+          name: beam shift / tilt deflector (lower)
+          type: dipole
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 842.3, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x: {value: 0.0, '@units': mT}
+            field_y: {value: 0.0, '@units': mT}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 4
+            length: {value: 10.0, '@units': mm}
+            label: beam defl. 2
+          description: Beam lower
+        mini_condenser:
+          '@NX_class': NXelectromagnetic_lens
+          name: mini condenser
+          type: single
+          description: mini condenser
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 870.9, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: condenser
+            half_width: {value: 2.5, '@units': mm}
+            peak_field: {value: 0.08, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 20.0, '@units': mm}
+            outer_radius: {value: 96.0, '@units': mm}
+            height: {value: 48.0, '@units': mm}
+            label: mini condenser
+        objective_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: objective lens
+          type: single
+          description: Objective lens (gap center)
+          aberrations:
+            '@NX_class': NXaberration_model
+            model: uncorrected objective (Krivanek notation)
+            description: Nominal objective aberrations
+            c_3_0:
+              '@NX_class': NXaberration
+              name: spherical aberration Cs
+              magnitude: {value: 1.3, '@units': mm}
+            c_c:
+              '@NX_class': NXaberration
+              name: chromatic aberration Cc
+              magnitude: {value: 1.4, '@units': mm}
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 900, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: objective
+            half_width: {value: 2.0, '@units': mm}
+            peak_field: {value: 1.837262641, '@units': T}
+            tail_cutoff: 20.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: focus
+              target: sa_aperture
+              rays: imaging
+              search_range: {value: [0.5, 4.0], '@units': T}
+            hysteresis:
+              '@NX_class': NXparameters
+              model: jiles_atherton
+              material: annealed soft iron
+              description: 'magnetic circuit of the lens yoke: N I = H l_core + H_gap gap, r (H + M) = H_gap; Glaser peak field B0 =
+                mu0 H_gap gap / (pi a) (emtwin.Imperfections.HystereticLens)'
+              turns: 2500.0
+              core_length: {value: 300.0, '@units': mm}
+              gap: {value: 5.4, '@units': mm}
+              area_ratio: 3.0
+              Ms: {value: 1700000.0, '@units': A/m}
+              a: {value: 200.0, '@units': A/m}
+              k: {value: 80.0, '@units': A/m}
+              c: 0.3
+              alpha: 0.0002
+            ampere_turns: {value: 9186.313205, '@units': A}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 2.5, '@units': mm}
+            outer_radius: {value: 60.0, '@units': mm}
+            height: {value: 40.0, '@units': mm}
+            label: objective
+        objective_aperture:
+          '@NX_class': NXaperture
+          description: Objective aperture
+          shape: circle
+          size: {value: 3000.0, '@units': um}
+          material: Pt
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 902.3, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          geometry:
+            '@NX_class': NXparameters
+            outer_radius: {value: 5.0, '@units': mm}
+            label: objective aperture
+          positioner_x:
+            '@NX_class': NXpositioner
+            name: objective aperture mechanism x drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.2, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.0, '@units': um}
+            repeatability: {value: 0.2, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          positioner_y:
+            '@NX_class': NXpositioner
+            name: objective aperture mechanism y drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.2, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.0, '@units': um}
+            repeatability: {value: 0.2, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          holes:
+            '@NX_class': NXparameters
+            description: 'apertures of the mechanism: index, nominal centre (strip coordinates), diameter'
+            calibration_error: {value: 0.3, '@units': um}
+            hole_0:
+              '@NX_class': NXparameters
+              index: 0
+              position: {value: [0.0, 0.0], '@units': um}
+              diameter: {value: 10.0, '@units': um}
+            hole_1:
+              '@NX_class': NXparameters
+              index: 1
+              position: {value: [1000.0, 0.0], '@units': um}
+              diameter: {value: 20.0, '@units': um}
+            hole_2:
+              '@NX_class': NXparameters
+              index: 2
+              position: {value: [2000.0, 0.0], '@units': um}
+              diameter: {value: 40.0, '@units': um}
+        objective_stigmator:
+          '@NX_class': NXdeflector
+          name: objective stigmator
+          type: quadrupole
+          description: Objective stigmator
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 931.5, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 2
+            pole_field: {value: 0.0, '@units': mT}
+            reference_radius: {value: 2.0, '@units': mm}
+            azimuth: {value: 0.0, '@units': deg}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 8
+            length: {value: 10.0, '@units': mm}
+            label: obj stig
+        image_deflector_upper:
+          '@NX_class': NXdeflector
+          name: image shift deflector (upper)
+          type: dipole
+          description: DP13
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 950.4, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x: {value: 0.0, '@units': mT}
+            field_y: {value: 0.0, '@units': mT}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 4
+            length: {value: 10.0, '@units': mm}
+            label: image shift 1
+        image_deflector_lower:
+          '@NX_class': NXdeflector
+          name: image shift deflector (lower)
+          type: dipole
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 993.3, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x: {value: 0.0, '@units': mT}
+            field_y: {value: 0.0, '@units': mT}
+            length: {value: 10.0, '@units': mm}
+            fringe: {value: 2.0, '@units': mm}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 4.0, '@units': mm}
+            poles: 4
+            length: {value: 10.0, '@units': mm}
+            label: image shift 2
+          description: DP12
+        sa_aperture:
+          '@NX_class': NXaperture
+          description: SA2 aperture
+          shape: circle
+          size: {value: 40.0, '@units': um}
+          material: Pt
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 1040.13, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          geometry:
+            '@NX_class': NXparameters
+            outer_radius: {value: 5.0, '@units': mm}
+            label: SA aperture
+          positioner_x:
+            '@NX_class': NXpositioner
+            name: SA aperture mechanism x drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.3, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.5, '@units': um}
+            repeatability: {value: 0.3, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          positioner_y:
+            '@NX_class': NXpositioner
+            name: SA aperture mechanism y drive
+            description: Motorised aperture mechanism
+            value: {value: 0.0, '@units': um}
+            target_value: {value: 0.0, '@units': um}
+            tolerance: {value: 0.3, '@units': um}
+            soft_limit_min: {value: -6000.0, '@units': um}
+            soft_limit_max: {value: 6000.0, '@units': um}
+            backlash: {value: 1.5, '@units': um}
+            repeatability: {value: 0.3, '@units': um}
+            drift_per_move: {value: 0.02, '@units': um}
+            anti_backlash: false
+          holes:
+            '@NX_class': NXparameters
+            description: 'apertures of the mechanism: index, nominal centre (strip coordinates), diameter'
+            calibration_error: {value: 0.5, '@units': um}
+            hole_0:
+              '@NX_class': NXparameters
+              index: 0
+              position: {value: [0.0, 0.0], '@units': um}
+              diameter: {value: 10.0, '@units': um}
+            hole_1:
+              '@NX_class': NXparameters
+              index: 1
+              position: {value: [1500.0, 0.0], '@units': um}
+              diameter: {value: 40.0, '@units': um}
+            hole_2:
+              '@NX_class': NXparameters
+              index: 2
+              position: {value: [3000.0, 0.0], '@units': um}
+              diameter: {value: 100.0, '@units': um}
+            hole_3:
+              '@NX_class': NXparameters
+              index: 3
+              position: {value: [4500.0, 0.0], '@units': um}
+              diameter: {value: 200.0, '@units': um}
+        diffraction_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: diffraction lens
+          type: single
+          description: Diffraction lens (Diffusor)
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 1061.3, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: projector
+            half_width: {value: 5.0, '@units': mm}
+            peak_field: {value: 0.2270754314, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 12.5, '@units': mm}
+            outer_radius: {value: 60.0, '@units': mm}
+            height: {value: 30.0, '@units': mm}
+            label: DL
+        intermediate_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: intermediate lens
+          type: single
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 1154.2, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: projector
+            half_width: {value: 5.0, '@units': mm}
+            peak_field: {value: 0.3717507775, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 12.5, '@units': mm}
+            outer_radius: {value: 60.0, '@units': mm}
+            height: {value: 30.0, '@units': mm}
+            label: IL
+          description: Intermediate lens
+        projector_lens_1:
+          '@NX_class': NXelectromagnetic_lens
+          name: projector lens P1
+          type: single
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 1200.0, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: projector
+            half_width: {value: 5.0, '@units': mm}
+            peak_field: {value: 0.914594551, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 12.5, '@units': mm}
+            outer_radius: {value: 60.0, '@units': mm}
+            height: {value: 30.0, '@units': mm}
+            label: P1
+          description: P1 lens
+        projector_lens_2:
+          '@NX_class': NXelectromagnetic_lens
+          name: projector lens P2
+          type: single
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z: {value: 1277.3, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: projector
+            half_width: {value: 5.0, '@units': mm}
+            peak_field: {value: 0.4537529431, '@units': T}
+            tail_cutoff: 20.0
+            excitation: {'@NX_class': NXparameters, mode: fixed}
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius: {value: 12.5, '@units': mm}
+            outer_radius: {value: 60.0, '@units': mm}
+            height: {value: 30.0, '@units': mm}
+            label: P2
+          description: P2 lens
+      optics:
+        '@NX_class': NXem_optical_system
+        probe: parallel
+        camera_length: {value: 235, '@units': mm}
+        semi_convergence_angle: {value: 0.1, '@units': mrad}
+        defocus: {value: 0.0, '@units': nm}
+        camera_length_program:
+          '@NX_class': NXparameters
+          lenses: [diffraction_lens, intermediate_lens, projector_lens_1, projector_lens_2]
+          # Voltage (kV), camera length (mm), then peak fields (T) in lens order.
+          settings:
+            - [300, 18.5, 0.3719427448, 0.2865548993, 0.9037680359, 0.3594351939]
+            - [300, 23.5, 0.354148144, 0.2883862629, 0.9049049571, 0.376049761]
+            - [300, 29.5, 0.3363783186, 0.2907632318, 0.9059278448, 0.3898289235]
+            - [300, 38, 0.3166901104, 0.2943071288, 0.906973998, 0.4026113255]
+            - [300, 50, 0.2965530882, 0.2994759849, 0.9079995203, 0.4134979056]
+            - [300, 63, 0.2812083235, 0.3051380493, 0.9088060889, 0.420683782]
+            - [300, 78, 0.2686073395, 0.3116413136, 0.9095416858, 0.4261618656]
+            - [300, 96, 0.2578826839, 0.319319645, 0.9102836596, 0.4308410888]
+            - [300, 120, 0.2479977461, 0.3292657048, 0.9111505909, 0.4356363827]
+            - [300, 145, 0.240860643, 0.3392276562, 0.9119729638, 0.4398910306]
+            - [300, 185, 0.2331832371, 0.3543045574, 0.9131891999, 0.4461584859]
+            - [300, 235, 0.2270754314, 0.3717507775, 0.914594551, 0.4537529431]
+            - [300, 295, 0.2223642671, 0.3908934742, 0.9161544105, 0.4628257014]
+            - [300, 380, 0.2186185495, 0.4119947307, 0.9179180352, 0.4819343044]
+            - [300, 460, 0.2163038772, 0.4290662969, 0.9196656934, 0.499873218]
+            - [300, 590, 0.2137248911, 0.4536011009, 0.9216146527, 0.5273349938]
+            - [300, 730, 0.2115501245, 0.4809240857, 0.9234854808, 0.5482936099]
+            - [300, 930, 0.2095427144, 0.5142355974, 0.9254272222, 0.5802347716]
+            - [300, 1150, 0.2077689146, 0.5532388116, 0.9285719887, 0.6052924073]
+            - [300, 1500, 0.2058284107, 0.6113878238, 0.9329055552, 0.64587711]
+            - [300, 2050, 0.2037022228, 0.7025475077, 0.9381552927, 0.7153784263]
+      viewing_screen:
+        '@NX_class': NXdetector
+        type: fluorescent screen
+        description: 'fluorescent screen, imaged by the SmartCam (twin: Flucam); the image plane of the projector'
+        x_pixel_size: {value: 60.0, '@units': um}
+        y_pixel_size: {value: 60.0, '@units': um}
+        number_of_pixels:
+        - 1024
+        - 1024
+        depends_on: transformations/z
+        transformations:
+          '@NX_class': NXtransformations
+          z: {value: 1360, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+      bm_ceta:
+        '@NX_class': NXdetector
+        type: CMOS
+        description: 'Thermo Fisher BM-Ceta 16M (4k x 4k, 14 um pixels) below the screen (twin: BM-Ceta)'
+        x_pixel_size: {value: 14.0, '@units': um}
+        y_pixel_size: {value: 14.0, '@units': um}
+        number_of_pixels:
+        - 4096
+        - 4096
+        depends_on: transformations/z
+        transformations:
+          '@NX_class': NXtransformations
+          z: {value: 1610, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+      stage:
+        '@NX_class': NXmanipulator
+        design: CompuStage, single / double tilt
+        alias: specimen stage
+        tilt1: {value: 0.0, '@units': deg}
+        tilt2: {value: 0.0, '@units': deg}
+        positioner_x:
+          '@NX_class': NXpositioner
+          name: x
+          description: 'stage x (twin: specimen.stage x)'
+          value: {value: 0.0, '@units': um}
+          soft_limit_min: {value: -1000.0, '@units': um}
+          soft_limit_max: {value: 1000.0, '@units': um}
+        positioner_y:
+          '@NX_class': NXpositioner
+          name: y
+          description: stage y
+          value: {value: 0.0, '@units': um}
+          soft_limit_min: {value: -1000.0, '@units': um}
+          soft_limit_max: {value: 1000.0, '@units': um}
+        positioner_z:
+          '@NX_class': NXpositioner
+          name: z
+          description: stage z (height)
+          value: {value: 0.0, '@units': um}
+          soft_limit_min: {value: -375.0, '@units': um}
+          soft_limit_max: {value: 375.0, '@units': um}
+        positioner_alpha:
+          '@NX_class': NXpositioner
+          name: alpha
+          description: alpha tilt
+          value: {value: 0.0, '@units': deg}
+          soft_limit_min: {value: -70.0, '@units': deg}
+          soft_limit_max: {value: 70.0, '@units': deg}
+        positioner_beta:
+          '@NX_class': NXpositioner
+          name: beta
+          description: beta tilt (double-tilt holder)
+          value: {value: 0.0, '@units': deg}
+          soft_limit_min: {value: -30.0, '@units': deg}
+          soft_limit_max: {value: 30.0, '@units': deg}
+  sample:
+    '@NX_class': NXsample
+    name: MoS2 monolayer
+    is_simulation: true
+    physical_form: 2D crystal (monolayer, 2H polytype)
+    chemical_formula: MoS2
+    atom_types: Mo, S
+    thickness: {value: 0.65, '@units': nm}
+    depends_on: transformations/z
+    transformations:
+      '@NX_class': NXtransformations
+      z: {value: 900, '@units': mm, '@transformation_type': translation, '@vector': [0, 0, 1], '@depends_on': .}
+    structure:
+      '@NX_class': NXparameters
+      kind: 2H
+      lattice_constant: {value: 3.19, '@units': angstrom}
+      layer_thickness: {value: 3.19, '@units': angstrom}
+      rotation: {value: 0.0, '@units': deg}

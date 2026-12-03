@@ -106,10 +106,12 @@
               <input id="providerName" type="hidden">
               <div class="actions">
                 <button type="button" id="loadProvider">Load</button>
+                <button type="button" id="testProvider" title="Ask the model a few questions to see which options it supports">Test</button>
                 <button type="submit">Save</button>
                 <button type="button" id="selectProvider">Use</button>
                 <button type="button" id="deleteProvider" hidden>Delete</button>
               </div>
+              <div id="providerProbe" class="provider-probe" hidden></div>
               <p id="providerHint" class="small-status" hidden>Works with any OpenAI-compatible chat completions API (vLLM, Ollama, LM Studio, OpenRouter, your university's gateway). The key is saved only on this computer.</p>
             </form>
             <div id="providerStatus" class="small-status">Loading providers...</div>
@@ -174,7 +176,7 @@
     </main>
     <dialog id="settingsDialog" aria-labelledby="settingsTitle">
       <header class="settings-header"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" type="button" aria-label="Close settings" title="Close settings">×</button></header>
-      <div class="settings-layout"><div id="settingsSide"><nav id="settingsNavigation" aria-label="Settings sections"></nav><label class="settings-language">Language<select id="languageSelect" aria-label="Language"><option value="en">English</option><option value="zh">中文</option></select></label></div><div id="settingsContent"></div></div>
+      <div class="settings-layout"><div id="settingsSide"><nav id="settingsNavigation" aria-label="Settings sections"></nav></div><div id="settingsContent"></div></div>
     </dialog>
     <script type="module" src="/edmore/app.js"></script>
   </body>

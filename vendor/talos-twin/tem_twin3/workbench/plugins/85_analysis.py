@@ -146,7 +146,7 @@ def ring_analysis(ctx, exposure=0.3, camera_length_m=0.25, camera_pixel_um=14.0)
     ex = lp - bg
     kv = float(ctx.m.source.acceleration_voltage.value) / 1e3
     lam = 1.22639 / math.sqrt(kv * 1e3 * (1 + 0.97845e-6 * kv * 1e3))      # nm
-    mrad_per_px = 80 / n if ctx.is_twin else camera_pixel_um * 1e-6 / camera_length_m * 1e3
+    mrad_per_px = px * 1e3 if ctx.is_twin else camera_pixel_um * 1e-6 / camera_length_m * 1e3
     rows = []
     for r in range(4, len(ex) - 2):
         if ex[r] > 0.08 and ex[r] == max(ex[r - 2:r + 3]):

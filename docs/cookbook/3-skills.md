@@ -60,6 +60,9 @@ Check that the assistant has it: in the workspace, **Settings → Skills** lists
 
 **Add Skill** on the same page writes a new skill in the form instead of importing a file.
 
+The app ships one built-in example, **SEM picture (example)** (`sem-picture`): three steps, one tool. Select it and
+press **Duplicate** to start a skill of your own from it.
+
 ## Use it
 
 In the workspace, ask for example:

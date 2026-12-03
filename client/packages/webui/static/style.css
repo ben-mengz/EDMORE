@@ -775,3 +775,18 @@ code {
 .plan-mode-indicator[hidden] { display: none; }
 .plan-mode-indicator button { width: 28px; height: 28px; padding: 0; font-size: 20px; }
 #settingsSide { display: flex; flex-direction: column; padding-bottom: 12px; background: #f7f7f7; }
+
+/* Model test results and the options a test unlocks. */
+.provider-probe { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
+.provider-probe .probe-heading { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+.provider-probe .probe-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.provider-probe .probe-results li { display: grid; grid-template-columns: 16px auto 1fr; gap: 6px; align-items: baseline; }
+.provider-probe .probe-results li.ok .probe-mark { color: #1f7a3d; }
+.provider-probe .probe-results li.no .probe-mark { color: var(--danger); }
+.provider-probe .probe-detail { color: var(--muted); overflow-wrap: anywhere; }
+.provider-probe .probe-options { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.provider-probe label.probe-check { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+.provider-probe label.probe-select { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+.provider-probe .small-status.warn { color: #a35a00; }
+.provider-probe label.probe-check { justify-content: flex-start; font-size: 12.5px; }
+.provider-probe label.probe-check input { width: auto; min-height: 0; margin: 0; flex: none; }

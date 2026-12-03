@@ -8,7 +8,7 @@ token and listen on `127.0.0.1` only.
 
 | Server | URL | Tools |
 |---|---|---|
-| `tem_twin` | `http://127.0.0.1:8000/mcp` | 22: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `auto_align`, `run_auto_function`, `run_workbench_function`, ... |
+| `tem_twin` | `http://127.0.0.1:8000/mcp` | 32: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `auto_align`, `run_auto_function`, `run_workbench_function`, ..., and 14 asyncroscopy-style `AutoScriptMicroscope_*` tools (no STEM) |
 | `sem_twin` | `http://127.0.0.1:8001/mcp` | 15: `microscope_status`, `acquire_image`, `set_imaging`, `set_beam`, `move_stage`, `auto_function`, `align`, `list_parameters`, ... |
 
 Both use streamable HTTP. Tools return JSON text, and pictures as PNG images.
@@ -22,6 +22,10 @@ switch. **Check Connections** shows how many tools the assistant sees from each.
 
 **+ Connect an MCP server** on the same page adds any other server (an HTTP URL, or a command the app starts), with its
 own switch.
+
+**Per conversation:** in the workspace, the left column's **MCP servers** list has a check box for each server. Untick
+one and the assistant stops using its tools in this conversation only; other conversations keep all servers. The
+switch in the control panel turns a server off everywhere.
 
 ## In Claude Code
 
@@ -76,7 +80,7 @@ async with Client("http://127.0.0.1:8001/mcp") as sem:
 Output:
 
 ```text
-TEM MCP server: 22 tools: microscope_status, list_magnifications, acquire_image, stem_mode, ...
+TEM MCP server: 32 tools: microscope_status, list_magnifications, acquire_image, measure_beam, ...
 SEM MCP server: 15 tools: microscope_status, smartsem_get, list_parameters, acquire_image, ...
 
 TEM: SA 58000 x | beam blanked: False | column valves: Opened

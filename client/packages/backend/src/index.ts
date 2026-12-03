@@ -3,6 +3,7 @@ import { CapabilityUnavailableError } from '@deepseek-ai/dsh-edmore-contracts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { compactProfile, stringField, withOptionalSession, type AgentRoleConfigInput, type LlmProviderInput } from '@deepseek-ai/dsh-edmore-runtime/services'
+import { listDataItems, listPictures, picturesRoot, readPicture } from './tool-pictures.ts'
 import { readJsonBody, sendJson, sendError, eventQuery, queryUiEvents, projectUiEvents, uiEventMatches } from './views.ts'
 export const name = 'edmore-backend'
 export const inject = ['webServer', 'tools', 'skills', 'edmoreTasks', 'edmoreEvents', 'edmoreActions', 'edmoreCapabilities', 'edmoreAgentLoop', 'edmoreNionSwift', 'edmoreLlmProviders', 'edmoreAgentRoles', 'edmoreSkills', 'edmoreToolBridge']
@@ -45,6 +46,22 @@ export async function apply(ctx: Context): Promise<void> {
             res.writeHead(200, { 'content-type': asset.type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
             res.end(asset.body)
           } else sendJson(res, 405, { error: 'Unsupported method' })
+          return
+        }
+        if (req.method === 'GET' && url.pathname === '/api/edmore/tool-pictures') {
+          sendJson(res, 200, { files: await listPictures(picturesRoot(), stringField(url.searchParams.get('call_id'), 'call_id')) })
+          return
+        }
+        if (req.method === 'GET' && url.pathname === '/api/edmore/data-items') {
+          sendJson(res, 200, { items: await listDataItems(picturesRoot()) })
+          return
+        }
+        const pictureRoute = /^\/api\/edmore\/tool-pictures\/([^/]+)$/.exec(url.pathname)
+        if (pictureRoute && req.method === 'GET') {
+          const picture = await readPicture(picturesRoot(), decodeURIComponent(pictureRoute[1]!))
+          if (!picture) { sendJson(res, 404, { error: 'Picture not found' }); return }
+          res.writeHead(200, { 'content-type': picture.type, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' })
+          res.end(picture.body)
           return
         }
         if (req.method === 'GET' && url.pathname === '/api/edmore/capabilities') {
@@ -116,6 +133,10 @@ export async function apply(ctx: Context): Promise<void> {
         if (req.method === 'POST' && url.pathname === '/api/edmore/llm/providers') {
           const profile = await llmProviders.upsert(await readJsonBody(req) as LlmProviderInput)
           sendJson(res, 200, { ok: true, profile: compactProfile(profile) })
+          return
+        }
+        if (req.method === 'POST' && url.pathname === '/api/edmore/llm/providers/probe') {
+          sendJson(res, 200, { ok: true, probe: await llmProviders.probe(await readJsonBody(req) as LlmProviderInput) })
           return
         }
         if (req.method === 'DELETE' && url.pathname === '/api/edmore/llm/providers') {
