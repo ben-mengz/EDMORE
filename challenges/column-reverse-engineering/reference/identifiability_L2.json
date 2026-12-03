@@ -1,0 +1,252 @@
+{
+ "level": "L2",
+ "design": "identifiability.default_design(rich=True)",
+ "n_settings": 69,
+ "n_observables": 768,
+ "noise": {
+  "beam_spec_px": 2.0,
+  "tilt_rad": 1e-05,
+  "beam_cam_m": 2.8e-05,
+  "radius_rel": 0.01,
+  "conv_rel": 0.02,
+  "spot_rel": 0.01,
+  "mag_rel": 0.001,
+  "rotation_rad": 0.001,
+  "defocus_m": 2e-09,
+  "defocus_rel": 0.01
+ },
+ "rows": [
+  {
+   "parameter": "beam_deflector_lower.gain_mT_per_unit",
+   "crb": 0.00036641788339160126,
+   "prior": 0.010000000000000002,
+   "ratio": 0.03664178833916012,
+   "verdict": "well"
+  },
+  {
+   "parameter": "beam_deflector_lower.rotation_deg",
+   "crb": 0.01811542844831934,
+   "prior": 5.0,
+   "ratio": 0.003623085689663868,
+   "verdict": "well"
+  },
+  {
+   "parameter": "beam_deflector_lower.z_mm",
+   "crb": 0.21513213579726415,
+   "prior": 2.0,
+   "ratio": 0.10756606789863207,
+   "verdict": "coarse"
+  },
+  {
+   "parameter": "beam_deflector_upper.gain_mT_per_unit",
+   "crb": 0.0004500870326808187,
+   "prior": 0.010000000000000002,
+   "ratio": 0.045008703268081866,
+   "verdict": "well"
+  },
+  {
+   "parameter": "beam_deflector_upper.rotation_deg",
+   "crb": 0.017240591480112432,
+   "prior": 5.0,
+   "ratio": 0.0034481182960224865,
+   "verdict": "well"
+  },
+  {
+   "parameter": "beam_deflector_upper.z_mm",
+   "crb": 0.3871656157435478,
+   "prior": 2.0,
+   "ratio": 0.1935828078717739,
+   "verdict": "coarse"
+  },
+  {
+   "parameter": "c3_lens.gain",
+   "crb": 0.0034944112087963784,
+   "prior": 0.05,
+   "ratio": 0.06988822417592756,
+   "verdict": "well"
+  },
+  {
+   "parameter": "c3_lens.half_width_mm",
+   "crb": 0.0567461702195558,
+   "prior": 1.2,
+   "ratio": 0.04728847518296317,
+   "verdict": "well"
+  },
+  {
+   "parameter": "c3_lens.z_mm",
+   "crb": 0.08470035389646535,
+   "prior": 2.0,
+   "ratio": 0.042350176948232676,
+   "verdict": "well"
+  },
+  {
+   "parameter": "diffraction_lens.gain",
+   "crb": 0.0001226105885497828,
+   "prior": 0.05,
+   "ratio": 0.002452211770995656,
+   "verdict": "well"
+  },
+  {
+   "parameter": "diffraction_lens.half_width_mm",
+   "crb": 0.0002664910990868696,
+   "prior": 0.75,
+   "ratio": 0.0003553214654491595,
+   "verdict": "well"
+  },
+  {
+   "parameter": "diffraction_lens.z_mm",
+   "crb": 0.002121347547556612,
+   "prior": 2.0,
+   "ratio": 0.001060673773778306,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_lower.gain_mT_per_unit",
+   "crb": 6.134506861185932e-05,
+   "prior": 0.010000000000000002,
+   "ratio": 0.006134506861185931,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_lower.rotation_deg",
+   "crb": 0.10334128028406418,
+   "prior": 5.0,
+   "ratio": 0.020668256056812835,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_lower.z_mm",
+   "crb": 0.019268458723181295,
+   "prior": 2.0,
+   "ratio": 0.009634229361590647,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_upper.gain_mT_per_unit",
+   "crb": 0.00010844280743683299,
+   "prior": 0.010000000000000002,
+   "ratio": 0.010844280743683297,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_upper.rotation_deg",
+   "crb": 0.008149481806793101,
+   "prior": 5.0,
+   "ratio": 0.0016298963613586201,
+   "verdict": "well"
+  },
+  {
+   "parameter": "image_deflector_upper.z_mm",
+   "crb": 0.00174094309479774,
+   "prior": 2.0,
+   "ratio": 0.00087047154739887,
+   "verdict": "well"
+  },
+  {
+   "parameter": "intermediate_lens.gain",
+   "crb": 6.038628259317553e-05,
+   "prior": 0.05,
+   "ratio": 0.0012077256518635106,
+   "verdict": "well"
+  },
+  {
+   "parameter": "intermediate_lens.half_width_mm",
+   "crb": 0.00016998808156408772,
+   "prior": 0.75,
+   "ratio": 0.00022665077541878363,
+   "verdict": "well"
+  },
+  {
+   "parameter": "intermediate_lens.z_mm",
+   "crb": 0.006425774470368213,
+   "prior": 2.0,
+   "ratio": 0.0032128872351841063,
+   "verdict": "well"
+  },
+  {
+   "parameter": "mini_condenser.gain",
+   "crb": 0.00014860415085255396,
+   "prior": 0.05,
+   "ratio": 0.0029720830170510792,
+   "verdict": "well"
+  },
+  {
+   "parameter": "mini_condenser.half_width_mm",
+   "crb": 0.0033057030413652625,
+   "prior": 0.375,
+   "ratio": 0.008815208110307367,
+   "verdict": "well"
+  },
+  {
+   "parameter": "mini_condenser.z_mm",
+   "crb": 0.006611161895847288,
+   "prior": 2.0,
+   "ratio": 0.003305580947923644,
+   "verdict": "well"
+  },
+  {
+   "parameter": "objective_lens.gain",
+   "crb": 6.80037059635127e-05,
+   "prior": 0.05,
+   "ratio": 0.0013600741192702538,
+   "verdict": "well"
+  },
+  {
+   "parameter": "objective_lens.half_width_mm",
+   "crb": 0.00014492999707682493,
+   "prior": 0.3,
+   "ratio": 0.00048309999025608315,
+   "verdict": "well"
+  },
+  {
+   "parameter": "objective_lens.z_mm",
+   "crb": 9.219641954381604e-05,
+   "prior": 2.0,
+   "ratio": 4.609820977190802e-05,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_1.gain",
+   "crb": 4.97055387451604e-05,
+   "prior": 0.05,
+   "ratio": 0.0009941107749032079,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_1.half_width_mm",
+   "crb": 3.3189681981623426e-05,
+   "prior": 0.75,
+   "ratio": 4.425290930883124e-05,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_1.z_mm",
+   "crb": 0.0012211229610906338,
+   "prior": 2.0,
+   "ratio": 0.0006105614805453169,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_2.gain",
+   "crb": 7.219212110382725e-05,
+   "prior": 0.05,
+   "ratio": 0.0014438424220765448,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_2.half_width_mm",
+   "crb": 0.0008304868456004249,
+   "prior": 0.75,
+   "ratio": 0.0011073157941339,
+   "verdict": "well"
+  },
+  {
+   "parameter": "projector_lens_2.z_mm",
+   "crb": 0.0054986533371345495,
+   "prior": 2.0,
+   "ratio": 0.0027493266685672747,
+   "verdict": "well"
+  }
+ ],
+ "verdict_rule": "ratio = CRB / prior sigma: well < 0.1, coarse < 0.5, not >= 0.5"
+}
