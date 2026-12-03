@@ -1,0 +1,81 @@
+# ZEISS GeminiSEM 500 profile for the SEM twin.
+#
+# Values are typical figures for a GeminiSEM 500 (Gemini 2 column, Schottky field emitter, beam booster).
+# Check them against the data sheet / acceptance report of YOUR instrument and edit freely: every key is read
+# at start.  Copy this file to make another Zeiss FE-SEM (Sigma, GeminiSEM 300/450/460, Crossbeam SEM column).
+
+name: ZEISS GeminiSEM 500
+# Calibration to the real GeminiSEM (sem_twin/calibration.py): written by calibration/sem/semcal_analyze.py from a run of
+# calibration/sem/sem_calibration.ipynb on the microscope. Used when the file exists; SEM_TWIN_CALIBRATION=off ignores it.
+calibration: geminisem_500_calibration.yaml
+column: Gemini 2 (beam booster, InLens detectors)
+
+eht:
+  min_kv: 0.02
+  max_kv: 30.0
+  default_kv: 5.0
+  runup_s: 6.0                 # EHT ramp after CMD_BEAM_ON
+  beam_booster_kv: 8.0         # electrons travel at E + booster inside the column (Gemini)
+  booster_below_kv: 20.0       # booster active below this EHT
+
+gun:
+  type: Schottky FEG
+  brightness_A_m2_sr_V: 1.0e+8 # reduced brightness
+  energy_spread_eV: 0.6
+  max_emission_uA: 300
+
+apertures_um: [7.5, 10, 15, 20, 30, 60, 120]   # DP_APERTURE index -> aperture size
+default_aperture: 4                            # 30 um standard aperture
+high_current_factor: 4.0                        # DP_HIGH_CURRENT on: current x this
+probe_current_A:
+  min: 3.0e-12
+  max: 20.0e-9
+  # probe current available with each aperture at 20 kV (scales with aperture area and gun current)
+  per_um2_at_20kv: 5.5e-13
+
+objective:
+  wd_min_mm: 0.0
+  wd_max_mm: 50.0
+  default_wd_mm: 5.0
+  cs_mm_at_wd5: 1.3            # spherical aberration at 5 mm WD
+  cc_mm_at_wd5: 1.6            # chromatic aberration at 5 mm WD
+  alpha_mrad_30um_wd5: 4.0     # half-angle with the 30 um aperture at 5 mm WD
+  # calibration so the probe size meets the specification below (the model above is first-order)
+  resolution_spec_nm: {15: 0.6, 1: 1.1}
+
+magnification:
+  min: 50
+  max: 2000000
+  reference_width_mm: 114      # SmartSEM: field width = reference_width / magnification (store-independent)
+
+store_resolutions: ["1024*768", "512*384", "2048*1536", "3072*2304", "4096*3072", "6144*4608", "8192*6144"]
+default_store: 0
+
+# CMD_SCANRATE0..15: pixel dwell time.  SmartSEM shows the frame time; pixel dwell doubles per step.
+scan_rate_dwell_s: [5.0e-8, 1.0e-7, 2.0e-7, 4.0e-7, 8.0e-7, 1.6e-6, 3.2e-6, 6.4e-6, 1.28e-5, 2.56e-5, 5.12e-5,
+                    1.024e-4, 2.048e-4, 4.096e-4, 8.192e-4, 1.6384e-3]
+default_scan_rate: 5
+
+detectors: [InLens, SE2, ESB, AsB, STEM]        # DP_DETECTOR_TYPE values the twin offers
+default_detector: InLens
+
+stage:                          # GeminiSEM 500, 6-axis motorized stage (SmartSEM: metres, degrees)
+  x_mm: [0.0, 130.0]
+  y_mm: [0.0, 130.0]
+  z_mm: [0.0, 50.0]
+  t_deg: [-4.0, 70.0]
+  r_deg: [0.0, 360.0]
+  m_mm: [0.0, 13.0]
+  speed_mm_s: 4.0
+  speed_deg_s: 6.0
+  home: {x_mm: 65.0, y_mm: 65.0, z_mm: 35.0, t_deg: 0.0, r_deg: 0.0, m_mm: 0.0}
+  # stage Z of the specimen surface at 0 working distance: WD = z_top_mm - stage_z (specimen 0 height)
+  z_top_mm: 40.0
+
+vacuum:
+  pump_s: 20.0                  # chamber pump-down to 'Vac OK' after CMD_PUMP
+  vp_system: false              # GeminiSEM 500 NanoVP is an option: true to model variable pressure
+
+timing:
+  # the twin acquires a frame in frame_time * time_scale (1 = real time, 0.05 = 20 x faster)
+  time_scale: 0.1

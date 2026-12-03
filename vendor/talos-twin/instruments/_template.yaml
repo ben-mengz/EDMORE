@@ -1,0 +1,80 @@
+# TEMPLATE for a new microscope. Copy this file (e.g. to instruments/my_tem.yaml), change what differs, delete
+# what does not, and choose it in twin_settings.yaml (server: instrument: my_tem) or with --instrument my_tem.
+# Every key is optional: a key that is left out keeps the twin's built-in Talos F200X value shown here.
+# Files whose name starts with "_" are not offered as instruments.
+#
+# Check a profile before starting the twin:   .venv\Scripts\python -m tem_twin3.instrument my_tem
+instrument:
+  # ---------------------------------------------------------------- identity (shown on the twin page)
+  id: my_tem
+  name: My TEM
+  vendor: ""
+  model: ""
+  description: "short description shown under the title"
+  location: ""                       # room / lab
+
+  # ---------------------------------------------------------------- what the microscope offers
+  high_tension_kv: [120, 200]        # any values from 20 to 400 kV; the wavelength follows (e.g. [60, 80, 300])
+
+  operation_modes:                   # modelled: tem_imaging, tem_diffraction, stem, eds
+    - tem_imaging                    # other names (eels, 4d_stem, lorentz, holography, tomography, cryo) are
+    - tem_diffraction                # accepted and listed as "not modelled"
+    - stem
+    - eds
+
+  detectors:
+    cameras: [BM-Ceta, Flucam]       # names (information); the camera model itself is set under column: camera
+    scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]   # any of these six (BF-S / DF-S: Panther segmented detectors)
+    eds: Super-X                     # a name, or null for no EDS
+
+  autoscript:                        # the real instrument (reference only; the twin listens on its own port)
+    host: ""
+    port: 7521
+
+  # ---------------------------------------------------------------- the twin's lens tables
+  optics:
+    gun: X-FEG                       # name on the ray diagram
+    magnifications:                  # TEM imaging steps per range (one click = one step); ranges: LM, Mi, SA, Mh.
+      LM: [25, 34, 46, 62, 84, 115, 155, 210, 280, 380, 520, 700, 940, 1250, 1700, 2300]     # objective lens off
+      Mi: [2600, 3400, 4400, 5700, 7300, 9500]                                                 # an empty list hides
+      SA: [11500, 14500, 20000, 25500, 33000, 43000, 57000, 74000, 97000, 125000, 160000, 205000, 260000, 330000, 400000]
+      Mh: [520000, 650000, 790000, 1050000, 1300000, 1500000]
+    stem_magnifications: [1000, 1500, 2000, 3000, 4500, 6500, 9100, 13000, 18500, 26000, 38000, 54000, 77000, 110000,
+                          160000, 225000, 320000, 450000, 640000, 910000, 1300000, 1800000, 2550000, 3600000, 5100000,
+                          7200000, 10500000, 14500000, 20500000]
+    camera_lengths_mm: [27, 34, 44, 55, 70, 98, 125, 160, 205, 260, 330, 420, 520, 660, 820, 1050]
+    stem_convergence_mrad_per_um: 0.15   # STEM probe semi-angle (mrad) per µm of C2 aperture diameter
+
+  # ---------------------------------------------------------------- the column
+  # Written here, these values win over the NeXus file below; without them the NeXus file (and then the Talos
+  # values) are used.
+  column:
+    cs_mm: 1.2                       # objective Cs for TEM imaging (after an image corrector: its residual;
+                                     #   0 or negative allowed)
+    c5_mm: 0.0                       # fifth-order spherical aberration (corrected columns)
+    # probe_cs_mm: 0.001             # STEM probe after a probe corrector (left out: the same as cs_mm / c5_mm)
+    # probe_c5_mm: 1.0
+    cc_mm: 1.4                       # chromatic aberration
+    energy_spread_ev: 0.8            # of the gun (X-FEG 0.8, cold FEG ~0.3-0.4, monochromated ~0.1)
+    apertures_um:                    # hole diameters of each mechanism, smallest first
+      c2: [50, 70, 150]
+      objective: [10, 20, 40]
+      sa: [10, 40, 100, 200]
+    camera:                          # main camera (BM-Ceta type model)
+      pixels: 4096
+      pixel_um: 14
+    # screen_pixel_um: 60            # SmartCam pixel referred to the screen (µm)
+    stage_limits:
+      x_um: [-1000, 1000]
+      y_um: [-1000, 1000]
+      z_um: [-375, 375]
+      alpha_deg: [-70, 70]
+      beta_deg: [-30, 30]
+
+  # ---------------------------------------------------------------- NeXus NXem column files (optional)
+  # The full simulation (emtwin) ray-traces these files; the twin also reads Cs, C5, Cc, energy spread, apertures,
+  # camera and stage limits from the tem_imaging file (column: above wins). Without them the Talos files are used.
+  nexus:
+    tem_imaging: nexus/talos_f200x_tem.yaml
+    tem_diffraction: nexus/talos_f200x_diffraction.yaml
+    stem: nexus/talos_f200x_stem.yaml

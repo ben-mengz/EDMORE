@@ -1,0 +1,9 @@
+{
+  "name": "hackathon-hello-tool",
+  "version": "0.1.0",
+  "description": "A minimal Cordis plugin that adds one tool to the assistant.",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js" },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+}

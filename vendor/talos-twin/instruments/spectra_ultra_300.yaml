@@ -1,0 +1,75 @@
+# Instrument profile: Thermo Fisher Spectra Ultra 300 (aberration-corrected S/TEM).
+# Choose it in twin_settings.yaml (server: instrument: spectra_ultra_300) or: python -m tem_twin3 --instrument spectra_ultra_300
+#
+# Values marked CHECK are typical or public-datasheet values, not measured on your microscope: replace them with the
+# numbers of your instrument (TEM user interface, corrector software, service report). Anything left out keeps the
+# twin's Talos F200X value (see _template.yaml for every key).
+instrument:
+  id: spectra_ultra_300
+  name: Spectra Ultra 300
+  vendor: Thermo Fisher Scientific
+  model: Spectra Ultra 300
+  description: 30-300 kV X-CFEG, probe and image Cs correctors, Ceta-S, HAADF / DF4 / Panther, Ultra-X EDS
+  location: ""
+
+  high_tension_kv: [30, 60, 80, 120, 200, 300]     # datasheet: operation from 30 to 300 kV (CHECK: your aligned HTs)
+
+  operation_modes:                 # eels and 4d_stem are listed as "not modelled" by the twin
+    - tem_imaging
+    - tem_diffraction
+    - stem
+    - eds
+    - eels
+    - 4d_stem
+
+  detectors:
+    cameras: [Ceta-S, Flucam]      # the twin's camera model is the 4k BM-Ceta type (scripts: CameraType.BM_CETA)
+    scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]   # HAADF + Panther segmented detectors (CHECK: what is fitted)
+    eds: Ultra-X
+
+  autoscript:                      # the real instrument (for reference; the twin listens on its own port)
+    host: ""
+    port: 7521
+
+  # ---------------------------------------------------------------- the twin's lens tables
+  optics:
+    gun: X-CFEG
+    # TEM magnification steps per range (half field on the camera = 50 mm / magnification).
+    # CHECK: these are the Talos steps with a longer Mh range; copy the list from your Spectra's user interface.
+    magnifications:
+      LM: [25, 34, 46, 62, 84, 115, 155, 210, 280, 380, 520, 700, 940, 1250, 1700, 2300]
+      Mi: [2600, 3400, 4400, 5700, 7300, 9500]
+      SA: [11500, 14500, 20000, 25500, 33000, 43000, 57000, 74000, 97000, 125000, 160000, 205000, 260000, 330000, 400000]
+      Mh: [520000, 650000, 790000, 1050000, 1300000, 1500000, 1800000, 2250000, 2550000]
+    # STEM magnifications and camera lengths (CHECK: from your Spectra)
+    stem_magnifications: [1000, 1500, 2000, 3000, 4500, 6500, 9100, 13000, 18500, 26000, 38000, 54000, 77000, 110000,
+                          160000, 225000, 320000, 450000, 640000, 910000, 1300000, 1800000, 2550000, 3600000, 5100000,
+                          7200000, 10500000, 14500000, 20500000]
+    camera_lengths_mm: [29, 38, 48, 60, 73, 91, 115, 145, 185, 230, 285, 360, 460, 580, 730, 920, 1150]
+    # probe semi-angle per µm of C2 aperture: probe-corrected STEM uses ~20-30 mrad (CHECK: 50 µm C2 -> 25 mrad here)
+    stem_convergence_mrad_per_um: 0.5
+
+  # ---------------------------------------------------------------- the column (overrides a NeXus file)
+  column:
+    cs_mm: -0.010                  # TEM: residual Cs after the image corrector (negative Cs imaging), CHECK
+    c5_mm: 5.0                     # TEM: residual C5 after the image corrector, CHECK
+    probe_cs_mm: 0.001             # STEM: residual Cs after the probe corrector, CHECK
+    probe_c5_mm: 1.0               # STEM: residual C5 after the probe corrector, CHECK
+    cc_mm: 1.6                     # chromatic aberration of the objective, CHECK
+    energy_spread_ev: 0.35         # X-CFEG energy spread (FWHM), CHECK
+    apertures_um:                  # hole diameters of each mechanism, CHECK
+      c2: [30, 50, 70, 150]
+      objective: [10, 20, 40, 70]
+      sa: [10, 40, 100, 200]
+    camera:                        # Ceta-S: 4k x 4k, 14 µm pixels
+      pixels: 4096
+      pixel_um: 14
+    stage_limits:                  # CHECK with your holder (double tilt)
+      x_um: [-1000, 1000]
+      y_um: [-1000, 1000]
+      z_um: [-375, 375]
+      alpha_deg: [-35, 35]
+      beta_deg: [-30, 30]
+
+  nexus: {}                        # no NeXus column file of the Spectra yet: the full simulation (emtwin) uses the
+                                   # Talos column files (its lens geometry), so it is not a Spectra simulation

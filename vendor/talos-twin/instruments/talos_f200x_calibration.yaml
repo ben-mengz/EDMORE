@@ -1,0 +1,88 @@
+# Calibration of the Talos twin to the real Talos F200X (HU Berlin; TEM server 7.25.0.58481, AutoScript server
+# 1.17.0.342), from what the notebooks measured on the microscope from 2026-11-24 to 2026-11-27. Every number names the
+# run it comes from. Loaded by tem_twin3/calibration.py when the instrument profile names this file (talos_f200x.yaml:
+# calibration:). TEM_TWIN_CALIBRATION=off gives the uncalibrated twin; a section with `enabled: false` is left out.
+#
+# Sources (all in the EDMORE-private repository, talos/notebooks/):
+#   talos_03  results/2026-11-24/talos_03_auto_functions_api_test.ipynb + talos_auto_api_results_Talos_20261124_1559.json
+#   talos_04  results/2026-11-25/talos_04_untested_calls.ipynb (SA 630 kx, BM-Ceta 512 px)
+#   talos_05  talos_05_stage_map.ipynb as committed in 008b500 (Meng's run 2026-11-26, BM-Ceta 512 px, 0.5 s)
+#   talos_10  talos_10_mag_change_workflow.ipynb (Meng's run 2026-11-27, outputs kept, SA 58000 x -> SA 190 kx)
+#   stig      results/2026-11-26/talos_stig_calib.ipynb and talos-stig-ml calibrations/2026-11-26 (plugin-stigml)
+# "assumed" marks a number nobody measured; it is a twin setting, not a fact about the Talos.
+
+calibration:
+  measured: 2026-11-24 .. 2026-11-27, Talos F200X serial 9951536   # the runs listed above
+
+  start:                       # the column when the twin starts: as an operator leaves the Talos (aligned)
+    aligned_residual: 0.05     # assumed: hidden misalignments x 0.05 (the twin's random column, nearly aligned)
+    c2_aperture_um: 150        # talos_03: aperture_mechanisms.C2.aperture = Aperture(name=150, diameter=150)
+    magnification: SA 58000 x  # talos_10 A01 start
+    intensity: 0.457138        # talos_10 A01 start
+    spot_size_index: 3         # Meng 2026-11-28: TEM mode always runs at spot 3, never changed (talos_10 A01 was at 2)
+    objective_stigmator: [0.0248306, -0.0327057]   # talos_10 A01 start (the operator's setting; residual below)
+
+  beam:                        # screen current: detectors.screen.measure_current() with the screen in
+    crossover_intensity: 0.4786      # talos_10 S7 (pass 1), SA 190 kx, spot 3: the highest currents (6370, 6448 pA)
+                                     # at intensity 0.47858; same side of 0.48 as talos_01 D06 (0.4796) and stig (0.4800)
+    peak_current_spot3_pA: 6400      # talos_10 S7 (pass 1): 6370 and 6448 pA at spot 3, beam on the screen.
+                                     # NOTE: spot 3, not spot 2 (S7 prints "spot 3 -> 2")
+    spot_step_factor: 0.53           # talos_10 S7: 694 pA at spot 3 -> 1309 pA at spot 2, same intensity 0.49695
+    spread_law_pA: 0.23              # talos_10 S7, SA 190 kx, spot 3: current x (intensity - crossover)^2 =
+                                     # 0.222 / 0.234 / 0.233 / 0.235 pA at 0.4908 / 0.4939 / 0.4954 / 0.4970
+                                     # (1545 / 1001 / 828 / 694 pA): sets how fast the beam spreads (LENS.Kc2)
+    spread_law_at: SA 190 kx         # talos_10 S7 (the magnification of the four points)
+    twin_spread_correction: 0.92     # twin only: its disc profile puts 0.84 of the simple law on the screen; Kc2 x 0.92
+                                     # gives the 0.23 pA (measured on the calibrated twin: 0.193 without it)
+
+  camera:
+    ceta_field_mm: 57.33       # talos_05: BM-Ceta field x calibrated magnification = 18.18 um x 3154 (M 3300 x),
+                               # 8.508 um x 6740 (SA 7000 x), 1.026 um x 55878 (SA 58000 x), 0.2445 um x 234576
+                               # (SA 245 kx) = 57.34 / 57.34 / 57.33 / 57.35 mm (4096 px x 14 um = 57.34 mm)
+    counts_per_pA: 48.5        # mean counts per pA of spread-beam screen current, BM-Ceta 512 px, 0.5 s:
+                               # talos_10 S8 38264 / 786 pA = 48.7; talos_05 49175 / 987, 44666 / 906, 43418 / 920,
+                               # 44113 / 909 = 49.8 / 49.3 / 47.2 / 48.5
+    counts_per_e: 3.2          # the twin's BM-Ceta model value (was 30) that gives counts_per_pA above: measured on
+                               # the calibrated twin 45.4 counts per pA at 3.0 (the uncalibrated twin gave ~470)
+    min_frame_px: 512          # talos_02: no frame below 512 px (also in talos_f200x.yaml autoscript.server)
+
+  stage:                       # specimen.stage relative moves in x and y
+    backlash_nm: [7, 17]       # lost motion when an axis reverses, drawn in this range per reversal:
+                               # talos_04 D: y 1 um and back, back off by 12 nm; talos_05 map steps back off by
+                               # 35 px x 0.477 nm = 17 nm (SA 245 kx), 31 px x 0.23 nm = 7 nm (SA 500 kx)
+    scale_mean: 0.84           # picture moves this part of the asked stage move (hidden; the position reads as asked
+    scale_sigma: 0.12          # minus the backlash). talos_05 map scales 0.854 0.837 0.947 0.870 0.393 0.708 0.809
+                               # 0.895 0.795 1.036: mean 0.81 (0.86 without 0.393), spread per move 0.12 gives the
+                               # 1-5 % of field move errors at M 3300 x / SA 7000 x
+    z_couple: [0.05, 0.035]    # lateral walk per nm of stage Z (nm/nm): talos_05 stage-Z focus moved the picture
+                               # 390 nm for 3.54 um (M 3300 x, 0.11), 131 nm for 3.63 um (SA 7000 x, 0.036),
+                               # 206 nm for 2.08 um (SA 58000 x, 0.10), 8 nm for 0.245 um (SA 245 kx, 0.033); the
+                               # direction differs per run: the twin uses |k| = 0.061 along one direction (assumed)
+    seed: 20261126             # the draws repeat from start to start (twin setting)
+
+  move_to_pixel:               # specimen.stage.move_to_pixel(point, camera, MoveToPixelSettings(method=...))
+    stage_gain: 0.5            # Stage: stage move asked = 0.5 x the move to the point, then the stage model above
+                               # (x 0.84): talos_04 E01 SA 630 kx: picture (-31, -18) px for (-64, -64) = 0.40
+    stage_turn_deg: 15         # talos_04 E01: the picture moved 15 deg off the asked direction
+    stage_gain_below_kx: 400   # below this the Stage gain is ASSUMED the same (never measured below 400 kx on the Talos)
+    optics_gain_sigma: 0.03    # Optics / Any: the image shift moves the point to the centre: talos_04 E02 (-31, -34)
+                               # for (-32, -32); E03 (-61, -67) for (-64, -64); both came back exactly
+
+  optics:
+    image_rotation_from_table: true   # image rotation per step = 180 deg - rotation of the magnification table
+                                      # (talos_f200x.yaml autoscript.server.magnification.table: 1.67 rad in SA, 1.5708
+                                      # from SA 310 kx), so that twin stage maps turn as talos_05's: -94.4 (M 3300 x),
+                                      # -94.4 (SA 7000 x), -84.3 (SA 58000 x), -93.7 (SA 245 kx), -93.1 deg (SA 500 kx)
+    image_shift_moves_picture: true   # talos_04 E02/E03: move_to_pixel Optics moves optics.deflectors.image_shift
+    image_shift_gain: 0.209           # talos_04 E02: image shift (-9.83, -37.48) nm moved the picture 8.1 nm
+                                      # (45 px x 0.179 nm): 1 / 4.78; E03 (-19.7, -75.0) nm for 16.2 nm: 1 / 4.78
+    image_shift_rotation_deg: -120.3  # talos_04 E02/E03: picture shift direction = image shift direction - 120.3 deg
+                                      # (measured at SA 630 kx only; used at every magnification: assumed)
+    objective_stigmator_nm_per_unit: [[-5097.9, 3793.4], [3868.7, 5180.3]]   # stig (below)
+                                      # stig: talos-stig-ml response matrix, Mh 650 kx, step 0.005 (plugin-stigml
+                                      # calibration.py); the twin had 100 nm per unit, axes not turned
+
+  autoscript:                  # calls that fail on the Talos fail the same way in the twin (server_profile.py)
+    no_licence_calls: [RunRotationCenterAlignment]   # talos_04 H02: "Valid Joint Prototype Development license is
+                               # needed for this functionality." (alignments.*, beam / aperture centering: talos_03,
+                               # already refused by talos_f200x.yaml autoscript.server.licenses: [])

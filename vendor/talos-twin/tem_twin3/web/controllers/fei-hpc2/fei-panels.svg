@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 520" role="img" aria-labelledby="title desc">
+  <title id="title">FEI HPC2 control panels</title>
+  <desc id="desc">Left panel: trackball, tilt, intensity, stigmator and multifunction X. Right panel: joystick, stage Z, magnification, focus and multifunction Y. Focus a labeled control to read its assignment.</desc>
+  <defs>
+    <linearGradient id="metal" x2="0.8" y2="1"><stop stop-color="#f2f0e8"/><stop offset=".4" stop-color="#b4b7b7"/><stop offset="1" stop-color="#737b81"/></linearGradient>
+    <linearGradient id="face" x2="0.6" y2="1"><stop stop-color="#41474d"/><stop offset="1" stop-color="#20262c"/></linearGradient>
+    <linearGradient id="faceRight" href="#face" x1="1" y1="0" x2="0.4" y2="1"/>
+    <radialGradient id="knob" cx=".35" cy=".25" r=".85"><stop stop-color="#e2e1d7"/><stop offset=".65" stop-color="#b3b6af"/><stop offset="1" stop-color="#686e6d"/></radialGradient>
+    <radialGradient id="ball" cx=".35" cy=".25" r=".8"><stop stop-color="#9ba5a5"/><stop offset=".45" stop-color="#596468"/><stop offset="1" stop-color="#171e25"/></radialGradient>
+    <radialGradient id="stick" cx=".35" cy=".2"><stop stop-color="#626c75"/><stop offset="1" stop-color="#080d12"/></radialGradient>
+    <g id="button"><circle r="18" fill="url(#knob)" stroke="#6c7275" stroke-width="2"/></g>
+    <g id="dial"><ellipse cy="9" rx="29" ry="26" fill="#111920"/><circle r="29" fill="url(#knob)" stroke="#9b9d95" stroke-width="2"/><path d="M0-24v7" stroke="#6a706e" stroke-width="2"/></g>
+  </defs>
+  <style>
+    text{font-family:system-ui,sans-serif;fill:#e9e9e2;font-size:13px;text-anchor:middle;pointer-events:none}
+    .caption{fill:#000;font-size:11px;letter-spacing:3px}.small{font-size:10px}.symbol{fill:#30373c;font-size:19px;font-weight:600}
+    [data-control]{outline:none;cursor:help}[data-control]:hover,[data-control]:focus,.active{filter:drop-shadow(0 0 6px #ffc76b)}
+    [data-control]:focus text,.active text{fill:#ffd28c}
+    .rule{fill:none;stroke:#667078;stroke-width:1}.led{fill:#101a20;stroke:#5a6468}
+  </style>
+  <text x="330" y="24" class="caption">FEI HPC2 · LEFT PANEL</text><text x="990" y="24" class="caption">FEI HPC2 · RIGHT PANEL</text>
+  <path d="M174 45H604Q626 45 630 70L652 470Q654 494 631 494H43Q18 494 22 468L46 246Q54 169 174 45Z" fill="url(#metal)" stroke="#a8b0b4" stroke-width="2"/>
+  <path d="M180 57H601Q614 57 617 77L638 468Q639 480 624 480H48Q34 480 36 467L61 246Q69 175 180 57Z" fill="url(#face)" stroke="#7a8287"/>
+  <path d="M716 45H1138Q1261 169 1269 246L1294 468Q1298 494 1273 494H685Q662 494 664 470L686 70Q690 45 716 45Z" fill="url(#metal)" stroke="#a8b0b4" stroke-width="2"/>
+  <path d="M719 57H1132Q1245 175 1254 246L1279 467Q1281 480 1267 480H692Q678 480 679 468L700 77Q703 57 719 57Z" fill="url(#faceRight)" stroke="#7a8287"/>
+  <!-- Left: tilt cluster and trackball -->
+  <g id="alpha" data-control="" tabindex="0" transform="translate(20 -12)"><title>Alpha tilt</title><use href="#button" x="83" y="222"/><use href="#button" x="129" y="222"/><text x="83" y="228" class="symbol">−</text><text x="129" y="228" class="symbol">+</text><text x="106" y="257">α tilt</text></g>
+  <g id="beta" data-control="" tabindex="0" transform="translate(8 0)"><title>Beta tilt</title><use href="#button" x="80" y="301"/><use href="#button" x="80" y="355"/><text x="80" y="307" class="symbol">+</text><text x="80" y="361" class="symbol">−</text><text x="80" y="392">β tilt</text></g>
+  <circle cx="234" cy="301" r="96" fill="url(#metal)" stroke="#b1b7b6"/>
+  <g id="beamY" data-control="" tabindex="0">
+    <title>Trackball Y</title>
+    <g id="beamX" data-control="" tabindex="0"><title>Trackball X</title><circle cx="234" cy="301" r="59" fill="#11171c"/><circle cx="234" cy="301" r="52" fill="url(#ball)"/><text x="234" y="424">Beam shift X / Y</text></g>
+  </g>
+  <g id="beamFine" data-control="" tabindex="0"><title>Trackball fine</title><use href="#button" x="210" y="167"/><text x="210" y="174" class="symbol">−</text></g>
+  <g id="beamCoarse" data-control="" tabindex="0"><title>Trackball coarse</title><use href="#button" x="259" y="167"/><text x="259" y="174" class="symbol">+</text></g>
+  <!-- Left: upper buttons and knobs -->
+  <g id="mfFine" data-control="" tabindex="0"><title>Multifunction fine</title><use href="#button" x="350" y="167"/><text x="350" y="140">Fine</text><text x="350" y="174" class="symbol">−</text></g>
+  <g id="mfCoarse" data-control="" tabindex="0"><title>Multifunction coarse</title><use href="#button" x="399" y="167"/><text x="399" y="140">Coarse</text><text x="399" y="174" class="symbol">+</text></g>
+  <g id="exposure" data-control="" tabindex="0"><title>Exposure</title><use href="#button" x="463" y="167"/><circle cx="463" cy="128" r="3" class="led"/><text x="463" y="115">Exposure</text></g>
+  <g id="intensityFine" data-control="" tabindex="0"><title>Intensity fine</title><use href="#button" x="526" y="167"/><text x="526" y="140">Fine</text><text x="526" y="174" class="symbol">−</text></g>
+  <g id="intensityCoarse" data-control="" tabindex="0"><title>Intensity coarse</title><use href="#button" x="578" y="167"/><text x="578" y="140">Coarse</text><text x="578" y="174" class="symbol">+</text></g>
+  <g id="intensity" data-control="" tabindex="0"><title>Intensity</title><use href="#dial" x="374" y="260"/><text x="374" y="318">Intensity</text></g>
+  <g id="stigmator" data-control="" tabindex="0"><title>Stigmator</title><use href="#button" x="464" y="280"/><circle cx="464" cy="313" r="3" class="led"/><text x="464" y="342">Stigmator</text></g>
+  <g id="mfX" data-control="" tabindex="0"><title>Multifunction X</title><use href="#dial" x="555" y="260"/><text x="555" y="318">Multifunction X</text></g>
+  <g id="L1" data-control="" tabindex="0"><title>L1</title><use href="#button" x="590" y="369"/><text x="551" y="374">L1</text></g>
+  <g id="L2" data-control="" tabindex="0"><title>L2</title><use href="#button" x="593" y="413"/><text x="554" y="418">L2</text></g>
+  <g id="L3" data-control="" tabindex="0"><title>L3</title><use href="#button" x="595" y="457"/><text x="556" y="462">L3</text></g>
+  <!-- Right: button row and encoder cluster -->
+  <g id="darkField" data-control="" tabindex="0"><title>Dark field</title><use href="#button" x="749" y="167"/><circle cx="749" cy="128" r="3" class="led"/><text x="749" y="115">Dark field</text></g>
+  <g id="diffraction" data-control="" tabindex="0"><title>Diffraction</title><use href="#button" x="846" y="167"/><circle cx="846" cy="128" r="3" class="led"/><text x="846" y="115">Diffraction</text></g>
+  <g id="wobbler" data-control="" tabindex="0"><title>Wobbler</title><use href="#button" x="923" y="167"/><circle cx="923" cy="128" r="3" class="led"/><text x="923" y="115">Wobbler</text></g>
+  <g id="eucentric" data-control="" tabindex="0"><title>Eucentric focus</title><use href="#button" x="998" y="167"/><circle cx="998" cy="128" r="3" class="led"/><text x="998" y="103">Eucentric</text><text x="998" y="119">focus</text></g>
+  <g id="mfY" data-control="" tabindex="0"><title>Multifunction Y</title><use href="#dial" x="751" y="280"/><text x="751" y="337">Multifunction Y</text></g>
+  <g id="magnification" data-control="" tabindex="0"><title>Magnification</title><use href="#dial" x="852" y="280"/><text x="852" y="337">Magnification</text></g>
+  <g id="focusStep" data-control="" tabindex="0"><title>Focus step</title><circle cx="954" cy="286" r="37" fill="url(#metal)" stroke="#7c8689"/><text x="954" y="357" class="small">Focus step · outer ring</text></g>
+  <g id="focus" data-control="" tabindex="0"><title>Focus</title><use href="#dial" x="954" y="271"/><text x="954" y="337">Focus</text></g>
+  <!-- Right: joystick, pressure buttons, configurable buttons -->
+  <g transform="translate(-12 0)">
+    <circle cx="1123" cy="301" r="93" fill="url(#metal)" stroke="#b1b7b6"/>
+    <g id="joystick" data-control="" tabindex="0">
+      <title>Stage joystick</title>
+      <ellipse cx="1123" cy="318" rx="53" ry="35" fill="#10161c" stroke="#596268" stroke-width="2"/>
+      <path d="M1086 321Q1090 292 1108 278H1138Q1156 292 1160 321Q1123 345 1086 321Z" fill="url(#stick)"/>
+      <path d="M1093 316Q1123 333 1153 316M1098 305Q1123 319 1148 305M1104 294Q1123 304 1142 294" fill="none" stroke="#404a53" stroke-width="2"/>
+      <rect x="1113" y="250" width="20" height="50" rx="7" fill="url(#stick)" stroke="#444f59"/>
+      <path d="M1101 239Q1101 218 1123 216Q1145 218 1145 239L1141 263Q1123 274 1105 263Z" fill="url(#stick)" stroke="#58626c" stroke-width="1.5"/>
+      <ellipse cx="1123" cy="235" rx="21" ry="17" fill="url(#stick)"/>
+      <path d="M1109 232Q1112 223 1122 222" fill="none" stroke="#8a949d" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+      <text x="1123" y="424">Stage X / Y</text>
+    </g>
+    <g id="stageFine" data-control="" tabindex="0"><title>Stage fine</title><use href="#button" x="1099" y="167"/><text x="1099" y="174" class="symbol">−</text></g>
+    <g id="stageCoarse" data-control="" tabindex="0"><title>Stage coarse</title><use href="#button" x="1147" y="167"/><text x="1147" y="174" class="symbol">+</text></g>
+  </g>
+  <g id="z" data-control="" tabindex="0" transform="translate(-18 0)"><title>Stage Z</title><use href="#button" x="1247" y="283"/><use href="#button" x="1247" y="344"/><text x="1247" y="290" class="symbol">+</text><text x="1247" y="351" class="symbol">−</text><text x="1247" y="319" class="small">Z axis</text></g>
+  <g id="R1" data-control="" tabindex="0"><title>R1</title><use href="#button" x="719" y="369"/><text x="758" y="374">R1</text></g>
+  <g id="R2" data-control="" tabindex="0"><title>R2</title><use href="#button" x="716" y="413"/><text x="755" y="418">R2</text></g>
+  <g id="R3" data-control="" tabindex="0"><title>R3</title><use href="#button" x="713" y="457"/><text x="752" y="462">R3</text></g>
+</svg>

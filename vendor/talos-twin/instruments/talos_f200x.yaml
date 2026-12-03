@@ -1,0 +1,185 @@
+# Instrument profile: what this microscope can do. The twin offers only what is listed here
+# (twin page, AutoScript calls, workbench). Choose it in twin_settings.yaml:  instrument: talos_f200x
+instrument:
+  id: talos_f200x
+  name: Talos F200X
+  vendor: Thermo Fisher Scientific
+  model: Talos F200X G2
+  description: 200 kV X-FEG, S-TWIN objective (Cs 1.2 mm), BM-Ceta, FluCam, HAADF / BF / DF2 / DF4, Super-X EDS
+  location: ""                     # room / lab, shown on the twin page
+
+  high_tension_kv: [120, 200]      # the twin models 120 and 200 kV
+
+  # operation modes the instrument offers (twin: tem_imaging, tem_diffraction, stem, eds;
+  # other names, e.g. eels, 4d_stem, lorentz, are listed as "not modelled")
+  operation_modes:
+    - tem_imaging
+    - tem_diffraction
+    - stem
+    - eds
+
+  detectors:
+    cameras: [BM-Ceta, Flucam]
+    scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]   # BF-S / DF-S: Panther segmented detectors
+    eds: Super-X
+
+  autoscript:                      # the real instrument (for reference; the twin listens on its own port)
+    host: ""
+    port: 7521
+    # How the Talos AutoScript server answers; the twin's server answers the same way (tem_twin3/server_profile.py).
+    # Measured with talos/notebooks 00-03 (results JSON talos_auto_api_results_Talos_20261124_1559.json).
+    # TEM_TWIN_SERVER_PROFILE=off gives the twin's full server again.
+    server:
+      measured: 2026-11-24, AutoScript server 1.17.0.342, Talos software 7.25.0.58481
+      condenser_lenses: 2            # beam_diameter, illumination_mode: "only available on systems with three condenser lenses"
+      convergence_angle_tem: false   # TEM: "BeamConvergence failed: Function is not supported"; STEM reads it
+      licenses: []                   # no "jpd" (Joint Prototype Development): optics.alignments.*, run_beam_centering,
+                                     # run_aperture_centering refused. Other auto functions: not tried yet
+      configuration_keys: twin_only  # get_value(): every non-twin key is "not supported" (the twin keeps twin.*)
+      apertures:
+        fixed: [C1, C2]              # is_retractable False
+        retracted_access: refuse     # objective / SA retracted: aperture and position "Aperture mechanism is retracted."
+        diameter_unit: um            # Aperture(name=150, type=Circular, diameter=150)
+        names: number
+        order: descending
+        static:                      # fixed mechanisms the twin does not model (selected one first)
+          C1: {diameter_um: 2000, apertures_um: [2000, 70, 50, 30], position_m: [0.00109008, 0.00095312]}
+      cameras:
+        BM-Ceta:
+          exposure_time_limits: refuse   # "Camera BM-Ceta doesn't support exposure_time_limits."
+          min_frame_px: 512          # Meng 2026-11-24: no image smaller than 512 px on the Talos
+        Flucam:
+          exposure_time_limits: [0.0001, 1.0]
+          pixel_size_m: 1.0e-5
+          supported_sizes: [[128, Quarter], [256, Quarter], [256, Half], [512, Half], [512, Full], [1024, Full]]
+          min_frame_px: 512          # acquire_camera_image(Flucam, 256, ...) returned 512 x 512
+      holder: SingleTilt             # position.b None; get_axis_limits(B): "Selected specimen holder doesn't have B axis."
+      magnification:
+        submode_names: {Mi: M}       # labels "M 2050 x", "SA 4300 x", "Mh 650 kx"
+        available_values: same_lens_mode   # in HM only HM values are listed (LM likewise)
+        table:                     # optics.magnification.available_values on the Talos (Meng, 2026-11-24):
+                                   # [label, objective lens mode, nominal, calibrated, rotation (rad)]
+          - [LM 25 x, LM, 25.153, 27.952244, 4.754225]
+          - [LM 34 x, LM, 33.655, 37.157578, 4.7705768]
+          - [LM 46 x, LM, 46.124, 48.214807, 4.6903897]
+          - [LM 62 x, LM, 62.305, 62.956272, 4.6322005]
+          - [LM 84 x, LM, 84.37, 84.482333, 4.637579]
+          - [LM 115 x, LM, 114.416, 113.45551, 4.6338798]
+          - [LM 155 x, LM, 155.924, 153.10959, 4.6359038]
+          - [LM 210 x, LM, 208.904, 204.33379, 4.6402879]
+          - [LM 280 x, LM, 281.39, 273.95931, 4.6367368]
+          - [LM 380 x, LM, 380.487, 363.85745, 4.6313471]
+          - [LM 510 x, LM, 512.729, 490.74434, 4.6152751]
+          - [LM 700 x, LM, 698.309, 669.56992, 4.6130777]
+          - [LM 940 x, LM, 942.299, 902.51149, 4.6142387]
+          - [LM 1300 x, LM, 1277.749, 1221.8953, 4.6108836]
+          - [LM 1700 x, LM, 1724.308, 1655.0022, 4.6085832]
+          - [LM 2300 x, LM, 2302.674, 2227.926, 4.597005]
+          - [M 2050 x, HM, 2032.841, 1918, 1.67224]
+          - [M 2600 x, HM, 2576.785, 2438, 1.68038]
+          - [M 3300 x, HM, 3292.539, 3154, 1.67374]
+          - [SA 4300 x, HM, 4251.969, 4068, 1.67304]
+          - [SA 5500 x, HM, 5472.491, 5251, 1.68631]
+          - [SA 7000 x, HM, 6959.572, 6740, 1.67645]
+          - [SA 8600 x, HM, 8609.428, 8319, 1.68046]
+          - [SA 11000 x, HM, 10969.472, 10350, 1.6758]
+          - [SA 14000 x, HM, 13905.394, 13078, 1.67921]
+          - [SA 17500 x, HM, 17749.325, 16816, 1.68203]
+          - [SA 22500 x, HM, 22372.798, 21331, 1.67952]
+          - [SA 28500 x, HM, 28318.401, 26787, 1.67941]
+          - [SA 36000 x, HM, 36076.12, 34883, 1.67907]
+          - [SA 46000 x, HM, 45708.958, 44379, 1.67865]
+          - [SA 58000 x, HM, 58001.687, 55878, 1.67271]
+          - [SA 74000 x, HM, 73870.518, 71011, 1.67328]
+          - [SA 94000 x, HM, 93692.021, 89575, 1.67254]
+          - [SA 120 kx, HM, 119714.16, 114267, 1.67201]
+          - [SA 150 kx, HM, 150568.14, 143721, 1.67193]
+          - [SA 190 kx, HM, 192139.71, 183942, 1.6718]
+          - [SA 245 kx, HM, 243976.6, 234576, 1.67119]
+          - [SA 310 kx, HM, 311096.74, 302392, 1.5708]
+          - [SA 390 kx, HM, 393975.57, 384980, 1.5708]
+          - [SA 500 kx, HM, 499791.15, 487810, 1.5708]
+          - [SA 630 kx, HM, 634078.61, 623806, 1.5708]
+          - [Mh 650 kx, HM, 649274.11, 640270, 1.5708]
+          - [Mh 820 kx, HM, 824847.8, 807280, 1.5708]
+          - [Mh 1.05 Mx, HM, 1058104.3, 1042047, 1.5708]
+      camera_length:
+        table:                     # STEM camera lengths on the Talos: [label, objective lens mode, nominal (m),
+                                   # calibrated (m), rotation (rad)]; null where the server gives nan (LAD)
+          - [LAD 4.6 m, LM, 4.624, null, null]
+          - [LAD 5.9 m, LM, 5.878, null, null]
+          - [LAD 7.4 m, LM, 7.441, null, null]
+          - [LAD 9.5 m, LM, 9.509, null, null]
+          - [LAD 12 m, LM, 12.238, null, null]
+          - [LAD 15.5 m, LM, 15.564, null, null]
+          - [LAD 19.5 m, LM, 19.253, null, null]
+          - [LAD 24.5 m, LM, 24.531, null, null]
+          - [LAD 31 m, LM, 31.096, null, null]
+          - [LAD 40 m, LM, 39.693, null, null]
+          - [LAD 50 m, LM, 50.032, null, null]
+          - [LAD 63 m, LM, 63.328, null, null]
+          - [LAD 81 m, LM, 80.677, null, null]
+          - [LAD 100 m, LM, 102.218, null, null]
+          - [LAD 130 m, LM, 129.708, null, null]
+          - [LAD 165 m, LM, 165.196, null, null]
+          - [LAD 210 m, LM, 209.522, null, null]
+          - [LAD 270 m, LM, 267.715, null, null]
+          - [LAD 340 m, LM, 336.714, null, null]
+          - [LAD 430 m, LM, 429.68, null, null]
+          - [LAD 550 m, LM, 545.602, null, null]
+          - [LAD 700 m, LM, 695.702, null, null]
+          - [LAD 880 m, LM, 881.042, null, null]
+          - [LAD 1100 m, LM, 1117.676, null, null]
+          - [LAD 1400 m, LM, 1417.982, null, null]
+          - [D 14 mm, HM, 0.014, 0.015038176, 2.037872]
+          - [D 19 mm, HM, 0.019, 0.022027836, 1.7596483]
+          - [D 27 mm, HM, 0.027, 0.031291291, 1.7185067]
+          - [D 35 mm, HM, 0.035, 0.039449294, 1.7061926]
+          - [D 47 mm, HM, 0.047, 0.052103145, 1.6746217]
+          - [D 60 mm, HM, 0.06, 0.065844313, 1.6572378]
+          - [D 77 mm, HM, 0.077, 0.08298217, 1.6861592]
+          - [D 98 mm, HM, 0.098, 0.098705217, 4.802166]
+          - [D 125 mm, HM, 0.125, 0.1248106, 4.8016077]
+          - [D 160 mm, HM, 0.16, 0.15388861, 4.8060464]
+          - [D 205 mm, HM, 0.205, 0.20402501, 4.8036019]
+          - [D 260 mm, HM, 0.26, 0.25797772, 4.8059143]
+          - [D 330 mm, HM, 0.33, 0.32857534, 4.8069662]
+          - [D 410 mm, HM, 0.415, 0.39025106, 4.7928759]
+          - [D 520 mm, HM, 0.524, 0.4922822, 4.7923587]
+          - [D 660 mm, HM, 0.658, 0.61891553, 4.7924921]
+          - [D 840 mm, HM, 0.844, 0.81730137, 4.8131294]
+          - [D 1.1 m, HM, 1.076, 1.0477115, 4.8138065]
+          - [D 1.35 m, HM, 1.365, 1.334829, 4.8153059]
+          - [D 1.75 m, HM, 1.734, 1.6948042, 4.8185663]
+          - [D 2.2 m, HM, 2.201, 2.162, 4.8169992]
+          - [D 2.8 m, HM, 2.796, 2.7413916, 4.819764]
+          - [D 3.6 m, HM, 3.55, 3.4856834, 4.8202675]
+          - [D 4.5 m, HM, 4.457, 4.3774113, 4.8209832]
+          - [D 5.7 m, HM, 5.674, 5.3249654, 4.7922955]
+
+  optics:
+    magnifications:                  # the labels of autoscript.server.magnification.table (Talos, 2026-11-24)
+      LM: [25, 34, 46, 62, 84, 115, 155, 210, 280, 380, 510, 700, 940, 1300, 1700, 2300]
+      Mi: [2050, 2600, 3300]
+      SA: [4300, 5500, 7000, 8600, 11000, 14000, 17500, 22500, 28500, 36000, 46000, 58000, 74000, 94000, 120000,
+           150000, 190000, 245000, 310000, 390000, 500000, 630000]
+      Mh: [650000, 820000, 1050000]
+    camera_lengths_mm: [14, 19, 27, 35, 47, 60, 77, 98, 125, 160, 205, 260, 330, 415, 524, 658, 844, 1076, 1365, 1734,
+                        2201, 2796, 3550, 4457, 5674]   # STEM HM "D" camera lengths (nominal); LAD (LM) only in the server table
+
+  column:                            # measured values that override the NeXus file
+    apertures_um:                    # Talos available apertures, 2026-11-24 (C1: 2000/70/50/30, fixed, in autoscript.server)
+      c2: [50, 70, 100, 150]
+      objective: [10, 20, 30, 40, 50, 60, 70, 100]
+      sa: [10, 40, 200, 800]
+    stage_limits: {x_um: [-1000, 1000], y_um: [-1000, 1000], z_um: [-375, 375], alpha_deg: [-90, 90]}
+
+  # The twin calibrated to this Talos (beam current, camera field and counts, stage errors, move_to_pixel, image
+  # rotation, image shift, stigmator response), each number with its source: tem_twin3/calibration.py.
+  # TEM_TWIN_CALIBRATION=off gives the uncalibrated twin.
+  calibration: talos_f200x_calibration.yaml
+
+  nexus:                           # NeXus NXem description of the column per mode (nexus/README.md)
+    tem_imaging: nexus/talos_f200x_tem.yaml
+    tem_diffraction: nexus/talos_f200x_diffraction.yaml
+    stem: nexus/talos_f200x_stem.yaml

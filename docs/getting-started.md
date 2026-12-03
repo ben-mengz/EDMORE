@@ -1,0 +1,134 @@
+# Getting started
+
+[Documentation home](../README.md) · Next: [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+
+This guide takes you from the installer to asking the assistant to work with the two digital twins.
+
+## Install
+
+The installers are not signed with a paid Apple or Microsoft certificate, so your computer warns you the first time you
+open the app. The app is safe to open; the steps below tell your computer you trust it. You only do this once per
+version.
+
+### macOS (Apple Silicon)
+
+1. Open `Microscopy Hackathon 3-<version>-arm64.dmg` and drag the app to **Applications**.
+2. Open the app from **Applications**. macOS says it cannot verify the app. Select **Done** (or **Cancel**), not
+   **Move to Trash**.
+3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to *"Microscopy Hackathon 3" was
+   blocked*, select **Open Anyway**, then **Open Anyway** again and enter your Mac password.
+
+On macOS 14 or earlier you can instead right-click (or Control-click) the app in **Applications**, choose **Open**, then
+**Open**.
+
+If macOS says the app **is damaged and can't be opened**, or **Open Anyway** does not appear, open **Terminal** and run:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Microscopy Hackathon 3.app"
+```
+
+Then open the app normally.
+
+### Windows
+
+1. Run `Microscopy Hackathon 3 Setup <version>.exe`.
+2. If a blue **Windows protected your PC** window appears, select **More info**, then **Run anyway**.
+3. Follow the installer. You can change the install folder.
+
+If your browser blocks the download, keep it: in Edge open **Downloads**, then **…** next to the file → **Keep** →
+**Show more** → **Keep anyway**. On a computer your institute manages, an administrator may have to allow the app.
+
+### First launch
+
+The first launch downloads the assistant and Python packages, so it needs internet access and can take a few minutes.
+Later launches take seconds.
+
+When setup finishes, the app starts both digital twins and their MCP servers, then the assistant, and opens two
+windows: the **control panel** and the **workspace** (the conversation). The default model is **HU LLM**, which needs
+no personal key but answers only inside the HU Berlin network. Anywhere else, [use your own model](#use-your-own-model).
+
+## The control panel
+
+The control panel is the app's home. Open it again any time with `Cmd+,` (Windows: `Ctrl+,`) or from the menu bar
+(Windows: system tray) icon.
+
+| Tab | What it is for |
+|---|---|
+| **Overview** | The assistant, and one card per twin with its status, every port, and **Open twin**, **Python Workbench**, **Edit MCP tools**, **Start/Stop twin**. Below them, one entry for each way to extend the assistant. |
+| **Twins & ports** | Change any port, and copy the snippets that connect other harnesses to the twins |
+| **Tool editor** | Edit the Python code each twin's MCP server exposes, and run a tool on the twin |
+| **MCP servers** | Switch each MCP server on or off, and connect your own |
+| **Plugins** | Install a Cordis plugin |
+| **Skills** | Import or write a skill |
+| **Models** | Use your own model |
+| **Settings** | The assistant's port |
+
+Every port, and how to use it, is in [Ports, MCP servers and the tool editor](twins-ports-and-tools.md).
+
+## The twins
+
+Both twins start with the app, and the assistant can use both right away, through their built-in MCP servers
+`tem_twin` and `sem_twin`. Nothing needs registering or approving.
+
+- **TEM:** select **Open twin** on its card. It starts cold, as the real instrument would be: insert the specimen
+  holder, wait for the vacuum, open the column valves and switch the beam on (or ask the assistant to).
+- **SEM:** select **Open twin** on its card to watch it in a window. It starts ready to image.
+
+Closing a twin's window keeps its simulation running. **Stop twin** on its card ends it. See
+[Digital twins](digital-twin.md).
+
+## Ask the assistant
+
+Try one of these:
+
+- `What is the status of the TEM twin?`
+- `Take an SEM image and describe what you see.`
+- `Measure the beam on the TEM.`
+
+## Change language or model
+
+- **Language:** the selector at the top of the control panel, and workspace **Settings** at the bottom of its sidebar.
+  English is the default.
+- **Model:** the selector under the message box, or **Settings → Models**.
+
+## Use your own model
+
+Any server with an OpenAI-compatible API works: vLLM, Ollama, LM Studio, OpenRouter, OpenAI, or your university's
+gateway. You need its base URL (usually ending in `/v1`), a model name and, if it asks for one, an API key. Keys are
+saved only on your computer.
+
+1. Control panel → **Models** → **Open model settings**. The workspace opens **Settings → Models**.
+2. Select **+ OpenAI-compatible**.
+3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL), **API key** and **Model**.
+4. Select **Save**, then **Use**.
+
+The new model also appears in the selector under the message box.
+
+## Install a plugin or a skill
+
+- **Plugin:** control panel → **Plugins** → **Install Plugin**. Give an npm package name, or choose a plugin folder or
+  a packed `.tgz`. The app asks you to confirm, because a plugin runs inside the assistant. The assistant stops while
+  the plugin installs and starts again afterwards. npm packages need internet access. See
+  [Developing Cordis plugins](cordis-plugins.md).
+- **Skill:** control panel → **Skills** → **Import SKILL.md**, or **Add Skill** to write one.
+
+Plugins and skills are kept when you install a new version of the app.
+
+## Get a new version
+
+The app does not update itself. When the organisers share a new version:
+
+1. Quit the app completely: menu bar (Windows: system tray) icon → **Quit Completely**.
+2. Install the new version the same way as above. On a Mac, replace the old app in **Applications**; on Windows, run
+   the new installer over the old one.
+3. Allow it again ([macOS](#macos-apple-silicon) or [Windows](#windows)), because each version is a new download.
+
+The first launch of a new version repeats the setup download. Your conversations, settings, models, ports, edited
+MCP tools, plugins and skills are kept.
+
+## Next
+
+- [Cookbook](cookbook/README.md): worked examples for each way to use the app
+- [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+- [Digital twins](digital-twin.md)
+- [Write your own plugin](cordis-plugins.md)

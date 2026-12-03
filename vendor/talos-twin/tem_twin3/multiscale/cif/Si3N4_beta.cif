@@ -1,0 +1,35 @@
+data_Si3N4_beta
+# beta-Si3N4, P6_3/m
+# generated for tem_twin3.multiscale (P1 setting, all atoms of the conventional cell listed)
+_cell_length_a 7.60440
+_cell_length_b 7.60440
+_cell_length_c 2.90630
+_cell_angle_alpha 90.0000
+_cell_angle_beta 90.0000
+_cell_angle_gamma 120.0000
+_symmetry_space_group_name_H-M 'P 1'
+loop_
+_symmetry_equiv_pos_as_xyz
+'x, y, z'
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_occupancy
+_atom_site_B_iso_or_equiv
+Si1 Si 0.174400 0.768600 0.250000 1 0.3
+Si2 Si 0.231400 0.405800 0.250000 1 0.3
+Si3 Si 0.594200 0.825600 0.250000 1 0.3
+Si4 Si 0.825600 0.231400 0.750000 1 0.3
+Si5 Si 0.768600 0.594200 0.750000 1 0.3
+Si6 Si 0.405800 0.174400 0.750000 1 0.3
+N7 N 0.329400 0.032100 0.250000 1 0.3
+N8 N 0.967900 0.297300 0.250000 1 0.3
+N9 N 0.702700 0.670600 0.250000 1 0.3
+N10 N 0.670600 0.967900 0.750000 1 0.3
+N11 N 0.032100 0.702700 0.750000 1 0.3
+N12 N 0.297300 0.329400 0.750000 1 0.3
+N13 N 0.333333 0.666667 0.250000 1 0.3
+N14 N 0.666667 0.333333 0.750000 1 0.3

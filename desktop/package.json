@@ -1,0 +1,75 @@
+{
+  "name": "edmore-desktop",
+  "version": "0.4.0",
+  "description": "Microscopy Hackathon 3: the assistant with the TEM and SEM digital twins",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "prepackage:mac": "npm run prepare:payload",
+    "prepackage:win": "npm run prepare:payload",
+    "start": "electron .",
+    "test": "node --test tests/*.test.mjs",
+    "package:mac": "electron-builder --mac dmg --publish never",
+    "package:win": "electron-builder --win nsis --x64 --publish never",
+    "prepare:payload": "node scripts/prepare-payload.mjs",
+    "prepackage:linux": "npm run prepare:payload",
+    "package:linux": "electron-builder --linux AppImage deb --publish never"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "asar": false,
+    "appId": "org.edmore.microscopy-hackathon-3",
+    "productName": "Microscopy Hackathon 3",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "*.mjs",
+      "*.cjs",
+      "*.py",
+      "renderer/**",
+      "assets/**"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg"
+      ],
+      "identity": "-",
+      "icon": "assets/icon.icns"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraResources": [
+      {
+        "from": "payload",
+        "to": "payload",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Science",
+      "icon": "assets/icon.png",
+      "maintainer": "Zhao Meng <zhaomenq@physik.hu-berlin.de>"
+    }
+  },
+  "author": "Zhao Meng <zhaomenq@physik.hu-berlin.de>"
+}

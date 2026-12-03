@@ -1,0 +1,13 @@
+# Python runtime for the two digital twins and their own MCP servers (tem_twin3.mcp_server, sem_twin.mcp_server).
+# AutoScript wheels are installed separately from the app payload. lxml, cryptography, pillow and h5py are for them.
+numpy
+scipy
+pillow
+lxml
+cryptography
+opencv-python-headless
+pyyaml
+h5py
+websockets>=12
+# The twins' MCP servers need fastmcp 4 (the SEM twin is tested with 4.1.1).
+fastmcp==4.1.1

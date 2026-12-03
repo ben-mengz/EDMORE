@@ -1,0 +1,25 @@
+{
+  "name": "@deepseek-ai/dsh-edmore-plan-judge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "ajv": "8.20.0",
+    "@deepseek-ai/dsh-edmore-contracts": "0.0.0",
+    "@deepseek-ai/dsh-edmore-core": "0.0.0",
+    "@deepseek-ai/dsh-edmore-runtime": "0.0.0",
+    "@deepseek-ai/schemastery": "3.18.5",
+    "@deepseek-ai/dsh-skill": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-edmore-session-state": "0.0.0",
+    "@deepseek-ai/cordis": "4.0.5",
+    "@deepseek-ai/dsh-llm": "0.2.1-rc.5",
+    "@deepseek-ai/dsh-mcp-client": "0.2.1-rc.5"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json",
+    "./src/*": "./src/*"
+  }
+}

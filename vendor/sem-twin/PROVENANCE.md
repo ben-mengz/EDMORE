@@ -1,0 +1,52 @@
+# Provenance
+
+The SEM digital twin (a simulated ZEISS GeminiSEM 500, package `sem_twin`), as the desktop app starts it
+(`python -m sem_twin --no-browser --api-port … --page-port … --workbench-port …`, see desktop/sem-twin.mjs), with
+its own MCP server (`desktop/runtime/twin_mcp.py sem_twin`, see desktop/main.mjs).
+
+- Copied from `edmore-private` branch `main-dev` at `940eee003c3741eafa3cc26d2fcf98a3b8c3be09`,
+  `client/packages/plugin-sem/twin` (last changed there in `1f7c675a3b08bd73ac36d6717b5620a7a15a9ee4`).
+- That folder came from `SEM_Digital_Twin_handoff_2026-11-17.zip` (folder `SEM_Digital_Twin/`), received 2026-11-17,
+  SHA-256 `bf844c22246e4c3df62f6122ac298d12d406a8fd9de58eefb2d1b5a5c6f3212e`, with later changes on main-dev.
+- Differences from the ZEISS SmartSEM Remote API manual (state numbers, units, error codes) are not corrected here.
+
+## Local changes (2026-11-30): digital twin only
+
+The Microscopy Hackathon app is a playground. It carries the simulation and nothing that reaches a real microscope:
+
+- Not copied: `real.py` (the page's switch to SmartSEM), `hub.py` (the SEM device's hold on the real microscope),
+  `extscan_hw.py` (the NI card), `com_server.py` (COM shim), `tests/`, `tools/`, `examples/`, `Windows/`.
+- `instrument.py`: `TwinMode("sem")` answers that the app has only the digital twin.
+- `extscan.py`: the external scan's `sem` backend is refused the same way.
+- `client.py`: `connect()` returns the twin's control and never tries `win32com`.
+- `web/sem-twin.html`: the "Real microscope" switches, the connect button and the assistant-access controls are hidden.
+
+## Local changes (2026-12-02): MCP server and Workbench
+
+The app now uses the twin's own MCP server and Workbench, copied from the same main-dev folder
+(`origin/main-dev`, `client/packages/plugin-sem/twin`): `mcp_server.py`, `workbench/`, `autoalign.py`,
+`user_alignments.py`.
+
+- `mcp_server.py`: `--microscope` (the real GeminiSEM through `CZ.EMApiCtrl`) is refused with "This app has only the
+  SEM digital twin".
+- `workbench/server.py`: the Workbench's switch to the real microscope is refused the same way.
+- `__main__.py`: the comment that the Workbench is not carried is gone; the app starts it on its own port.
+
+## Local changes (2026-12-02): calibration to the real GeminiSEM
+
+New in this copy (not on main-dev): the twin can be calibrated to the real SEM, as the Talos twin is to the Talos.
+
+- `sem_twin/calibration.py`: reads the calibration file the profile names (`instruments/geminisem_500.yaml:
+  calibration: geminisem_500_calibration.yaml`, made by `calibration/sem/semcal_analyze.py` at the repository root
+  from a run of `calibration/sem/sem_calibration.ipynb` on the microscope). No file, or `SEM_TWIN_CALIBRATION=off`:
+  the twin is exactly as before.
+- `instrument.py`: the profile goes through `calibration.apply`; Get / Set / GetLimits answer as SmartSEM did
+  (units, state texts, aliases, read-only constants, limits, magnification range against WD); frame time with line
+  overhead; field width may depend on WD; hidden stage scale error and backlash; drift numbers; Grab region
+  convention; probe current from the measured table.
+- `column.py`: convergence-angle scale, measured probe-current table, stigmator / aperture / stigmator-centring
+  responses as matrices, probe-size scale.
+- `imaging.py`: beam shift as a matrix, scan / stage rotation sense, offset and mirror, hidden stage error, field
+  scale, brightness / contrast response, detected electrons per incident electron.
+- Every constant keeps its old value when the file does not set it.
+- `workbench/plugins/30_imaging.py`: the frame-time read-back is labelled without a fixed unit.

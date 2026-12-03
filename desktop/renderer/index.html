@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="skills.css"><link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="vendor/codemirror.css"><link rel="stylesheet" href="panel.css">
+<script src="vendor/codemirror.js"></script><script src="vendor/python.js"></script><script src="vendor/matchbrackets.js"></script></head>
+<body><header><strong>Microscopy Hackathon 3</strong><select id="language" aria-label="Language"><option value="zh">中文</option><option value="en">English</option></select><button id="open" data-action="open" data-i18n="open">Open Workspace</button></header>
+<nav role="tablist">
+<button role="tab" data-tab="overview" aria-selected="true" data-i18n="overview">Overview</button>
+<button role="tab" data-tab="twins" aria-selected="false" data-i18n="twins">Twins &amp; ports</button>
+<button role="tab" data-tab="tools" aria-selected="false" data-i18n="tools">Tool editor</button>
+<button role="tab" data-tab="mcp" aria-selected="false" data-i18n="mcp">MCP servers</button>
+<button role="tab" data-tab="plugins" aria-selected="false" data-i18n="plugins">Plugins</button>
+<button role="tab" data-tab="skills" aria-selected="false" data-i18n="skillsTab">Skills</button>
+<button role="tab" data-tab="models" aria-selected="false" data-i18n="models">Models</button>
+<button role="tab" data-tab="settings" aria-selected="false" data-i18n="settings">Settings</button>
+</nav>
+<main><p id="error" role="alert" hidden></p>
+
+<div id="view-overview" role="tabpanel">
+<section class="runtime"><div><h1 data-i18n="assistant">Assistant</h1><p><span id="dot"></span><strong id="phase">...</strong> <span id="pid"></span> · <code id="assistant-url"></code></p></div>
+<div class="actions"><button id="start" data-action="start" data-i18n="start">Start</button><button id="stop" data-action="stop" data-i18n="stop">Stop</button><button id="restart" data-action="restart" data-i18n="restart">Restart</button></div></section>
+<p id="external" data-i18n="externalNote" hidden></p>
+<div class="twin-cards">
+<section class="twin-card" data-twin="tem"><div class="twin-head"><span class="twin-dot"></span><h2 data-i18n="temTwin">TEM digital twin</h2></div><p class="hint" data-i18n="temTwinBody"></p><p class="twin-status"></p>
+<table class="endpoints"><tbody></tbody></table><p class="twin-error" role="alert" hidden></p>
+<div class="actions"><button data-twin-op="open" class="primary" data-i18n="openTwin">Open twin</button><button data-twin-op="workbench" data-i18n="workbench">Python Workbench</button><button data-twin-op="edit" data-i18n="editTools">Edit MCP tools</button><button data-twin-op="toggle"></button></div></section>
+<section class="twin-card" data-twin="sem"><div class="twin-head"><span class="twin-dot"></span><h2 data-i18n="semTwin">SEM digital twin</h2></div><p class="hint" data-i18n="semTwinBody"></p><p class="twin-status"></p>
+<table class="endpoints"><tbody></tbody></table><p class="twin-error" role="alert" hidden></p>
+<div class="actions"><button data-twin-op="open" class="primary" data-i18n="openTwin">Open twin</button><button data-twin-op="workbench" data-i18n="workbench">Python Workbench</button><button data-twin-op="edit" data-i18n="editTools">Edit MCP tools</button><button data-twin-op="toggle"></button></div></section>
+</div>
+<h2 class="section-gap" data-i18n="extend">Extend the assistant</h2>
+<div class="entry-grid">
+<button class="entry" data-go="plugins"><strong data-i18n="entryPlugin">Install a plugin</strong><span data-i18n="entryPluginBody"></span></button>
+<button class="entry" data-go="skills"><strong data-i18n="entrySkill">Install a skill</strong><span data-i18n="entrySkillBody"></span></button>
+<button class="entry" data-go="mcp"><strong data-i18n="entryMcp">Connect an MCP server</strong><span data-i18n="entryMcpBody"></span></button>
+<button class="entry" data-go="models"><strong data-i18n="entryModel">Use your own model</strong><span data-i18n="entryModelBody"></span></button>
+<button class="entry" data-go="tools"><strong data-i18n="entryTools">Edit the twins' MCP tools</strong><span data-i18n="entryToolsBody"></span></button>
+</div>
+<details><summary data-i18n="logs">Process Logs</summary><pre id="logs"></pre></details>
+</div>
+
+<div id="view-twins" role="tabpanel" hidden><h1 data-i18n="twins">Twins &amp; ports</h1><p class="hint" data-i18n="portsIntro"></p>
+<form id="ports" class="ports-form"></form>
+<h2 class="section-gap" data-i18n="connectTitle">Use the twins from another harness</h2><p class="hint" data-i18n="connectIntro"></p>
+<div id="connect-snippets"></div></div>
+
+<div id="view-tools" role="tabpanel" hidden><h1 data-i18n="tools">Tool editor</h1><p class="hint" data-i18n="toolsIntro"></p>
+<div class="tool-bar"><label><span data-i18n="toolsTwin">Twin</span><select id="tool-twin"><option value="tem"></option><option value="sem"></option></select></label>
+<span id="tool-file" class="tool-file"></span>
+<div class="actions"><button id="tool-save" class="primary" data-i18n="toolsSave">Save &amp; restart MCP</button><button id="tool-reset" data-i18n="toolsReset">Back to the original</button><button id="tool-reload" data-i18n="toolsReload">Reload</button></div></div>
+<p id="tool-status" role="status"></p>
+<div id="tool-code" class="tool-code"></div>
+<div class="tool-run"><div class="tool-run-form"><h2 data-i18n="toolsRun">Run a tool on the twin</h2>
+<label><span data-i18n="toolsTool">Tool</span><select id="tool-name"></select></label>
+<p id="tool-description" class="hint"></p>
+<label><span data-i18n="toolsArgs">Arguments (JSON)</span><textarea id="tool-args" rows="5" spellcheck="false">{}</textarea></label>
+<div class="actions"><button id="tool-run" class="primary" data-i18n="toolsRunButton">Run</button><button id="tool-list" data-i18n="toolsRefresh">Refresh tools</button></div></div>
+<div class="tool-output"><h2 data-i18n="toolsOutput">Result</h2><div id="tool-result" class="tool-result"></div>
+<details open><summary data-i18n="toolsLog">MCP server output (print, errors)</summary><pre id="tool-log"></pre></details></div></div>
+</div>
+
+<div id="view-mcp" role="tabpanel" hidden><section id="mcp-settings"></section>
+<section><div class="section-title"><h2 data-i18n="mcpSeen">Seen by the assistant</h2><button data-action="probeMcp" id="probe" data-i18n="probe">Check Connections</button></div>
+<table><thead><tr><th data-i18n="service">Service</th><th data-i18n="status">Status</th><th data-i18n="toolCount">Tools</th></tr></thead><tbody id="mcp"></tbody></table><p id="empty" data-i18n="empty"></p></section></div>
+
+<div id="view-plugins" role="tabpanel" hidden><div class="section-title"><h1 data-i18n="plugins">Plugins</h1><button id="plugins-refresh" data-i18n="refresh">Refresh</button></div>
+<section class="install-box"><h2 data-i18n="install">Install Plugin</h2><p class="hint" data-i18n="installIntro"></p>
+<form id="plugin-install"><label><span data-i18n="package">npm package, folder or .tgz</span><input name="spec" placeholder="@scope/plugin@version" required autocomplete="off"></label><button type="button" id="plugin-pick" data-i18n="pluginChoose">Choose folder or .tgz</button><details><summary data-i18n="pluginConfig">Configuration (JSON)</summary><textarea name="config" rows="4" spellcheck="false">{}</textarea></details><button type="submit" data-i18n="install">Install Plugin</button></form></section>
+<p id="plugins-message" role="status"></p>
+<h2 class="section-gap" data-i18n="installedPlugins">Installed</h2>
+<table class="plugins-table"><thead><tr><th data-i18n="pluginName">Plugin</th><th data-i18n="enabled">On</th><th data-i18n="source">Source</th><th></th></tr></thead><tbody id="plugin-rows"></tbody></table></div>
+
+<div id="view-skills" role="tabpanel" hidden></div>
+
+<div id="view-models" role="tabpanel" hidden><h1 data-i18n="models">Models</h1><p class="hint" data-i18n="modelsIntro"></p>
+<ol class="steps"><li data-i18n="modelsStep1"></li><li data-i18n="modelsStep2"></li><li data-i18n="modelsStep3"></li></ol>
+<button id="models-open" class="primary" data-action="models" data-i18n="modelsOpen">Open model settings</button></div>
+
+<div id="view-settings" role="tabpanel" hidden><h1 data-i18n="runtimeSettings">Settings</h1><p class="hint" data-i18n="settingsIntro"></p><form id="settings">
+<label data-local-setting><span data-i18n="root">Assistant directory</span><input name="root" required></label><label data-local-setting><span data-i18n="node">Node executable</span><input name="node" required></label><div class="fields"><label data-local-setting><span data-i18n="profile">Profile</span><input name="profile" required readonly></label><label><span data-i18n="endpoint">Assistant address (port)</span><input name="baseUrl" required type="url"></label></div><button type="submit" data-i18n="save">Save Settings</button><span id="saved"></span></form></div>
+</main><footer><span id="endpoint"></span><span id="updated"></span><button data-action="background" data-i18n="background">Close Interface (Keep Menu Bar)</button></footer><script type="module" src="app.js"></script></body></html>

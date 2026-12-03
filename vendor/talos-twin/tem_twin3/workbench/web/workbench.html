@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEM Workbench</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
+<!-- CodeMirror 5 (MIT licence, vendor/CODEMIRROR_LICENSE) is served by the workbench itself, so it works offline -->
+<link rel="stylesheet" href="vendor/codemirror.css">
+<script src="vendor/codemirror.js"></script>
+<script src="vendor/python.js"></script>
+<script src="vendor/matchbrackets.js"></script>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{
+  color-scheme: dark;
+  --console:#171c23; --panel:#1f262f; --panel-2:#28313c; --well:#12161b;
+  --line:#35404d; --line-2:#465363;
+  --ink:#dde4ec; --muted:#8a97a7; --faint:#5f6b79;
+  --accent:#e6ad48; --accent-ink:#1b1408; --accent-soft:rgba(230,173,72,.16);
+  --ok:#5cc98a; --bad:#e06a5c; --info:#7fb2e5;
+  --sans:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html,body{margin:0;height:100%;background:var(--console);color:var(--ink)}
+body{font-family:var(--sans);font-size:14px;line-height:1.4;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.danger{border-color:var(--bad);color:#f3b1a8}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=number],select,textarea{background:var(--well);border:1px solid var(--line);border-radius:4px;padding:5px 7px;width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.02em}
+.chip{font-family:var(--mono);font-size:12px;padding:3px 8px;border-radius:20px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:rgba(92,201,138,.5)}.chip.bad{color:var(--bad);border-color:rgba(224,106,92,.5)}
+.strip{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--mono);font-size:12px;color:var(--muted);flex:1;min-width:280px}
+.strip b{color:var(--ink);font-weight:500}
+.top .acts{display:flex;gap:6px}
+
+/* layout */
+.main{flex:1;display:grid;grid-template-columns:270px minmax(380px,1fr) minmax(360px,44%);min-height:0}
+.col{min-height:0;overflow:auto;border-right:1px solid var(--line)}
+.col:last-child{border-right:0}
+@media (max-width:1100px){.main{grid-template-columns:1fr;overflow:auto}.col{border-right:0;border-bottom:1px solid var(--line);overflow:visible}}
+
+/* function tree */
+.side{display:flex;flex-direction:column;background:var(--panel)}
+.side .search{padding:10px 10px 6px}
+.tree{flex:1;overflow:auto;padding:0 6px 10px}
+.cat{margin-top:6px}
+.cat>button{all:unset;display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:5px 6px;cursor:pointer;
+  font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.cat>button .n{margin-left:auto;font-family:var(--mono);font-weight:400;color:var(--faint)}
+.cat>button::before{content:"▾";font-size:10px;width:10px}.cat.closed>button::before{content:"▸"}
+.cat.closed ul{display:none}
+.cat ul{list-style:none;margin:0;padding:0}
+.cat li{padding:4px 8px 4px 22px;border-radius:4px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.cat li:hover{background:var(--panel-2)}
+.cat li.sel{background:var(--accent-soft);color:var(--accent)}
+.tag{font-family:var(--mono);font-size:10px;padding:0 5px;border-radius:3px;border:1px solid var(--line-2);color:var(--muted)}
+.tag.user{color:var(--ok);border-color:rgba(92,201,138,.45)}.tag.twin{color:var(--info);border-color:rgba(127,178,229,.45)}
+.tag.core{color:var(--accent);border-color:rgba(230,173,72,.45)}
+.cat li .tag{margin-left:auto}
+.errs{margin:8px 10px;padding:8px;border:1px solid var(--bad);border-radius:5px;font-family:var(--mono);font-size:11px;color:#f3b1a8;white-space:pre-wrap}
+.live{border-top:1px solid var(--line);padding:10px}
+.live .row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.live img{display:block;width:100%;aspect-ratio:1;background:#000;border:1px solid var(--line);border-radius:4px;margin-top:8px;image-rendering:auto}
+
+/* function panel */
+.fn{padding:16px 18px 10px}
+.fn h2{margin:0;font-size:20px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;color:var(--muted);font-size:12px;margin:4px 0 8px;font-family:var(--mono)}
+.doc{white-space:pre-wrap;color:#c3ccd6;font-size:13.5px;margin:0 0 12px;max-width:75ch}
+.form{display:grid;grid-template-columns:minmax(110px,auto) 1fr auto;gap:7px 10px;align-items:center;max-width:620px}
+.form label{color:var(--muted);font-size:13px}
+.form .unit{font-family:var(--mono);font-size:12px;color:var(--faint);min-width:2ch}
+.form .help{grid-column:2/4;font-size:12px;color:var(--faint);margin-top:-4px}
+.runbar{display:flex;gap:8px;align-items:center;margin:14px 0 4px;flex-wrap:wrap}
+.runbar .st{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.prog{height:3px;background:var(--well);border-radius:2px;overflow:hidden;max-width:620px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.empty{color:var(--muted);padding:40px 18px}
+
+/* output */
+.out{padding:4px 18px 30px}
+.out h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:10px}
+.out h3 button{font-size:11px;padding:2px 8px;letter-spacing:0;text-transform:none}
+.job{border:1px solid var(--line);border-radius:7px;background:var(--panel);margin-bottom:12px;overflow:hidden}
+.job>header{display:flex;gap:10px;align-items:center;padding:7px 11px;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.job>header .p{font-family:var(--mono);font-size:11px;color:var(--faint);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.state{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line-2)}
+.state.done{color:var(--ok);border-color:rgba(92,201,138,.5)}.state.error,.state.stopped{color:var(--bad);border-color:rgba(224,106,92,.5)}
+.state.running,.state.queued{color:var(--accent);border-color:rgba(230,173,72,.5)}
+.job .body{padding:10px 11px;display:flex;flex-direction:column;gap:10px}
+.logs{font-family:var(--mono);font-size:12px;background:var(--well);border-radius:5px;padding:7px 9px;max-height:180px;overflow:auto;white-space:pre-wrap;color:#b9c4cf}
+.err{font-family:var(--mono);font-size:12px;color:#f3b1a8;white-space:pre-wrap;background:rgba(224,106,92,.08);border-radius:5px;padding:7px 9px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+figure{margin:0}
+figure img{width:100%;display:block;background:#000;border-radius:4px;border:1px solid var(--line);cursor:zoom-in;image-rendering:auto}
+figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+figcaption span{font-family:var(--mono);font-size:11px;color:var(--faint);display:block}
+table{border-collapse:collapse;font-size:13px;width:100%}
+caption{text-align:left;font-size:12px;color:var(--muted);padding-bottom:4px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+pre.txt{margin:0;font-family:var(--mono);font-size:12px;white-space:pre-wrap;background:var(--well);padding:7px 9px;border-radius:5px;max-height:320px;overflow:auto}
+.plot svg{width:100%;height:auto;display:block}
+.plot .t{font-size:12px;color:var(--muted);margin-bottom:2px}
+
+/* code */
+.code{display:flex;flex-direction:column;background:var(--well)}
+.codebar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.codebar .path{font-family:var(--mono);font-size:12px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.codebar .dirty{color:var(--accent);font-size:12px}
+.codemsg{font-family:var(--mono);font-size:12px;padding:4px 12px;min-height:22px;color:var(--muted);border-bottom:1px solid var(--line)}
+.codemsg.bad{color:var(--bad)}.codemsg.ok{color:var(--ok)}
+.editor{flex:1;min-height:420px;position:relative}
+.editor textarea.fallback{position:absolute;inset:0;border:0;border-radius:0;background:var(--well);font-family:var(--mono);font-size:12.5px;resize:none;padding:10px;tab-size:4}
+.CodeMirror{position:absolute!important;inset:0;height:auto!important;background:var(--well);color:#d4dce5;font-family:var(--mono);font-size:12.5px;line-height:1.5}
+.CodeMirror-gutters{background:var(--well);border-right:1px solid var(--line)}
+.CodeMirror-linenumber{color:var(--faint)}
+.CodeMirror-cursor{border-left-color:var(--accent)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:rgba(127,178,229,.22)!important}
+.CodeMirror-matchingbracket{color:var(--accent)!important;text-decoration:underline}
+/* .cm-s-default prefix: beats the vendor stylesheet's light-theme colours */
+.cm-s-default .cm-keyword{color:#e6ad48}.cm-s-default .cm-def{color:#7fb2e5;font-weight:500}.cm-s-default .cm-string{color:#9fd39b}.cm-s-default .cm-comment{color:#6c7a89;font-style:italic}
+.cm-s-default .cm-number{color:#e8a37f}.cm-s-default .cm-builtin{color:#c79ad8}.cm-s-default .cm-variable{color:#d4dce5}.cm-s-default .cm-variable-2{color:#d4dce5}.cm-s-default .cm-meta{color:#c79ad8}.cm-s-default .cm-property{color:#b6c3d1}.cm-s-default .cm-operator{color:#b6c3d1}.cm-s-default .cm-atom{color:#e8a37f}
+.fnline{background:rgba(230,173,72,.07)}
+.errline{background:rgba(224,106,92,.22)}
+
+/* view switch */
+.views{display:flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+.views button{border:0;border-radius:0;background:transparent;padding:6px 14px;font-weight:600;color:var(--muted)}
+.views button+button{border-left:1px solid var(--line-2)}
+.views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* alignments view */
+.aview{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
+.atabs{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 8px}
+.atabs h4{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:10px 8px 6px}
+.atab{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:14px}
+.atab:hover{background:var(--panel-2)}
+.atab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.atab .n{font-family:var(--mono);font-size:11px;color:var(--faint);width:18px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line-2);margin-left:auto;flex:none}
+.dot.ok,.dot.fixed{background:var(--ok)}.dot.off,.dot.err{background:var(--bad)}.dot.skip{background:var(--faint)}.dot.run{background:var(--accent)}
+.apane{overflow:auto;padding:16px 20px 40px}
+.apane h2{margin:0;font-size:21px}
+.apane .lead{color:#c3ccd6;margin:4px 0 12px;max-width:80ch}
+.agrid{display:grid;grid-template-columns:minmax(320px,1fr) minmax(300px,420px);gap:16px;align-items:start}
+@media (max-width:1100px){.agrid{grid-template-columns:1fr}.aview{grid-template-columns:1fr}.atabs{border-right:0;border-bottom:1px solid var(--line)}}
+.card{border:1px solid var(--line);border-radius:7px;background:var(--panel);padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center}
+.card+.card{margin-top:12px}
+.acts2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.res{font-family:var(--mono);font-size:12.5px;margin-top:8px;color:#c3ccd6}
+.res .pill{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid var(--line-2);margin-right:6px}
+.pill.ok,.pill.fixed{color:var(--ok);border-color:rgba(92,201,138,.5)}.pill.off,.pill.err{color:var(--bad);border-color:rgba(224,106,92,.5)}
+.act{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.act:first-of-type{border-top:0}
+.act .lab{font-weight:600}
+.act .val{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,26px);gap:3px}
+.pad button{padding:0;font-size:12px;line-height:1}
+.pad .c{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--faint)}
+.act .stepin{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);grid-column:1/3}
+.act .stepin input{width:90px}
+ol.proc{margin:0;padding-left:20px;color:#c3ccd6}ol.proc li{margin:3px 0}
+.livebox img{width:100%;aspect-ratio:1;background:#000;border-radius:5px;border:1px solid var(--line);display:block}
+pre.code{margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.45;background:var(--well);border-radius:5px;padding:8px 10px;max-height:360px;overflow:auto;white-space:pre;color:#c9d2db}
+.saved td .tag{cursor:default}
+.saved td button{padding:3px 9px;font-size:12px}
+.formrow{display:grid;grid-template-columns:120px 1fr;gap:8px 10px;align-items:center;max-width:560px}
+.formrow label{color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--muted)}
+.warn{color:#f3c58a}
+
+/* dialogs */
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:9px;padding:18px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(5,8,12,.6)}
+dialog h3{margin:0 0 12px}
+dialog .f{display:grid;gap:5px;margin-bottom:10px}
+dialog .f label{font-size:12px;color:var(--muted)}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog.zoom{width:min(900px,95vw);padding:10px}
+dialog.zoom img{width:100%;display:block;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>TEM Workbench</h1>
+  <div class="views" role="tablist" aria-label="View"><button id="vFn" role="tab" aria-pressed="true">Functions</button><button id="vAl" role="tab" aria-pressed="false">Alignments</button></div>
+  <span class="chip" id="conn">connecting…</span>
+  <div class="strip" id="strip"></div>
+  <div class="acts">
+    <button id="reloadBtn" title="Re-read all function files">Reload</button>
+    <button id="newBtn" class="primary">New function</button>
+  </div>
+</header>
+
+<div class="main" id="viewFn">
+  <section class="col side" aria-label="Functions">
+    <div class="search"><input type="text" id="search" placeholder="Search functions…" aria-label="Search functions"></div>
+    <div class="tree" id="tree"></div>
+    <div id="errs"></div>
+    <div class="live">
+      <div class="row"><label><input type="checkbox" id="liveOn"> Live camera</label>
+        <select id="liveExp" style="width:auto;margin-left:auto" aria-label="Live exposure"><option value="0.02">0.02 s</option><option value="0.1" selected>0.1 s</option><option value="0.5">0.5 s</option></select>
+        <label title="logarithmic display"><input type="checkbox" id="liveLog"> log</label></div>
+      <div class="row" style="margin-top:6px"><label title="overlay hole / carbon / particle classes on every live frame"><input type="checkbox" id="liveSeg"> segment</label>
+        <select id="liveSegM" style="width:auto;margin-left:auto" aria-label="Segmentation method"><option value="otsu" selected>Otsu</option><option value="pixel">pixel classifier</option><option value="unet">U-Net</option><option value="truth">ground truth (twin)</option></select></div>
+      <img id="liveImg" alt="Live camera view" hidden>
+      <div id="liveSegInfo" class="row" style="margin-top:4px;flex-wrap:wrap;gap:4px 10px" hidden></div>
+    </div>
+  </section>
+
+  <section class="col" aria-label="Function">
+    <div id="fnPane" class="empty">Choose a function on the left. Every function is a Python script: its code is on the right, where you can edit and save it.</div>
+    <div class="out">
+      <h3>Output <button id="clearBtn">Clear</button></h3>
+      <div id="jobs"></div>
+    </div>
+  </section>
+
+  <section class="col code" aria-label="Python code">
+    <div class="codebar">
+      <span class="path" id="codePath">—</span>
+      <span class="dirty" id="dirty" hidden>● unsaved</span>
+      <button id="revertBtn" disabled>Revert</button>
+      <button id="saveBtn" class="primary" disabled title="Save (Ctrl/Cmd+S); functions reload automatically">Save</button>
+    </div>
+    <div class="codemsg" id="codeMsg"></div>
+    <div class="editor" id="editor"></div>
+  </section>
+</div>
+
+<div class="aview" id="viewAl" hidden>
+  <nav class="atabs" id="atabs" role="tablist" aria-label="Alignments"></nav>
+  <section class="apane" id="apane"></section>
+</div>
+
+<dialog id="newDlg">
+  <form method="dialog" id="newForm">
+    <h3>New function</h3>
+    <div class="f"><label for="nTitle">Title</label><input type="text" id="nTitle" required value="My analysis"></div>
+    <div class="f"><label for="nCat">Category</label><input type="text" id="nCat" list="catList" value="Analysis"><datalist id="catList"></datalist></div>
+    <div class="f"><label for="nKind">Template</label>
+      <select id="nKind"><option value="function">Microscope function (acquire, measure, control)</option>
+        <option value="ml">Machine-learning model</option><option value="sample">Sample for the twin</option></select></div>
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 0">Created in <span id="nDir" style="font-family:var(--mono)"></span></p>
+    <div class="acts"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Create</button></div>
+  </form>
+</dialog>
+<dialog id="zoomDlg" class="zoom"><img id="zoomImg" alt=""><form method="dialog" style="text-align:right;margin-top:8px"><button>Close</button></form></dialog>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const api = async (path, body) => {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (r.status === 204) return null;
+  const ct = r.headers.get("Content-Type") || "";
+  return ct.includes("json") ? r.json() : r.blob();
+};
+
+let TREE = [], FN = {}, sel = null, file = null, saved = "", cm = null, spanMark = null, errMark = null;
+const jobs = [];   // {id, el, n, fid}
+
+// ---------------- editor ----------------
+function initEditor(){
+  const host = $("editor");
+  if (window.CodeMirror){
+    cm = CodeMirror(host, {mode: "python", lineNumbers: true, indentUnit: 4, matchBrackets: true, tabSize: 4,
+                           extraKeys: {Tab: c => c.replaceSelection("    "), "Ctrl-S": save, "Cmd-S": save}});
+    cm.on("change", dirtyCheck);
+  } else {
+    const ta = document.createElement("textarea"); ta.className = "fallback"; ta.spellcheck = false; host.appendChild(ta);
+    ta.addEventListener("input", dirtyCheck);
+    ta.addEventListener("keydown", e => { if (e.key === "Tab"){ e.preventDefault(); document.execCommand("insertText", false, "    "); } });
+    cm = {getValue: () => ta.value, setValue: v => { ta.value = v; }, fallback: ta};
+  }
+  document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s"){ e.preventDefault(); save(); } });
+}
+const text = () => cm.getValue();
+function dirtyCheck(){ const d = file && text() !== saved; $("dirty").hidden = !d; $("revertBtn").disabled = !d; $("saveBtn").disabled = !d || !file.editable; }
+function msg(t, cls = ""){ const m = $("codeMsg"); m.textContent = t || ""; m.className = "codemsg " + cls; }
+
+async function openFile(path, span){
+  if (file && file.path === path){ highlight(span); return; }
+  if (file && text() !== saved && !confirm("Discard unsaved changes in " + file.path.split("/").pop() + "?")) return;
+  const r = await api("/api/file?path=" + encodeURIComponent(path));
+  if (r.error){ msg(r.error, "bad"); return; }
+  file = r; saved = r.text; cm.setValue(r.text);
+  $("codePath").textContent = "\u200E" + r.path; $("codePath").title = r.path;   // LRM: keeps the slashes in place (rtl box)
+  msg(r.editable ? "Editable · Save reloads the functions" : "Read-only here", r.editable ? "" : "bad");
+  dirtyCheck(); highlight(span);
+}
+function highlight(span){
+  if (!cm.markText || !span) return;
+  if (spanMark) spanMark.clear();
+  for (let l = 0; l < cm.lineCount(); l++) cm.removeLineClass(l, "background", "fnline");
+  for (let l = span[0]-1; l < Math.min(span[1], cm.lineCount()); l++) cm.addLineClass(l, "background", "fnline");
+  cm.scrollIntoView({line: Math.max(0, span[0]-2), ch: 0}, 120);
+  cm.scrollTo(null, cm.charCoords({line: Math.max(0, span[0]-3), ch: 0}, "local").top);
+}
+async function save(){
+  if (!file || !file.editable) return;
+  if (errMark !== null && cm.removeLineClass){ cm.removeLineClass(errMark, "background", "errline"); errMark = null; }
+  const r = await api("/api/file", {path: file.path, text: text()});
+  if (!r.ok){
+    msg(r.error, "bad");
+    if (r.line && cm.addLineClass){ errMark = r.line - 1; cm.addLineClass(errMark, "background", "errline"); cm.scrollIntoView({line: errMark, ch: 0}, 100); }
+    return;
+  }
+  saved = text(); dirtyCheck();
+  const errs = (r.errors || []).filter(e => e.file === file.path);
+  msg(errs.length ? "Saved, but the file failed to load: " + errs[0].error.split("\n").slice(-2).join(" ") : "Saved · functions reloaded", errs.length ? "bad" : "ok");
+  await loadTree(false);
+}
+$("saveBtn").onclick = save;
+$("revertBtn").onclick = () => { cm.setValue(saved); dirtyCheck(); msg("Reverted to the saved file"); };
+
+// ---------------- function tree ----------------
+async function loadTree(reload){
+  const r = await api("/api/functions" + (reload ? "?reload=1" : ""));
+  TREE = r.tree; FN = {};
+  TREE.forEach(c => c.functions.forEach(f => FN[f.id] = f));
+  $("nDir").textContent = r.user_dir;
+  $("catList").innerHTML = TREE.map(c => `<option value="${esc(c.category)}">`).join("");
+  $("errs").innerHTML = (r.errors || []).length ? `<div class="errs">${r.errors.map(e => esc(e.file.split("/").pop() + ":\n" + e.error.trim().split("\n").slice(-3).join("\n"))).join("\n\n")}</div>` : "";
+  renderTree();
+  if (sel && FN[sel]) showFn(sel, true);
+}
+const closed = new Set();
+function renderTree(){
+  const q = $("search").value.trim().toLowerCase();
+  $("tree").innerHTML = TREE.map(c => {
+    const fs = c.functions.filter(f => !q || (f.name + " " + f.category + " " + f.doc + " " + f.id).toLowerCase().includes(q));
+    if (!fs.length) return "";
+    return `<div class="cat ${closed.has(c.category) && !q ? "closed" : ""}"><button data-cat="${esc(c.category)}">${esc(c.category)}<span class="n">${fs.length}</span></button><ul>${
+      fs.map(f => `<li data-id="${esc(f.id)}" class="${f.id === sel ? "sel" : ""}" title="${esc(f.doc.split("\n")[0])}">${esc(f.name)}${
+        f.origin === "user" ? '<span class="tag user">user</span>' : f.twin_only ? '<span class="tag twin">twin</span>' : ""}</li>`).join("")}</ul></div>`;
+  }).join("");
+}
+$("tree").addEventListener("click", e => {
+  const c = e.target.closest("[data-cat]");
+  if (c){ const k = c.dataset.cat; closed.has(k) ? closed.delete(k) : closed.add(k); renderTree(); return; }
+  const li = e.target.closest("li[data-id]");
+  if (li) showFn(li.dataset.id);
+});
+$("search").addEventListener("input", renderTree);
+$("reloadBtn").onclick = async () => { await loadTree(true); if (file){ const p = file.path, s = sel && FN[sel] ? FN[sel].span : null; file = null; openFile(p, s); } };
+
+// ---------------- function panel ----------------
+function field(p){
+  const id = "p_" + p.name, v = p.default;
+  let input;
+  if (p.kind === "bool") input = `<input type="checkbox" id="${id}" ${v ? "checked" : ""}>`;
+  else if (p.choices && p.choices.length) input = `<select id="${id}">${p.choices.map(c => `<option ${String(c) === String(v) ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+  else if (p.kind === "int" || p.kind === "float") input = `<input type="number" id="${id}" value="${v ?? ""}" ${p.min != null ? `min="${p.min}"` : ""} ${p.max != null ? `max="${p.max}"` : ""} step="${p.step ?? (p.kind === "int" ? 1 : "any")}">`;
+  else if (p.kind === "text") input = `<textarea id="${id}" rows="4">${esc(v ?? "")}</textarea>`;
+  else input = `<input type="text" id="${id}" value="${esc(v ?? "")}">`;
+  return `<label for="${id}" title="${esc(p.help)}">${esc(p.label)}</label>${input}<span class="unit">${esc(p.unit || "")}</span>${p.help ? `<div class="help">${esc(p.help)}</div>` : ""}`;
+}
+function showFn(id, keepValues){
+  const f = FN[id]; if (!f) return;
+  const prev = keepValues && sel === id ? collect() : null;
+  sel = id; renderTree();
+  const origin = f.origin === "user" ? '<span class="tag user">your file</span>' : f.origin === "core" ? '<span class="tag core">core module</span>' : '<span class="tag">built-in</span>';
+  $("fnPane").className = "fn";
+  $("fnPane").innerHTML = `<h2>${esc(f.name)}</h2>
+    <div class="meta"><span>${esc(f.category)}</span><span>${esc(f.file.split("/").pop())}:${f.span[0]}</span>${origin}${f.twin_only ? '<span class="tag twin">twin only</span>' : ""}</div>
+    ${f.doc ? `<p class="doc">${esc(f.doc.replace(/([^\n])\n(?![\n])/g, "$1 "))}</p>` : ""}
+    ${f.params.length ? `<div class="form">${f.params.map(field).join("")}</div>` : ""}
+    <div class="runbar"><button class="primary" id="runBtn" title="Ctrl/Cmd+Enter">Run</button><button class="danger" id="stopBtn" disabled>Stop</button><span class="st" id="runSt"></span></div>
+    <div class="prog"><i id="progBar"></i></div>`;
+  if (prev) f.params.forEach(p => { if (prev[p.name] !== undefined) setVal(p, prev[p.name]); });
+  $("runBtn").onclick = run;
+  $("stopBtn").onclick = stop;
+  openFile(f.file, f.span);
+  updateRunButtons();
+}
+function setVal(p, v){ const el = $("p_" + p.name); if (!el) return; if (el.type === "checkbox") el.checked = !!v; else el.value = v; }
+function collect(){
+  const f = FN[sel], out = {};
+  if (!f) return out;
+  f.params.forEach(p => { const el = $("p_" + p.name); if (el) out[p.name] = el.type === "checkbox" ? el.checked : el.value; });
+  return out;
+}
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && sel){ e.preventDefault(); run(); } });
+
+// ---------------- running ----------------
+let runningJob = null;
+function updateRunButtons(){
+  if (!$("runBtn")) return;
+  $("stopBtn").disabled = !runningJob;
+}
+async function run(){
+  const f = FN[sel]; if (!f) return;
+  if (f.danger && !confirm(`Run "${f.name}"? It changes the column state.`)) return;
+  if (file && text() !== saved && FN[sel].file === file.path){
+    if (!confirm("The code has unsaved changes. Save them before running?")) return;
+    await save();
+  }
+  const params = collect();
+  const r = await api("/api/run", {id: sel, params});
+  if (r.error){ $("runSt").textContent = r.error; return; }
+  const el = document.createElement("article"); el.className = "job";
+  el.innerHTML = `<header><b>${esc(f.name)}</b><span class="p">${esc(Object.entries(params).map(([k,v]) => k + "=" + v).join("  "))}</span><span class="state running">running</span><span class="sec" style="font-family:var(--mono);font-size:11px;color:var(--faint)"></span></header><div class="body"></div>`;
+  $("jobs").prepend(el);
+  const job = {id: r.job, el, n: 0, fid: sel, logs: null, imgs: null};
+  runningJob = job; updateRunButtons();
+  poll(job);
+}
+async function stop(){ if (runningJob) await api("/api/stop", {job: runningJob.id}); }
+async function poll(job){
+  const v = await api(`/api/job?id=${job.id}&since=${job.n}`);
+  if (!v || v.error && !v.state){ return; }
+  job.n = v.n;
+  const body = job.el.querySelector(".body");
+  for (const it of v.items) renderItem(job, body, it);
+  const st = job.el.querySelector(".state"); st.textContent = v.state; st.className = "state " + v.state;
+  job.el.querySelector(".sec").textContent = v.seconds + " s";
+  if (sel === job.fid && $("progBar")){
+    $("progBar").style.width = v.progress ? (100*v.progress[0]).toFixed(1) + "%" : (v.state === "running" ? "15%" : "0");
+    $("runSt").textContent = v.state === "running" ? (v.progress && v.progress[1] ? v.progress[1] : "running…") : (v.state + " · " + v.seconds + " s");
+  }
+  if (v.state === "running" || v.state === "queued"){ setTimeout(() => poll(job), 300); return; }
+  if (v.error){ const e = document.createElement("div"); e.className = "err"; e.textContent = v.error; body.prepend(e); }
+  if (sel === job.fid && $("progBar")) $("progBar").style.width = v.state === "done" ? "100%" : "0";
+  if (runningJob === job){ runningJob = null; updateRunButtons(); }
+  refreshStatus();
+}
+function renderItem(job, body, it){
+  if (it.type === "log"){
+    if (!job.logs){ job.logs = document.createElement("div"); job.logs.className = "logs"; body.appendChild(job.logs); }
+    job.logs.textContent += (job.logs.textContent ? "\n" : "") + it.text; job.logs.scrollTop = 1e9; return;
+  }
+  if (it.type === "image"){
+    if (!job.imgs){ job.imgs = document.createElement("div"); job.imgs.className = "imgs"; body.appendChild(job.imgs); }
+    const i = it.info || {};
+    const fig = document.createElement("figure");
+    fig.innerHTML = `<img src="data:image/png;base64,${it.png}" alt="${esc(it.title)}"><figcaption>${esc(it.title)}<span>${(i.shape || []).join("×")}${i.pixel_size_nm ? " · " + (+i.pixel_size_nm).toPrecision(3) + " nm/px" : ""}${i.mean !== undefined ? " · mean " + (+i.mean).toPrecision(4) : ""}</span></figcaption>`;
+    fig.querySelector("img").onclick = () => { $("zoomImg").src = fig.querySelector("img").src; $("zoomDlg").showModal(); };
+    job.imgs.appendChild(fig); return;
+  }
+  if (it.type === "table"){
+    const rows = it.rows || [];
+    const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
+    const t = document.createElement("table");
+    const fmt = v => typeof v === "number" ? (Number.isInteger(v) ? v : +v.toPrecision(6)) : (v && typeof v === "object" ? JSON.stringify(v) : v);
+    t.innerHTML = `${it.title && it.title !== "result" ? `<caption>${esc(it.title)}</caption>` : ""}<thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
+      rows.map(r => `<tr>${cols.map(c => `<td>${esc(fmt(r[c]))}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    body.appendChild(t); return;
+  }
+  if (it.type === "plot"){ body.appendChild(plot(it)); return; }
+  if (it.type === "traceback"){ const e = document.createElement("pre"); e.className = "err"; e.textContent = it.text; body.appendChild(e); return; }
+  const p = document.createElement("pre"); p.className = "txt"; p.textContent = (it.title && it.title !== "result" ? it.title + "\n" : "") + (typeof it.text === "string" ? it.text : JSON.stringify(it.text, null, 2));
+  body.appendChild(p);
+}
+$("clearBtn").onclick = () => { $("jobs").innerHTML = ""; };
+
+// ---------------- plots (SVG) ----------------
+const COLORS = ["#e6ad48", "#7fb2e5", "#5cc98a", "#e06a5c", "#c79ad8", "#9fd39b"];
+function nice(lo, hi, n=5){
+  if (!(hi > lo)){ hi = lo + 1; }
+  const step0 = (hi - lo)/n, mag = Math.pow(10, Math.floor(Math.log10(step0))), r = step0/mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*mag;
+  const out = []; for (let v = Math.ceil(lo/step)*step; v <= hi + 1e-9*step; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+function plot(it){
+  const W = 560, H = 250, L = 70, R = 14, T = 10, B = 40;
+  const xs = it.x, ser = it.series;
+  const tr = v => it.log_y ? Math.log10(Math.max(v, 1e-30)) : v;
+  let ylo = Infinity, yhi = -Infinity;
+  ser.forEach(s => s.y.forEach(v => { const t = tr(v); if (isFinite(t)){ ylo = Math.min(ylo, t); yhi = Math.max(yhi, t); } }));
+  if (ylo === yhi){ ylo -= 1; yhi += 1; }
+  const xlo = Math.min(...xs), xhi = Math.max(...xs) === xlo ? xlo + 1 : Math.max(...xs);
+  const pad = (yhi - ylo)*0.06; ylo -= pad; yhi += pad;
+  const X = v => L + (v - xlo)/(xhi - xlo)*(W - L - R), Y = v => T + (1 - (tr(v) - ylo)/(yhi - ylo))*(H - T - B);
+  let yt = nice(ylo, yhi), xt = nice(xlo, xhi, 6);
+  if (it.log_y){ const d = []; for (let e = Math.ceil(ylo); e <= Math.floor(yhi); e++) d.push(e); if (d.length >= 2) yt = d; }
+  let g = "";
+  yt.forEach(v => { const y = T + (1 - (v - ylo)/(yhi - ylo))*(H - T - B); g += `<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="#2b343f"/><text x="${L-6}" y="${y+4}" text-anchor="end" fill="#8a97a7" font-size="11">${it.log_y ? (Number.isInteger(v) ? "1e" + v : (+Math.pow(10, v).toPrecision(2)).toExponential(1)) : +v.toPrecision(4)}</text>`; });
+  xt.forEach(v => { const x = X(v); g += `<line x1="${x}" x2="${x}" y1="${H-B}" y2="${H-B+4}" stroke="#465363"/><text x="${x}" y="${H-B+17}" text-anchor="middle" fill="#8a97a7" font-size="11">${+v.toPrecision(4)}</text>`; });
+  g += `<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#465363"/>`;
+  ser.forEach((s, k) => {
+    const pts = s.y.map((v, i) => isFinite(tr(v)) ? `${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}` : null).filter(Boolean);
+    g += `<polyline fill="none" stroke="${COLORS[k % COLORS.length]}" stroke-width="2" stroke-linejoin="round" points="${pts.join(" ")}"/>`;
+    if (pts.length < 40) pts.forEach(p => { const [x, y] = p.split(","); g += `<circle cx="${x}" cy="${y}" r="2.5" fill="${COLORS[k % COLORS.length]}"/>`; });
+  });
+  g += `<text x="${(L + W - R)/2}" y="${H-6}" text-anchor="middle" fill="#8a97a7" font-size="11">${esc(it.xlabel)}</text>`;
+  g += `<text transform="translate(11 ${(T + H - B)/2}) rotate(-90)" text-anchor="middle" fill="#8a97a7" font-size="11">${esc(it.ylabel)}</text>`;
+  const legend = ser.some(s => s.label) ? `<div style="display:flex;gap:12px;font-size:12px;color:var(--muted)">${ser.map((s, k) => `<span><span style="display:inline-block;width:14px;height:3px;background:${COLORS[k % COLORS.length]};vertical-align:middle;margin-right:5px"></span>${esc(s.label)}</span>`).join("")}</div>` : "";
+  const d = document.createElement("div"); d.className = "plot";
+  d.innerHTML = `<div class="t">${esc(it.title)}</div>${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(it.title)}" font-family="IBM Plex Mono, monospace">${g}</svg>`;
+  return d;
+}
+
+// ---------------- status and live view ----------------
+async function refreshStatus(){
+  let s;
+  try { s = await api("/api/status"); } catch(e){ s = {connected: false, error: "workbench server not reachable"}; }
+  const c = $("conn");
+  if (s.page === false){ c.className = "chip bad"; c.innerHTML = 'twin page closed · <a href="/twin" target="_blank" style="color:inherit">open it</a>'; $("strip").innerHTML = "<span>The twin simulator page must stay open for the workbench to work.</span>"; return; }
+  if (!s.connected && s.busy){ c.className = "chip"; c.textContent = "busy (running a function)…"; return; }
+  if (!s.connected){ c.className = "chip bad"; c.textContent = "not connected · " + (s.host || ""); c.title = s.error || ""; $("strip").innerHTML = `<span>${esc(s.error || "")}</span>`; return; }
+  c.className = "chip ok"; c.textContent = (s.twin ? "twin" : "microscope") + " · " + s.host; c.title = "AutoScript server";
+  const st = s.stage || {};
+  const ap = s.apertures ? Object.entries(s.apertures).map(([k, v]) => k + " " + v).join(", ") : "";
+  const item = (k, v) => v === null || v === undefined ? "" : `<span>${k} <b>${esc(v)}</b></span>`;
+  $("strip").innerHTML = [item("HT", s.ht_kv + " kV"), item("", s.blanked ? "blanked" : "beam on"), item("", s.mode), item("mag", s.mag),
+    item("spot", s.spot), item("C2", s.intensity), item("beam", s.beam_um != null ? s.beam_um + " µm" : null), item("df", s.defocus_nm + " nm"),
+    item("stage", st.x_um !== undefined ? `${st.x_um}, ${st.y_um}, ${st.z_um} µm` : null), item("I", s.current_na != null ? s.current_na + " nA" : null),
+    item("apertures", ap), s.twin ? item("sample", s.sample) : "", s.busy ? "<span>(busy)</span>" : ""].join("");
+}
+let liveBusy = false;
+async function liveTick(){
+  if ($("liveOn").checked && !liveBusy && !runningJob){
+    liveBusy = true;
+    try {
+      const segOn = $("liveSeg").checked;
+      const r = await fetch(`/api/live?exposure=${$("liveExp").value}&log=${$("liveLog").checked ? 1 : 0}` + (segOn ? `&seg=${$("liveSegM").value}` : ""));
+      const b = r.status === 200 ? await r.blob() : null;
+      if (b){ const img = $("liveImg"); const old = img.src; img.src = URL.createObjectURL(b); img.hidden = false; if (old.startsWith("blob:")) URL.revokeObjectURL(old); }
+      const info = $("liveSegInfo"), h = r.headers.get("X-Segmentation");
+      if (segOn && h){
+        const s = JSON.parse(h), sw = c => `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c};margin-right:4px;vertical-align:middle"></span>`;
+        info.innerHTML = s.error ? `<span>${esc(s.error)}</span>` :
+          [["hole", "#4696ff"], ["carbon", "#3cc85a"], ["particle", "#ff4632"]].map(([k, c]) => `<span>${sw(c)}${k} ${(100*s.fractions[k]).toFixed(0)}%</span>`).join("") +
+          `<span>${esc(s.method)} · ${s.ms.toFixed(0)} ms</span>` + (s.accuracy != null ? `<span>vs truth ${(100*s.accuracy).toFixed(1)}%</span>` : "");
+        info.hidden = false;
+      } else info.hidden = true;
+    } catch(e){}
+    liveBusy = false;
+  }
+  setTimeout(liveTick, 500);
+}
+$("liveOn").onchange = () => { if (!$("liveOn").checked) $("liveImg").hidden = true; };
+
+// ---------------- new function ----------------
+$("newBtn").onclick = () => $("newDlg").showModal();
+$("newDlg").addEventListener("close", async () => {
+  if ($("newDlg").returnValue !== "ok") return;
+  const r = await api("/api/new", {title: $("nTitle").value, category: $("nCat").value, kind: $("nKind").value});
+  if (r.error){ alert(r.error); return; }
+  await loadTree(false);
+  const id = FN[r.id] ? r.id : Object.keys(FN).find(k => FN[k].file === r.path);
+  if (id) showFn(id);
+  msg("Created " + r.path + " · edit it here and Save", "ok");
+});
+
+// ================= Alignments view: one tab per alignment, saved alignments =================
+let ASTEPS = [], aSel = null, aStatus = {}, aVals = {}, aJob = null, aLive = false;
+function setView(v){
+  $("viewFn").hidden = v !== "fn"; $("viewAl").hidden = v !== "al";
+  $("vFn").setAttribute("aria-pressed", v === "fn"); $("vAl").setAttribute("aria-pressed", v === "al");
+  try { localStorage.setItem("wbView", v); } catch(e){}
+  if (v === "al" && !ASTEPS.length) loadSteps();
+}
+$("vFn").onclick = () => setView("fn"); $("vAl").onclick = () => setView("al");
+async function loadSteps(){
+  const r = await api("/api/align/steps"); ASTEPS = r.steps || [];
+  renderATabs(); if (!aSel) selectA(ASTEPS.length ? ASTEPS[0].id : "_saved");
+}
+function renderATabs(){
+  const t = (id, label, n) => `<button class="atab" role="tab" data-a="${esc(id)}" aria-selected="${aSel === id}"><span class="n">${n ?? ""}</span>${esc(label)}<span class="dot ${aStatus[id] ? aStatus[id].status : ""}"></span></button>`;
+  $("atabs").innerHTML = `<h4>Alignments</h4>` + ASTEPS.map((s, i) => t(s.id, s.name, i + 1)).join("") +
+    `<h4>Column</h4>` + t("_all", "Run all steps", "▶") + t("_saved", "Saved alignments", "💾");
+}
+$("atabs").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) selectA(b.dataset.a); });
+function selectA(id){ aSel = id; renderATabs(); aLive = false;
+  if (id === "_saved") return renderSaved();
+  if (id === "_all") return renderAll();
+  renderStep(ASTEPS.find(s => s.id === id)); }
+
+const fmtV = (v, one) => v ? (one ? (+v[0]).toFixed(3) : `${(+v[0]).toFixed(3)}, ${(+v[1]).toFixed(3)}`) : "—";
+function renderStep(s){
+  if (!s) return;
+  const st = aStatus[s.id];
+  $("apane").innerHTML = `<h2>${esc(s.name)}</h2>
+   <p class="lead">${esc(s.what)}<br><span class="note">Tolerance: ${esc(s.tolerance)} · ${s.origin === "user" ? "your step (user_alignments.py)" : "built-in step"}</span></p>
+   <div class="agrid"><div>
+    <div class="card"><h3>Automatic</h3>
+      <div class="acts2"><button id="aCheck">Check (measure only)</button><button class="primary" id="aFix">Align</button><button class="danger" id="aStop" disabled>Stop</button>
+      <span class="note" id="aSt"></span></div>
+      <div class="res" id="aRes">${st ? `<span class="pill ${st.status}">${esc(st.status)}</span>${esc(st.text)}` : "Not measured yet in this session."}</div>
+      <div id="aOut" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Manual · controls</h3>${s.actuators.length ? s.actuators.map(a => `
+      <div class="act" data-k="${a.key}"><div><div class="lab">${esc(a.label)}</div><div class="val" id="v_${a.key}">${fmtV(aVals[a.key], a.one_axis)} ${esc(a.unit)}</div></div>
+       <div class="pad">${a.one_axis ? `<button data-d="0,1" aria-label="up">▲</button><span class="c">Z</span><button data-d="0,-1" aria-label="down" style="grid-column:2;grid-row:3">▼</button>` :
+         `<button data-d="0,1" style="grid-column:2;grid-row:1" aria-label="up">▲</button><button data-d="-1,0" style="grid-column:1;grid-row:2" aria-label="left">◀</button><span class="c">XY</span><button data-d="1,0" style="grid-column:3;grid-row:2" aria-label="right">▶</button><button data-d="0,-1" style="grid-column:2;grid-row:3" aria-label="down">▼</button>`}</div>
+       <div class="stepin">step <input type="number" class="stp" value="${a.step}" step="any"> ${esc(a.unit)}</div></div>`).join("") : `<p class="note">This step has no manual controls listed.</p>`}</div>
+    <div class="card"><h3>Manual · procedure</h3><ol class="proc">${(s.procedure || []).map(p => `<li>${esc(p)}</li>`).join("") || "<li>See the code.</li>"}</ol></div>
+   </div><div>
+    <div class="card livebox"><h3>Camera <label style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400"><input type="checkbox" id="aLiveOn"> live</label></h3><img id="aLiveImg" alt="Camera view"></div>
+    <div class="card"><h3>Python <button id="aOpen" style="margin-left:auto;text-transform:none;letter-spacing:0">Edit in Functions</button></h3><pre class="code" id="aCode">loading…</pre>
+      <p class="note" style="margin:6px 0 0">${esc((s.file || "").split("/").pop())}:${s.span[0]}</p></div>
+   </div></div>`;
+  $("aCheck").onclick = () => runStep(s, false); $("aFix").onclick = () => runStep(s, true);
+  $("aStop").onclick = () => aJob && api("/api/stop", {job: aJob.id});
+  $("aOpen").onclick = () => { setView("fn"); showFn("align." + s.id); };
+  $("aLiveOn").onchange = e => { aLive = e.target.checked; };
+  $("apane").querySelectorAll(".act").forEach(el => el.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
+    const [dx, dy] = b.dataset.d.split(",").map(Number), step = +el.querySelector(".stp").value || 0;
+    const r = await api("/api/align/nudge", {key: el.dataset.k, dx: dx*step, dy: dy*step});
+    if (r.value){ aVals[el.dataset.k] = r.value; const a = s.actuators.find(x => x.key === el.dataset.k); $("v_" + a.key).textContent = fmtV(r.value, a.one_axis) + " " + a.unit; }
+  }));
+  if (s.file) api("/api/file?path=" + encodeURIComponent(s.file)).then(f => {
+    if (f.text && $("aCode")) { const ls = f.text.split("\n").slice(s.span[0]-1, s.span[1]);
+      const ind = Math.min(...ls.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+      $("aCode").textContent = ls.map(l => l.slice(ind)).join("\n"); } });
+  refreshAVals(s);
+}
+async function refreshAVals(s){
+  s = s || ASTEPS.find(x => x.id === aSel);
+  if (!s || !s.actuators.length || $("viewAl").hidden) return;
+  const r = await api("/api/align/values?keys=" + s.actuators.map(a => a.key).join(","));
+  if (r.busy) return;
+  Object.assign(aVals, r.values);
+  s.actuators.forEach(a => { const el = $("v_" + a.key); if (el) el.textContent = fmtV(aVals[a.key], a.one_axis) + " " + a.unit; });
+}
+setInterval(() => { if (!aJob && aSel && !aSel.startsWith("_")) refreshAVals(); }, 2500);
+async function aLiveTick(){
+  if (aLive && !aJob && !$("viewAl").hidden && $("aLiveImg")){
+    try { const b = await api("/api/live?exposure=0.05&log=0"); if (b && $("aLiveImg")){ const img = $("aLiveImg"), old = img.src; img.src = URL.createObjectURL(b); if (old.startsWith("blob:")) URL.revokeObjectURL(old); } } catch(e){}
+  }
+  setTimeout(aLiveTick, 600);
+}
+aLiveTick();
+
+async function runJob(id, params, outEl, onDone){
+  const r = await api("/api/run", {id, params});
+  const job = {id: r.job, n: 0, logs: null, imgs: null};
+  aJob = job;
+  const body = document.createElement("div"); body.className = "body"; body.style.padding = "0"; outEl.innerHTML = ""; outEl.appendChild(body);
+  const tick = async () => {
+    const v = await api(`/api/job?id=${job.id}&since=${job.n}`);
+    job.n = v.n; v.items.forEach(it => { if (it.type !== "table" || it.title !== "result") renderItem(job, body, it); else job.result = it.rows; });
+    if (v.state === "running" || v.state === "queued"){ setTimeout(tick, 300); return; }
+    aJob = null; onDone(v, job);
+  };
+  tick();
+}
+function runStep(s, fix){
+  aStatus[s.id] = {status: "run", text: "measuring…"}; renderATabs();
+  $("aRes").innerHTML = `<span class="pill">running</span>${fix ? "aligning" : "measuring"}…`;
+  ["aCheck", "aFix"].forEach(i => $(i).disabled = true); $("aStop").disabled = false;
+  runJob("align." + s.id, {fix}, $("aOut"), (v, job) => {
+    const rows = job.result || [], get = k => (rows.find(r => r.name === k) || {}).value;
+    const st = v.state === "done" ? (get("status") || "err") : "err", text = v.state === "done" ? (get("result") || "") : (v.error || v.state);
+    aStatus[s.id] = {status: st, text}; renderATabs();
+    if (aSel === s.id){ $("aRes").innerHTML = `<span class="pill ${st}">${esc(st)}</span>${esc(text)}`;
+      ["aCheck", "aFix"].forEach(i => $(i).disabled = false); $("aStop").disabled = true; refreshAVals(s); }
+  });
+}
+
+function renderAll(){
+  $("apane").innerHTML = `<h2>Run all steps</h2><p class="lead">Measures every alignment in order and corrects what is out of tolerance (Check only: measure and report). Working conditions are restored afterwards.</p>
+   <div class="card"><div class="acts2"><button id="allCheck">Check only</button><button class="primary" id="allFix">Auto align</button><button class="danger" id="allStop" disabled>Stop</button>
+   <label class="note" style="margin-left:10px"><input type="checkbox" id="allSave" checked> save as "last auto align" afterwards</label></div>
+   <table style="margin-top:12px"><thead><tr><th>#</th><th>Alignment</th><th>Status</th><th>Result</th></tr></thead><tbody id="allRows">${
+     ASTEPS.map((s, i) => `<tr data-s="${s.id}"><td>${i+1}</td><td>${esc(s.name)}</td><td><span class="pill ${aStatus[s.id] ? aStatus[s.id].status : ""}">${aStatus[s.id] ? esc(aStatus[s.id].status) : "–"}</span></td><td>${aStatus[s.id] ? esc(aStatus[s.id].text) : ""}</td></tr>`).join("")}</tbody></table>
+   <div id="allOut" style="margin-top:10px"></div></div>`;
+  const go = fix => {
+    ["allCheck", "allFix"].forEach(i => $(i).disabled = true); $("allStop").disabled = false;
+    runJob("70_alignments.auto_align", {fix, steps: ""}, $("allOut"), async (v, job) => {
+      (job.result || []).forEach(r => { if (r.step){ aStatus[r.step] = {status: r.status, text: r.result}; } });
+      renderATabs();
+      if (fix && v.state === "done" && $("allSave") && $("allSave").checked) await api("/api/align/save", {name: "last auto align", note: "saved after Run all", include_z: true});
+      if (aSel === "_all") renderAll();
+    });
+  };
+  $("allCheck").onclick = () => go(false); $("allFix").onclick = () => go(true);
+  $("allStop").onclick = () => aJob && api("/api/stop", {job: aJob.id});
+}
+
+async function renderSaved(){
+  const r = await api("/api/align/saved");
+  $("apane").innerHTML = `<h2>Saved alignments</h2>
+   <p class="lead">An aligned column can be stored and loaded again later instead of aligning every time. Mark one as <b>load at start</b> and the twin loads it automatically when it starts. Files: <span style="font-family:var(--mono);font-size:12px">${esc(r.dir)}</span></p>
+   <div class="card"><h3>Save the current alignment</h3>
+    <div class="formrow"><label for="sName">Name</label><input type="text" id="sName" value="aligned ${new Date().toISOString().slice(0,10)}">
+     <label for="sNote">Note</label><input type="text" id="sNote" placeholder="e.g. 200 kV, Au grid, after auto align">
+     <label>Options</label><div><label class="note"><input type="checkbox" id="sZ" checked> include stage Z</label> &nbsp; <label class="note"><input type="checkbox" id="sStart"> load at start</label></div></div>
+    <div class="acts2" style="margin-top:10px"><button class="primary" id="sSave">Save</button><span class="note" id="sMsg"></span></div></div>
+   <div class="card"><h3>Load</h3>
+    <div class="acts2" style="margin-bottom:8px"><label class="note">load only <select id="lGroup" style="width:auto"><option value="">everything</option>${r.groups.map(g => `<option>${esc(g)}</option>`).join("")}</select></label><span class="note warn" id="lMsg"></span></div>
+    ${r.saved.length ? `<table class="saved"><thead><tr><th>Name</th><th>Saved</th><th>kV</th><th>Twin seed</th><th>Note</th><th>At start</th><th></th></tr></thead><tbody>${
+      r.saved.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.saved || "")}</td><td>${x.kV || ""}</td><td>${x.twin_seed ?? "—"}</td><td>${esc(x.note)}</td>
+       <td><input type="radio" name="startup" data-n="${esc(x.name)}" ${x.startup ? "checked" : ""} aria-label="load ${esc(x.name)} at start"></td>
+       <td style="white-space:nowrap"><button class="primary" data-load="${esc(x.name)}">Load</button> <button data-del="${esc(x.name)}" class="danger">Delete</button></td></tr>`).join("")}</tbody></table>
+       <p class="note"><a href="#" id="noStart">Load nothing at start</a></p>` : `<p class="note">Nothing saved yet.</p>`}</div>`;
+  $("sSave").onclick = async () => {
+    const name = $("sName").value.trim(); if (!name) return;
+    const x = await api("/api/align/save", {name, note: $("sNote").value, include_z: $("sZ").checked});
+    if ($("sStart").checked) await api("/api/align/startup", {name});
+    renderSaved().then(() => { $("sMsg").textContent = x.ok ? "Saved: " + x.file : (x.error || "failed"); });
+  };
+  $("apane").querySelectorAll("[data-load]").forEach(b => b.onclick = async () => {
+    const body = {name: b.dataset.load, groups: $("lGroup").value ? [$("lGroup").value] : null};
+    let x = await api("/api/align/load", body);
+    if (!x.ok && /Not loaded/.test(x.error || "") && confirm(x.error + "\n\nLoad anyway?")) x = await api("/api/align/load", {...body, force: true});
+    $("lMsg").className = "note " + (x.ok ? "" : "warn");
+    $("lMsg").textContent = x.ok ? `Loaded "${body.name}": ${x.loaded.length} settings` + (x.warning ? " (warning: " + x.warning + ")" : "") : x.error;
+    Object.keys(aStatus).forEach(k => delete aStatus[k]); renderATabs(); refreshStatus();
+  });
+  $("apane").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { if (confirm(`Delete "${b.dataset.del}"?`)){ await api("/api/align/delete", {name: b.dataset.del}); renderSaved(); } });
+  $("apane").querySelectorAll("input[name=startup]").forEach(i => i.onchange = () => api("/api/align/startup", {name: i.dataset.n}));
+  const ns = $("noStart"); if (ns) ns.onclick = async e => { e.preventDefault(); await api("/api/align/startup", {name: null}); renderSaved(); };
+}
+
+initEditor();
+try { if (localStorage.getItem("wbView") === "al") setView("al"); } catch(e){}
+loadTree(false).then(() => {
+  const first = TREE[0] && TREE[0].functions[0];
+  if (first) showFn(first.id);
+});
+refreshStatus(); setInterval(() => { if (!runningJob) refreshStatus(); }, 2500);
+liveTick();
+})();
+</script>
+</body>
+</html>
