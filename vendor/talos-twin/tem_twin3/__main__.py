@@ -85,10 +85,14 @@ def _apply_calibration(port, link, log, host="127.0.0.1"):
             m.connect(host, port)
         try:
             if start.get("magnification"):
-                for v in m.optics.magnification.available_values:
-                    if v.label == start["magnification"]:
-                        m.optics.magnification.value = v
-                        break
+                values = list(m.optics.magnification.available_values)
+                pick = next((v for v in values if v.label == start["magnification"]), None)
+                target = calibration._label_mag(start["magnification"])
+                if pick is None and target and values:     # another instrument's steps (Titan with the Talos
+                    import math                             # calibration): the nearest step of this column
+                    pick = min(values, key=lambda v: abs(math.log(float(v.nominal) / float(target))))
+                if pick is not None:
+                    m.optics.magnification.value = pick
             if start.get("spot_size_index"):
                 m.optics.spot_size_index = int(start["spot_size_index"])
             if start.get("intensity") is not None:

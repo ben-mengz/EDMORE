@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
@@ -118,7 +118,10 @@ class EdmoreWorkspaceStore {
       if (this.data.version !== 1 || !Array.isArray(this.data.projects) || !Array.isArray(this.data.conversations)) {
         this.data = { version: 1, projects: [], conversations: [] }
       }
-    } catch {
+    } catch (error) {
+      // An unreadable store is kept next to the new one, so its project and conversation list can be recovered.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        await rename(this.storePath, `${this.storePath}.unreadable-${Date.now()}`).catch(() => {})
       this.data = { version: 1, projects: [], conversations: [] }
     }
     await this.ensureDefaultProject()
@@ -264,9 +267,19 @@ class EdmoreWorkspaceStore {
     if (flush) await this.flush()
   }
 
-  private async flush(): Promise<void> {
-    await mkdir(dirname(this.storePath), { recursive: true })
-    await writeFile(this.storePath, `${JSON.stringify(this.data, null, 2)}\n`, 'utf8')
+  private writing: Promise<void> = Promise.resolve()
+
+  // Saves run one after another and each replaces the file in one step: two overlapping plain writes could leave
+  // the tail of the longer one behind the shorter one, and the store would no longer parse.
+  private flush(): Promise<void> {
+    const next = this.writing.catch(() => {}).then(async () => {
+      await mkdir(dirname(this.storePath), { recursive: true })
+      const temporary = `${this.storePath}.${process.pid}.tmp`
+      await writeFile(temporary, `${JSON.stringify(this.data, null, 2)}\n`, 'utf8')
+      await rename(temporary, this.storePath)
+    })
+    this.writing = next
+    return next
   }
 }
 

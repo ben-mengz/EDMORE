@@ -85,11 +85,9 @@ Try one of these:
 - `Take an SEM image and describe what you see.`
 - `Measure the beam on the TEM.`
 
-## Change language or model
+## Change the model
 
-- **Language:** the selector at the top of the control panel, and workspace **Settings** at the bottom of its sidebar.
-  English is the default.
-- **Model:** the selector under the message box, or **Settings → Models**.
+Use the selector under the message box, or **Settings → Models**. The app is in English only.
 
 ## Use your own model
 
@@ -100,9 +98,22 @@ saved only on your computer.
 1. Control panel → **Models** → **Open model settings**. The workspace opens **Settings → Models**.
 2. Select **+ OpenAI-compatible**.
 3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL), **API key** and **Model**.
-4. Select **Save**, then **Use**.
+4. Select **Test**. The app asks the model a few short questions and shows what works: answering, tool calls, reading
+   a picture, and each of the four ways servers switch thinking on (`reasoning_effort`, `enable_thinking`,
+   `chat_template_kwargs.enable_thinking`, `thinking.type`). This takes up to a minute.
+5. Choose the options the test unlocked:
+   - **Send pictures from tools to the model**, if it read the test picture. The model then sees the twins' images.
+   - **Thinking**: one of the ways that worked, or **Off**.
 
-The new model also appears in the selector under the message box.
+   Without a test, both stay off. If you change the endpoint or model, test again.
+6. Select **Save**, then **Use**.
+
+The new model also appears in the selector under the message box. If the test shows that tool calls failed, the
+model can chat but cannot drive the twins.
+
+In a conversation, each tool call appears as a card between your question and the answer: open it to see the
+arguments and the result. Pictures a tool returns are shown under its card, whether or not the model can read them;
+click one to enlarge it. If the model thinks, its thinking appears folded above its answer.
 
 ## Install a plugin or a skill
 

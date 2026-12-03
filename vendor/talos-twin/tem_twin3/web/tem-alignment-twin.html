@@ -213,6 +213,8 @@ details summary{cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.12
 pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--well);border:1px solid var(--line);border-radius:4px;padding:8px;overflow-x:auto;color:#c9d3dd;margin:8px 0 0}
 .scroll{overflow-x:auto}
 .colwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+#colGeometryBtn{display:block;margin-top:8px}
+#colRayControls{display:contents}
 .colmain canvas{width:100%;display:block;border:1px solid var(--line);border-radius:6px}
 .colside{display:flex;flex-direction:column;gap:10px}
 .colside select{width:100%}
@@ -222,7 +224,7 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
 .colside .chk{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .coltab{width:100%;border-collapse:collapse;font-size:12px}.coltab th{text-align:left;font-weight:500;color:var(--muted);padding:3px 6px 3px 0;border-bottom:1px solid var(--line)}
 .coltab td{text-align:right;padding:3px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-@media (max-width:900px){.colwrap{grid-template-columns:1fr}}
+@media (max-width:900px){.colwrap{grid-template-columns:1fr}.colside:has(#colGeometryBtn:not([hidden])){order:-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .vacg{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .vacg b{font-weight:600;color:var(--fg, inherit)}.vacg .bad{color:#e6ad48}.vacg .ok{color:#5cc87a}
@@ -464,6 +466,7 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
     <div class="sec ctl tabpanel" id="tab-imaging" role="tabpanel" aria-label="Imaging" hidden>
       <div class="cell" data-cue="mode"><label>Mode</label>
         <div class="seg" role="group" aria-label="Mode"><button class="btn" id="modeImg" aria-pressed="true">Imaging</button><button class="btn" id="modeDiff" aria-pressed="false">Diffraction</button></div></div>
+      <div class="cell" id="temClCell" hidden><label for="temCl">Camera length</label><select id="temCl"></select></div>
       <div class="cell" data-cue="mag"><label for="mag">Magnification <span class="val" id="magInfo"></span></label>
         <div class="row magrow">
           <div class="seg" role="group" aria-label="Magnification range"><button class="btn" id="rngLM" aria-pressed="false" title="LM: objective lens nearly off">LM</button><button class="btn" id="rngMi" aria-pressed="false">Mi</button><button class="btn" id="rngSA" aria-pressed="false">SA</button><button class="btn" id="rngMh" aria-pressed="false">Mh</button></div>
@@ -482,7 +485,7 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
         <select id="disp"></select>
         <input type="range" id="fluSens" min="-3" max="3" step="0.05" value="0" aria-label="SmartCam sensitivity (manual)" hidden></div>
       <div class="cell" data-cue="view"><label for="view">Camera view</label>
-        <select id="view" title="The live view has 256 pixels; lattice fringes need the camera's own pixels (25 nm field around the centre)"><option value="auto">Auto · 1:1 camera pixels at Mh</option><option value="full">Full field</option><option value="pixel">1:1 camera pixels (high-res range)</option></select></div>
+        <select id="view" title="The live view has 256 pixels; lattice fringes need the camera's own pixels (25 nm field around the centre)"><option value="full">Full field</option><option value="auto">Auto · 1:1 camera pixels at Mh</option><option value="pixel">1:1 camera pixels (high-res range)</option></select></div>
       <div class="grid2">
         <div class="cell" data-cue="wob"><label for="wob">Wobbler</label>
           <select id="wob"><option value="off">Off</option><option value="image">Image (eucentric)</option><option value="focus">Focus (rot. centre)</option><option value="ht">HT (voltage centre)</option></select></div>
@@ -602,10 +605,19 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
     </div>
 <div class="sec tabpanel" id="tab-rays" role="tabpanel" aria-label="Ray diagram" hidden>
       <div class="colwrap">
-        <div class="colmain"><canvas id="colCanvas" aria-label="Ray diagram of the column"></canvas></div>
+        <div class="colmain">
+          <canvas id="colCanvas" aria-label="Ray diagram of the column"></canvas>
+          <section id="colGeometry" aria-label="Instrument column geometry" hidden>
+            <p class="note" id="colGeometryInfo"></p>
+            <div id="colGeometryPlot"></div>
+          </section>
+        </div>
         <div class="colside">
           <div class="cell"><label>View</label>
-            <div class="seg" role="group" aria-label="View"><button class="btn" id="colViewX" aria-pressed="false">x–z</button><button class="btn" id="colViewY" aria-pressed="false">y–z</button><button class="btn" id="colViewB" aria-pressed="true">Both</button></div></div>
+            <div class="seg" id="colAxes" role="group" aria-label="View"><button class="btn" id="colViewX" aria-pressed="false">x–z</button><button class="btn" id="colViewY" aria-pressed="false">y–z</button><button class="btn" id="colViewB" aria-pressed="true">Both</button></div>
+            <button class="btn primary" type="button" id="colGeometryBtn" aria-controls="colGeometry" aria-expanded="false" hidden>Show column geometry</button>
+          </div>
+          <div id="colRayControls">
           <div class="cell"><label for="colAnim">Animate</label>
             <select id="colAnim"><option value="off">Live state only</option><option value="focus">Focus wobble (objective ±6 µm)</option>
               <option value="tilt">Beam-tilt wobble (±4 mrad, x)</option><option value="c2">Intensity sweep (C2 crossover)</option>
@@ -616,7 +628,8 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
           <label class="chk"><input type="checkbox" id="colSc" checked> Scattered rays (Bragg beams / STEM scattering angles)</label>
           <div class="row"><button class="btn" id="colSvg">Save SVG</button><button class="btn" id="colPng">Save PNG</button></div>
           <table class="coltab" id="colRead"></table>
-          <p class="note">First-order ray tracing (thin lenses, deflectors, quadrupole stigmator, apertures) through a schematic Talos column, driven by the live controls. Lateral offsets and angles are exaggerated; z is not to scale. Amber: illumination; cyan: scattered beams; red dot: ray stopped by an aperture or bore; violet: STEM detectors (r = CL·θ). Wobblers in Direct alignments and Imaging animate it too.</p>
+          <p class="note">First-order ray tracing through the twin's schematic optical model, driven by the live controls. Lateral offsets and angles are exaggerated; z is not to scale. Amber: illumination; cyan: scattered beams; red dot: ray stopped by an aperture or bore; violet: STEM detectors (r = CL·θ). Wobblers in Direct alignments and Imaging animate it too.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -734,7 +747,10 @@ const MAG_TABLE = {
 const niceStep = v => { const p = Math.pow(10, Math.floor(Math.log10(v))), r = v/p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10)*p; };
 const magLabel = x => x >= 1e6 ? (x/1e6)+" M×" : x >= 1e4 ? (x/1e3)+" k×" : x.toLocaleString("en-US")+"×";
 const MAGS = [];
-const magIndex = v => MAGS.reduce((b, m, i) => Math.abs(Math.log(m.mag/v)) < Math.abs(Math.log(MAGS[b].mag/v)) ? i : b, 0);
+const magIndex = (v, sub) => MAGS.reduce((b, m, i) => {
+  if (MAG_TABLE[sub]?.length && m.sub !== sub) return b;
+  return b < 0 || Math.abs(Math.log(m.mag/v)) < Math.abs(Math.log(MAGS[b].mag/v)) ? i : b;
+}, -1);
 // working points used by the routines: LM overview, SA 20 kx (illumination), SA 125 kx (eucentric focus, pivot
 // points, rotation centre; Talos guide pp. 137-138), top of SA (~400 kx) and top of Mh (1.5 Mx, Thon rings on the
 // twin's 256-px camera). Another instrument's table (profile optics: magnifications) uses its nearest steps.
@@ -786,7 +802,8 @@ function buildMags(){                    // MAGS, MI and lastInRange from MAG_TA
     const R = (CAL.halfField && CAL.halfField[mag]) || 5e7/mag, fine = niceStep(2*Math.pow(R/12.5, 0.77));   // focus step grows with the field of view
     MAGS.push({mag, sub, name: sub, label: magLabel(mag), R, f: [fine, 10*fine], hr: R <= 400, lm: sub === "LM"});
   }
-  Object.assign(MI, {start: magIndex(7300), low: magIndex(1700), sa: magIndex(20000), hi: magIndex(125000), top: magIndex(400000), vhi: magIndex(1.5e6)});
+  Object.assign(MI, {start: magIndex(7300, MAG_TABLE.Mi.length ? "Mi" : "SA"), low: magIndex(1700, "LM"),
+    sa: magIndex(20000, "SA"), hi: magIndex(125000, "SA"), top: magIndex(400000, "SA"), vhi: magIndex(1.5e6, "Mh")});
   const first = sub => MAGS.findIndex(m => m.sub === sub);
   Object.assign(lastInRange, {LM: MI.low, Mi: MI.start, SA: MI.sa, Mh: MI.vhi});
   for (const sub of RANGES) if (MAGS[lastInRange[sub]].sub !== sub && first(sub) >= 0) lastInRange[sub] = first(sub);
@@ -827,7 +844,7 @@ const LENS = {
   gsC2: 5,           // µm the beam enters C2 off axis per gun-shift unit off its centre
   Mobj: 25,          // objective magnification into the SA plane (SA aperture field = d/2/Mobj)
   lmField: 2.5,      // LM: objective-aperture field radius at the specimen per µm of aperture radius
-  Cc: 1.4e6, dE: 0.8,// nm, eV: chromatic aberration, X-FEG energy spread
+  Cc: 1.4e6, dE: 0.8,// nm, eV: Cc = -E dC1/dE, X-FEG energy spread (FWHM)
   frame: 0.2,        // s: live-view integration (Talos Search mode 0.2 s, guide p. 140)
   lmIllum: 40,       // LM: objective pre-field off, illumination ~40x wider at ~1/40 of the angle (Talos p. 71)
 };
@@ -883,11 +900,11 @@ const S = {
   sa:{in:false,size:1,x:0,y:0},
   c2stig:{x:0,y:0}, objstig:{x:0,y:0}, dstig:{x:0,y:0},
   gun:{x:0,y:0}, gshift:{x:0,y:0}, calign:{x:0,y:0}, btilt:{x:0,y:0}, proj:{x:0,y:0}, ppx:{x:0,y:0}, ppy:{x:0,y:0},
-  stage:{x:0,y:0,z:0,a:0,b:0}, mode:"img", mag:MI.start, dfc:0, dfLM:0,
+  stage:{x:0,y:0,z:0,a:0,b:0}, mode:"img", mag:MI.start, tem_cl_mm:250, dfc:0, dfLM:0,
   wob:"off", fft:false, stop:false, display:"camera", valves:false,
   screen:"in",                         // fluorescent screen: "in" (down, seen by the SmartCam/FluCam) or "out" (lifted: beam on the Ceta)
   flu:{mode:"natural", sens:0},        // SmartCam display: natural | linear | contrast | hdr | manual (sens: log10 gain, manual)
-  view:"auto",                         // live camera view: "auto" (1:1 camera pixels at Mh), "full" field, "pixel" (1:1)
+  view:"full",                         // live camera view: "full" field (default, Meng 2026-12-01), "auto" (1:1 camera pixels at Mh), "pixel" (1:1)
   cam:{in:true, live:"off", frames:4, correction:"default", sat:true,      // BM-Ceta (Camera tab)
        modes:{search:{area:"Full", exp:0.1, bin:2}, preview:{area:"Full", exp:0.5, bin:1}, acquire:{area:"Full", exp:1.0, bin:1}},
        contrast:{auto:true, black:0, white:100, gamma:1},
@@ -1137,8 +1154,10 @@ function toSpec(dx, dy, R, P){
   const c = Math.cos(P.rot), s = Math.sin(P.rot);
   return [(x*c - y*s)/Math.cos(t.b), (x*s + y*c)/Math.cos(t.a)];
 }
-// screen field in diffraction (mrad, full width): ±40 mrad in TEM, 2 x screen radius / camera length in STEM
-const diffField = () => S.stem && S.stem.on ? 2*stemScreenHalf() : 80;
+// TEM uses a 10 mm effective detector half field (±40 mrad at the legacy 250 mm camera length).
+let TEM_CLS = [250];
+const temDiffHalf = () => 1e4/S.tem_cl_mm;
+const diffField = () => S.stem && S.stem.on ? 2*stemScreenHalf() : 2*temDiffHalf();
 const pixArea = () => S.mode === "img" ? Math.pow(2*MAGS[S.mag].R/N/1000, 2) : Math.pow(diffField()/N, 2);
 const thickF = () => { const t = tiltRad(); return 1/(Math.cos(t.a)*Math.cos(t.b)); };
 
@@ -1204,7 +1223,7 @@ function model(){
   const alphaLoc = alpha*rp/Rill;
   const illum = Math.max(alphaLoc, 5e-6);                    // rad, sets the spatial-coherence envelope
   const alphaC = clamp(alphaLoc*1000, 0.35, 8);              // mrad, central-disc radius in diffraction
-  const delta = LENS.Cc*LENS.dE/((S.ht || 200)*1000);        // focal spread (nm)
+  const delta = Math.abs(LENS.Cc)*LENS.dE/(Math.sqrt(8*Math.LN2)*(S.ht || 200)*1000); // RMS focal spread (nm)
   // --- objective
   const ast = sub(S.objstig, H.os);
   const tau = sub(tilt, H.tau);                              // beam tilt off the objective axis (mrad)
@@ -1937,6 +1956,7 @@ function render(t){
     xtal = {spots, I0: d0 ? d0.I : 0, c: clamp(diffSel.c/Math.max(1e-6, F.thickness_nm/20*F.V0/9), 0, 1), thick};
   }
   const dsA = hyp(m.dsE)*0.08, dsPhi = Math.atan2(m.dsE.y, m.dsE.x)/2;       // diffraction astigmatism (ellipticity)
+  const diffHalf = temDiffHalf(), dxProj = m.projE.x*diffHalf, dyProj = m.projE.y*diffHalf;
   const pa = pixArea();                                                         // pixel area: µm² or mrad²
   const ePer = pa*liveExposure()*E_PER_NA;                                      // electrons per unit intensity per frame (camera mode exposure)
   for (let j=0;j<N;j++){
@@ -1979,8 +1999,8 @@ function render(t){
         } else if (stemPat){
           I = stemPat[idx];
         } else {
-          const px = u*40, py = -v*40;
-          const oxm = m.projE.x*40 + m.tau.x, oym = m.projE.y*40 + m.tau.y;
+          const px = u*diffHalf, py = -v*diffHalf;
+          const oxm = dxProj + m.tau.x, oym = dyProj + m.tau.y;
           const qx0 = px-oxm, qy0 = py-oym, k0 = Math.hypot(qx0,qy0);
           const k = k0*(1 + dsA*Math.cos(2*(Math.atan2(qy0, qx0) - dsPhi))), qx = qx0, qy = qy0;   // diffraction stigmator
           const ac = m.alphaC, acv = Math.max(ac, 0.7), fd = m.fluxD*diffSel.frac*(diffSel.t === undefined ? 1 : diffSel.t);   // grid bars block the beam
@@ -2005,10 +2025,10 @@ function render(t){
           }
           if (S.spec) I += fd*0.0045*Math.exp(-k/6)*diffSel.c*(SAMPLE.film.type === "amorphous" ? 1 : 0.15);
           if (S.obj.in){
-            const ax = m.projE.x*40 + m.objE.x, ay = m.projE.y*40 + m.objE.y;
+            const ax = dxProj + m.objE.x, ay = dyProj + m.objE.y;
             if (Math.hypot(px-ax, py-ay) > m.objR) I *= 1e-4;   // Pt aperture is opaque; small leak so a lost aperture can still be found
           }
-          if (S.stop && stopHit(px, py)) I *= 0.01;
+          if (S.stop && stopHit(u*40, -v*40)) I *= 0.01;
         }
         if (S.stop && S.mode === "img" && stopHit(u*40, -v*40)) I *= 0.01;   // beam stop above the screen: imaging too
         clean[idx] = I;
@@ -2124,16 +2144,18 @@ function overlays(m, on, W){
     ctx.beginPath(); ctx.arc(c, c, 2.6/40*k, 0, Math.PI*2); ctx.fill();
   }
   if (on && S.mode === "diff"){
+    const half = S.stem.on ? 40 : temDiffHalf();
     if (S.obj.in){
-      const ax = c + (m.projE.x*40 + m.objE.x)/40*R, ay = c - (m.projE.y*40 + m.objE.y)/40*R;
+      const ax = c + (m.projE.x*half + m.objE.x)/half*R, ay = c - (m.projE.y*half + m.objE.y)/half*R;
       ctx.strokeStyle = "rgba(180,200,220,.45)"; ctx.setLineDash([4,4]);
-      ctx.beginPath(); ctx.arc(ax, ay, m.objR/40*R, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(ax, ay, m.objR/half*R, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
     }
-    const L = 10/40*R/readoutFrac();
+    const angle = half >= 30 ? 10 : half >= 12 ? 5 : half >= 6 ? 2 : 1;
+    const L = angle/half*R/readoutFrac();
     ctx.strokeStyle = "rgba(220,230,240,.8)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(c - L/2, W*0.9); ctx.lineTo(c + L/2, W*0.9); ctx.stroke();
     ctx.fillStyle = "rgba(220,230,240,.9)"; ctx.font = "500 12px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
-    ctx.fillText("10 mrad", c, W*0.9 - 7);
+    ctx.fillText(`${angle} mrad`, c, W*0.9 - 7);
   } else if (on){
     const fov = ZOOM ? N*FFT_PX : MAGS[S.mag].R*2*readoutFrac(), target = fov*0.22;
     const pw = Math.pow(10, Math.floor(Math.log10(target)));
@@ -2239,7 +2261,7 @@ function hud(m, on){
     return;
   }
   document.getElementById("hud").innerHTML =
-    `<b>${S.mode === "img" ? "IMAGING" : "DIFFRACTION"}</b><br>${S.mode === "img" ? mag.sub+" · "+mag.label+(mag.lm ? " · obj. off" : "") : "camera length 250 mm"}<br>${S.ht ? S.ht+" kV" : "HT off"} · spot ${S.spot} · ${fmtLen(m.Rill*2)} beam`+`<br>${onScreen() ? "SCREEN · SMARTCAM " + {natural: "NATURAL", linear: "LINEAR", contrast: "HIGH CONTRAST", hdr: "HDR", manual: "MANUAL"}[S.flu.mode]
+    `<b>${S.mode === "img" ? "IMAGING" : "DIFFRACTION"}</b><br>${S.mode === "img" ? mag.sub+" · "+mag.label+(mag.lm ? " · obj. off" : "") : `camera length ${S.tem_cl_mm} mm`}<br>${S.ht ? S.ht+" kV" : "HT off"} · spot ${S.spot} · ${fmtLen(m.Rill*2)} beam`+`<br>${onScreen() ? "SCREEN · SMARTCAM " + {natural: "NATURAL", linear: "LINEAR", contrast: "HIGH CONTRAST", hdr: "HDR", manual: "MANUAL"}[S.flu.mode]
                    : (S.cam.in ? (S.display === "hdr" ? "CETA · HDR" : "CETA") : "SCREEN LIFTED · NO CAMERA")}` + (ZOOM ? ` · 1:1 PIXELS (${(N*FFT_PX).toFixed(0)} nm)` : "") +
     (saBlocks(m) ? `<br><b style="color:#e6ad48">SA APERTURE OFF-CENTRE · Apertures → SA → Auto-centre</b>` : "") +
     (camLive() ? `<br>CETA ${S.cam.live.toUpperCase()} · ${camLive().exp} s · bin ${camLive().bin} · ${camLive().area}` : (!onScreen() && S.cam.in ? "<br>CETA STOPPED · Camera → Search" : "")) +
@@ -2700,6 +2722,7 @@ holdRepeat($("zDown"), () => nudge("z", -1, 0));
 function setImagingMode(mode){ if (mode === "diff" && !instrHas("tem_diffraction")) return; S.mode = mode; controlSync(); }
 $("modeImg").onclick = () => setImagingMode("img");
 $("modeDiff").onclick = () => setImagingMode("diff");
+$("temCl").onchange = e => { S.tem_cl_mm = +e.target.value; controlSync(); };
 function buildMagSelect(){              // the magnification list, grouped by range (ranges without steps hidden)
   const sel = $("mag"); sel.innerHTML = "";
   for (const sub of RANGES){
@@ -2811,6 +2834,9 @@ function sync(){
   press($("driftBtn2"), S.drift); $("driftBtn2").textContent = S.drift ? "On" : "Off";
   press($("projBtn"), S.projector); $("projBtn").textContent = S.projector ? "On" : "Off";
   press($("modeImg"), S.mode === "img"); press($("modeDiff"), S.mode === "diff");
+  if (!TEM_CLS.includes(S.tem_cl_mm)) S.tem_cl_mm = TEM_CLS[nearestIdx(TEM_CLS, 250)];
+  $("temClCell").hidden = S.mode !== "diff" || S.stem.on || TEM_CLS.length < 2;
+  $("temCl").value = S.tem_cl_mm;
   S.mag = clamp(Math.round(S.mag) || 0, 0, MAGS.length - 1);
   $("mag").value = S.mag;
   { const mg = MAGS[S.mag]; for (const sub of RANGES) press($("rng" + sub), mg.sub === sub);
@@ -3869,9 +3895,11 @@ function bilinear(src, sw, x, y){                           // src: sw×sw, x/y 
 async function cetaAcquire(key = "acquire", progress = () => {}){
   if (!S.cam.in) throw new Error("the camera is retracted (Camera tab → Insert)");
   if (onScreen()){ S.screen = "out"; if (S.cam.live === "off") S.cam.live = "search"; log("Camera: fluorescent screen lifted for the Ceta"); sync(); }
-  const g = camGeom(key), n = g.n, mdl = S.cam.model, F = S.cam.frames;
-  const on = S.ht && S.beam && S.valves;
   await frame();
+  const g = camGeom(key), n = g.n, mdl = {...S.cam.model}, F = S.cam.frames;
+  const on = S.ht && S.beam && S.valves, corr = S.cam.correction === "default";
+  const state = acqState(), ht = S.ht, spot = S.spot, sample = S.spec ? SAMPLE.name : "none";
+  const cl = S.mode === "diff" ? S.tem_cl_mm : null;
   const pa = pixArea();
   const c = Math.round(N*g.f), c0 = (N - c)/2;               // live-frame crop (Full 256, Half 128, Quarter 64 px)
   const crop = new Float64Array(c*c);
@@ -3905,9 +3933,9 @@ async function cetaAcquire(key = "acquire", progress = () => {}){
     for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const q = j*n+i; sig[q] = (w[0]*tmp[Math.max(j-1,0)*n+i] + w[1]*tmp[q] + w[2]*tmp[Math.min(j+1,n-1)*n+i])/ws; }
   }
   // 16-bit output when the summed, binned pixel cannot exceed 65535 counts, otherwise 32-bit
-  const bits = mdl.full_well*g.bin*g.bin*F + (S.cam.correction === "default" ? 0 : mdl.bias*F) <= 65535 ? 16 : 32;
+  const bits = mdl.full_well*g.bin*g.bin*F + (corr ? 0 : mdl.bias*F) <= 65535 ? 16 : 32;
   const raw16 = bits === 16 ? new Uint16Array(n*n) : new Int32Array(n*n), vmax = bits === 16 ? 65535 : 2147483647;
-  const rn = mdl.read_noise*g.bin*Math.sqrt(F), corr = S.cam.correction === "default";
+  const rn = mdl.read_noise*g.bin*Math.sqrt(F);
   let clip16 = 0;
   for (let j=0;j<n;j++){
     const col = 1 + mdl.gain_sigma*0.5*(hash(j, 7, 91) - 0.5);
@@ -3925,16 +3953,16 @@ async function cetaAcquire(key = "acquire", progress = () => {}){
   }
   progress(1);
   let mn = Infinity, mx = 0, sum = 0; for (let q=0;q<n*n;q++){ const v = raw16[q]; if (v < mn) mn = v; if (v > mx) mx = v; sum += v; }
-  const mg = MAGS[S.mag], mObj = model();
-  const dose = S.mode === "img" ? (sum/(n*n) - (corr ? 0 : mdl.bias*F))/mdl.counts_per_e/Math.pow(g.px*10, 2) : null;   // e/Å²
+  const dose = cl === null ? (sum/(n*n) - (corr ? 0 : mdl.bias*F))/mdl.counts_per_e/Math.pow(g.px*10, 2) : null;   // e/Å²
   return {data: raw16, n, meta: {
     detector: CETA.name, camera: CETA.display, mode: key, readout_area: g.area, binning: g.bin, exposure_s: g.exp,
     frames_summed: F, image_correction: corr ? "Dark and gain" : "Unprocessed", image_size: n,
     pixel_size: +g.px.toPrecision(5), pixel_unit: g.unit, field: +(g.px*n).toPrecision(5),
-    projector: S.mode === "img" ? "Imaging" : "Diffraction", magnification: S.mode === "img" ? mg.label : "camera length 250 mm",
-    high_tension_kV: S.ht, spot: S.spot, defocus_nm: Math.round(mObj.dfEff), dose_e_per_A2: dose === null ? null : +dose.toFixed(2),
+    projector: cl === null ? "Imaging" : "Diffraction", magnification: cl === null ? state.optics.mag : `camera length ${cl} mm`,
+    camera_length_mm: cl, high_tension_kV: ht, spot, defocus_nm: Math.round(state.optics.df_nm),
+    dose_e_per_A2: dose === null ? null : +dose.toFixed(2),
     bits_per_pixel: bits, counts_per_electron: mdl.counts_per_e, saturated_pixels: sat, clipped: clip16, min: mn, max: mx, mean: +(sum/(n*n)).toFixed(1),
-    acquired: new Date().toISOString(), sample: S.spec ? SAMPLE.name : "none"}, state: acqState()};
+    acquired: state.time, sample}, state};
 }
 
 // ---------------- live camera display: readout crop, contrast, saturation, histogram ----------------
@@ -5964,7 +5992,7 @@ function columnOps(Wpx, Hpx, t, o = {}){
   lab(c.zs - 6, "Specimen", `Z ${S.stage.z.toFixed(2)} µm`); lab(Z.obj + 8, "Objective", `focus ${Math.round(S.dfc)} nm`);
   if (c.objIn) lab(c.zBFP + 12, "Obj. aperture", OBJS[S.obj.size].n.split("·").pop().trim());
   if (S.sa.in && !c.st) lab(Z.sa + 8, "SA aperture", SAS[S.sa.size].n); else lab(Z.sa - 2, "Image plane");
-  lab(Z.shift + 4, c.diff ? "Diffr. shift" : "Image shift"); lab(Z.int, "Intermediate", c.diff ? (c.st ? `CL ${clMm()} mm` : "diffraction") : "image");
+  lab(Z.shift + 4, c.diff ? "Diffr. shift" : "Image shift"); lab(Z.int, "Intermediate", c.diff ? `CL ${c.st ? clMm() : S.tem_cl_mm} mm` : "image");
   lab(Z.proj, "Projector"); if (c.st) lab(Z.haadf - 4, "HAADF");
   lab(Z.screen, "Screen", c.screenIn ? "in" : "lifted"); lab(Z.det, c.st ? "BF / DF / Ceta" : "BM-Ceta");
   views.forEach((ax, vi) => {
@@ -6051,8 +6079,55 @@ function opsToSVG(ops, W, H){
   out.push("</svg>");
   return out.join("\n");
 }
+function setColumnGeometryView(open){
+  const btn = $("colGeometryBtn");
+  btn.setAttribute("aria-expanded", String(open));
+  btn.textContent = open ? "Back to live rays" : "Show column geometry";
+  $("colGeometry").hidden = !open;
+  $("colCanvas").hidden = open;
+  $("colAxes").hidden = open;
+  $("colRayControls").hidden = open;
+}
+function showColumnGeometry(geometry, apertures = {}){
+  $("colGeometryBtn").hidden = !geometry;
+  if (!geometry) setColumnGeometryView(false);
+  if (!geometry) return;
+  const {elements, pole_piece_gap_mm: gap, source} = geometry;
+  const W = 490, H = Math.max(360, 24 + 19*elements.length), x = 25;
+  const max = Math.max(elements[0].z_mm, (gap || 0)/2);
+  const min = Math.min(elements[elements.length - 1].z_mm, -(gap || 0)/2);
+  const y = z => 12 + (H - 24)*(max - z)/(max - min || 1);
+  const ink = "currentColor", line = "#8492a2", accent = "#ad7839";
+  const ops = [{t: "line", pts: [[x, 12], [x, H - 12]], c: line, dash: [2, 3]}];
+  if (gap) {
+    ops.push({t: "rect", x: x - 9, y: y(gap/2), w: 18, h: y(-gap/2) - y(gap/2), fill: accent});
+  }
+  const rows = elements.map(e => y(e.z_mm));
+  for (let i=1;i<rows.length;i++) rows[i] = Math.max(rows[i], rows[i - 1] + 17);
+  rows[rows.length - 1] = Math.min(rows[rows.length - 1], H - 12);
+  for (let i=rows.length-2;i>=0;i--) rows[i] = Math.min(rows[i], rows[i + 1] - 17);
+  elements.forEach((element, i) => {
+    const z = y(element.z_mm), row = rows[i], c = element.kind === "specimen" ? accent : line;
+    const diameters = element.diameters_um || (Object.hasOwn(apertures, element.id) ? apertures[element.id] : null);
+    ops.push({t: "line", pts: [[x - 6, z], [x + 9, z], [x + 22, row], [x + 31, row]], c});
+    ops.push({t: "text", x: x + 36, y: row + 4, s: element.label + (diameters ? ` · ${diameters.join("/")} µm` : "") +
+              (element.note ? " *" : ""), c: ink});
+    ops.push({t: "text", x: W - 8, y: row + 4, s: `${+element.z_mm.toFixed(2)} mm`, c: ink, align: "right"});
+  });
+  const plot = $("colGeometryPlot");
+  plot.innerHTML = opsToSVG(ops, W, H);
+  const svg = plot.firstElementChild;
+  svg.style.maxWidth = "100%"; svg.style.height = "auto";
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Mechanical column layout");
+  const notes = elements.filter(e => e.note).map(e => `${e.label}: ${e.note}`);
+  $("colGeometryInfo").textContent = [
+    "Mechanical z relative to the specimen, positive towards the source. The live rays use the schematic optical model.",
+    gap ? `Pole-piece gap: ${gap.toFixed(2)} mm.` : "", source || "",
+    notes.length ? "* " + notes.join(" · ") : "",
+  ].filter(Boolean).join(" ");
+}
 function drawColumn(t = performance.now()){
-  const cv = $("colCanvas"); if (!cv) return;
+  const cv = $("colCanvas"); if (!cv || cv.hidden) return;
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const Wc = Math.max(320, Math.round(r.width)), Hc = Math.round(Wc*(colOpt.view === "both" ? 0.92 : 1.25));
   if (cv.width !== Math.round(Wc*dpr) || cv.height !== Math.round(Hc*dpr)){ cv.width = Math.round(Wc*dpr); cv.height = Math.round(Hc*dpr); cv.style.height = Hc + "px"; }
@@ -6124,6 +6199,10 @@ function columnReport(opts = {}){
   } finally { Object.assign(colOpt, sv); }
 }
 function bindColumn(){
+  $("colGeometryBtn").onclick = () => {
+    setColumnGeometryView($("colGeometry").hidden);
+    drawColumn();
+  };
   const seg = (ids, key, vals) => ids.forEach((id, i) => { $(id).onclick = () => { colOpt[key] = vals[i]; ids.forEach((jd, j) => press($(jd), j === i)); drawColumn(); }; });
   seg(["colViewX", "colViewY", "colViewB"], "view", ["x", "y", "both"]);
   $("colAnim").onchange = e => { colOpt.anim = e.target.value; };
@@ -6556,8 +6635,8 @@ function applyColumn(c){
     PCS = c.probe_cs_mm != null ? c.probe_cs_mm*1e6 : null; PC5 = c.probe_c5_mm != null ? c.probe_c5_mm*1e6 : null;
     done.push(`STEM probe Cs ${+(probeCs()*1e-6).toPrecision(3)} mm, C5 ${+(probeC5()*1e-6).toPrecision(3)} mm`);
   }
-  if (c.cc_mm){ LENS.Cc = c.cc_mm*1e6; done.push(`Cc ${c.cc_mm} mm`); }
-  if (c.energy_spread_ev){ LENS.dE = c.energy_spread_ev; done.push(`ΔE ${c.energy_spread_ev} eV`); }
+  if (c.cc_mm != null){ LENS.Cc = c.cc_mm*1e6; done.push(`Cc ${c.cc_mm} mm`); }
+  if (c.energy_spread_ev != null){ LENS.dE = c.energy_spread_ev; done.push(`ΔE ${c.energy_spread_ev} eV FWHM`); }
   const A = c.apertures_um || {}, um = d => `${+d.toPrecision(4)} µm`;
   if (A.c2){ C2S.splice(0, C2S.length, ...A.c2.map(d => ({n: um(d), d}))); S.c2.size = Math.min(S.c2.size, C2S.length - 1); }
   if (A.objective){
@@ -6597,8 +6676,14 @@ function applyOptics(o){
     const cur = MAGS[S.mag] ? MAGS[S.mag].mag : 20000;
     for (const r of RANGES) if (mt[r]) MAG_TABLE[r] = mt[r].slice();
     buildMags(); S.mag = magIndex(cur); buildMagSelect();
+    const mags = MAGS.map(m => m.mag);
     done.push(`magnifications ${RANGES.filter(r => MAG_TABLE[r].length).map(r => `${r} ${MAG_TABLE[r].length}`).join(", ")} steps, ` +
-              `${magLabel(MAGS[0].mag)} … ${magLabel(MAGS[MAGS.length-1].mag)}`);
+              `${magLabel(Math.min(...mags))} … ${magLabel(Math.max(...mags))}`);
+  }
+  if (o.tem_camera_lengths_mm && !sameList(o.tem_camera_lengths_mm, TEM_CLS)){
+    TEM_CLS = o.tem_camera_lengths_mm.slice();
+    $("temCl").innerHTML = TEM_CLS.map(v => `<option value="${v}">${v} mm</option>`).join("");
+    done.push(`TEM diffraction ${TEM_CLS.length} camera lengths`);
   }
   let stemUI = false;
   if (o.stem_magnifications && !sameList(o.stem_magnifications, STEM_MAGS)){
@@ -6623,6 +6708,7 @@ function applyInstrument(p){
   if (!p || !p.operation_modes) return;
   INSTR = p;
   if (p.column) applyColumn(p.column);
+  showColumnGeometry(p.column_geometry, p.column?.apertures_um);
   const name = APP_MODE ? `${p.name} · ${APP_MODE === "tem" ? "TEM" : "STEM"} twin` : `${p.name} · twin`;
   document.title = name; document.querySelector("header.top h1").textContent = name;
   document.querySelector("header.top .sub").textContent = (p.description || "") + (p.location ? ` · ${p.location}` : "") +

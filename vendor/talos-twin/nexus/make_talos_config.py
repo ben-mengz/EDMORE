@@ -34,7 +34,28 @@ if len(sys.argv) > 1:                       # folder that contains the emtwin pa
 import numpy as np  # noqa: E402
 
 from emtwin import MicroscopeBuilder as MB  # noqa: E402
-from emtwin.RaySim import RaySim  # noqa: E402
+from emtwin.RaySim import RaySim, phi_hat  # noqa: E402
+
+
+# Nominal magnification followed by DL, IL, P1 and P2 peak fields in tesla at 200 kV.
+LM_FIELDS_200_KV = [
+    [25, 0.1708366218, 0.2608429531, 0.2431844981, 0.2077229454],
+    [34, 0.1688272815, 0.2673765575, 0.2487135461, 0.2152669365],
+    [46, 0.1670230705, 0.2746242902, 0.2549045352, 0.2232814775],
+    [62, 0.1653939839, 0.2826256323, 0.2617893351, 0.2318250544],
+    [84, 0.1638788407, 0.2916776158, 0.2696245288, 0.2412134398],
+    [115, 0.1624492877, 0.3020720320, 0.2786671385, 0.2517300089],
+    [155, 0.1612087788, 0.3129931920, 0.2882083145, 0.2625554390],
+    [210, 0.1600536394, 0.3252338681, 0.2989414695, 0.2744863850],
+    [280, 0.1590494742, 0.3379739635, 0.3101493535, 0.2867337991],
+    [380, 0.1580699340, 0.3528381593, 0.3232675117, 0.3008597525],
+    [520, 0.1571466116, 0.3697060298, 0.3382042387, 0.3167340447],
+    [700, 0.1563399317, 0.3873845164, 0.3539148543, 0.3332456758],
+    [940, 0.1555970468, 0.4067853253, 0.3712239913, 0.3512674805],
+    [1250, 0.1549248369, 0.4276057453, 0.3898840955, 0.3705400895],
+    [1700, 0.1542405883, 0.4527977490, 0.4125906278, 0.3938220920],
+    [2300, 0.1535975364, 0.4810106750, 0.4382072175, 0.4199141586],
+]
 
 
 def Tz(z_mm):
@@ -121,8 +142,7 @@ def holes(diams_um, pitch_um, cal_err_um):
 
 # Instrument values the twin's live model reads (tem_twin3/nexus_params.py): objective aberrations and stage limits
 OBJ_ABERRATIONS = {"@NX_class": "NXaberration_model", "model": "uncorrected objective (Krivanek notation)",
-                   "description": "specified values of the S-TWIN objective; used by the twin's live lens model "
-                                  "(emtwin computes its own from the field model)",
+                   "description": "Target S-TWIN aberrations for the twin's TEM image phase",
                    "c_3_0": {"@NX_class": "NXaberration", "name": "spherical aberration Cs", "magnitude": q(1.2, "mm")},
                    "c_c": {"@NX_class": "NXaberration", "name": "chromatic aberration Cc", "magnitude": q(1.4, "mm")}}
 
@@ -301,6 +321,18 @@ def apply_mode(tree, mode, p):
     col["operation_mode"] = MODES[mode]["operation"]
     tree["entry1"]["title"] = "Talos F200X (200 kV) digital twin - %s, with aperture-drive and lens-hysteresis " \
                               "models" % MODES[mode]["title"]
+    if mode == "tem":
+        settings = []
+        for kv in (120, 200):
+            rigidity_ratio = math.sqrt(phi_hat(kv * 1e3) / phi_hat(200e3))
+            for mag, *fields in LM_FIELDS_200_KV:
+                settings.append([kv, mag, *(round(field * rigidity_ratio, 10) for field in fields)])
+        inst["optics"]["low_magnification_program"] = {
+            "@NX_class": "NXparameters",
+            "condenser_crossover_offset": q(-12.0, "mm"),
+            "lenses": ["diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2"],
+            "settings": settings,
+        }
     if mode in ("diffraction", "stem"):         # objective aperture retracted, as on the microscope
         col["objective_aperture"]["size"] = q(RETRACTED_UM, "um")
         col["objective_aperture"]["description"] = "objective aperture: retracted (mechanism with 10 / 20 / 40 um)"
@@ -312,6 +344,15 @@ def apply_mode(tree, mode, p):
         col["sa_aperture"]["description"] += "; inserted: selects the diffracting area"
         inst["optics"] = {"@NX_class": "NXem_optical_system", "probe": "parallel",
                           "semi_convergence_angle": q(0.1, "mrad"), "defocus": q(0.0, "nm")}
+        inst["optics"]["camera_length_program"] = {
+            "@NX_class": "NXparameters",
+            "lenses": ["diffraction_lens", "intermediate_lens", "projector_lens_1", "projector_lens_2"],
+            # kV, mm, then peak fields in tesla. Fitted to the diffraction plane at the camera.
+            "settings": [
+                [120, 250, 0.128449029, 0.1901791343, 0.2130336454, 0.2225784064],
+                [200, 250, 0.1603888755, 0.315407417, 1.107873844, 0.2105161286],
+            ],
+        }
         tree["entry1"]["experiment_description"] = "200 kV, parallel illumination, selected-area diffraction " \
                                                    "pattern on the screen / BM-Ceta"
     if mode == "stem":

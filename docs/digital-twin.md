@@ -2,10 +2,11 @@
 
 [Documentation home](../README.md) · [Architecture](architecture.md) · Next: [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
 
-The app has two digital twins: a simulated Thermo Fisher Talos F200X (TEM, this page's first part) and a simulated
+The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this page's first part; a Talos F200X under Twins & ports) and a simulated
 ZEISS GeminiSEM 500 ([SEM digital twin](#sem-digital-twin), below). Both are simulations only.
 
-The TEM Digital Twin is a simulated Thermo Fisher Talos F200X. It speaks the real AutoScript protocol, so a script written
+The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen under **Twins &
+ports**. The Titan profile (PR #14 of 	em-alignment-twin) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
 for the twin runs on the microscope with a different host and port. It is `tem-alignment-twin` (tem_twin3), by Manish
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
@@ -32,7 +33,7 @@ reports the beam size it gives.
 
 - Hidden, random column misalignments: gun, beam, apertures, condenser and objective astigmatism, eucentric height,
   rotation centre, plus lens hysteresis and drift
-- Imaging, diffraction, STEM detectors and EDS
+- TEM imaging and diffraction (no STEM mode in this app)
 - A BM-Ceta camera model with noise, dose and detector response
 - Specimens from built-in samples, CIF files, and precomputed exit waves
 

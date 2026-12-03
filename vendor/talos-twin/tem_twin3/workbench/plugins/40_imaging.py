@@ -123,6 +123,6 @@ def beam_stop(ctx, inserted=True):
 
 @function("Diffraction", "Camera length")
 def camera_length(ctx):
-    """Current and available camera lengths (the twin has one, 250 mm)."""
+    """Current and available camera lengths in diffraction mode."""
     cl = ctx.m.optics.camera_length
     return {"camera length": cl.value.label, "available": [v.label for v in cl.available_values]}

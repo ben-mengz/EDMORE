@@ -224,13 +224,13 @@ def _cl_data(mm, i_rot):
     return st.CameraLengthData(mm * 1e-3, mm * 1e-3 * 0.985, math.radians(i_rot), "%g mm" % mm, "HM")
 
 
-_TEM_CL = lambda: st.CameraLengthData(0.25, 0.25, 0.0, "250 mm", "HM")
+_tem_cl = {k: _h._handlers[("Optics.CameraLength", k)] for k in ("AvailableValues_GET", "Value_GET", "Value_SET", "Increase")}
 
 
 @on("Optics.CameraLength", "AvailableValues_GET")
 def _(t):
     if not _is_stem(t.S()):
-        return [_TEM_CL()]
+        return _tem_cl["AvailableValues_GET"](t)
     i = _info(t)
     return [_cl_data(c, r) for c, r in zip(i["cls"], i["cl_rot"])]
 
@@ -245,7 +245,7 @@ def _(t):
     S = t.S()
     if not _is_stem(S):
         _need_diffraction(S)
-        return _TEM_CL()
+        return _tem_cl["Value_GET"](t)
     i = _info(t)
     k = _st(t, S)["cl"]
     return _cl_data(i["cls"][k], i["cl_rot"][k])
@@ -255,9 +255,7 @@ def _(t):
 def _(t, v):
     if not _is_stem(t.S()):
         _need_diffraction(t.S())
-        if abs(float(v.nominal) - 0.25) > 0.01:
-            log.info("TEM diffraction in the twin has a fixed camera length (250 mm)")
-        return
+        return _tem_cl["Value_SET"](t, v)
     cls = _info(t)["cls"]
     k = int(np.argmin([abs(math.log(max(v.nominal, 1e-4) * 1e3 / c)) for c in cls]))
     if abs(cls[k] - v.nominal * 1e3) / cls[k] > 0.05:
@@ -269,7 +267,7 @@ def _(t, v):
 def _(t, steps):
     S = t.S()
     if not _is_stem(S):
-        return _TEM_CL()
+        return _tem_cl["Increase"](t, steps)
     i = _info(t)
     k = int(np.clip(_st(t, S)["cl"] + int(steps), 0, len(i["cls"]) - 1))
     t.set(stem={"cl": k})

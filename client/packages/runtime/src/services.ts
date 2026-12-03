@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-edmore-core'
 export type { EdmoreEvent } from '@deepseek-ai/dsh-edmore-contracts'
 import { randomUUID } from 'node:crypto'
 import { unchangedExecutorDispatch, emptyOutputAction } from './workflow-dispatch.ts'
+import { isThinkingFormat, parseProbe, probeModel, type ModelProbe, type ThinkingFormat } from './model-probe.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { loadSkillDirectory } from '../../../skill-format.mjs'
@@ -106,6 +107,12 @@ export interface LlmProviderProfile {
   /** Installed pi-ai catalog provider serving this profile; profiles sharing it share endpoint and key. */
   route?: string
   active?: boolean
+  /** Tool results' pictures go to the model. Only offered after a test showed the model reads images. */
+  imageInput?: boolean
+  /** How the assistant switches thinking on. Only offered after a test showed it works. */
+  thinking?: ThinkingFormat
+  /** The last test of this endpoint and model. */
+  probe?: ModelProbe
 }
 
 export interface LlmProviderStore {
@@ -133,6 +140,9 @@ export interface LlmProviderInput {
   api?: unknown
   reasoning_effort?: unknown
   reasoningEffort?: unknown
+  imageInput?: unknown
+  thinking?: unknown
+  probe?: unknown
 }
 
 export function isSettingsNotReadyError(error: unknown): boolean {
@@ -149,11 +159,13 @@ const harnessRoutes = new Map<string, string>()
  * no catalog entry for their model, so it rejects any reasoning effort.
  */
 const customEndpointProviders = new Set<string>()
+/** Profiles whose user turned thinking on after a test; they keep their reasoning effort. */
+const thinkingProviders = new Set<string>()
 
 /** Whether a profile is a user-supplied OpenAI-compatible endpoint (not a catalog model). */
 export function isCustomEndpointProfile(profile: LlmProviderProfile): boolean {
   return profile.route === undefined && profile.id !== 'openai' && profile.api === 'openai-completions'
-    && profile.reasoningEffort === undefined
+    && profile.reasoningEffort === undefined && profile.thinking === undefined
 }
 
 /** The llm-pi-ai route that serves an EDMORE provider profile id. */
@@ -238,7 +250,7 @@ export function providerCompatibleConfig(config: AssistantConfig): AssistantConf
     const { reasoningEffort, ...compatible } = config
     return { ...compatible, timeoutMs: Math.max(config.timeoutMs, 600000) }
   }
-  if (config.provider === 'llm3-hu' || customEndpointProviders.has(config.provider)) {
+  if ((config.provider === 'llm3-hu' && !thinkingProviders.has(config.provider)) || customEndpointProviders.has(config.provider)) {
     const { reasoningEffort, ...compatible } = config
     return compatible
   }
@@ -407,7 +419,7 @@ export class EdmoreLlmProviderManager {
     return {
       provider: active.id,
       model: active.model,
-      ...active.reasoningEffort === undefined ? {} : { reasoningEffort: active.reasoningEffort },
+      ...active.reasoningEffort === undefined ? active.thinking === undefined ? {} : { reasoningEffort: 'medium' } : { reasoningEffort: active.reasoningEffort },
       maxTokens: this.fallback.maxTokens,
       timeoutMs: this.fallback.timeoutMs,
     }
@@ -426,6 +438,9 @@ export class EdmoreLlmProviderManager {
       apiKeyEnv: profile.apiKeyEnv,
       api: profile.api ?? 'openai-completions',
       reasoningEffort: profile.reasoningEffort,
+      imageInput: profile.imageInput === true,
+      thinking: profile.thinking ?? 'off',
+      probe: profile.probe,
       active: profile.id === this.activeProviderId(),
       userAdded: this.isUserAdded(profile.id),
       credential: profile.apiKeyEnv === undefined
@@ -451,6 +466,14 @@ export class EdmoreLlmProviderManager {
     const reasoningEffort = optionalString(input.reasoningEffort) || optionalString(input.reasoning_effort)
     const apiKeyEnv = explicitApiKeyEnv || previous?.apiKeyEnv || defaultCredentialRefForProvider(id)
     if (apiKey) await this.setCredential(apiKeyEnv, apiKey)
+    // Options stay off unless a test of this same endpoint and model showed they work.
+    const probe = parseProbe(input.probe) ?? previous?.probe
+    const tested = probe !== undefined && probe.model === model && probe.baseURL === (baseURL ?? previous?.baseURL ?? '')
+    const wantsImages = input.imageInput === undefined ? previous?.imageInput === true : input.imageInput === true
+    const imageInput = tested && probe.image.ok && wantsImages
+    const wantedThinking = input.thinking === undefined ? previous?.thinking : input.thinking
+    const thinking = tested && isThinkingFormat(wantedThinking) && probe.thinking.some(row => row.format === wantedThinking && row.ok)
+      ? wantedThinking : undefined
     const profile = compactProfile({
       id,
       displayName,
@@ -463,6 +486,9 @@ export class EdmoreLlmProviderManager {
       ...api === undefined ? {} : { api },
       ...reasoningEffort === undefined ? {} : { reasoningEffort },
       ...previous?.route === undefined ? {} : { route: previous.route },
+      ...imageInput ? { imageInput } : {},
+      ...thinking === undefined ? {} : { thinking },
+      ...probe === undefined ? {} : { probe },
     })
     // Profiles on one route share its endpoint and key.
     const sameRoute = (item: LlmProviderProfile) => profile.route !== undefined && item.id !== id && item.route === profile.route
@@ -490,6 +516,26 @@ export class EdmoreLlmProviderManager {
       },
     })
     return profile
+  }
+
+  /** Test an endpoint and model; a blank key uses the one saved for that profile. */
+  async probe(input: LlmProviderInput): Promise<ModelProbe> {
+    await this.ready()
+    const id = optionalString(input.id)
+    const saved = id === undefined ? undefined : this.profiles().find(profile => profile.id === this.normalizeProviderId(id))
+    const model = optionalString(input.model) || saved?.model
+    if (model === undefined) throw new Error('model is required')
+    const baseURL = optionalString(input.baseURL) || optionalString(input.base_url) || saved?.baseURL
+      || (saved?.id === 'openai' ? 'https://api.openai.com/v1' : undefined)
+    if (baseURL === undefined) throw new Error('endpoint is required')
+    let apiKey = optionalString(input.apiKey) || optionalString(input.api_key)
+    if (apiKey === undefined && saved?.apiKeyEnv !== undefined) {
+      const credentials = this.ctx.get('credentials' as never) as { resolve?(ref: string): Promise<{ value: string } | undefined> } | undefined
+      apiKey = (await credentials?.resolve?.(credentialRefName(saved.apiKeyEnv)))?.value
+    }
+    const probe = await probeModel({ baseURL, model, apiKey })
+    // A probe of the saved profile's own endpoint names it as saved, so the options can be kept.
+    return saved !== undefined && (saved.baseURL ?? '') === '' && baseURL === 'https://api.openai.com/v1' ? { ...probe, baseURL: '' } : probe
   }
 
   async select(id: string): Promise<void> {
@@ -578,12 +624,19 @@ export class EdmoreLlmProviderManager {
     const providers: Record<string, { models: unknown[] } & Record<string, unknown>> = {}
     harnessRoutes.clear()
     customEndpointProviders.clear()
+    thinkingProviders.clear()
     for (const profile of this.profiles()) {
       if (isCustomEndpointProfile(profile)) customEndpointProviders.add(profile.id)
+      if (profile.thinking !== undefined) thinkingProviders.add(profile.id)
       const model = {
         id: profile.model,
         name: profile.model,
         ...profile.contextWindow === undefined ? {} : { contextWindow: profile.contextWindow },
+        ...profile.imageInput ? { input: ['text', 'image'] } : {},
+        ...profile.thinking === undefined ? {} : {
+          reasoningEfforts: { off: null, low: 'low', medium: 'medium', high: 'high' },
+          compat: { thinkingFormat: profile.thinking, supportsReasoningEffort: profile.thinking === 'openai' },
+        },
       }
       if (profile.route !== undefined) {
         // A catalog route inherits pi-ai's model metadata (thinking, sampling, effort).
@@ -943,7 +996,7 @@ export class EdmoreAgentLoopBridge {
     })
     const disposeSession = this.ctx.on('session/event', (session, sessionEvent) => {
       if (session !== entry.handle.agent.session) return
-      void this.projectSessionEvent(sessionEvent, event, responseId)
+      void this.projectSessionEvent(sessionEvent, event, responseId, options.hidden === true)
         .catch(error => this.ctx.logger.warn(error instanceof Error ? error : new Error(String(error))))
     })
     const cancel = () => entry.handle.agent.cancel({ kind: 'hook', reason: 'EDMORE task cancelled by user' })
@@ -1096,6 +1149,17 @@ export class EdmoreAgentLoopBridge {
     return finalText
   }
 
+  /** A new session runs in its conversation's project folder, never in the installed runtime. */
+  private sessionCwd(sessionId: string): string {
+    const workspace = this.ctx.get('edmoreWorkspace' as never) as {
+      getConversationBySessionId(id: string): { project_id: string } | undefined
+      getProject(id: string): { cwd: string } | undefined
+    } | undefined
+    const conversation = workspace?.getConversationBySessionId(sessionId)
+    const project = conversation === undefined ? undefined : workspace?.getProject(conversation.project_id)
+    return project?.cwd ?? process.env.EDMORE_WORKSPACE ?? process.cwd()
+  }
+
   private async ensureAgent(sessionId: string, role: string, options: WorkflowRunOptions = {}): Promise<{
     handle: AgentHandle
     selection: ModelSelectionRef
@@ -1181,7 +1245,7 @@ export class EdmoreAgentLoopBridge {
         if (!(error instanceof SessionPersistenceNotFoundError)) throw error
         handle = await this.ctx.agents.create({
           sessionId: harnessSessionId,
-          meta: { cwd: process.cwd() },
+          meta: { cwd: this.sessionCwd(sessionId) },
           agentOptions,
           setup,
         })
@@ -1189,7 +1253,7 @@ export class EdmoreAgentLoopBridge {
     } else {
       handle = await this.ctx.agents.create({
         sessionId: harnessSessionId,
-        meta: { cwd: process.cwd() },
+        meta: { cwd: this.sessionCwd(sessionId) },
         agentOptions,
         setup,
       })
@@ -1254,6 +1318,7 @@ export class EdmoreAgentLoopBridge {
       'Call executable EDMORE definitions Workflows, and knowledge or guidance documents Skills. Workflows remain stored in the compatible Harness skill registry and SKILL.md files; load the matching definition before discussing or planning it.',
       'Distinguish the installed Judge plugin from per-message Workflow mode. When mode is off or Judge is unavailable, use Skills normally with permitted tools, preserving device selection, safety confirmations, prerequisites and result verification. Workflow metadata alone does not require switching modes. Only an available Judge provides Workflow mode: prepare a reviewed plan and wait for separate approval. Never bypass a pending, active or paused plan. Judge failure cancels existing workflows; never continue those as ordinary tool calls. New user requests may use ordinary Skills. Disabling Judge does not grant tool permissions.',
       'Do not claim that hardware has been changed unless an approved MCP tool result proves it.',
+      'Pictures that tools return are shown to the user automatically, under the tool call in the conversation. Never write image links or Markdown images for them, and never invent file names or URLs; refer to "the picture above" instead. If you cannot see a picture yourself, say so rather than describing it.',
       'For destructive, acquisition, server submission, or hardware-changing actions, honor tool permissions and obtain the required user confirmation before acting; normal Skill mode does not remove safety gates. Never interpret a request for an explanation or a draft as execution authorization.',
       'Use English for user-facing replies and status messages. Do not tell users to enable Workflow mode merely to get an answer or follow a Skill. Only report a plan as submitted, approved or executed when the corresponding system result proves it.',
     ].join('\n')
@@ -1308,8 +1373,25 @@ export class EdmoreAgentLoopBridge {
     }
   }
 
-  private async projectSessionEvent(sessionEvent: SessionEvent, event: EdmoreEvent, responseId: string): Promise<void> {
+  private async projectSessionEvent(sessionEvent: SessionEvent, event: EdmoreEvent, responseId: string, hidden = false): Promise<void> {
+    if (sessionEvent.type === 'assistant/message') {
+      if (hidden) return
+      // The model's thinking, shown folded above its answer or tool calls.
+      const thinking = sessionEvent.data.message.content
+        .filter((block): block is Extract<ContentBlock, { type: 'reasoning' }> => block.type === 'reasoning')
+        .map(block => block.text).join('\n').trim()
+      if (!thinking) return
+      await this.hub.append(withOptionalSession({
+        type: 'edmore.custom.harness_thinking',
+        source: 'edmore-agent-loop',
+        scope: 'workflow',
+        correlation_id: event.event_id,
+        payload: { response_id: responseId, seq: sessionEvent.seq, turn: sessionEvent.data.turn, step: sessionEvent.data.step, text: thinking },
+      }, event.session_id))
+      return
+    }
     if (sessionEvent.type === 'tool/call') {
+      if (hidden) return
       await this.hub.append(withOptionalSession({
         type: 'edmore.custom.harness_tool_call',
         source: 'edmore-agent-loop',
@@ -1328,7 +1410,12 @@ export class EdmoreAgentLoopBridge {
       return
     }
     if (sessionEvent.type === 'tool/result') {
-      const block = sessionEvent.data.message.content[0]
+      if (hidden) return
+      // A tool message carries its result blocks directly; older sessions wrapped them in one tool-result block.
+      const message = sessionEvent.data.message
+      const block = message.content[0]
+      const wrapped = block?.type === 'tool-result'
+      const content = wrapped ? block.content : message.content
       await this.hub.append(withOptionalSession({
         type: 'edmore.custom.harness_tool_result',
         source: 'edmore-agent-loop',
@@ -1340,9 +1427,9 @@ export class EdmoreAgentLoopBridge {
           turn: sessionEvent.data.turn,
           step: sessionEvent.data.step,
           call_id: sessionEvent.data.message.source.callId,
-          is_error: block?.type === 'tool-result' ? block.isError : false,
-          content: block?.type === 'tool-result' ? block.content : [],
-          text: block?.type === 'tool-result' ? contentText(block.content) : '',
+          is_error: wrapped ? block.isError : message.isError === true,
+          content,
+          text: contentText([...content]),
         },
       }, event.session_id))
     }

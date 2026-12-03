@@ -1,6 +1,6 @@
 # 5. The Python Workbench
 
-[Cookbook](README.md) · Previous: [4. Install a plugin](4-plugins.md)
+[Cookbook](README.md) · Previous: [4. Install a plugin](4-plugins.md) · Next: [6. Control the twins through Tango](6-tango.md)
 
 Each twin has a Python Workbench: a browser page that lists every microscope function as a short Python script. You
 pick a function, fill in its parameters, press **Run**, and see the result as tables, plots and images. You can read

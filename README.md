@@ -1,7 +1,7 @@
 # Microscopy Hackathon 3
 
 An assistant for electron microscopy, in one desktop app, with two digital twins to play with: a simulated Thermo
-Fisher Talos F200X (TEM) and a simulated ZEISS GeminiSEM 500 (SEM). Ask the assistant to work with them in plain
+Fisher Titan 300 (TEM, or a Talos F200X) and a simulated ZEISS GeminiSEM 500 (SEM). Ask the assistant to work with them in plain
 language, drive them from your own scripts or another harness, edit the tools they expose, and extend the assistant with
 your own plugins, skills, MCP servers and models.
 
@@ -17,14 +17,14 @@ twin can also be driven directly through its own API. Every port is shown in the
 
 | Twin | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `8780` | in the app |
+| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `8780` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `8320` | `8310` |
 
 Read the [architecture](docs/architecture.md) for the full picture.
 
 ## Cookbook
 
-Five recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Six recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
@@ -34,8 +34,9 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Teach the assistant a procedure | [3. Import a skill](docs/cookbook/3-skills.md) | Markdown |
 | Give the assistant a new tool written in JavaScript | [4. Install a plugin](docs/cookbook/4-plugins.md) | JavaScript |
 | Click through every twin function, and write my own | [5. The Python Workbench](docs/cookbook/5-workbench.md) | Python |
+| Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](docs/cookbook/6-tango.md) | Python, and JavaScript for a plugin |
 
-All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples) and [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters).
+All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters) and [`docs/plugin-examples/tango-twins`](docs/plugin-examples/tango-twins).
 
 ### Two things every recipe uses
 
@@ -56,7 +57,7 @@ one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and 
 
 | | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
+| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8310/` |
 
 ### The data folder
@@ -88,9 +89,9 @@ Your own things live in the app's data folder and are kept when you install a ne
 
 - [Getting started](docs/getting-started.md): install (including the unsigned-app warnings), the control panel, ask the
   assistant, use your own model, install plugins and skills, get a new version
-- [Digital twins](docs/digital-twin.md): the TEM (Talos F200X) and SEM (GeminiSEM 500) twins, what they simulate and how to open them
-- [Cookbook](docs/cookbook/README.md): five recipes with tested examples: drive the twins from Python, use the MCP
-  servers, import a skill, install a plugin, the Python Workbench
+- [Digital twins](docs/digital-twin.md): the TEM (Titan 300 / Talos F200X) and SEM (GeminiSEM 500) twins, what they simulate and how to open them
+- [Cookbook](docs/cookbook/README.md): six recipes with tested examples: drive the twins from Python, use the MCP
+  servers, import a skill, install a plugin, the Python Workbench, control the twins through Tango
 - [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
   switching MCP servers on and off, editing and running the twins' MCP tools
 

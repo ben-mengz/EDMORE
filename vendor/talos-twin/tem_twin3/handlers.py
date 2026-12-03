@@ -70,9 +70,11 @@ MAGS = [(mag, sub, "LM" if sub == "LM" else "HM", 5e7 / mag)   # nominal, sub-mo
         for sub in RANGES for mag in MAG_TABLE[sub]]
 
 
-def mag_index(nominal):
-    return min(range(len(MAGS)), key=lambda i: abs(math.log(MAGS[i][0] / nominal)))
-STEM_CLS = [27, 34, 44, 55, 70, 98, 125, 160, 205, 260, 330, 420, 520, 660, 820, 1050]   # STEM camera lengths (mm), as in the page
+def mag_index(nominal, objective_mode=None):
+    indices = [i for i, mag in enumerate(MAGS) if objective_mode is None or mag[2] == objective_mode]
+    if not indices:
+        raise TwinApiError("Objective lens mode %s is not available on this instrument" % objective_mode)
+    return min(indices, key=lambda i: abs(math.log(MAGS[i][0] / nominal)))
 STEM_SCREEN_MM = 6.0                                          # screen field radius in camera-plane units (page STEM.screenR)
 CAMERA = "BM-Ceta"
 CAMERA_PIXEL_M = 14e-6
@@ -457,9 +459,9 @@ def _(t, mode):
     S = t.S()
     lm = MAGS[S["mag"]][2] == "LM"
     if mode == "LM" and not lm:
-        t.set(mag=mag_index(1700))
+        t.set(mag=mag_index(1700, "LM"))
     elif mode == "HM" and lm:
-        t.set(mag=mag_index(20000))
+        t.set(mag=mag_index(20000, "HM"))
     elif mode not in ("LM", "HM"):
         raise TwinApiError("Objective lens mode %s is not modelled" % mode)
 @on("Optics", "IlluminationMode_GET")
@@ -547,7 +549,7 @@ for _o in ("Optics", "Optics.Focusing.Tem"):
 # ====================================================================== magnification / camera length
 def _mag_data(i):
     nom, sub, olm, _R = MAGS[i]
-    label = "%s %d x" % (sub, nom)                   # same form as the AutoScript TEM server, e.g. "SA 58000 x"
+    label = "%s %s x" % (sub, np.format_float_positional(nom, trim="-"))
     return st.MagnificationData(float(nom), float(nom) * 0.98, 0.0, label, sub, olm)
 
 
@@ -557,9 +559,13 @@ def _(t): return [_mag_data(i) for i in range(len(MAGS))]
 def _(t): return _mag_data(t.S()["mag"])
 @on("Optics.Magnification", "Value_SET")
 def _(t, v):
-    noms = [m[0] for m in MAGS]
-    i = int(np.argmin([abs(math.log(max(v.nominal, 1) / n)) for n in noms]))
-    if abs(noms[i] - v.nominal) / noms[i] > 0.05:
+    nominal = float(v.nominal)
+    if not math.isfinite(nominal) or nominal <= 0:
+        raise TwinApiError("Magnification %g is not available; use magnification.available_values" % v.nominal)
+    sub_mode = getattr(v, "magnification_sub_mode", None)
+    log_nominal = math.log(nominal)
+    i = min(range(len(MAGS)), key=lambda k: (abs(log_nominal - math.log(MAGS[k][0])), MAGS[k][1] != sub_mode))
+    if abs(MAGS[i][0] - nominal) / MAGS[i][0] > 0.05:
         raise TwinApiError("Magnification %g is not available; use magnification.available_values" % v.nominal)
     t.set(mag=i)
 @on("Optics.Magnification", "Increase")
@@ -569,11 +575,50 @@ def _(t, steps):
     return _mag_data(i)
 
 
-_CL = lambda: st.CameraLengthData(0.25, 0.25, 0.0, "250 mm", "HM")
-on("Optics.CameraLength", "AvailableValues_GET")(lambda t: [_CL()])
-on("Optics.CameraLength", "Value_GET")(lambda t: _CL())
-on("Optics.CameraLength", "Value_SET")(lambda t, v: None)
-on("Optics.CameraLength", "Increase")(lambda t, steps: _CL())
+def tem_camera_lengths():
+    from . import instrument
+    return instrument.current()["optics"]["tem_camera_lengths_mm"]
+
+
+def tem_camera_length(S):
+    from . import instrument
+    return instrument.tem_camera_length(S)
+
+
+def _cl_data(mm):
+    return st.CameraLengthData(mm * 1e-3, mm * 1e-3, 0.0, "%g mm" % mm, "HM")
+
+
+@on("Optics.CameraLength", "AvailableValues_GET")
+def _(t):
+    return [_cl_data(mm) for mm in tem_camera_lengths()]
+
+
+@on("Optics.CameraLength", "Value_GET")
+def _(t):
+    return _cl_data(tem_camera_length(t.S()))
+
+
+@on("Optics.CameraLength", "Value_SET")
+def _(t, v):
+    lengths = tem_camera_lengths()
+    if len(lengths) == 1:                       # legacy profiles have a fixed camera length
+        return
+    wanted = float(v.nominal) * 1e3
+    mm = min(lengths, key=lambda x: abs(x - wanted))
+    if abs(mm - wanted) / mm > 0.05:
+        raise TwinApiError("Camera length %g m is not available; see optics.camera_length.available_values" % v.nominal)
+    t.set(tem_cl_mm=mm)
+
+
+@on("Optics.CameraLength", "Increase")
+def _(t, steps):
+    lengths = tem_camera_lengths()
+    i = lengths.index(tem_camera_length(t.S()))
+    mm = lengths[max(0, min(len(lengths) - 1, i + int(steps)))]
+    if len(lengths) > 1:
+        t.set(tem_cl_mm=mm)
+    return _cl_data(mm)
 
 
 # ====================================================================== deflectors
@@ -966,7 +1011,7 @@ def acquire_flucam(t, size, exposure):
     e[(xx - size / 2 + 0.5) ** 2 + (yy - size / 2 + 0.5) ** 2 > (size / 2) ** 2] = 0
     img = np.clip(np.round(e + np.random.normal(0, 2.0, e.shape)), 0, 65535).astype(np.uint16)
     S = r["S"]
-    px_m = (2 * MAGS[S["mag"]][3] * 1e-9 if S["mode"] == "img" else 80e-3) / size
+    px_m = (2 * MAGS[S["mag"]][3] * 1e-9 if S["mode"] == "img" else 20 / tem_camera_length(S)) / size
     meta = st.AdornedImageMetadata()
     meta.binary_result = md_mod.AdornedImageMetadataBinaryResult(pixel_size=P(px_m, px_m), bits_per_pixel=16, detector=FLUCAM,
                                                                  image_size=P(size, size))
@@ -994,6 +1039,8 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
     if camera != CAMERA:
         raise TwinApiError("Camera %s is not present; available: %s" % (camera, [CAMERA, FLUCAM]))
     size = server_profile.camera_request_size(CAMERA, size)     # Talos: never below 512 px
+    from . import instrument
+    profile = instrument.current()
     S0 = t.S()
     cam = _cam(t, S0)
     if _screen_in(S0):                               # the Ceta sits below the screen: lift it, as the camera software does
@@ -1044,12 +1091,15 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
         img = np.clip(np.round(rate * float(exposure) * model["counts_per_e"]), 0, np.iinfo(dt).max).astype(dt)
         stats = {"saturated_pixels": 0, "clipped": 0, "bits": 8 * np.dtype(dt).itemsize}
     S = info["S"]
+    cl_mm = None
     if S["mode"] == "img":
         px_m = 2 * MAGS[S["mag"]][3] * 1e-9 * f / size
     elif (S.get("stem") or {}).get("on"):             # STEM: Ronchigram / CBED field set by the camera length
-        px_m = 2 * STEM_SCREEN_MM / STEM_CLS[S["stem"]["cl"]] * f / size
+        cl_mm = profile["optics"]["camera_lengths_mm"][S["stem"]["cl"]]
+        px_m = 2 * STEM_SCREEN_MM / cl_mm * f / size
     else:
-        px_m = 80e-3 * f / size                       # diffraction: radians per pixel
+        cl_mm = tem_camera_length(S)
+        px_m = 20 / cl_mm * f / size                  # diffraction: radians per pixel (10 mm effective half field)
     side = ceta.NATIVE * f
     meta = st.AdornedImageMetadata()
     meta.binary_result = md_mod.AdornedImageMetadataBinaryResult(
@@ -1069,7 +1119,8 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
         projector_mode="Imaging" if S["mode"] == "img" else "Diffraction", optical_mode="Stem" if (S.get("stem") or {}).get("on") else "Tem",
         beam_shift=P(S["bs"]["x"] * BS_M, S["bs"]["y"] * BS_M), beam_tilt=P(S["btilt"]["x"] * BT_RAD, S["btilt"]["y"] * BT_RAD),
         illumination_intensity_normalized=S["bright"] / 100.0, screen_current=float(info["current"]) * 1e-9,
-        spherical_aberration=1.2e-3)
+        spherical_aberration=(profile.get("column") or {}).get("cs_mm", 1.2) * 1e-3,
+        camera_length=cl_mm * 1e-3 if cl_mm is not None else None)
     meta.acquisition = md_mod.AdornedImageMetadataAcquisition(acquisition_date_time=time.strftime("%Y-%m-%dT%H:%M:%S"))
     t.last_camera = {"size": size, "readout_area": area, "binning": b, "exposure_time": float(exposure), "frames": frames,
                      "correction": "Dark and gain" if corrected else "Unprocessed",

@@ -255,10 +255,15 @@ export function projectUiEvents(raw: EdmoreEvent): EdmoreUiEvent[] {
     return [toUiEvent(raw, 'edmore.ui.workflow.failed', { workflow_id: raw.workflow_id, ...payload }), toUiEvent(raw, 'edmore.ui.process.completed', { label: 'Workflow failed', status: 'failed' }, 'process')]
   }
   if (raw.type === 'edmore.custom.harness_tool_call') {
-    return [toUiEvent(raw, 'edmore.ui.tool.call', { name: payload.name, arguments: payload.arguments, step: payload.step, turn: payload.turn })]
+    return [toUiEvent(raw, 'edmore.ui.tool.call', { call_id: payload.call_id, response_id: payload.response_id, name: payload.name, arguments: payload.arguments, step: payload.step, turn: payload.turn })]
   }
   if (raw.type === 'edmore.custom.harness_tool_result') {
-    return [toUiEvent(raw, 'edmore.ui.tool.result', { call_id: payload.call_id, is_error: payload.is_error, text: payload.text })]
+    const content = Array.isArray(payload.content) ? payload.content : []
+    const pictures = content.filter((block: any) => block?.type === 'image').length
+    return [toUiEvent(raw, 'edmore.ui.tool.result', { call_id: payload.call_id, is_error: payload.is_error, text: payload.text, model_saw_pictures: pictures })]
+  }
+  if (raw.type === 'edmore.custom.harness_thinking') {
+    return [toUiEvent(raw, 'edmore.ui.thinking', { response_id: payload.response_id, step: payload.step, text: payload.text })]
   }
   if (raw.type === 'edmore.hardware.observed') {
     return [toUiEvent(raw, 'edmore.ui.hardware.observed', payload)]

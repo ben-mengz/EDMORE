@@ -790,6 +790,13 @@ entry1:
         semi_convergence_angle: {value: 0.1, '@units': mrad}
         defocus: {value: 0.0, '@units': nm}
         camera_length: {value: 508.7, '@units': mm}
+        camera_length_program:
+          '@NX_class': NXparameters
+          lenses: [diffraction_lens, intermediate_lens, projector_lens_1, projector_lens_2]
+          # Voltage (kV), camera length (mm), then peak fields (T) in lens order.
+          settings:
+            - [120, 250, 0.128449029, 0.1901791343, 0.2130336454, 0.2225784064]
+            - [200, 250, 0.1603888755, 0.315407417, 1.107873844, 0.2105161286]
       viewing_screen:
         '@NX_class': NXdetector
         type: fluorescent screen

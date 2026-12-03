@@ -264,10 +264,10 @@ def delocalisation_nm(optics, k_nm):
 
 def default_optics(kv=200, df_nm=0.0, Cs_mm=1.2, A1_nm=0.0, phiA1=0.0, A2_nm=0.0, alpha_mrad=0.2, Cc_mm=1.4, dE_eV=0.8,
                    obj_in=False, obj_r_mrad=10.0, tau_mrad=(0.0, 0.0), field_nm=50.0):
-    """Optics dict in the twin's format (for standalone use without the twin page)."""
+    """Optics dict in the twin's format, with the gun energy spread given as FWHM in eV."""
     lam = cr.wavelength_A(kv) / 10
     E = kv * 1e3
-    delta = Cc_mm * 1e6 * dE_eV / E * (1 + E / 511e3) / (1 + E / 1022e3)
+    delta = abs(Cc_mm) * 1e6 * dE_eV / (E * math.sqrt(8.0 * math.log(2.0)))
     return {"ht_kv": kv, "lam_nm": lam, "df_nm": float(df_nm), "Cs_nm": Cs_mm * 1e6, "A1_nm": A1_nm, "phiA1": phiA1,
             "A2_nm": A2_nm, "phiA2": 0.0, "tau_mrad": list(tau_mrad), "illum_rad": alpha_mrad * 1e-3, "delta_nm": delta,
             "obj_in": bool(obj_in), "obj_r_mrad": obj_r_mrad, "obj_off_mrad": [0.0, 0.0], "tilt_rad": [0.0, 0.0],

@@ -47,13 +47,14 @@ def diffraction_pattern(ctx, exposure=0.2, beam_stop=True):
     o.projector_mode = "Diffraction"
     stop = o.beam_stopper
     try:
+        camera_length = o.camera_length.value.label
         (stop.insert if beam_stop else stop.retract)()
         a, px = ctx.acquire(exposure=exposure)
     finally:
         stop.retract()
         o.projector_mode = was
     ctx.image(a, "diffraction pattern (log)", log=True, cmap="inferno")
-    return {"camera length": o.camera_length.value.label, "total counts": float(a.sum())}
+    return {"camera length": camera_length, "total counts": float(a.sum())}
 
 
 @function("Detectors", "Screen current")

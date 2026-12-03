@@ -15,6 +15,7 @@ import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
 import { TwinController } from './twin.mjs'
+import { useSplitLayout } from './split-layout.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
@@ -77,6 +78,8 @@ function twinWindow(url) {
   window.on('close', event => { if (quitting) return; event.preventDefault(); window.hide() })
   window.once('closed', () => void twin.engineLost(window))
   window.webContents.once('render-process-gone', () => void twin.engineLost(window))
+  // Controls on the left, the screen on the right, as on main-dev (plugin-talos/desktop/split-layout.mjs).
+  useSplitLayout(window)
   void window.loadURL(url)
   return window
 }
@@ -171,7 +174,7 @@ function applicationMenu() {
 }
 
 async function changeLanguage(id) {
-  if (!['zh', 'en'].includes(id)) throw new Error('Invalid language')
+  if (id !== 'en') throw new Error('Invalid language')
   await writeFile(preferencesPath, JSON.stringify({ language: id }))
   language = id
   applicationMenu()
@@ -199,6 +202,25 @@ async function withAssistantStopped(fn) {
       } catch (error) { supervisor.publish({ error: error.message }) }
     }
   }
+}
+
+// The assistant connects to the twins' MCP servers when it starts. A twin started later (after a failed start, or
+// switched on again) is reached by restarting the assistant, if its tools did not appear on their own.
+async function connectTwinTools(key) {
+  const server = { tem: 'tem_twin', sem: 'sem_twin' }[key]
+  if (!server || !supervisor.child || supervisor.state.phase !== 'running') return
+  const listed = async () => {
+    try {
+      const response = await fetch(`${supervisor.config.baseUrl}/api/edmore/harness/tools?include=all`, { signal: AbortSignal.timeout(5000) })
+      const { tools = [] } = await response.json()
+      return tools.some(tool => tool.name?.startsWith(`mcp__${server}__`))
+    } catch { return true }
+  }
+  for (let i = 0; i < 4; i++) {
+    if (await listed()) return
+    await new Promise(done => setTimeout(done, 2000))
+  }
+  await restartAssistant()
 }
 
 async function restartAssistant() {
@@ -234,6 +256,23 @@ async function action(name) {
   } finally { if (acquired) mutationBusy = false }
 }
 
+// Earlier versions kept the default project in the installed runtime, which an update replaces; a project whose
+// folder is gone stops every conversation in it. Such projects move to the assistant's working folder.
+async function moveProjectsOutOfRuntime(path, runtimeRoot, workspace) {
+  let store
+  try { store = JSON.parse(await readFile(path, 'utf8')) }
+  catch (error) { if (error.code !== 'ENOENT') console.error(`Projects not checked: ${path}: ${error.message}`); return }
+  let changed = false
+  for (const project of store.projects ?? []) {
+    if (typeof project.cwd === 'string' && (project.cwd.startsWith(runtimeRoot) || !existsSync(project.cwd))) {
+      project.cwd = workspace
+      if (project.id === 'project-default' && project.name === 'SEM') project.name = 'Digital twins'
+      changed = true
+    }
+  }
+  if (changed) await writeFile(path, JSON.stringify(store, null, 2) + '\n')
+}
+
 async function main() {
   dataDir = app.getPath('userData')
   await mkdir(dataDir, { recursive: true })
@@ -246,10 +285,14 @@ async function main() {
     process.env.EDMORE_DEFAULT_PROVIDER = 'llm3-hu'
     process.env.EDMORE_HIDDEN_PROVIDERS = 'openai'
     process.env.EDMORE_FEATURE_PACKAGES = JSON.stringify(featurePackages)
+    // The assistant's working folder (files it reads and writes, shell commands): kept with the user's data.
+    process.env.EDMORE_WORKSPACE ||= join(dataDir, 'workspace')
+    await mkdir(process.env.EDMORE_WORKSPACE, { recursive: true })
+    process.env.EDMORE_DEFAULT_PROJECT ||= 'Digital twins'
+    await moveProjectsOutOfRuntime(join(process.env.DSH_HOME, 'edmore', 'workspace.json'), join(dataDir, 'runtime'), process.env.EDMORE_WORKSPACE)
     await applyModelDefault(process.env.DSH_HOME)
   }
-  try { language = JSON.parse(await readFile(preferencesPath, 'utf8')).language === 'zh' ? 'zh' : 'en' }
-  catch (error) { if (error.code !== 'ENOENT') throw error }
+  // The hackathon app is English only; an older install's language preference is ignored.
   const { path: configPath, config } = await loadDesktopConfig(dataDir, app.isPackaged ? '' : resolve(here, '../client'))
   config.mode = 'local'
   // Packaged builds run the installed runtime; EDMORE_DESKTOP_PAYLOAD_ROOT exercises the same path from source.
@@ -261,7 +304,9 @@ async function main() {
       page: pathToFileURL(join(here, 'renderer/setup.html')).href, onCancel: () => { quitting = true; app.quit() } })
     runtimeChanged = await releaseStaleProfileLink(process.env.DSH_HOME, runtime.paths.client)
     Object.assign(config, { root: runtime.paths.client, node: layout.nodeBin })
-    process.env.PATH = toolEnv(layout).PATH
+    // Windows spells the variable Path; toolEnv keeps whichever spelling the environment uses.
+    const env = toolEnv(layout), key = Object.keys(env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
+    process.env[key] = env[key]
   }
   supervisor = new Supervisor(config)
   supervisor.on('state', publish)
@@ -296,7 +341,15 @@ async function main() {
     semTwin.on('state', publish)
     ipcMain.handle('edmore:twin-open', event => {
       if (event.sender !== workspace?.webContents || !event.senderFrame.url.startsWith(`${supervisor.endpoint}/edmore`)) throw new Error('Untrusted twin request')
-      return openTwin(twin)
+      // The workspace's Digital twin button asks which twin to open.
+      return new Promise(done => {
+        let chosen = false
+        const choose = controller => () => { chosen = true; done(openTwin(controller)) }
+        Menu.buildFromTemplate([
+          { label: t('temTwin'), click: choose(twin) },
+          { label: t('semTwin'), click: choose(semTwin) },
+        ]).popup({ window: workspace, callback: () => setTimeout(() => { if (!chosen) done({ ok: true }) }, 300) })
+      })
     })
   }
   const lostPlugins = runtimeChanged ? await plugins.restorePackages(join(process.env.DSH_HOME, 'profiles', 'edmore-client')) : []
@@ -327,10 +380,15 @@ async function main() {
     const controller = controllers[value?.twin]?.()
     if (!controller) throw new Error('This twin is not available')
     if (operation === 'open') return openTwin(controller)
-    if (operation === 'start') { try { await controller.start(); return { ok: true } } catch (error) { return { ok: false, error: error.message } } }
+    if (operation === 'start') {
+      try { await controller.start() } catch (error) { return { ok: false, error: error.message } }
+      await connectTwinTools(value.twin).catch(error => supervisor.publish({ error: error.message }))
+      return { ok: true }
+    }
     if (operation === 'stop') { await controller.stop(); return { ok: true } }
     if (operation === 'workbench') {
       await controller.start()
+      void connectTwinTools(value.twin).catch(error => supervisor.publish({ error: error.message }))
       workbenchWindow(value.twin, `http://127.0.0.1:${controller.state.ports.workbench}/`)
       return { ok: true }
     }

@@ -43,6 +43,8 @@ instrument:
                           160000, 225000, 320000, 450000, 640000, 910000, 1300000, 1800000, 2550000, 3600000, 5100000,
                           7200000, 10500000, 14500000, 20500000]
     camera_lengths_mm: [27, 34, 44, 55, 70, 98, 125, 160, 205, 260, 330, 420, 520, 660, 820, 1050]
+    # tem_camera_lengths_mm: [250]    # optical camera lengths in TEM diffraction
+    # preserve_magnification_order: true  # keep the supplied order within each TEM range
     stem_convergence_mrad_per_um: 0.15   # STEM probe semi-angle (mrad) per µm of C2 aperture diameter
 
   # ---------------------------------------------------------------- the column
@@ -54,8 +56,8 @@ instrument:
     c5_mm: 0.0                       # fifth-order spherical aberration (corrected columns)
     # probe_cs_mm: 0.001             # STEM probe after a probe corrector (left out: the same as cs_mm / c5_mm)
     # probe_c5_mm: 1.0
-    cc_mm: 1.4                       # chromatic aberration
-    energy_spread_ev: 0.8            # of the gun (X-FEG 0.8, cold FEG ~0.3-0.4, monochromated ~0.1)
+    cc_mm: 1.4                       # chromatic aberration (−E × defocus change per eV)
+    energy_spread_ev: 0.8             # gun energy spread in eV FWHM
     apertures_um:                    # hole diameters of each mechanism, smallest first
       c2: [50, 70, 150]
       objective: [10, 20, 40]
@@ -70,6 +72,13 @@ instrument:
       z_um: [-375, 375]
       alpha_deg: [-70, 70]
       beta_deg: [-30, 30]
+
+  # ---------------------------------------------------------------- mechanical layout (optional)
+  # column_geometry:
+  #   pole_piece_gap_mm: 5.4
+  #   elements:                     # z > 0 towards the source, z = 0 at the specimen
+  #     - {id: specimen, kind: specimen, z_mm: 0}
+  #     - {id: screen, kind: screen, z_mm: -250}
 
   # ---------------------------------------------------------------- NeXus NXem column files (optional)
   # The full simulation (emtwin) ray-traces these files; the twin also reads Cs, C5, Cc, energy spread, apertures,

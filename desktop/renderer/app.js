@@ -14,8 +14,6 @@ const node = (tag, text, parent) => { const el = document.createElement(tag); if
 function translate(id) {
   language = id
   document.documentElement.lang = id === 'zh' ? 'zh-CN' : 'en'
-  $('language').value = id
-  $('language').ariaLabel = t('language')
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n) })
   $('tool-twin').options[0].textContent = t('temTwin'); $('tool-twin').options[1].textContent = t('semTwin')
   if (current) render(current)
@@ -100,6 +98,7 @@ function render(state) {
 
 // Twins & ports: one field per port, and how to connect other harnesses.
 const portFields = { tem: ['api', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
+const temInstruments = ['titan_3217', 'talos_f200x']
 function renderPorts() {
   if (!ports) return
   const form = $('ports'); form.replaceChildren()
@@ -113,11 +112,22 @@ function renderPorts() {
       input.name = `${key}.${field}`; input.value = ports[key][field]
       node('small', `${labels[field][1]} · ${t('portsDefaults')}: ${defaults?.[key]?.[field] ?? ''}`, label)
     }
+    if (key === 'tem') {                      // which microscope the TEM twin stands for (saving restarts it)
+      const label = node('label', undefined, box)
+      node('span', t('temInstrument'), label)
+      const select = node('select', undefined, label); select.name = 'tem.instrument'
+      for (const id of temInstruments) { const option = node('option', t(`instrument_${id}`), select); option.value = id }
+      select.value = ports.tem.instrument ?? temInstruments[0]
+      node('small', t('temInstrumentHint'), label)
+    }
   }
   const actions = node('div', undefined, form); actions.className = 'actions'
   const submit = node('button', t('portsSave'), actions); submit.type = 'submit'; submit.className = 'primary'
   const reset = node('button', t('portsDefaults'), actions); reset.type = 'button'
-  reset.onclick = () => { for (const key of ['tem', 'sem']) for (const field of portFields[key]) form.elements[`${key}.${field}`].value = defaults[key][field] }
+  reset.onclick = () => {
+    for (const key of ['tem', 'sem']) for (const field of portFields[key]) form.elements[`${key}.${field}`].value = defaults[key][field]
+    form.elements['tem.instrument'].value = defaults.tem.instrument ?? temInstruments[0]
+  }
   const status = node('span', '', actions); status.id = 'ports-status'; status.setAttribute('role', 'status')
   const tem = `http://127.0.0.1:${ports.tem.mcp}/mcp`, sem = `http://127.0.0.1:${ports.sem.mcp}/mcp`
   const snippets = [
@@ -139,6 +149,7 @@ $('ports').addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, value = {}
   for (const key of ['tem', 'sem']) { value[key] = {}; for (const field of portFields[key]) value[key][field] = Number(form.elements[`${key}.${field}`].value) }
+  value.tem.instrument = form.elements['tem.instrument'].value
   $('ports-status').textContent = t('working')
   try { ports = (await window.edmore.twins('savePorts', value)).ports; renderPorts(); $('ports-status').textContent = t('portsSaved') }
   catch (error) { $('ports-status').textContent = say(error) }
@@ -244,9 +255,6 @@ $('settings').addEventListener('submit', async event => {
     $('endpoint').textContent = config.baseUrl; $('saved').textContent = t('saved'); inventory = undefined
   } catch (error) { $('saved').textContent = say(error) }
 })
-$('language').addEventListener('change', async event => {
-  try { translate(await window.edmore.language(event.target.value)) } catch (error) { showError(error) }
-})
 window.edmore.subscribe(render)
 window.edmore.onLanguage(translate)
 window.edmore.onTab(selectTab)
@@ -257,5 +265,5 @@ $('endpoint').textContent = initial.config.baseUrl
 ports = initial.state.ports
 python = initial.state.python ?? ''
 defaults = initial.defaultPorts
-translate(initial.language)
+translate('en')
 render(initial.state)

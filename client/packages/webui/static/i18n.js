@@ -25,12 +25,9 @@ const skip = 'script,style,pre,code,#chatHistory,#events,#harnessTools,#agentRol
 const attributes = ['placeholder', 'title', 'aria-label', 'data-greeting']
 const sources = new WeakMap()
 
+// The hackathon app is English only.
 export function currentLanguage() {
-  const requested = new URLSearchParams(location.search).get('lang')
-  try {
-    if (requested === 'en' || requested === 'zh') localStorage.setItem('edmore-language', requested)
-    return localStorage.getItem('edmore-language') === 'zh' ? 'zh' : 'en'
-  } catch { return requested === 'zh' ? 'zh' : 'en' }
+  return 'en'
 }
 export const t = (text, language = currentLanguage()) => language === 'zh' ? zh[text] ?? text : text
 

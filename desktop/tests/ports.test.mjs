@@ -8,7 +8,7 @@ import { defaultPorts, portFree, readPorts, requireFree, savePorts, validatePort
 import { builtinMcpRows, pluginPatch } from '../plugins.mjs'
 
 test('the defaults are the twins\' own ports', () => {
-  assert.deepEqual(validatePorts({}), { tem: { api: 7524, workbench: 8780, mcp: 8000 }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
+  assert.deepEqual(validatePorts({}), { tem: { api: 7524, workbench: 8780, mcp: 8000, instrument: 'titan_3217' }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
   assert.deepEqual(validatePorts({}), JSON.parse(JSON.stringify(defaultPorts)))
 })
 
@@ -17,6 +17,11 @@ test('ports are checked: a number from 1024 to 65535, every one different', () =
   assert.throws(() => validatePorts({ tem: { mcp: 'x' } }), /portInvalid:tem.mcp/)
   assert.throws(() => validatePorts({ sem: { mcp: 8000 } }), /portDuplicate:8000/)
   assert.equal(validatePorts({ tem: { mcp: '9000' } }).tem.mcp, 9000)
+})
+
+test('the TEM twin stands for the Titan by default; the Talos can be chosen, nothing else', () => {
+  assert.equal(validatePorts({ tem: { instrument: 'talos_f200x' } }).tem.instrument, 'talos_f200x')
+  assert.throws(() => validatePorts({ tem: { instrument: '../x' } }), /instrumentInvalid/)
 })
 
 test('ports are saved in the data folder and read back; a missing or broken file gives the defaults', async () => {

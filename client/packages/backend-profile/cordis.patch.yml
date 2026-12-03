@@ -10,6 +10,10 @@
       config:
         path: !!js dshHomePath('edmore/.credentials.yaml')
 
+    # Stores pictures that tools return, so a model with image input can see them.
+    - id: attachments
+      name: '@deepseek-ai/dsh-attachment-local'
+
     - id: llm
       name: '@deepseek-ai/dsh-llm'
 
@@ -38,6 +42,12 @@
 
     - id: session-projection
       name: '@deepseek-ai/dsh-session-projection'
+
+    # tool-fs, tool-bash and tool-skill need the workingDirectory service.
+    - id: working-directory
+      name: '@deepseek-ai/dsh-working-directory'
+      config:
+        defaultDirectory: !!js process.env.EDMORE_WORKSPACE ?? process.cwd()
 
     - id: token-meter
       name: '@deepseek-ai/dsh-token-meter'
@@ -149,7 +159,7 @@
         module: '@deepseek-ai/dsh-edmore-workspace'
         options:
             storePath: !!js dshHomePath('edmore/workspace.json')
-            defaultProjectName: SEM
+            defaultProjectName: !!js process.env.EDMORE_DEFAULT_PROJECT ?? 'SEM'
             defaultProjectCwd: !!js process.env.EDMORE_WORKSPACE ?? process.cwd()
 
     - id: edmore-core
@@ -233,6 +243,12 @@
       config:
         id: edmore-backend
         module: '@deepseek-ai/dsh-edmore-backend'
+
+    - id: edmore-tool-pictures
+      name: '@deepseek-ai/dsh-edmore-backend/src/tool-pictures.ts'
+
+    - id: edmore-mcp-selection
+      name: '@deepseek-ai/dsh-edmore-backend/src/mcp-selection.ts'
 
     - id: edmore-webui
       name: '@deepseek-ai/dsh-edmore-optional-feature'

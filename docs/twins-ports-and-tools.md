@@ -72,6 +72,13 @@ Control panel → **MCP servers** lists every server the assistant uses, each wi
 Each change restarts the assistant. **Check Connections** shows what the assistant sees and how many tools each server
 offers. Tools appear to the model as `mcp__<server>__<tool>`, for example `mcp__tem_twin__acquire_image`.
 
+In the workspace, each conversation has its own **MCP servers** list in the left column, with a check box per server
+and its tool count. An unticked server is off for that conversation only: the assistant is told so, and a call to one
+of its tools is refused. New conversations start with every server on.
+
+The TEM server also offers asyncroscopy's tool names (`AutoScriptMicroscope_set_fov`, `_acquire_scanned_image`, ...);
+see [cookbook recipe 6](cookbook/6-tango.md#the-tem-twins-asyncroscopy-tools).
+
 ## Tool editor
 
 Control panel → **Tool editor** (or **Edit MCP tools** on a twin's card) opens the Python code each twin's MCP server

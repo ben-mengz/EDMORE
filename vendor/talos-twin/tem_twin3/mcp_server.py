@@ -284,150 +284,6 @@ def acquire_image(
     return out
 
 
-@mcp.tool
-def stem_mode(
-    stem: Annotated[bool, Field(description="true: STEM (nanoprobe, scanned probe); false: TEM")] = True,
-    scan_field_nm: Annotated[Optional[float], Field(ge=1, le=2e5, description="scan field of view in nm")] = None,
-    camera_length_mm: Annotated[Optional[float], Field(description="camera length (sets every detector's collection angles): 27..1050 mm")] = None,
-    scan_rotation_deg: Annotated[Optional[float], Field(ge=-180, le=180)] = None,
-) -> dict:
-    """Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
-    (convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles."""
-    with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import OpticalMode
-        m = _scope()
-        o = m.optics
-        o.optical_mode = OpticalMode.STEM if stem else OpticalMode.TEM
-        if not stem:
-            return {"optical_mode": str(o.optical_mode)}
-        if scan_field_nm:
-            o.scan_field_of_view = scan_field_nm * 1e-9
-        if camera_length_mm:
-            cl = o.camera_length
-            cl.value = min(cl.available_values, key=lambda v: abs(v.nominal - camera_length_mm * 1e-3))
-        if scan_rotation_deg is not None:
-            o.scan_rotation = math.radians(scan_rotation_deg)
-        dets = []
-        for name in m.detectors.scanning_detectors:
-            d = m.detectors.get_scanning_detector(name)
-            lim = d.collection_angle_limits
-            dets.append({"name": name, "inserted": str(d.insertion_state) == "Inserted", "segments": [x.name for x in d.get_segments()],
-                         "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)], "gain_dB": _r(d.gain, 1), "offset_pct": _r(d.offset, 1)})
-        return {"optical_mode": str(o.optical_mode), "scan_field_nm": _r(o.scan_field_of_view * 1e9, 2),
-                "magnification": o.magnification.value.label, "camera_length": o.camera_length.value.label,
-                "scan_rotation_deg": _r(math.degrees(o.scan_rotation), 2), "convergence_mrad": _r(o.convergence_angle * 1e3, 2),
-                "probe_fwhm_nm": _r(o.beam_diameter * 1e9, 4), "detectors": dets}
-
-
-@mcp.tool
-def stem_detector(
-    detector: Literal["HAADF", "BF", "DF2", "DF4", "BF-S", "DF-S"],
-    inserted: Optional[bool] = None,
-    gain_dB: Annotated[Optional[float], Field(ge=0, le=80)] = None,
-    offset_pct: Annotated[Optional[float], Field(ge=-100, le=100)] = None,
-    auto_contrast: Annotated[bool, Field(description="set gain/offset from a test scan so the signal fills the 16-bit range")] = False,
-) -> dict:
-    """Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent
-    screen; HAADF above it)."""
-    with _lock, _quiet():
-        from tem_twin3 import stem as stm
-        m = _scope()
-        d = m.detectors.get_scanning_detector(detector)
-        if inserted is not None:
-            (d.insert if inserted else d.retract)()
-        if gain_dB is not None:
-            d.gain = gain_dB
-        if offset_pct is not None:
-            d.offset = offset_pct
-        if auto_contrast:
-            for _ in range(6):
-                im = m.acquisition.acquire_stem_image(detector, 256, 2e-6).data
-                if (im >= 65535).mean() > 0.3:
-                    d.gain = max(0.0, d.gain - 20)
-                    continue
-                pA = stm.to_current_pA(im, d.gain, d.offset)
-                lo, hi = np.percentile(pA, [0.1, 99.9])
-                if hi <= lo:
-                    d.gain = min(80.0, d.gain + 20)
-                    continue
-                d.gain, d.offset = stm.auto_gain_offset(lo, hi)
-                break
-        lim = d.collection_angle_limits
-        return {"detector": detector, "position": str(d.insertion_state), "gain_dB": _r(d.gain, 2), "offset_pct": _r(d.offset, 2),
-                "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)]}
-
-
-@mcp.tool(annotations={"readOnlyHint": True}, timeout=600)
-def acquire_stem(
-    detectors: Annotated[list[Literal["HAADF", "BF", "DF2", "DF4", "BF-S", "DF-S"]], Field(description="detectors scanned simultaneously")] = ["HAADF"],
-    size: Annotated[Literal[256, 512, 1024, 2048], Field(description="scan size in pixels")] = 512,
-    dwell_us: Annotated[float, Field(ge=0.05, le=1000, description="dwell time per pixel in µs")] = 4.0,
-    dpc: Annotated[bool, Field(description="also acquire the four DF4 segments and return the iDPC image")] = False,
-    dpc_rotation_deg: float = 0.0,
-) -> list:
-    """Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size,
-    collection angles, dwell, probe current, counts). With dpc=true: DF4 segments -> integrated DPC (phase) image."""
-    with _lock, _quiet():
-        from tem_twin3 import stem as stm
-        m = _scope()
-        imgs = m.acquisition.acquire_stem_images(list(detectors), int(size), dwell_us * 1e-6)
-        out, info = [], []
-        for img in imgs:
-            md = img.metadata
-            lim = md.scanning_detectors[0].collection_angle_range
-            a = img.data.astype(np.float64)
-            info.append({"detector": md.binary_result.detector, "pixel_size_nm": _r(md.binary_result.pixel_size.x * 1e9, 4),
-                         "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)], "mean": _r(a.mean(), 1), "std": _r(a.std(), 1),
-                         "saturated_fraction": _r(((a >= 65535) | (a <= 0)).mean(), 4)})
-            out.append(Image(data=_to_png(a), format="png"))
-        if dpc:
-            df4 = m.detectors.get_scanning_detector("DF4")
-            df4.insert()
-            segs = df4.get_segments()
-            si = m.acquisition.acquire_stem_segment_images(segs, int(size), dwell_us * 1e-6)
-            cur = [stm.to_current_pA(i.data, s.gain, s.offset) for i, s in zip(si, segs)]
-            vx, vy = stm.dpc(cur, dpc_rotation_deg)
-            out.append(Image(data=_to_png(stm.idpc(vx, vy)), format="png"))
-            info.append({"detector": "iDPC (DF4 segments A-D)", "dpc_rotation_deg": dpc_rotation_deg})
-        md = imgs[0].metadata
-        head = {"scan": "%d px, %g us dwell, frame %.2f s" % (size, dwell_us, md.scan_settings.frame_time),
-                "field_nm": _r(md.optics.scan_field_of_view.x * 1e9, 2), "camera_length_mm": _r(md.optics.camera_length * 1e3, 0),
-                "convergence_mrad": _r(md.optics.beam_convergence * 1e3, 2), "probe_current_pA": _r(md.optics.beam_current * 1e12, 3),
-                "images": info}
-    return [json.dumps(head)] + out
-
-
-@mcp.tool(annotations={"readOnlyHint": True}, timeout=300)
-def eds_spectrum(
-    live_time_s: Annotated[float, Field(ge=0.1, le=600)] = 10.0,
-    beam_x: Annotated[Optional[float], Field(ge=0, le=1, description="park the probe at this fraction of the scan field (STEM)")] = None,
-    beam_y: Annotated[Optional[float], Field(ge=0, le=1)] = None,
-) -> dict:
-    """Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
-    the identified lines with net counts, count rate and dead time."""
-    with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import EdsDetectorType, ExposureTimeType
-        from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings, Point
-        m = _scope()
-        if beam_x is not None and beam_y is not None:
-            m.optics.paused_scan_beam_position = Point(beam_x, beam_y)
-        sp = m.analysis.eds.acquire_spectrum(EdsAcquisitionSettings(eds_detector=EdsDetectorType.SUPER_X, dispersion=10.0, shaping_time=1e-6,
-                                                                    exposure_time=live_time_s, exposure_time_type=ExposureTimeType.LIVE_TIME))
-        d = sp.data.astype(np.float64)
-        lines = {"C": 0.277, "O": 0.525, "Si": 1.740, "Cu": 8.048, "Au M": 2.123, "Au L": 9.713, "Ag": 2.984, "Pt": 2.048,
-                 "Fe": 6.404, "Ni": 7.478, "Ti": 4.511, "Al": 1.487, "Mg": 1.254, "Ce": 4.840, "Zr": 2.042, "Mo": 2.293}
-        found = {}
-        for el, e in lines.items():
-            b = int(e * 100)
-            peak = d[b - 8:b + 9].sum()
-            bg = 0.5 * (d[b - 24:b - 8].mean() + d[b + 9:b + 25].mean()) * 17
-            if peak - bg > 5 * math.sqrt(max(bg, 1)):
-                found[el] = int(peak - bg)
-        a = sp.metadata.analytical_detectors[0]
-        return {"lines_net_counts": found, "total_counts": int(d.sum()), "input_count_rate_cps": _r(a.input_count_rate, 1),
-                "live_time_s": _r(a.live_time, 2), "real_time_s": _r(a.real_time, 2)}
-
-
 @mcp.tool(annotations={"readOnlyHint": True})
 def measure_beam() -> dict:
     """Measure the illumination from one camera frame at the current settings: lit-area centroid (in field
@@ -801,6 +657,11 @@ def run_workbench_function(
         elif it["type"] == "plot":
             out["plots"].append({"title": it["title"], "x": it["x"][:200], "series": [{"label": s["label"], "y": s["y"][:200]} for s in it["series"]]})
     return out
+
+
+# ----------------------------------------------------------------------------- asyncroscopy-style tools
+from tem_twin3 import asyncroscopy_tools as _asyncroscopy  # noqa: E402
+_asyncroscopy.register(mcp, _scope, _lock, _quiet, _writable, _to_png)
 
 
 # ----------------------------------------------------------------------------- prompt

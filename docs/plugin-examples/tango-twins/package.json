@@ -1,0 +1,10 @@
+{
+  "name": "hackathon-tango-twins",
+  "version": "0.1.0",
+  "description": "Cookbook 6: drive the digital twins' Tango devices from the assistant",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js" },
+  "files": ["index.js", "tango_call.py"],
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+}

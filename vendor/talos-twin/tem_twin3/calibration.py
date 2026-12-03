@@ -72,8 +72,11 @@ def rng():
 
 # ------------------------------------------------------------------ magnification steps
 def _table():
+    """The measured magnification table: autoscript.server.magnification.table (the server reports these steps), or
+    calibration_table (another instrument's measured steps, used only for the calibration: Titan with the Talos values)."""
     from . import instrument
-    return ((instrument.current().get("autoscript") or {}).get("server") or {}).get("magnification", {}).get("table") or []
+    mg = ((instrument.current().get("autoscript") or {}).get("server") or {}).get("magnification", {})
+    return mg.get("table") or mg.get("calibration_table") or []
 
 
 def _row(mag):
@@ -88,7 +91,12 @@ def half_field_nm(mag):
     """Half the BM-Ceta field at a page step: ceta_field_mm / calibrated magnification / 2 (None: the twin's own)."""
     mm = section("camera").get("ceta_field_mm")
     r = _row(mag) if mm else None
-    return float(mm) * 1e6 / float(r[3]) / 2.0 if r else None
+    if not r:
+        return None
+    calibrated = float(r[3])
+    if abs(math.log(float(mag) / float(r[2]))) > 0.02:     # a step the table does not have (another instrument's
+        calibrated *= float(mag) / float(r[2])             # table): the nearest row's calibrated / nominal ratio
+    return float(mm) * 1e6 / calibrated / 2.0
 
 
 def rotation_deg(mag):

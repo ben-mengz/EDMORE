@@ -15,8 +15,8 @@ instrument:
   operation_modes:
     - tem_imaging
     - tem_diffraction
-    - stem
-    - eds
+    # - stem                       # hackathon app (2026-12-03, Meng): no STEM mode (and so no EDS) in the app's twin
+    # - eds
 
   detectors:
     cameras: [BM-Ceta, Flucam]

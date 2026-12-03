@@ -73,10 +73,10 @@ for (const name of listed.toString('utf8').split('\0').filter(Boolean)) {
 }
 for (const name of ['runtime', 'tests', 'docs', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'packages/laya'])
   await rm(join(client, name), { recursive: true, force: true })
-// The tem-* skills are workflows over the Tango device service's tools (select_device, align_beam_and_c2, ...), which
-// this app does not have; the twins' own MCP tools (auto_align, run_auto_function, ...) replace them.
-for (const name of await readdir(join(client, 'skills')))
-  if (name.startsWith('tem-')) await rm(join(client, 'skills', name), { recursive: true, force: true })
+// The source tree's skills are workflows over tools this app does not have (Tango devices, 4D-STEM, NionSwift).
+// The app ships one small example instead (desktop/skills), which uses only the SEM twin's MCP tools.
+await rm(join(client, 'skills'), { recursive: true, force: true })
+await cp(join(desktop, 'skills'), join(client, 'skills'), { recursive: true })
 
 const twinOut = join(payload, 'twin')
 await mkdir(join(twinOut, 'wheels'), { recursive: true })

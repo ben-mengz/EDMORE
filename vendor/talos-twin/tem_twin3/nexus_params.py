@@ -116,7 +116,9 @@ def read(path):
     src = col.get("electron_source") or {}
     if "voltage" in src:
         p["high_tension_kv"] = round(_si(src["voltage"], "kV") / 1e3, 3)
-    es = (src.get("optics_model") or {}).get("energy_spread") or src.get("energy_spread")
+    es = (src.get("optics_model") or {}).get("energy_spread")
+    if es is None:
+        es = src.get("energy_spread")
     if es is not None:
         p["energy_spread_ev"] = _si(es, "eV")
     ab = (col.get("objective_lens") or {}).get("aberrations") or {}
@@ -220,10 +222,10 @@ def apply(p):
         done.append("C5 %g mm" % p["c5_mm"])
     if p.get("probe_cs_mm") is not None or p.get("probe_c5_mm") is not None:
         done.append("STEM probe Cs %g mm, C5 %g mm" % (p.get("probe_cs_mm", p.get("cs_mm", 1.2)), p.get("probe_c5_mm", 0.0)))
-    if p.get("cc_mm"):
+    if p.get("cc_mm") is not None:
         done.append("Cc %g mm" % p["cc_mm"])
-    if p.get("energy_spread_ev"):
-        done.append("energy spread %g eV" % p["energy_spread_ev"])
+    if p.get("energy_spread_ev") is not None:
+        done.append("energy spread %g eV FWHM" % p["energy_spread_ev"])
     return done
 
 
