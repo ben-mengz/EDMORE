@@ -101,6 +101,12 @@ Your own things live in the app's data folder and are kept when you install a ne
 - [Harness design](docs/harness-design.md): DeepSeek Harness, Cordis, profiles, the tool pipeline, and EDMORE on top
 - [Desktop app](docs/desktop-app.md): packaging, first run, updates, design system
 
+### Hackathon challenges
+
+- [Column reverse engineering (challenge 2.4)](challenges/column-reverse-engineering/README.md): a hidden as-built
+  Titan column, driven lens by lens and deflector by deflector, observed only through camera images; work out where
+  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring)
+
 ### Extending and developing
 
 - [Developing Cordis plugins](docs/cordis-plugins.md): write, install and share a plugin
