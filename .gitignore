@@ -5,6 +5,8 @@ test*
 !client/packages/*/tests/**
 !desktop/tests/
 !desktop/tests/**
+!challenges/*/tests/
+!challenges/*/tests/**
 .vscode/
 .venv/
 *.egg-info/
