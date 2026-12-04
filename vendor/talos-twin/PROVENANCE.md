@@ -112,3 +112,9 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   control of a hidden as-built Titan column through the configuration call `twin.column`; BM-Ceta acquisitions come
   from that column while it is on. MCP tool `free_lens_control`.
 
+- Goniometer backlash: an alpha or beta tilt that reverses loses 0.02-0.08 deg (`calibration.Stage.tilt`;
+  `TEM_TWIN_TILT_BACKLASH="lo,hi"` in degrees, `0` off), next to the x/y backlash of the Talos calibration.
+- `TEM_TWIN_WAVE_CACHE` (default 3): exit waves kept by the multiscale engine; 1 for machines with 8 GB of memory
+  (an atomic-level window holds about 1 GB).
+- Page options `?skin=f200` (a JEOL TEM Center-like look with a TEM STATUS column, `web/skin-f200.*`), `?minsize=WxH`
+  (the page keeps this size, so a smaller window scrolls) and `?title=`; command line `--skin f200`, `--minsize WxH`.

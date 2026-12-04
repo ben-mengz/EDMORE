@@ -880,6 +880,9 @@ def _stage_move(t, p, relative, backlash=True):
             raise TwinApiError("Stage %s target %s is outside the axis limits (%s .. %s); the stage did not move. "
                                "Units are metres and radians: 10 µm = 10e-6." % (ax, unit(goal), unit(lo), unit(hi)))
         new[ax] = goal * 1e9 if ax in "xy" else (goal * 1e6 if ax == "z" else math.degrees(goal))
+    for ax in ("a", "b"):                            # goniometer backlash on tilt reversal (calibration.Stage.tilt)
+        if new[ax] != s.get(ax, 0.0):
+            new[ax] = s.get(ax, 0.0) + calibration.stage.tilt(ax, new[ax] - s.get(ax, 0.0))
     hidden = dict(S0.get("calStage") or {"x": 0.0, "y": 0.0})
     if calibration.section("stage"):                 # as the Talos stage moved (calibration.Stage): backlash, scale
         for ax in ("x", "y"):

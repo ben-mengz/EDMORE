@@ -106,6 +106,7 @@ Everything `Get`, `Set` and `Execute` accept on the twin (`python -m sem_twin.ca
 | `DP_BEAM_BLANKING` | 0 = Off, 1 = On | read / write | yes | beam blanked |
 | `DP_CAPCC_FITTED` | 0 = Yes, 1 = No | read | yes | focal charge compensation fitted |
 | `DP_CC_STATUS` | 0 = Off, 1 = On | read | yes | charge compensation needle |
+| `DP_COLUMN_CHAMBER_VALVE` | 0 = Closed, 1 = Open | read / write | - | gun valve (column chamber valve) between gun/column and chamber; the beam reaches the specimen only when Open |
 | `DP_DETECTOR_CHANNEL` | integer or text | read | - | channel A |
 | `DP_DETECTOR_TYPE` | integer or text | read / write | - | detector of the image (InLens, SE2, ESB, AsB, STEM); Set a name or index |
 | `DP_EXT_SCAN_CONTROL` | 0 = Off, 1 = On | read / write | yes | the scan comes from the external scan input |

@@ -124,6 +124,8 @@ DP = {
     "DP_SCAN_ROT":       (["Off", "On"], False, True, "scan rotation on"),
     "DP_BEAM_BLANKING":  (["Off", "On"], False, True, "beam blanked"),
     "DP_BEAM_BLANKED":   (["No", "Yes"], False, True, "slow beam blanker (CMD_UNFREEZE_ALL sets it to No)"),
+    "DP_COLUMN_CHAMBER_VALVE": (["Closed", "Open"], False, False, "gun valve (column chamber valve) between gun/column "
+                                                                 "and chamber; the beam reaches the specimen only when Open"),
     "DP_EXT_SCAN_CONTROL": (["Off", "On"], False, True, "the scan comes from the external scan input"),
     "DP_EXT_SCAN_SELECT": (["Ext 0", "Ext 1", "Ext 2", "Ext 3"], False, True, "external scan input; the NI card is on Ext 1"),
     "DP_AUTO_FUNCTION":  (["Off", "Focus", "Stig", "Focus+Stig"], True, True, "running auto function"),

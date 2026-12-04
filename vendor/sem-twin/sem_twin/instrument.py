@@ -81,6 +81,7 @@ class State:
         self.contrast = 50.0
         self.detector = prof["default_detector"]
         self.blanked = False
+        self.gun_valve_open = True                        # column chamber valve (gun / column isolation): beam path
         self.ext_scan = False                              # DP_EXT_SCAN_CONTROL: the scan comes from outside
         self.ext_select = "Ext 0"                          # DP_EXT_SCAN_SELECT
         self.beam_blanked = False                          # DP_BEAM_BLANKED: the slow blanker
@@ -512,6 +513,7 @@ class GeminiSemTwin:
             "DP_SCAN_ROT": lambda: "On" if st.scanrot_on else "Off",
             "DP_BEAM_BLANKING": lambda: "On" if st.blanked else "Off",
             "DP_BEAM_BLANKED": lambda: "Yes" if st.beam_blanked else "No",
+            "DP_COLUMN_CHAMBER_VALVE": lambda: "Open" if getattr(st, "gun_valve_open", True) else "Closed",
             "DP_EXT_SCAN_CONTROL": lambda: "On" if st.ext_scan else "Off",
             "DP_EXT_SCAN_SELECT": lambda: st.ext_select,
             "DP_AUTO_FUNCTION": lambda: st.auto_fn,
@@ -669,6 +671,11 @@ class GeminiSemTwin:
             st.scanrot_on = bool(self._index(value, ["Off", "On"], 2))
         elif n == "DP_BEAM_BLANKING":
             st.blanked = bool(self._index(value, ["Off", "On"], 2))
+        elif n == "DP_COLUMN_CHAMBER_VALVE":                 # the gun valve: the beam reaches the specimen only when open
+            want = bool(self._index(value, ["Closed", "Open"], 2))
+            if want and not st.vacuum_ok:
+                raise C.ApiError(C.API_E_SET_BAD_VALUE, "the column chamber valve opens only with Vac OK")
+            st.gun_valve_open = want
         elif n == "DP_BEAM_BLANKED":
             st.beam_blanked = bool(self._index(value, ["No", "Yes"], 2))
         elif n == "DP_EXT_SCAN_CONTROL":
@@ -764,6 +771,7 @@ class GeminiSemTwin:
             pass
         elif c == "CMD_VENT":
             st.runup, st.volts, st.vacuum, self._pump_t0 = "EHT Off", 0.0, "Vented", None
+            st.gun_valve_open = False                        # the column chamber valve closes before venting
         elif c == "CMD_PUMP":
             if st.vacuum == "Vented":
                 st.vacuum, self._pump_t0 = "Pumping", time.time()
@@ -855,7 +863,7 @@ class GeminiSemTwin:
     def _sharpness(self, **override):
         """Focus measure of a 256 x 192 scan of the current field (smoothed Laplacian energy, robust to noise)."""
         with self.lock:
-            if not (self.st.beam_on and self.st.vacuum_ok) or self.st.blanked:
+            if not (self.st.beam_on and self.st.vacuum_ok) or self.st.blanked or not self.st.gun_valve_open:
                 raise RuntimeError("no beam")
             saved = {k: getattr(self.st, k) for k in override}
             for k, v in override.items():
@@ -1303,6 +1311,7 @@ class GeminiSemTwin:
                 "scan_rate": st.scan_rate, "dwell_s": st.dwell, "frame_time_s": self.frame_time(),
                 "pixel_nm": self.pixel_size() * 1e9, "field_um": self.field_width() * 1e6,
                 "frozen": st.frozen, "freeze_pending": st.freeze_pending, "blanked": st.blanked,
+                "gun_valve_open": bool(getattr(st, "gun_valve_open", True)),
                 "auto_fn": st.auto_fn, "stage_busy": st.stage_target is not None,
                 "stage": {"x_mm": st.stage["x"] * 1e3, "y_mm": st.stage["y"] * 1e3, "z_mm": st.stage["z"] * 1e3,
                           "t": st.stage["t"], "r": st.stage["r"], "m_mm": st.stage["m"] * 1e3},

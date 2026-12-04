@@ -78,7 +78,9 @@ entry1:
           '@NX_class': NXelectromagnetic_lens
           name: beam booster (accelerating liner tube)
           description: liner tube at +8 kV from below the anode to the objective; the exit forms the electrostatic (retarding)
-            part of the Gemini compound objective
+            part of the Gemini compound objective. The retarding step sits 1 mm below the pole-piece exit (z 256.5 mm), in the
+            gap where the Gemini's electrostatic field acts on the beam, so that the beam is fast through the magnetic field
+            (EDMORE 2026-12-04; at 253.5 mm, above the pole-piece exit, Cs and Cc did not fall at low kV)
           type: single
           voltage:
             value: 8.0
@@ -102,7 +104,7 @@ entry1:
             step_positions:
               value:
               - 0.0
-              - 233.5
+              - 236.5
               '@units': mm
             step_widths:
               value:

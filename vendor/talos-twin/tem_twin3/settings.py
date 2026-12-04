@@ -29,6 +29,8 @@ DEFAULTS = {
         "workbench_port": 8780,
         "window": "browser",                 # browser | headless | none
         "mode": "both",                      # both | tem | stem
+        "skin": "standard",                  # standard | f200 (page look)
+        "minsize": "",                       # WxH: the page keeps this size (GUI-agent tests)
         "instrument": "talos_f200x",         # instrument profile in twin_3/instruments (name or path)
         "log_level": "info",                 # info | debug
         "beam_diameter_call": True,          # False: refuse optics.beam_diameter like a two-condenser server (Talos F200X)

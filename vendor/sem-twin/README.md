@@ -102,9 +102,9 @@ that file to model another ZEISS FE-SEM.
     high-current mode. `AP_TWIN_CONDENSER` (twin only) sets the condenser directly. Calibration: the measured
     angle (7.46 mrad, 20 µm aperture, 20 kV) sets emtwin's angle scale, and the data-sheet 0.6 nm at 15 kV sets its
     source-image scale. Currents are on SmartSEM's `AP_IPROBE` scale, which the detector noise is calibrated to.
-    Typical best probes: 0.6–0.75 nm at 15–30 kV with the 20 µm aperture, 1 nm at 5 kV, about 3 nm at 1 kV.
-    Below 2 kV the probe is larger than the data sheet's, because emtwin's booster field widens the beam. See
-    `sem_twin/emtwin_column.py`.
+    The beam booster retards the beam in the gap below the pole piece, so Cs and Cc fall at low kV. Typical best
+    probes: 0.47 nm at 30 kV, 0.57 nm at 15 kV, 0.8 nm at 5 kV, 1.2 nm at 2 kV, 1.4 nm at 1 kV (data sheet 1.1 nm).
+    See `sem_twin/emtwin_column.py`.
   - **`first-order`**: source image, diffraction, Cs and Cc blur added in quadrature, calibrated to 0.6 nm at
     15 kV and 1.1 nm at 1 kV (`sem_twin/column.py`).
 

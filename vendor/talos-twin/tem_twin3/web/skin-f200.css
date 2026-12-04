@@ -1,0 +1,49 @@
+/* "F200" skin of the TEM twin page (?skin=f200): a TEM Center-like look (dark window, a TEM STATUS column on the
+   left, blue arrow buttons, green active buttons). Only the appearance changes; every control is the twin's own. */
+html.skin-f200 {
+  --console:#141414; --panel:#232323; --panel-2:#2d2d2d; --well:#0c0c0c;
+  --line:#3a3a3a; --line-2:#4a4a4a;
+  --ink:#e8e8e8; --muted:#a5a5a5; --faint:#6d6d6d;
+  --accent:#2f7de1; --accent-ink:#ffffff; --accent-soft:rgba(47,125,225,.18);
+  --ok:#35b35f; --bad:#e0503c; --info:#5aa0ee;
+  --sans:"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+html.skin-f200 body { padding-left: 312px; font-size: 13px }
+html.skin-f200 .top { background: linear-gradient(#2a2a2a, #1b1b1b); border: 1px solid #000; padding: 6px 10px; max-width: none }
+html.skin-f200 .top h1 { font-weight: 600; font-size: 16px; color: #fff }
+html.skin-f200 .app { max-width: none }
+html.skin-f200 .panel { border-radius: 0; border-color: #000; box-shadow: inset 0 1px 0 #333 }
+html.skin-f200 .btn { border-radius: 2px; background: linear-gradient(#3b78d8, #1f56b0); border: 1px solid #0e3a80; color: #fff }
+html.skin-f200 .btn:hover { background: linear-gradient(#4b88e8, #2a64c4) }
+html.skin-f200 .btn[aria-pressed="true"], html.skin-f200 .btn.primary { background: linear-gradient(#45c46e, #2a9a4f); border-color: #1d6e38 }
+html.skin-f200 .tab { border-radius: 0; font-weight: 500 }
+html.skin-f200 .tab[aria-selected="true"] { border-bottom-color: #45c46e }
+html.skin-f200 input[type=range] { accent-color: #2f7de1 }
+html.skin-f200 .screen-frame { border-radius: 0; background: #000 }
+
+/* the TEM STATUS column (built by skin-f200.js) */
+#f2Status { position: fixed; left: 0; top: 0; bottom: 0; width: 300px; overflow-y: auto; z-index: 20;
+  background: #0b0b0b; border-right: 1px solid #000; font-family: var(--sans); color: #e8e8e8; padding: 8px 10px 16px }
+#f2Status .f2title { font-size: 12px; color: #9a9a9a; border-bottom: 1px solid #333; padding: 2px 0 6px; margin-bottom: 8px;
+  display: flex; justify-content: space-between }
+#f2Status .f2brand { font: italic 800 26px/1 "Segoe UI", Arial, sans-serif; letter-spacing: .02em; color: #f2f2f2;
+  text-align: center; margin: 14px 0 4px; text-shadow: 0 0 6px #345 }
+#f2Status .f2col { position: relative; margin: 6px auto 10px; width: 96px; height: 230px;
+  background: linear-gradient(90deg, #8fa7c2, #e9f0f7 45%, #9db3cc); clip-path: polygon(30% 0, 70% 0, 70% 62%, 100% 78%, 100% 84%, 70% 84%, 70% 100%, 30% 100%, 30% 84%, 0 84%, 0 78%, 30% 62%);
+  border-radius: 4px }
+#f2Status .f2row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; margin: 5px 0 }
+#f2Status .f2lab { color: #6fb3ff; text-decoration: underline; font-size: 12px; cursor: default }
+#f2Status .f2val { border: 1px solid #5c5c5c; background: #000; color: #fff; padding: 2px 6px; font-weight: 600; min-height: 22px;
+  font-variant-numeric: tabular-nums }
+#f2Status .f2big { font-size: 18px; font-weight: 700; border: 0; background: none; padding-left: 0 }
+#f2Status .f2ctl { display: grid; grid-template-columns: 34px 1fr 34px; gap: 3px; align-items: stretch }
+#f2Status .f2ctl .f2val { text-align: right }
+#f2Status button { all: unset; cursor: pointer; text-align: center; font-size: 12px; color: #fff; padding: 3px 6px;
+  background: linear-gradient(#3b78d8, #1f56b0); border: 1px solid #0e3a80; border-radius: 2px }
+#f2Status button:hover { background: linear-gradient(#4b88e8, #2a64c4) }
+#f2Status button.on { background: linear-gradient(#45c46e, #2a9a4f); border-color: #1d6e38 }
+#f2Status button:focus-visible { outline: 2px solid #ffd34d }
+#f2Status .f2pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px }
+#f2Status .f2sec { border: 1px solid #3a3a3a; margin: 10px 0 0; padding: 6px 8px 8px }
+#f2Status .f2sec > .f2h { font-size: 11px; color: #9a9a9a; margin: -2px 0 4px }
+#f2Status .f2vac { color: #45c46e; font-weight: 600 }
