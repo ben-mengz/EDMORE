@@ -1,0 +1,601 @@
+'@NX_class': NXroot
+'@default': entry1
+'@creator': emtwin.MicroscopeBuilder
+entry1:
+  '@NX_class': NXentry
+  definition: NXem
+  title: 'GeminiSEM 500 for SEM imaging (EDMORE SEM twin): Schottky source, condenser, aperture strip, beam booster,
+    Gemini objective; specimen at WD 5 mm'
+  experiment_description: 'SEM imaging set-up derived from emtwin configs/geminisem500_timepix3.yaml (C. T. Koch): the transmission
+    parts (post-specimen lens, Timepix3) are switched off. The SEM twin (sem_twin/emtwin_column.py) rescales the probe size, convergence
+    angle and probe current to the SmartSEM calibration of a real GeminiSEM 500 (geminisem_500_calibration.yaml).'
+  column_reference_frame:
+    '@NX_class': NXcoordinate_system
+    alias: column
+    type: cartesian
+    handedness: right_handed
+    origin: virtual electron source (Schottky emitter)
+    x_direction: towards the Everhart-Thornley detector port (by convention)
+    z_direction: direction of electron travel (down the column)
+  measurement:
+    '@NX_class': NXem_measurement
+    instrument:
+      '@NX_class': NXem_instrument
+      name: ZEISS GeminiSEM 500
+      type: sem
+      location: digital twin (emtwin)
+      fabrication:
+        '@NX_class': NXfabrication
+        vendor: Carl Zeiss Microscopy GmbH
+        model: GeminiSEM 500
+        capability:
+        - Gemini 2 column
+        - beam booster
+        - Inlens SE/EsB detectors
+      ebeam_column:
+        '@NX_class': NXebeam_column
+        operation_mode: high resolution, beam booster on, transmission mode
+        electron_source:
+          '@NX_class': NXsource
+          probe: electron
+          type: Schottky field emitter
+          emitter_type: schottky
+          emitter_material: ZrO/W(100)
+          voltage:
+            value: 30.0
+            '@units': kV
+          extraction_voltage:
+            value: 5.0
+            '@units': kV
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 0.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: virtual_point_source
+            start_potential:
+              value: 30000.0
+              '@units': V
+            energy_spread:
+              value: 0.4
+              '@units': eV
+            virtual_source_size:
+              value: 20.0
+              '@units': nm
+            brightness:
+              value: 10000000.0
+              '@units': A/cm^2/sr/kV
+        beam_booster:
+          '@NX_class': NXelectromagnetic_lens
+          name: beam booster (accelerating liner tube)
+          description: liner tube at +8 kV from below the anode to the objective; the exit forms the electrostatic (retarding)
+            part of the Gemini compound objective
+          type: single
+          voltage:
+            value: 8.0
+            '@units': kV
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 20.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: electrostatic_steps
+            role: beam booster
+            step_positions:
+              value:
+              - 0.0
+              - 233.5
+              '@units': mm
+            step_widths:
+              value:
+              - 3.0
+              - 1.5
+              '@units': mm
+            step_potentials:
+              value:
+              - 8000.0
+              - -8000.0
+              '@units': V
+          geometry:
+            '@NX_class': NXparameters
+            shape: tube
+            length:
+              value: 233.5
+              '@units': mm
+            bore_radius:
+              value: 2.0
+              '@units': mm
+            label: beam booster (+8 kV)
+        condenser:
+          '@NX_class': NXelectromagnetic_lens
+          name: condenser lens
+          type: single
+          mode: probe current (normal mode)
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 100.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: condenser
+            half_width:
+              value: 5.0
+              '@units': mm
+            peak_field:
+              value: 20.0
+              '@units': mT
+            tail_cutoff: 20.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: fixed
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 4.0
+              '@units': mm
+            outer_radius:
+              value: 30.0
+              '@units': mm
+            height:
+              value: 20.0
+              '@units': mm
+            label: condenser
+        aperture:
+          '@NX_class': NXaperture
+          description: multi-hole aperture strip (electromagnetic aperture changer), 30 um hole
+          shape: circle
+          size:
+            value: 30.0
+            '@units': um
+          material: Pt/Ir
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 130.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          geometry:
+            '@NX_class': NXparameters
+            outer_radius:
+              value: 6.0
+              '@units': mm
+            label: aperture 30 um
+        aperture_alignment:
+          '@NX_class': NXdeflector
+          name: aperture alignment deflector
+          type: dipole
+          current:
+            value: 0.0
+            '@units': mA
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 150.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x:
+              value: 0.0
+              '@units': mT
+            field_y:
+              value: 0.0
+              '@units': mT
+            length:
+              value: 8.0
+              '@units': mm
+            fringe:
+              value: 2.0
+              '@units': mm
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 4.0
+              '@units': mm
+            label: aperture align
+        stigmator:
+          '@NX_class': NXdeflector
+          name: electromagnetic stigmator (octupole coils, quadrupole excitation)
+          type: quadrupole
+          current:
+            value: 0.0
+            '@units': mA
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 195.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 2
+            pole_field:
+              value: 0.0
+              '@units': mT
+            reference_radius:
+              value: 2.0
+              '@units': mm
+            azimuth:
+              value: 0.0
+              '@units': deg
+            length:
+              value: 8.0
+              '@units': mm
+            fringe:
+              value: 2.0
+              '@units': mm
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 4.0
+              '@units': mm
+            poles: 8
+            label: stigmator
+        scan_coil_upper:
+          '@NX_class': NXdeflector
+          name: scan / beam-shift coil (upper)
+          type: dipole
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 215.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x:
+              value: 0.0
+              '@units': mT
+            field_y:
+              value: 0.0
+              '@units': mT
+            length:
+              value: 10.0
+              '@units': mm
+            fringe:
+              value: 2.0
+              '@units': mm
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 3.0
+              '@units': mm
+            label: scan coil 1
+        scan_coil_lower:
+          '@NX_class': NXdeflector
+          name: scan coil (lower, in the objective pole-piece gap)
+          type: dipole
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 232.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: multipole
+            order: 1
+            field_x:
+              value: 0.0
+              '@units': mT
+            field_y:
+              value: 0.0
+              '@units': mT
+            length:
+              value: 10.0
+              '@units': mm
+            fringe:
+              value: 2.0
+              '@units': mm
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 3.0
+              '@units': mm
+            label: scan coil 2
+        objective:
+          '@NX_class': NXelectromagnetic_lens
+          name: Gemini objective (magnetic part of the electrostatic/magnetic compound lens)
+          type: single
+          mode: focus on the specimen (WD 5 mm)
+          depends_on: transformations/z
+          transformations:
+            '@NX_class': NXtransformations
+            z:
+              value: 254.5
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: objective
+            half_width:
+              value: 4.0
+              '@units': mm
+            peak_field:
+              value: 0.2
+              '@units': T
+            tail_cutoff: 20.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: focus
+              rays: illumination
+              target: sample
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 2.5
+              '@units': mm
+            outer_radius:
+              value: 40.0
+              '@units': mm
+            height:
+              value: 30.0
+              '@units': mm
+            pole_piece_exit:
+              value: 255.5
+              '@units': mm
+            label: objective
+        post_specimen_lens:
+          '@NX_class': NXelectromagnetic_lens
+          name: home-built weak post-specimen lens (PSL) on a SmarAct hexapod
+          description: shielded single-coil lens, iron yoke with 6 mm bore; mounted on a SmarAct SmarPod (x, y, z shift and
+            tilt) between specimen and Timepix3
+          type: single
+          current:
+            value: 0.5
+            '@units': A
+          depends_on: transformations/tilt_y
+          transformations:
+            '@NX_class': NXtransformations
+            tilt_y:
+              value: 0.0
+              '@units': deg
+              '@transformation_type': rotation
+              '@vector':
+              - 0
+              - 1
+              - 0
+              '@depends_on': tilt_x
+            tilt_x:
+              value: 0.0
+              '@units': deg
+              '@transformation_type': rotation
+              '@vector':
+              - 1
+              - 0
+              - 0
+              '@depends_on': shift_x
+            shift_x:
+              value: 0.0
+              '@units': um
+              '@transformation_type': translation
+              '@vector':
+              - 1
+              - 0
+              - 0
+              '@depends_on': shift_y
+            shift_y:
+              value: 0.0
+              '@units': um
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 1
+              - 0
+              '@depends_on': z
+            z:
+              value: 308.0
+              '@units': mm
+              '@transformation_type': translation
+              '@vector':
+              - 0
+              - 0
+              - 1
+              '@depends_on': .
+          optics_model:
+            '@NX_class': NXparameters
+            model: glaser
+            role: post-specimen lens
+            half_width:
+              value: 3.0
+              '@units': mm
+            peak_field:
+              value: 0.0
+              '@units': T
+            tail_cutoff: 6.0
+            excitation:
+              '@NX_class': NXparameters
+              mode: fixed
+          geometry:
+            '@NX_class': NXparameters
+            bore_radius:
+              value: 3.0
+              '@units': mm
+            outer_radius:
+              value: 22.0
+              '@units': mm
+            height:
+              value: 18.0
+              '@units': mm
+            label: post-specimen lens
+          bore_entrance:
+            '@NX_class': NXaperture
+            description: entrance bore of the post-specimen lens yoke (limits the detected angles)
+            shape: circle
+            size:
+              value: 6.0
+              '@units': mm
+            material: soft iron
+            depends_on: transformations/z
+            transformations:
+              '@NX_class': NXtransformations
+              z:
+                value: 299.0
+                '@units': mm
+                '@transformation_type': translation
+                '@vector':
+                - 0
+                - 0
+                - 1
+                '@depends_on': .
+            geometry:
+              '@NX_class': NXparameters
+              outer_radius:
+                value: 22.0
+                '@units': mm
+              label: PSL bore
+      optics:
+        '@NX_class': NXem_optical_system
+        working_distance:
+          value: 5.0
+          '@units': mm
+        defocus:
+          value: 0.0
+          '@units': nm
+        probe: convergent
+        semi_convergence_angle:
+          value: 4.0
+          '@units': mrad
+      timepix3:
+        '@NX_class': NXdetector
+        type: pixel
+        description: Timepix3 hybrid pixel detector (Si sensor, 256 x 256 pixels, data-driven readout)
+        local_name: Timepix3 (below the objective, on the chamber floor port)
+        sensor_material: Si
+        sensor_thickness:
+          value: 300.0
+          '@units': um
+        x_pixel_size:
+          value: 55.0
+          '@units': um
+        y_pixel_size:
+          value: 55.0
+          '@units': um
+        number_of_pixels:
+        - 256
+        - 256
+        depends_on: transformations/z
+        transformations:
+          '@NX_class': NXtransformations
+          z:
+            value: 355.5
+            '@units': mm
+            '@transformation_type': translation
+            '@vector':
+            - 0
+            - 0
+            - 1
+            '@depends_on': .
+      stage:
+        '@NX_class': NXmanipulator
+        design: eucentric 5-axis stage
+        alias: specimen stage
+        tilt1:
+          value: 0.0
+          '@units': deg
+        rotation:
+          value: 0.0
+          '@units': deg
+  sample:
+    '@NX_class': NXsample
+    name: MoS2 monolayer on a holey-carbon TEM grid
+    is_simulation: true
+    physical_form: 2D crystal (monolayer, 2H polytype)
+    chemical_formula: MoS2
+    atom_types: Mo, S
+    thickness:
+      value: 0.65
+      '@units': nm
+    description: free-standing area of a MoS2 monolayer suspended over a hole of the carbon film
+    depends_on: transformations/z
+    transformations:
+      '@NX_class': NXtransformations
+      z:
+        value: 260.5
+        '@units': mm
+        '@transformation_type': translation
+        '@vector':
+        - 0
+        - 0
+        - 1
+        '@depends_on': .
+    structure:
+      '@NX_class': NXparameters
+      kind: 2H
+      lattice_constant:
+        value: 3.19
+        '@units': angstrom
+      layer_thickness:
+        value: 3.19
+        '@units': angstrom
+      rotation:
+        value: 0.0
+        '@units': deg

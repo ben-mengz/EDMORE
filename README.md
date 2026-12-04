@@ -24,17 +24,19 @@ Read the [architecture](docs/architecture.md) for the full picture.
 
 ## Cookbook
 
-Six recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Eight recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
 |---|---|---|
 | Script the TEM or SEM twin myself, without the assistant | [1. Drive the digital twins from Python](docs/cookbook/1-digital-twins.md) | Python |
 | Use the twins from Claude Code, Codex or my own agent, or change the tools the assistant gets | [2. Use the MCP servers](docs/cookbook/2-mcp.md) | nothing, or Python |
-| Teach the assistant a procedure | [3. Import a skill](docs/cookbook/3-skills.md) | Markdown |
+| Teach the assistant a procedure, or install a skill from GitHub that runs its own scripts | [3. Import a skill](docs/cookbook/3-skills.md) | Markdown |
 | Give the assistant a new tool written in JavaScript | [4. Install a plugin](docs/cookbook/4-plugins.md) | JavaScript |
 | Click through every twin function, and write my own | [5. The Python Workbench](docs/cookbook/5-workbench.md) | Python |
 | Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](docs/cookbook/6-tango.md) | Python, and JavaScript for a plugin |
+| Give my plugin a settings page in the app | [7. Give a plugin its own page](docs/cookbook/7-plugin-page.md) | JavaScript and HTML |
+| Build a plugin for my own instrument or code, with Python behind it | [8. Build your own plugin, step by step](docs/cookbook/8-build-a-plugin.md) | JavaScript and Python |
 
 All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters) and [`docs/plugin-examples/tango-twins`](docs/plugin-examples/tango-twins).
 
@@ -90,8 +92,9 @@ Your own things live in the app's data folder and are kept when you install a ne
 - [Getting started](docs/getting-started.md): install (including the unsigned-app warnings), the control panel, ask the
   assistant, use your own model, install plugins and skills, get a new version
 - [Digital twins](docs/digital-twin.md): the TEM (Titan 300 / Talos F200X) and SEM (GeminiSEM 500) twins, what they simulate and how to open them
-- [Cookbook](docs/cookbook/README.md): six recipes with tested examples: drive the twins from Python, use the MCP
-  servers, import a skill, install a plugin, the Python Workbench, control the twins through Tango
+- [Cookbook](docs/cookbook/README.md): seven recipes with tested examples: drive the twins from Python, use the MCP
+  servers, import a skill, install a plugin, the Python Workbench, control the twins through Tango, give a plugin its
+  own page
 - [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
   switching MCP servers on and off, editing and running the twins' MCP tools
 
@@ -105,7 +108,8 @@ Your own things live in the app's data folder and are kept when you install a ne
 
 - [Column reverse engineering (challenge 2.4)](challenges/column-reverse-engineering/README.md): a hidden as-built
   Titan column, driven lens by lens and deflector by deflector, observed only through camera images; work out where
-  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring)
+  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring). The hidden column
+  is the TEM twin's free lens control (`twin.column` over AutoScript, MCP tool `free_lens_control`).
 
 ### Extending and developing
 
@@ -115,12 +119,6 @@ Your own things live in the app's data folder and are kept when you install a ne
 - [Development](docs/development.md): running from source, configuration, API, tests
 - [Open-source projects](docs/open-source.md): the public projects this app is built on
 - [Problems to be solved](docs/problems-to-solve.md): open problems where help is welcome
-
-### Deployment and records
-
-- [Plan Judge](client/packages/plan-judge/README.md): the Workflow Engine, not included in the app
-- [Skill format](docs/skill-format-migration.md)
-- [Plugin decoupling plan](docs/plugin-decoupling-plan.zh.md) (Chinese)
 
 ## Status
 
@@ -133,4 +131,5 @@ and the tool editor run any Python you give them. See [trust boundaries](docs/ar
 
 ## Licence
 
-See [LICENSE](LICENSE). The Digital Twin, emtwin and the AutoScript client have their own terms.
+See [LICENSE](LICENSE). emtwin (`vendor/emtwin`) is under the same Apache-2.0 licence (see its `NOTICE`). The
+Digital Twin and the AutoScript client have their own terms.

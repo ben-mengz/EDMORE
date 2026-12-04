@@ -4,14 +4,17 @@ Every command of each device becomes one MCP tool (<device>_<command>), and ever
 writable, a write tool. A command that returns DevEncoded ('png', bytes) comes back as a picture. This is the idea
 of asyncroscopy's run_mcp.py (https://github.com/pycroscopy/asyncroscopy), cut down to one file.
 
-    python tango_mcp.py --port 8010 tango://127.0.0.1:10000/twin/tem/1#dbase=no tango://127.0.0.1:10000/twin/sem/1#dbase=no
+    python tango_mcp.py --port 8010 tango://127.0.0.1:10010/twin/tem/1#dbase=no tango://127.0.0.1:10010/twin/sem/1#dbase=no
 
 Then add http://127.0.0.1:8010/mcp in the app: control panel -> MCP servers -> + Connect an MCP server.
 """
 import argparse
 import inspect
 import json
+import os
 import re
+import sys
+import threading
 from typing import Optional
 
 import tango
@@ -87,6 +90,8 @@ def main():
     parser.add_argument("devices", nargs="+", help="Tango device addresses")
     parser.add_argument("--port", type=int, default=8010)
     a = parser.parse_args()
+    if os.environ.get("TANGO_MCP_LEAVE_WITH_STDIN"):    # started by the tango-twins plugin: leave when it goes
+        threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()
     mcp = FastMCP("Tango devices")
     for address in a.devices:
         print("added", add_device(mcp, address), "from", address, flush=True)

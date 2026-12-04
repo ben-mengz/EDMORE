@@ -4,6 +4,9 @@
 
 This guide takes you from the installer to asking the assistant to work with the two digital twins.
 
+> **Outside the HU Berlin network?** The default model, HU LLM, answers only inside the HU network. Set up
+> [your own model](#use-your-own-model) first, or the assistant cannot answer.
+
 ## Install
 
 The installers are not signed with a paid Apple or Microsoft certificate, so your computer warns you the first time you
@@ -11,6 +14,8 @@ open the app. The app is safe to open; the steps below tell your computer you tr
 version.
 
 ### macOS (Apple Silicon)
+
+_Not tested yet with a downloaded installer: these are the usual steps for an unsigned app._
 
 1. Open `Microscopy Hackathon 3-<version>-arm64.dmg` and drag the app to **Applications**.
 2. Open the app from **Applications**. macOS says it cannot verify the app. Select **Done** (or **Cancel**), not
@@ -32,7 +37,8 @@ Then open the app normally.
 ### Windows
 
 1. Run `Microscopy Hackathon 3 Setup <version>.exe`.
-2. If a blue **Windows protected your PC** window appears, select **More info**, then **Run anyway**.
+2. If a blue **Windows protected your PC** window appears, it shows only **Don't run** at first. Select **More info**
+   (the link under the text), then the **Run anyway** button that appears.
 3. Follow the installer. You can change the install folder.
 
 If your browser blocks the download, keep it: in Edge open **Downloads**, then **…** next to the file → **Keep** →
@@ -50,7 +56,8 @@ no personal key but answers only inside the HU Berlin network. Anywhere else, [u
 ## The control panel
 
 The control panel is the app's home. Open it again any time with `Cmd+,` (Windows: `Ctrl+,`) or from the menu bar
-(Windows: system tray) icon.
+(Windows: system tray) icon. Closing the windows keeps the app and the twins running there; `Cmd+Q` (Windows: `Ctrl+Q`)
+or **Quit Completely** stops everything.
 
 | Tab | What it is for |
 |---|---|
@@ -97,15 +104,24 @@ saved only on your computer.
 
 1. Control panel → **Models** → **Open model settings**. The workspace opens **Settings → Models**.
 2. Select **+ OpenAI-compatible**.
-3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL), **API key** and **Model**.
+3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL) and **API key**, then select
+   **Find models**: the app asks the endpoint which models it serves (`/models`) and lists them under **Model**. Pick
+   one there, so the name is exactly right (the list also appears by itself once you leave the Endpoint or API key
+   box). If the endpoint has no model list, type the model name instead; **Test** refuses a name the list does not have.
 4. Select **Test**. The app asks the model a few short questions and shows what works: answering, tool calls, reading
    a picture, and each of the four ways servers switch thinking on (`reasoning_effort`, `enable_thinking`,
    `chat_template_kwargs.enable_thinking`, `thinking.type`). This takes up to a minute.
-5. Choose the options the test unlocked:
-   - **Send pictures from tools to the model**, if it read the test picture. The model then sees the twins' images.
-   - **Thinking**: one of the ways that worked, or **Off**.
+5. The test turns on what worked; change it if you like:
+   - **Send pictures from tools to the model**, ticked if it read the test picture. The model then sees the twins'
+     images.
+   - **Thinking**: the first way that worked, or **Off** if none did. Choose **Off** for faster answers.
 
    Without a test, both stay off. If you change the endpoint or model, test again.
+
+   ![Models: Find models, Test, and what the test of HU llm3 found](cookbook/images/models-test.png)
+
+   Here HU llm3 answered, called a tool and read the picture, so **Send pictures from tools to the model** is ticked;
+   of the four thinking switches only `chat_template_kwargs.enable_thinking` worked, so **Thinking** is set to it.
 6. Select **Save**, then **Use**.
 
 The new model also appears in the selector under the message box. If the test shows that tool calls failed, the

@@ -1,10 +1,10 @@
 // Microscopy Hackathon 3: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
 // Each twin has its own MCP server and its own direct API, on ports the person chooses (ports.mjs, Twins tab).
 // There is no login, no cloud mode, no Wiki and no Tango.
-import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard } from 'electron'
+import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Supervisor } from './supervisor.mjs'
 import { PluginManager, resolvePluginSpec } from './plugins.mjs'
@@ -15,7 +15,8 @@ import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
 import { TwinController } from './twin.mjs'
-import { useSplitLayout } from './split-layout.mjs'
+import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
+import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
@@ -93,17 +94,22 @@ function semTwinWindow(url) {
   window.on('page-title-updated', event => event.preventDefault())
   window.once('closed', () => semTwin.windowLost(window))
   window.webContents.once('render-process-gone', () => semTwin.windowLost(window))
+  // The same draggable split as the TEM twin (Meng 2026-12-04: the SEM columns could not be resized).
+  useSplitLayout(window, SEM_SPLIT)
   void window.loadURL(url)
   return window
 }
 
 // The twins' Python Workbench: every function is a script that can be read, edited and run against the twin.
 const workbenches = {}
-function workbenchWindow(key, url) {
+function workbenchWindow(key, url) { pageWindow(`workbench-${key}`, `${t(key === 'tem' ? 'temTwin' : 'semTwin')} · Workbench`, url) }
+
+// A web page in a window of its own (a twin's Workbench, a plugin's page), kept on that page's own address.
+function pageWindow(key, title, url) {
   let window = workbenches[key]
   if (!window || window.isDestroyed() || !window.webContents.getURL().startsWith(url)) {
     if (window && !window.isDestroyed()) window.destroy()
-    window = workbenches[key] = new BrowserWindow({ width: 1400, height: 950, title: `${t(key === 'tem' ? 'temTwin' : 'semTwin')} · Workbench`,
+    window = workbenches[key] = new BrowserWindow({ width: 1400, height: 950, title,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } })
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (event, target) => { if (new URL(target).origin !== new URL(url).origin) event.preventDefault() })
@@ -168,8 +174,9 @@ function applicationMenu() {
     ...(twin ? [{ label: t('temTwin'), accelerator: 'CmdOrCtrl+Shift+T', click: () => void openTwin(twin) }] : []),
     ...(semTwin ? [{ label: t('semTwin'), accelerator: 'CmdOrCtrl+Shift+S', click: () => void openTwin(semTwin) }] : []),
     { type: 'separator' },
-    { id: 'background', label: t('background'), accelerator: 'CmdOrCtrl+Q', click: background },
-    { id: 'quit-completely', label: t('fullQuit'), accelerator: 'CmdOrCtrl+Shift+Q', click: () => app.quit() },
+    // Cmd+Q quits everything, as people expect on a Mac; closing the windows keeps the twins running in the background.
+    { id: 'background', label: t('background'), click: background },
+    { id: 'quit-completely', label: t('fullQuit'), accelerator: 'CmdOrCtrl+Q', click: () => app.quit() },
   ] }, { role: 'editMenu' }, { role: 'viewMenu' }]))
 }
 
@@ -278,6 +285,8 @@ async function main() {
   await mkdir(dataDir, { recursive: true })
   preferencesPath = join(dataDir, 'preferences.json')
   ports = await readPorts(dataDir)
+  // Plugins keep their own files under the data folder and read the twins' ports from ports.json.
+  process.env.EDMORE_DATA_DIR = dataDir
   // Packaged builds keep their own data: ~/.dsh belongs to any source EDMORE client on this machine.
   const resources = app.isPackaged ? process.resourcesPath : process.env.EDMORE_DESKTOP_PAYLOAD_ROOT
   if (resources) {
@@ -287,7 +296,12 @@ async function main() {
     process.env.EDMORE_FEATURE_PACKAGES = JSON.stringify(featurePackages)
     // The assistant's working folder (files it reads and writes, shell commands): kept with the user's data.
     process.env.EDMORE_WORKSPACE ||= join(dataDir, 'workspace')
+    // The assistant has a shell (bash on macOS, PowerShell on Windows) and write/edit, confined by the sandbox to this
+    // workspace, so it can run a skill's scripts (Meng, 2026-12-04). EDMORE_NO_SHELL_TOOLS=1 turns them off again.
     await mkdir(process.env.EDMORE_WORKSPACE, { recursive: true })
+    // Windows: the shell's sandbox labels the workspace before each command, which needs full control of it
+    // (a data folder on another drive, e.g. F:\, often inherits only Modify). Only this folder is changed.
+    await grantWorkspaceToUser(process.env.EDMORE_WORKSPACE)
     process.env.EDMORE_DEFAULT_PROJECT ||= 'Digital twins'
     await moveProjectsOutOfRuntime(join(process.env.DSH_HOME, 'edmore', 'workspace.json'), join(dataDir, 'runtime'), process.env.EDMORE_WORKSPACE)
     await applyModelDefault(process.env.DSH_HOME)
@@ -304,6 +318,10 @@ async function main() {
       page: pathToFileURL(join(here, 'renderer/setup.html')).href, onCancel: () => { quitting = true; app.quit() } })
     runtimeChanged = await releaseStaleProfileLink(process.env.DSH_HOME, runtime.paths.client)
     Object.assign(config, { root: runtime.paths.client, node: layout.nodeBin })
+    // Plugins that need Python packages of their own install them with the app's uv (docs/plugin-examples/tango-twins).
+    process.env.EDMORE_UV = layout.uv
+    // Installing a plugin runs the bundled pnpm; a fresh computer has no pnpm (or Node) of its own.
+    process.env.EDMORE_PNPM_BIN = layout.pnpmBin
     // Windows spells the variable Path; toolEnv keeps whichever spelling the environment uses.
     const env = toolEnv(layout), key = Object.keys(env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
     process.env[key] = env[key]
@@ -320,6 +338,12 @@ async function main() {
   if (bundled) {
     const python = runtime.paths.python, launcher = join(runtime.paths.mcp, 'twin_mcp.py')
     scriptPython = python
+    // The Data panel's Import reads files with the app's Python (runtime/edmore_data.py, backend data-import.ts).
+    process.env.EDMORE_PYTHON = python
+    // `python` in the assistant's shell is the app's Python (twins' packages, numpy, Pillow …): skills' scripts run with it.
+    const pathKey = Object.keys(process.env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
+    process.env[pathKey] = [dirname(python), process.env[pathKey]].filter(Boolean).join(delimiter)
+    process.env.EDMORE_DATA_SCRIPT = join(runtime.paths.mcp, 'edmore_data.py')
     // New Workbench functions are saved in the data folder, so they survive an app update (the runtime is replaced).
     const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem') }
     // Each twin's own MCP server, on its MCP port, reaching the twin through its direct API port.
@@ -334,6 +358,14 @@ async function main() {
     })
     twin = new TwinController({ python, root: runtime.paths.twin, createWindow: twinWindow, mcp: temMcp, ports: () => ports.tem, env: workbenchEnv })
     twin.on('state', publish)
+    // macOS App Nap slows a hidden window's page, and the TEM simulation runs in that page: keep the app awake while
+    // the TEM twin starts or runs.
+    let napBlock = null
+    twin.on('state', state => {
+      const on = ['starting', 'running'].includes(state.phase)
+      if (on && napBlock === null) napBlock = powerSaveBlocker.start('prevent-app-suspension')
+      else if (!on && napBlock !== null) { powerSaveBlocker.stop(napBlock); napBlock = null }
+    })
     semTwin = new SemTwinController({ python, root: runtime.paths.sem, createWindow: semTwinWindow, mcp: semMcp, ports: () => ports.sem, env: workbenchEnv })
     toolEditor = new ToolEditor({ python, caller: join(runtime.paths.mcp, 'mcp_call.py'), directory: join(dataDir, 'tools'),
       twins: { tem: { controller: twin, server: temMcp, original: join(runtime.paths.twin, 'tem_twin3', 'mcp_server.py'), url: () => mcpUrl(ports.tem.mcp) },
@@ -370,7 +402,10 @@ async function main() {
         for (const key of running) await controllers[key]().stop()
         ports = next
         publish()
-        for (const key of running) await controllers[key]().start().catch(() => {})
+        // Let the old twin's window and its AutoScript clients go before the new one starts (a restart right after the
+        // stop left the TEM twin "Starting…" after a microscope change).
+        if (running.length) await new Promise(resolve => setTimeout(resolve, 1500))
+        for (const key of running) await controllers[key]().start().catch(error => console.error(`${key} twin restart: ${error.message}`))
         // The assistant reads the MCP addresses when it starts.
         if (changed.length) await restartAssistant().catch(error => supervisor.publish({ error: error.message }))
         return { ports }
@@ -423,6 +458,14 @@ async function main() {
   ipcMain.handle('edmore:plugins', async (event, operation, value) => {
     assertSender(event)
     if (operation === 'list') return plugins.list()
+    // A plugin's own page (package.json "edmore": { "page": ... }), served by the assistant (docs/cookbook/7-plugin-page.md).
+    if (operation === 'openPage') {
+      const page = (await plugins.list()).rows.find(row => row.id === value?.id)?.page
+      if (!page) throw new Error('This plugin has no page')
+      if (!['running', 'external'].includes(supervisor.state.phase)) throw new Error(t('notReady'))
+      pageWindow(`plugin-${value.id}`, page.title, `${supervisor.endpoint}${page.path}`)
+      return { ok: true }
+    }
     if (operation === 'previewToggle') return plugins.previewToggle(value?.id, value?.enabled)
     if (operation === 'pick') {
       const picked = await dialog.showOpenDialog(panel, { title: t('pluginChoose'),
@@ -468,6 +511,24 @@ async function main() {
     if (operation === 'list') return skills.list()
     if (operation === 'tools') return skills.tools()
     if (operation === 'parse-support') return skills.parseSupport(value)
+    if (operation === 'import-folder') {
+      // A skill folder or a .zip of one, with its scripts and templates (skill-install.mjs).
+      const picked = await dialog.showOpenDialog(panel, { title: 'Import a skill folder or .zip',
+        properties: process.platform === 'darwin' ? ['openFile', 'openDirectory'] : value === 'zip' ? ['openFile'] : ['openDirectory'],
+        filters: [{ name: 'Skill (.zip)', extensions: ['zip'] }] })
+      if (picked.canceled || !picked.filePaths[0]) return null
+      if (mutationBusy) throw new Error(t('pluginBusy'))
+      mutationBusy = true
+      try {
+        return await skills.importFolder(picked.filePaths[0], async info => {
+          const scripts = info.scripts.length ? `\n\nScripts included (the assistant may run them in its sandbox, which can write only in the workspace folder): ${info.scripts.join(', ')}` : ''
+          const answer = await dialog.showMessageBox(panel, { type: 'question', message: info.exists ? `Replace the installed skill "${info.name}"?` : `Install the skill "${info.name}"?`,
+            detail: `${info.description}\n\n${info.files.length} files, ${Math.ceil(info.bytes / 1024)} KB:\n${info.files.slice(0, 25).map(file => file.path).join('\n')}${info.files.length > 25 ? '\n…' : ''}${scripts}`,
+            buttons: [info.exists ? 'Replace' : 'Install', t('cancel')], defaultId: 0, cancelId: 1 })
+          return answer.response === 0
+        })
+      } finally { mutationBusy = false }
+    }
     if (operation !== 'save') throw new Error('Unknown skill operation')
     if (mutationBusy) throw new Error(t('pluginBusy'))
     mutationBusy = true

@@ -1,7 +1,7 @@
 """
 Quick start: drive the hidden column and measure two things from camera images.
 
-    python -m column_oracle.server --level L1 --seed 3 &      # in one terminal (or skip: --local below)
+    python -m tem_twin3.column_oracle.server --level L1 --seed 3 &   # in vendor/talos-twin (or skip: --local below)
     python examples/quickstart.py                             # talks to the server
     python examples/quickstart.py --local                     # runs the oracle in this process
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "vendor" / "talos-twin"))          # the TEM twin: tem_twin3.column_oracle
 
 GRATING_PERIOD_M = 463e-9
 
@@ -51,10 +51,10 @@ def main():
     ap.add_argument("--seed", type=int, default=3)
     a = ap.parse_args()
     if a.local:
-        from column_oracle import ColumnOracle
+        from tem_twin3.column_oracle import ColumnOracle
         col = ColumnOracle(a.level, a.seed)
     else:
-        from column_oracle.client import ColumnClient
+        from tem_twin3.column_oracle.client import ColumnClient
         col = ColumnClient()
     print("hidden at this level:", col.hidden_parameters())
     col.reset()

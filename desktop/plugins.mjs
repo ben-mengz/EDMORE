@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, rename, mkdir, cp, rm } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
-import { isAbsolute, join, dirname } from 'node:path'
+import { basename, delimiter, isAbsolute, join, dirname, win32 } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { normalizeMcp, publicMcp, mcpPatch } from './mcp-settings.mjs'
 import { tarCommand } from './tar.mjs'
@@ -49,6 +50,16 @@ export function pluginPatch(state, builtins = []) {
   ]
 }
 
+// A plugin may bring a page of its own, served by the assistant's web server: package.json
+//   "edmore": { "page": { "title": "Tango", "path": "/plugins/tango-twins/" } }
+// The control panel shows an Open page button for it (docs/cookbook/7-plugin-page.md).
+export function pluginPage(manifest) {
+  const page = manifest?.edmore?.page
+  if (!page || typeof page.title !== 'string' || !page.title.trim() || typeof page.path !== 'string') return undefined
+  if (!/^\/plugins\/[A-Za-z0-9._~\/-]*$/.test(page.path) || page.path.includes('..')) return undefined
+  return { title: page.title.trim().slice(0, 60), path: page.path }
+}
+
 export function validatePluginDependencies(rows) {
   const byId = new Map(rows.map(row => [row.id, row]))
   for (const row of rows) {
@@ -92,6 +103,41 @@ export function planPluginToggle(rows, id, enabled) {
   }
   validatePluginDependencies([...next.values()])
   return [...next.values()].filter(row => Boolean(row.disabled) !== Boolean(original.get(row.id).disabled)).map(row => ({ id: row.id, disabled: row.disabled }))
+}
+
+// The environment of a plugin command: the app's Node, its pnpm and the client's tools come first on the path. Windows
+// spells the variable Path, and a second PATH key next to it leaves which one a child reads to chance, so keep one.
+export function commandEnv(config, base = process.env) {
+  const env = { ...base }
+  delete env.NODE_OPTIONS
+  delete env.ELECTRON_RUN_AS_NODE
+  const keys = Object.keys(env).filter(name => name.toLowerCase() === 'path')
+  const key = keys[0] ?? 'PATH', current = keys.map(name => env[name]).filter(Boolean)
+  for (const name of keys) delete env[name]
+  env[key] = [dirname(config.node), base.EDMORE_PNPM_BIN, join(config.root, 'node_modules', '.bin'), ...current].filter(Boolean).join(delimiter)
+  return env
+}
+
+// pnpm on Windows reads a `file:` path on another drive as relative to the project and fails with ENOENT
+// (`<profile>\\G:\\...`). A local plugin on another drive is copied next to the app's data first, on the profile's drive.
+export function crossDrive(path, base, platform = process.platform) {
+  if (platform !== 'win32') return false
+  return win32.parse(path).root.toLowerCase() !== win32.parse(base).root.toLowerCase()
+}
+
+export async function stageLocalPlugin(target, name, directory, base, platform = process.platform) {
+  const path = target.startsWith('file:') ? target.slice(5) : undefined
+  if (!path || !isAbsolute(path) || !crossDrive(path, base, platform)) return target
+  const copy = join(directory, 'sources', name.replace(/[^A-Za-z0-9._-]+/g, '_'))
+  await rm(copy, { recursive: true, force: true })
+  await mkdir(copy, { recursive: true })
+  if (/\.(tgz|tar\.gz)$/.test(path)) {
+    const file = join(copy, basename(path))
+    await cp(path, file)
+    return `file:${file}`
+  }
+  await cp(path, copy, { recursive: true, filter: source => !/[\\/](node_modules|\.git)([\\/]|$)/.test(source.slice(path.length)) })
+  return `file:${copy}`
 }
 
 export class PluginManager {
@@ -191,24 +237,30 @@ export class PluginManager {
   }
 
   async command(operation, spec = '') {
-    const env = { ...process.env, PATH: [dirname(this.config.node), join(this.config.root, 'node_modules/.bin'), process.env.PATH ?? ''].join(process.platform === 'win32' ? ';' : ':') }
-    delete env.NODE_OPTIONS
-    delete env.ELECTRON_RUN_AS_NODE
+    const env = commandEnv(this.config)
     const result = await this.run(this.config.node, ['--import', 'tsx/esm',
       fileURLToPath(new URL('./profile-inspector.mjs', import.meta.url)), this.config.root, this.config.profile, operation, spec],
     { cwd: this.config.root, env, windowsHide: true, timeout: operation === 'list' ? 15000 : 120000, maxBuffer: 1024 * 1024 })
     return result.stdout
   }
 
+  // The installed package's manifest, from the profile's node_modules (where `dsh plugin add` puts it).
+  async manifest(name) {
+    const home = process.env.DSH_HOME || join(homedir(), '.dsh')
+    try { return JSON.parse(await readFile(join(home, 'profiles', this.config.profile, 'node_modules', packageName(name), 'package.json'), 'utf8')) }
+    catch { return undefined }
+  }
+
   async list() {
     const state = await this.read()
     const inventory = JSON.parse(await this.command('list'))
+    const pages = Object.fromEntries(await Promise.all(state.added.map(async row => [row.id, pluginPage(await this.manifest(row.name))])))
     return { rows: [...inventory.rows.map(row => ({ ...row, source: 'base',
       base_disabled: row.disabled,
       overridden: Object.hasOwn(state.disabled, row.id),
       disabled: Object.hasOwn(state.disabled, row.id) ? state.disabled[row.id] : row.disabled })),
     ...state.added.map(row => ({ id: row.id, name: row.name, source: 'desktop', removable: true,
-      disabled: state.disabled[row.id] ?? false })),
+      disabled: state.disabled[row.id] ?? false, page: pages[row.id] })),
     ...state.packages.filter(name => !state.added.some(row => row.name === name)).map(name => ({
       id: `package:${name}`, name, source: 'desktop', removable: true, kind: 'package', disabled: false,
     }))], bundles: inventory.bundles }
@@ -243,7 +295,7 @@ export class PluginManager {
     this.busy = true
     try {
       const before = JSON.parse(await this.command('list'))
-      await this.command('add', target)
+      await this.command('add', await stageLocalPlugin(target, name, this.directory, this.directory))
       const inventory = JSON.parse(await this.command('list'))
       const state = await this.read()
       if (!state.packages.includes(name) && !before.bundles.includes(name) && !before.rows.some(row => row.name === name)) state.packages.push(name)

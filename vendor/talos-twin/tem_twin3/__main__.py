@@ -330,17 +330,13 @@ def main(argv=None):
     log.info("AutoScript calls: %d act on the twin, %d report 'not modelled', %d answered from a typed state store",
              n_twin, n_na, len(RETURN_TYPE) - n_twin - n_na)
 
-    # Auto align requested from the twin page: run the AutoScript-only aligner as a normal AutoScript client
-    runner = {"aligner": None}
+    # The hackathon app has no Auto align on the twin page (Meng 2026-12-04): the page no longer asks for one.
 
     from . import exitwave as _ew
     _ew.on_change(lambda payload: link.send_event(**payload))   # wave chosen by AutoScript or the workbench -> page
 
     def on_event(msg):
         kind = msg.get("type")
-        if kind == "stop" and runner["aligner"]:
-            runner["aligner"].stop_requested = True
-            return
         if kind in ("msmap", "msimg"):                  # live view of a multiscale specimen (tem_twin3/multiscale)
             from .multiscale import twin_bridge
             twin_bridge.page_request(link, msg)
@@ -411,36 +407,6 @@ def main(argv=None):
             except Exception as ex:
                 link.send_event(type="log", text="Could not read the alignment scripts: %s" % ex)
             return
-        if kind != "autoalign" or runner["aligner"]:
-            return
-        from autoscript_tem_microscope_client import TemMicroscopeClient
-        from .autoalign import AutoAligner
-        client = TemMicroscopeClient()
-        try:
-            client.connect(scope_host, a.port)
-            aligner = runner["aligner"] = AutoAligner(
-                client,
-                progress=lambda step, status, text: link.send_event(type="progress", step=step, status=status, text=text),
-                log=lambda text: (log.info(text), link.send_event(type="log", text=text)))
-            ap = msg.get("apertures")                # chosen in the page's aperture dialog
-            if ap:
-                from .autoalign import aperture_plan
-                ap = aperture_plan(ap.get("c2"), ap.get("objective"), ap.get("sa"), ap.get("objective_at_high_mag"))
-            moved = _alignment_spot(link)              # multiscale specimen: start on support film
-            try:
-                aligner.run(fix=bool(msg.get("fix", True)), steps=msg.get("steps"), apertures=ap or None)
-            finally:
-                if moved:
-                    link.set(stage=moved)
-        except Exception as ex:
-            link.send_event(type="log", text="Auto align (AutoScript) failed: %s" % ex)
-        finally:
-            runner["aligner"] = None
-            try:
-                client.disconnect()
-            except Exception:
-                pass
-            link.send_event(type="done")
 
     link.on_event = on_event
 

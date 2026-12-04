@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-edmore-core'
 export type { EdmoreEvent } from '@deepseek-ai/dsh-edmore-contracts'
 import { randomUUID } from 'node:crypto'
 import { unchangedExecutorDispatch, emptyOutputAction } from './workflow-dispatch.ts'
-import { isThinkingFormat, parseProbe, probeModel, type ModelProbe, type ThinkingFormat } from './model-probe.ts'
+import { isThinkingFormat, listModels, parseProbe, probeModel, type ModelProbe, type ThinkingFormat } from './model-probe.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { loadSkillDirectory } from '../../../skill-format.mjs'
@@ -299,6 +299,81 @@ export function executorRoleForMcpAgent(agent: string): string {
   return `executor:${agent}`
 }
 
+/** The Data panel's items (backend data-import.ts), as the assistant reads them. */
+export interface DatasetService {
+  list(): Promise<Array<Record<string, unknown>>>
+  view(id: string, options: Record<string, unknown>): Promise<{ png: Buffer, view: Record<string, unknown>, details: Record<string, unknown> }>
+}
+
+/** Whether the model of this tool call takes images (the same check the MCP client makes before it sends one). */
+async function imageStore(agentCtx: Context, exec: any): Promise<{ store?: { saveImages(images: Array<{ data: Buffer, mediaType: string }>): Promise<unknown[]> }, reason?: string }> {
+  const store = agentCtx.get('attachments' as any) as any
+  if (!store) return { reason: 'no attachment store is mounted' }
+  const routed = exec?.agent?.session?.requestHeader?.()?.config
+  const provider = routed?.provider ?? exec?.agent?.options?.provider, model = routed?.model ?? exec?.agent?.options?.model
+  const llm = agentCtx.get('llm' as any) as any
+  if (!provider || !model || !llm) return { reason: 'the current model could not be resolved' }
+  try {
+    const info = await llm.resolveModelInfo(provider, model, exec.signal)
+    if (!info?.inputModalities?.includes('image')) return { reason: `model "${model}" does not take images (turn image input on in Settings → Models after a Test)` }
+  } catch { return { reason: 'the current model could not be verified' } }
+  return { store }
+}
+
+/** data_list and data_view: the pictures the tools took and the files the person imported into the Data panel. */
+export function registerDataTools(agentCtx: Context, dataset: DatasetService | undefined): void {
+  if (!dataset) return
+  agentCtx.tools.register({
+    name: 'data_list',
+    description: 'List the data in the Data panel, newest first: pictures the tools took and files the user imported (images, stacks, 4D-STEM). Gives each item\'s id, shape, calibration and file path.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'object', additionalProperties: true }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value) }] },
+    execute: async () => ({ items: await dataset.list() }),
+  } as any)
+  agentCtx.tools.register({
+    name: 'data_view',
+    description: 'Look at one Data panel item by id (from data_list): its numbers, metadata and the picture. For a stack give frame; for 4D-STEM give scan_y and scan_x for the diffraction pattern there, or neither for the summed image.',
+    parameters: {
+      type: 'object',
+      properties: { id: { type: 'string' }, index: { type: 'integer', minimum: 0 }, frame: { type: 'integer', minimum: 0 }, scan_y: { type: 'integer', minimum: 0 }, scan_x: { type: 'integer', minimum: 0 }, log: { type: 'boolean' } },
+      required: ['id'], additionalProperties: false,
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: any) => [
+        { type: 'text', text: JSON.stringify({ ...value, picture: undefined }) },
+        ...value?.picture ? [{ type: 'image', attachment: value.picture }] : [],
+      ],
+    },
+    execute: async (args: unknown, exec: any) => {
+      const input = asRecord(args)
+      const number = (name: string) => input[name] === undefined ? undefined : Number(input[name])
+      const result = await dataset.view(String(input.id ?? ''), { index: number('index'), frame: number('frame'), scan_y: number('scan_y'), scan_x: number('scan_x'), log: input.log === undefined ? undefined : input.log === true })
+      const { store, reason } = await imageStore(agentCtx, exec)
+      if (!store) return { ...result.details, view: result.view, picture_note: `The picture is not attached: ${reason}. Use the numbers instead.` }
+      const [picture] = await store.saveImages([{ data: result.png, mediaType: 'image/png' }])
+      return { ...result.details, view: result.view, picture }
+    },
+  } as any)
+}
+
+/** The backend's skill installer (backend skill-install.ts). */
+export interface SkillInstallService {
+  request(url: string, context: { callId?: string, sessionId?: string, signal?: AbortSignal }): Promise<Record<string, unknown>>
+}
+
+/** install_skill: install a skill folder from a GitHub link; the person confirms it in the conversation first. */
+export function registerSkillInstallTool(agentCtx: Context, installer: SkillInstallService | undefined, sessionId?: string): void {
+  if (!installer) return
+  agentCtx.tools.register({
+    name: 'install_skill',
+    description: 'Install a skill from a GitHub link the user gives (repository, folder or SKILL.md link). Downloads the whole skill folder (SKILL.md, scripts, references, templates); the user confirms in the conversation before it is installed. Afterwards load it with the skill tool.',
+    parameters: { type: 'object', properties: { url: { type: 'string', description: 'The GitHub link exactly as the user gave it.' } }, required: ['url'], additionalProperties: false },
+    output: { schema: { type: 'object', additionalProperties: true }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value) }] },
+    execute: async (args: unknown, exec: any) => installer.request(String(asRecord(args).url ?? ''), { callId: exec?.callId, sessionId, signal: exec?.signal }),
+  } as any)
+}
+
 export function roleAllowsMcpAgent(role: string, agent: string): boolean {
   const executionRole = role.split('@')[0]!
   if (executionRole === 'orchestrator') return true
@@ -518,13 +593,11 @@ export class EdmoreLlmProviderManager {
     return profile
   }
 
-  /** Test an endpoint and model; a blank key uses the one saved for that profile. */
-  async probe(input: LlmProviderInput): Promise<ModelProbe> {
+  /** The endpoint and key a test uses: the form's values, else the ones saved for that profile. */
+  private async endpointOf(input: LlmProviderInput) {
     await this.ready()
     const id = optionalString(input.id)
     const saved = id === undefined ? undefined : this.profiles().find(profile => profile.id === this.normalizeProviderId(id))
-    const model = optionalString(input.model) || saved?.model
-    if (model === undefined) throw new Error('model is required')
     const baseURL = optionalString(input.baseURL) || optionalString(input.base_url) || saved?.baseURL
       || (saved?.id === 'openai' ? 'https://api.openai.com/v1' : undefined)
     if (baseURL === undefined) throw new Error('endpoint is required')
@@ -533,6 +606,20 @@ export class EdmoreLlmProviderManager {
       const credentials = this.ctx.get('credentials' as never) as { resolve?(ref: string): Promise<{ value: string } | undefined> } | undefined
       apiKey = (await credentials?.resolve?.(credentialRefName(saved.apiKeyEnv)))?.value
     }
+    return { saved, baseURL, apiKey }
+  }
+
+  /** The models the endpoint serves, so the user picks a name instead of typing it. */
+  async models(input: LlmProviderInput): Promise<string[]> {
+    const { baseURL, apiKey } = await this.endpointOf(input)
+    return listModels({ baseURL, apiKey })
+  }
+
+  /** Test an endpoint and model; a blank key uses the one saved for that profile. */
+  async probe(input: LlmProviderInput): Promise<ModelProbe> {
+    const { saved, baseURL, apiKey } = await this.endpointOf(input)
+    const model = optionalString(input.model) || saved?.model
+    if (model === undefined) throw new Error('model is required')
     const probe = await probeModel({ baseURL, model, apiKey })
     // A probe of the saved profile's own endpoint names it as saved, so the options can be kept.
     return saved !== undefined && (saved.baseURL ?? '') === '' && baseURL === 'https://api.openai.com/v1' ? { ...probe, baseURL: '' } : probe
@@ -1212,6 +1299,8 @@ export class EdmoreAgentLoopBridge {
             },
           })
         }
+        registerDataTools(agentCtx, this.ctx.get('edmoreDataset' as any) as unknown as DatasetService | undefined)
+        if (!role.includes('@')) registerSkillInstallTool(agentCtx, this.ctx.get('edmoreSkillInstaller' as any) as unknown as SkillInstallService | undefined, sessionId)
         const allow = allowedToolNamesForRole(role, agentCtx.tools.schemas().map(schema => schema.name))
         if (allow !== undefined) agentCtx.tools.restrict({ allow })
         if (options.retryToolName) agentCtx.tools.restrict({ allow: [options.retryToolName, 'skill', 'edmore_read_evidence'] })
@@ -1318,7 +1407,9 @@ export class EdmoreAgentLoopBridge {
       'Call executable EDMORE definitions Workflows, and knowledge or guidance documents Skills. Workflows remain stored in the compatible Harness skill registry and SKILL.md files; load the matching definition before discussing or planning it.',
       'Distinguish the installed Judge plugin from per-message Workflow mode. When mode is off or Judge is unavailable, use Skills normally with permitted tools, preserving device selection, safety confirmations, prerequisites and result verification. Workflow metadata alone does not require switching modes. Only an available Judge provides Workflow mode: prepare a reviewed plan and wait for separate approval. Never bypass a pending, active or paused plan. Judge failure cancels existing workflows; never continue those as ordinary tool calls. New user requests may use ordinary Skills. Disabling Judge does not grant tool permissions.',
       'Do not claim that hardware has been changed unless an approved MCP tool result proves it.',
-      'Pictures that tools return are shown to the user automatically, under the tool call in the conversation. Never write image links or Markdown images for them, and never invent file names or URLs; refer to "the picture above" instead. If you cannot see a picture yourself, say so rather than describing it.',
+      // Kept short on purpose: the longer wording (image links, invented file names, "the picture above") made
+      // llm3 (HU) write its tool calls as text instead of calling the tools, with the full tool list.
+      'Pictures from tools are shown to the user automatically; do not write image links.',
       'For destructive, acquisition, server submission, or hardware-changing actions, honor tool permissions and obtain the required user confirmation before acting; normal Skill mode does not remove safety gates. Never interpret a request for an explanation or a draft as execution authorization.',
       'Use English for user-facing replies and status messages. Do not tell users to enable Workflow mode merely to get an answer or follow a Skill. Only report a plan as submitted, approved or executed when the corresponding system result proves it.',
     ].join('\n')
@@ -1429,11 +1520,17 @@ export class EdmoreAgentLoopBridge {
           call_id: sessionEvent.data.message.source.callId,
           is_error: wrapped ? block.isError : message.isError === true,
           content,
-          text: contentText([...content]),
+          text: explainToolError(contentText([...content])),
         },
       }, event.session_id))
     }
   }
+}
+
+// The Windows shell sandbox reports a folder it cannot label as a bare Win32 error; say what to do instead.
+export function explainToolError(text: string): string {
+  return text.replace(/SetNamedSecurityInfoW failed \(Win32 5\): grantWrite\(([^)]+)\)/g, (raw, folder: string) =>
+    `${raw}. The app cannot set permissions on ${folder}: give your user full control of that folder, or choose a project folder under your user folder.`)
 }
 
 export function parseToolArguments(raw: string): Record<string, unknown> {

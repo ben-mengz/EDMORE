@@ -81,10 +81,14 @@ def _settings():
 
 
 def _import_emtwin():
+    """EDMORE's own emtwin (vendor/emtwin); full_simulation.emtwin_path only for a development copy elsewhere."""
     path = _settings().get("emtwin_path")
     if path and str(path) not in sys.path and os.path.isdir(str(path)):
         sys.path.insert(0, str(path))
-    import emtwin  # noqa: F401
+        import emtwin  # noqa: F401
+    else:
+        from . import edmore_emtwin
+        edmore_emtwin.load()
     from emtwin.TwinSim import TwinSim
     from emtwin import MicroscopeBuilder as MB
     from emtwin.RaySim import Rays
@@ -98,8 +102,8 @@ def available():
         import abtem
         return True, "emtwin + abTEM %s" % abtem.__version__
     except Exception as ex:
-        return False, ("emtwin is not installed (%s). See INSTALL.md, 'Full simulation': pip install the emtwin "
-                       "folder, or set full_simulation.emtwin_path in twin_settings.yaml." % ex)
+        return False, ("the full simulation needs emtwin (part of EDMORE, vendor/emtwin) and abTEM: %s. "
+                       "pip install abtem ase numba" % ex)
 
 
 # ------------------------------------------------------------------ the twin's state

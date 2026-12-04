@@ -169,6 +169,13 @@ export function apply(ctx) {
 }
 ```
 
+## A settings page
+
+A plugin can serve a page of its own on the assistant's web server (inject `webServer`, register a route under
+`/plugins/<name>`) and name it in `package.json` under `"edmore": { "page": { "title", "path" } }`. The control panel
+then shows **Open page** next to the plugin. [Cookbook recipe 7](cookbook/7-plugin-page.md) builds one, with the Tango
+plugin's page as the example.
+
 ## Publish it
 
 Your plugin is an ordinary npm package. Either publish it to npm, or pack it and share the file:

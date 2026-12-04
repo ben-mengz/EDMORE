@@ -1,5 +1,6 @@
 export const en = {
   pluginChoose: 'Choose folder or .tgz',
+  openPage: 'Open page',
   invalidLocalPlugin: 'That location has no valid plugin package.',
   pluginCancelled: 'Plugin not installed.',
   pluginTrustTitle: 'Install this plugin?',
@@ -128,6 +129,7 @@ export const en = {
   mcpBuiltinFixed: 'A twin’s MCP server can only be switched on or off here. Change its port under Twins & ports.',
 }
 export const zh = {
+  openPage: '打开页面',
   pluginChoose: '选择文件夹或 .tgz',
   invalidLocalPlugin: '这个位置没有有效的插件包。',
   pluginCancelled: '未安装插件。',

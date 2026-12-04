@@ -90,8 +90,18 @@
     - id: shell-env
       name: '@deepseek-ai/dsh-shell-env'
 
+    # The shell: bash on macOS and Linux, PowerShell on Windows (bash cannot start under the Windows sandbox's
+    # restricted token; PowerShell 7, or the built-in Windows PowerShell 5.1, can). Both run confined by ctx.sandbox:
+    # writes only in the workspace and temp, reads anywhere (skills' scripts and references).
     - id: bash-sandbox
+      disabled: !!js process.platform === 'win32'
       name: '@deepseek-ai/dsh-bash-sandbox'
+      config:
+        cwd: !!js process.env.EDMORE_WORKSPACE ?? process.cwd()
+
+    - id: pwsh-sandbox
+      disabled: !!js process.platform !== 'win32'
+      name: '@deepseek-ai/dsh-pwsh-sandbox'
       config:
         cwd: !!js process.env.EDMORE_WORKSPACE ?? process.cwd()
 
@@ -117,13 +127,24 @@
     - id: fs-observation-policy
       name: '@deepseek-ai/dsh-fs-observation-policy'
 
+    # EDMORE_NO_SHELL_TOOLS=1: the assistant reads files (skills need read) but has no shell, write or edit.
+    # The desktop app turned it off on 2026-12-04 (Meng): skills' scripts run in the sandboxed shell.
     - id: tool-fs
       disabled: !!js process.env.EDMORE_AUTH_WORKER === '1'
       name: '@deepseek-ai/dsh-tool-fs'
+      config:
+        write: !!js process.env.EDMORE_NO_SHELL_TOOLS !== '1'
+        edit: !!js process.env.EDMORE_NO_SHELL_TOOLS !== '1'
 
     - id: tool-bash
-      disabled: !!js process.env.EDMORE_AUTH_WORKER === '1'
+      disabled: !!js process.env.EDMORE_AUTH_WORKER === '1' || process.env.EDMORE_NO_SHELL_TOOLS === '1' || process.platform === 'win32'
       name: '@deepseek-ai/dsh-tool-bash'
+      config:
+        enableRunInBackground: false
+
+    - id: tool-pwsh
+      disabled: !!js process.env.EDMORE_AUTH_WORKER === '1' || process.env.EDMORE_NO_SHELL_TOOLS === '1' || process.platform !== 'win32'
+      name: '@deepseek-ai/dsh-tool-pwsh'
       config:
         enableRunInBackground: false
 
@@ -246,6 +267,9 @@
 
     - id: edmore-tool-pictures
       name: '@deepseek-ai/dsh-edmore-backend/src/tool-pictures.ts'
+
+    - id: edmore-skill-install
+      name: '@deepseek-ai/dsh-edmore-backend/src/skill-install.ts'
 
     - id: edmore-mcp-selection
       name: '@deepseek-ai/dsh-edmore-backend/src/mcp-selection.ts'

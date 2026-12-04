@@ -8,6 +8,9 @@ cryptography
 opencv-python-headless
 pyyaml
 h5py
+# emtwin (vendor/emtwin): numba ray tracing; matplotlib for its column diagrams. abTEM / ASE (full simulation) stay optional.
+numba
+matplotlib
 websockets>=12
 # The twins' MCP servers need fastmcp 4 (the SEM twin is tested with 4.1.1).
 fastmcp==4.1.1

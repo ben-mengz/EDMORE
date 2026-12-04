@@ -1,0 +1,26 @@
+emtwin - modular digital twins of electron microscopes
+Copyright 2026 Christoph T. Koch
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files except in compliance
+with the License. You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
+an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+Licence history
+---------------
+emtwin was first published under GPL-3.0 in ManishKumarDhillon/tem-alignment-twin (folder emtwin_koch). The
+copyright holder has relicensed it under Apache-2.0 for EDMORE.
+
+Contributions by others in this copy:
+  - Hüseyin Çelik (commit 70dcc14 of tem-alignment-twin, "Add modular Titan TEM optics"): in TwinSim.py and
+    WaveSim.py, the declared imaging mode, an explicit energy spread of the coherence modes, and a per-energy phase
+    correction of the wave (about 70 lines). They were contributed under GPL-3.0; their relicensing under Apache-2.0
+    needs the contributor's agreement, which is to be recorded here before this copy is merged.
+
+Physics references (cited, no code copied)
+------------------------------------------
+The field expansions (third-order Laplace series of Glaser-bell and tanh-step axial fields) and the relativistic
+trajectory equations follow D. Landers, I. Clancy, R. E. Dunin-Borkowski, D. Weber, A. A. Stewart, "TEMGYM Advanced:
+NumPy/Numba accelerated ray tracing of electron optics", Ultramicroscopy 250 (2023) 113738. emtwin implements them
+with its own code (closed-form numba kernels). The TEMGYM compatibility module of the original emtwin
+(temgym_rk.py) is not part of this copy.

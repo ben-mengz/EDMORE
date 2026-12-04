@@ -76,9 +76,27 @@ def apply(profile):
         profile["_calibration"] = {}
         return profile
     cal = load(p)
-    out = merge(profile, {k: v for k, v in (cal.get("profile") or {}).items() if k != "enabled"})
+    over = {k: v for k, v in (cal.get("profile") or {}).items() if k != "enabled"}
+    out = merge(profile, over)
+    _start_in_focus(out, over)
     out["_calibration"] = cal
     return out
+
+
+def _start_in_focus(out, over):
+    """A measured z_top_mm moves the specimen's focus: without this the twin would start at the profile's WD with the
+    specimen far out of focus (GeminiSEM 500: z_top 47.3 mm and home z 35 mm put focus at 12.3 mm, the WD stays 5 mm).
+    Unless the calibration sets them itself, put the home z where the profile's WD is in focus (inside the stage's z
+    range) and start at the WD that is then in focus."""
+    st, ob = out.get("stage") or {}, out.get("objective") or {}
+    if "z_top_mm" not in (over.get("stage") or {}) or "z_mm" in ((over.get("stage") or {}).get("home") or {}):
+        return
+    if "default_wd_mm" in (over.get("objective") or {}) or "home" not in st or "default_wd_mm" not in ob:
+        return
+    lo, hi = (st.get("z_mm") or [-1e9, 1e9])[:2]
+    z = min(max(float(st["z_top_mm"]) - float(ob["default_wd_mm"]), float(lo)), float(hi))
+    st["home"] = dict(st["home"], z_mm=round(z, 4))
+    ob["default_wd_mm"] = round(float(st["z_top_mm"]) - z, 4)
 
 
 def interp(x, xs, ys):

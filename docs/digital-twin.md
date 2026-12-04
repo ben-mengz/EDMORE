@@ -6,7 +6,7 @@ The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this pa
 ZEISS GeminiSEM 500 ([SEM digital twin](#sem-digital-twin), below). Both are simulations only.
 
 The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen under **Twins &
-ports**. The Titan profile (PR #14 of 	em-alignment-twin) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
+ports**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
 for the twin runs on the microscope with a different host and port. It is `tem-alignment-twin` (tem_twin3), by Manish
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
@@ -89,6 +89,21 @@ config = microscope.service.autoscript.server.configuration
 config.get_value("twin.randomize=42")   # a new, reproducible misaligned column
 config.get_value("twin.metrics")        # the true errors, as JSON
 ```
+
+**Free lens control** (twin only): AutoScript has no call for single lens currents, so the twin offers them through
+the same configuration call. `twin.column` switches to a Titan column whose as-built geometry is hidden (challenge 2.4,
+[challenges/column-reverse-engineering](../challenges/column-reverse-engineering/README.md)). You set every lens and
+deflector, and `acquire_camera_image` returns that column's BM-Ceta image, computed with emtwin (`vendor/emtwin`):
+
+```python
+config.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')
+config.get_value('twin.column={"lens": {"projector_lens_1": 1.02}, "deflector": {"image_deflector_upper": [2, 0]}}')
+image = microscope.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.05)
+config.get_value('twin.column={"stop": true}')   # back to the normal twin
+```
+
+The full simulation (`twin.fullsim`) and free lens control both use EDMORE's own copy of emtwin, so nothing has to be
+installed apart from numba (and abTEM for the full simulation).
 
 Measured on an Apple Silicon laptop, one step of changing a stigmator and acquiring an image takes about 0.13 s at
 512 px and 0.19 s at 1024 px. The simulated exposure time does not add real waiting.

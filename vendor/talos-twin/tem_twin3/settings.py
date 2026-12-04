@@ -68,7 +68,7 @@ DEFAULTS = {
         "library": "",                       # stored waves; default: ~/tem_twin_data/exitwaves
     },
     "full_simulation": {                     # optional emtwin simulation (tem_twin3/fullsim.py); off unless asked for
-        "emtwin_path": "",                   # folder that contains the emtwin package, if it is not pip-installed
+        "emtwin_path": "",                   # empty: EDMORE's own emtwin (vendor/emtwin); else a development copy
         "configs_dir": "",                   # NeXus YAML files; default: twin_3/nexus
         "output_dir": "",                    # NeXus results; default: ~/tem_twin_data/fullsim
         "camera_size": 512,                  # BM-Ceta readout of the simulated frame (pixels)

@@ -7,8 +7,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(HERE))
-from column_oracle.identifiability import fisher, NOISE  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "vendor" / "talos-twin"))          # the TEM twin: tem_twin3.column_oracle
+from tem_twin3.column_oracle.identifiability import fisher, NOISE  # noqa: E402
 
 for level in sys.argv[1:] or ["L1", "L2", "L3"]:
     r = fisher(level, verbose=False)

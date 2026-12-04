@@ -1,12 +1,12 @@
 """
 HTTP server for the column oracle: the only door to the hidden column during the challenge.
 
-    python -m column_oracle.server --level L1 --seed 3            # http://127.0.0.1:8790
-    python -m column_oracle.server --level L2 --seed 123456 --budget 3000 --host 0.0.0.0
+    python -m tem_twin3.column_oracle.server --level L1 --seed 3            # http://127.0.0.1:8790
+    python -m tem_twin3.column_oracle.server --level L2 --seed 123456 --budget 3000 --host 0.0.0.0
 
 Every request is a POST of JSON {"method": ..., "args": {...}} to /call; the answer is JSON {"ok": true,
 "result": ...} or {"ok": false, "error": ...}. Images come back as base64 of zlib-compressed little-endian uint32
-with their shape (column_oracle.client decodes them). ``truth`` answers only for practice seeds (< 1000) unless the
+with their shape (tem_twin3.column_oracle.client decodes them). ``truth`` answers only for practice seeds (< 1000) unless the
 server is started with --allow-truth (organisers).
 """
 from __future__ import annotations

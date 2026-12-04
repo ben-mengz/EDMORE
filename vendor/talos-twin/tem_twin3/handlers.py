@@ -214,7 +214,8 @@ def _(t): return False
 def _(t, key):
     """Twin extras through AutoScript's configuration call (for benchmarking and ML):
     "twin.metrics" -> hidden misalignments as JSON; "twin.randomize=<seed>" -> new misaligned column;
-    "twin.sample[=<json>|default]" -> read or replace the specimen."""
+    "twin.sample[=<json>|default]" -> read or replace the specimen; "twin.column[=<json>]" -> free lens control
+    of a hidden as-built column (column_mode.py)."""
     import json
     if key.startswith(("twin.msample", "twin.mexamples", "twin.mtruth", "twin.mdescribe")):   # multiscale specimens
         from .multiscale import twin_bridge
@@ -224,6 +225,12 @@ def _(t, key):
         return json.dumps(_multiscale().classmap(t, int(n)))
     if key == "twin.metrics":
         return json.dumps(t.link.call("metrics"))
+    if key.startswith("twin.column"):              # free lens control of a hidden as-built column (column_mode.py)
+        from . import column_mode
+        try:
+            return column_mode.configure(key)
+        except (ValueError, KeyError, TypeError, RuntimeError, PermissionError) as ex:
+            raise TwinApiError("twin.column: %s" % ex)
     if key.startswith("twin.sample"):              # "twin.sample" -> current sample; "twin.sample=<json>|default" -> replace it
         arg = key.split("=", 1)[1] if "=" in key else None
         spec = None if arg is None else ("default" if arg.strip() == "default" else json.loads(arg))
@@ -1038,6 +1045,9 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
         return acquire_flucam(t, size, exposure)
     if camera != CAMERA:
         raise TwinApiError("Camera %s is not present; available: %s" % (camera, [CAMERA, FLUCAM]))
+    from . import column_mode
+    if column_mode.active():                         # free lens control: the hidden column's camera image
+        return _column_camera_image(t, size, exposure)
     size = server_profile.camera_request_size(CAMERA, size)     # Talos: never below 512 px
     from . import instrument
     profile = instrument.current()
@@ -1125,6 +1135,30 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
     t.last_camera = {"size": size, "readout_area": area, "binning": b, "exposure_time": float(exposure), "frames": frames,
                      "correction": "Dark and gain" if corrected else "Unprocessed",
                      "exit_wave": (ew["name"] if ew else None), **stats}
+    return st.AdornedImage(img, meta)
+
+
+def _column_camera_image(t, size, exposure):
+    """BM-Ceta image of the column oracle (twin.column), with the camera metadata of a real acquisition."""
+    from . import column_mode
+    try:
+        img, px_m, b, r = column_mode.camera_image(size, exposure)
+    except (ValueError, RuntimeError) as ex:
+        raise TwinApiError(str(ex))
+    img = np.minimum(img, np.iinfo(np.int32).max).astype(np.int32)
+    n = img.shape[0]
+    meta = st.AdornedImageMetadata()
+    meta.binary_result = md_mod.AdornedImageMetadataBinaryResult(
+        pixel_size=P(px_m, px_m), bits_per_pixel=32, detector=CAMERA, image_size=P(n, n),
+        pixel_value_minimum=float(img.min()), pixel_value_maximum=float(img.max()), pixel_value_mean=float(img.mean()),
+        pixel_value_standard_deviation=float(img.std()))
+    meta.imaging_detectors = [md_mod.AdornedImageMetadataImagingDetector(
+        detector_name=CAMERA, detector_type="Camera", enabled=True, inserted=True, exposure_mode="None", gain=1.0,
+        binning=P(b, b), exposure_time=float(exposure), readout_area=st.Rectangle(0, 0, 4096, 4096),
+        dark_gain_correction_type="None", scintillator_pixel_size=P(14e-6, 14e-6), custom_properties=None)]
+    meta.acquisition = md_mod.AdornedImageMetadataAcquisition(acquisition_date_time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    t.last_camera = {"size": n, "binning": b, "exposure_time": float(exposure), "frames": 1, "column_mode": True,
+                     "electrons": r.get("electrons"), "beam_current_A": r.get("beam_current_A")}
     return st.AdornedImage(img, meta)
 
 

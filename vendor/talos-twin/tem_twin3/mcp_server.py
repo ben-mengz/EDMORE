@@ -2,7 +2,8 @@
 MCP server for the TEM Alignment Twin (FastMCP).
 
 It lets an LLM operate the microscope through tools: read the column state, change optics, move the stage,
-acquire images (returned as pictures), measure the beam, and run auto functions or the full auto alignment.
+acquire images (returned as pictures), measure the beam and run the autofocus. The hackathon app has no auto
+alignment tool (Meng 2026-12-04): aligning the column is left to the user.
 Every tool goes through the AutoScript TEM client, so the same server works against the twin
 (`python -m tem_twin3`, AutoScript on localhost:7524) and, in principle, an AutoScript-enabled microscope.
 
@@ -38,6 +39,10 @@ CONFIG = {
     "read_only": os.environ.get("TEM_MCP_READ_ONLY", "0") == "1",
     "cs_m": float(os.environ.get("TEM_CS_M", "1.2e-3")),
     "start_twin": os.environ.get("TEM_START_TWIN", "browser"),   # browser | headless | no
+    # asyncroscopy's 14 AutoScriptMicroscope_* tools (asyncroscopy_tools.py) are off by default: with them and the SEM
+    # twin's tools, HU llm3 wrote broken tool calls in 10 of 10 tries, without them it called the tool 10 of 10
+    # (2026-12-04). Turn them on with --asyncroscopy or TEM_MCP_ASYNCROSCOPY=1.
+    "asyncroscopy": os.environ.get("TEM_MCP_ASYNCROSCOPY", "0") == "1",
 }
 _twin_proc = {"p": None}
 
@@ -46,9 +51,9 @@ Tools to operate a 200 kV TEM through Thermo Fisher AutoScript. By default the t
 a simulated column with hidden misalignments; the same tools would act on a real microscope if the server is
 pointed at one, so change the column deliberately and in small steps.
 
-Typical workflow: microscope_status -> (insert C2 aperture, beam on) -> acquire_image to look -> auto_align with
-check_only=true to see what is out of tolerance -> auto_align to correct -> set magnification and focus ->
-acquire_image. acquire_image returns the camera picture; add fft=true to see Thon rings (needs amorphous carbon
+Typical workflow: microscope_status -> (insert C2 aperture, beam on) -> acquire_image to look -> align with
+set_deflector, set_stigmator, aperture and move_stage, checking with acquire_image and measure_beam -> set
+magnification -> run_auto_function beam_tilt_autofocus -> acquire_image. There is no automatic alignment. acquire_image returns the camera picture; add fft=true to see Thon rings (needs amorphous carbon
 under the beam and a few hundred nm underfocus; on the twin use 1.05 Mx or more, because its simulated camera has
 only 256 px - a real 4k camera shows them from about 400 kx).
 
@@ -473,87 +478,24 @@ def specimen_holder(inserted: Annotated[bool, Field(description="true: insert th
         return {"holder": "inserted" if inserted else "removed"}
 
 
-@mcp.tool(timeout=600)
-def auto_align(
-    check_only: Annotated[bool, Field(description="measure and report only, change nothing")] = False,
-    steps: Annotated[Optional[list[str]],
-                     Field(description="subset of step ids; default all enabled steps, in order beam, gun, gshift, c2stig, z, "
-                                       "pivot, rot, proj, ostig, coma, objap, saap, plus any steps added in user_alignments.py")] = None,
-    c2_aperture: Annotated[str, Field(description="C2 aperture to align with: diameter in µm (50, 70, 150), 'none', or 'as is' "
-                                                  "(default; inserted)")] = "as is",
-    objective_aperture: Annotated[str, Field(description="objective aperture: µm (10, 20, 40), 'none' or 'as is'. Ask the "
-                                                         "user; it is usually left out at high magnification")] = "as is",
-    sa_aperture: Annotated[str, Field(description="SA aperture: µm (10, 40, 100, 200), 'none' or 'as is'")] = "as is",
-    objective_at_high_mag: Annotated[bool, Field(description="keep the objective aperture in when the working "
-                                                             "magnification is Mh (default: leave it out)")] = False,
-) -> dict:
-    """Measure each alignment and correct only what is out of tolerance: beam shift + C2 aperture, gun tilt,
-    gun shift, condenser astigmatism, eucentric focus (stage Z), beam-tilt pivot points, rotation centre, diffraction
-    pattern centring (projector), objective astigmatism, coma-free alignment, objective and SA aperture centring.
-    Before aligning, ask the user which apertures to use (none is allowed: the steps then align without them).
-    Working conditions (magnification, intensity, focus, mode, stage X/Y) are restored afterwards."""
-    if not check_only:
-        _writable()
-    from .autoalign import AutoAligner, all_steps
-    lines = []
-    with _lock, _quiet():
-        m = _scope()
-        t0 = time.time()
-        al = AutoAligner(m, cs=CONFIG["cs_m"], log=lines.append)
-        from .autoalign import aperture_plan
-        default = (c2_aperture, objective_aperture, sa_aperture) == ("as is",) * 3 and not objective_at_high_mag
-        al.run(fix=not check_only, steps=steps, apertures=None if default else
-               aperture_plan(c2_aperture, objective_aperture, sa_aperture, objective_at_high_mag))
-        names = {s[0]: s[1] for s in all_steps(reload=False)}
-        return {"mode": "check" if check_only else "align", "seconds": _r(time.time() - t0, 1),
-                "steps": {names[k]: {"status": v[0], "detail": v[1]} for k, v in al.results.items()},
-                "log": lines}
-
-
 @mcp.tool(timeout=300)
 def run_auto_function(
-    name: Literal["beam_tilt_autofocus", "eucentric_focus_stage_z", "objective_stigmator", "rotation_center",
-                  "c2_aperture_centering", "beam_centering"],
-    target_defocus_nm: Annotated[Optional[float], Field(description="beam_tilt_autofocus only: focus to this defocus")] = None,
+    name: Literal["beam_tilt_autofocus"] = "beam_tilt_autofocus",
+    target_defocus_nm: Annotated[Optional[float], Field(description="focus to this defocus (nm, negative = underfocus)")] = None,
 ) -> dict:
-    """Run one AutoScript auto function. Autofocus and stigmator need imaging mode and a specimen in view
-    (stigmator: amorphous carbon at Mh magnification)."""
+    """Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
+    Needs imaging mode and a specimen in view."""
     _writable()
-    from autoscript_tem_microscope_client.enumerations import ApertureMechanismType, FocusMethod
-    from autoscript_tem_microscope_client.structures import (RunApertureCenteringSettings, RunBeamTiltAutoFocusSettings,
-                                                             RunObjectiveAutoStigmatorSettings)
+    from autoscript_tem_microscope_client.structures import RunBeamTiltAutoFocusSettings
     from . import autoscript_compat as compat
     with _lock, _quiet():
         m = _scope()
-        af = m.auto_functions
-        how = "autoscript"
-
-        def fallback(step):                   # undocumented auto functions: the AutoAligner step if the server refuses
-            from .autoalign import AutoAligner
-            return lambda: AutoAligner(m, cs=CONFIG["cs_m"], log=lambda s: None).run(fix=True, steps=[step])
-        if name == "beam_tilt_autofocus":
-            kw = {"camera_detector": _camera()}
-            if target_defocus_nm is not None:
-                kw["iterate_to_defocus"] = target_defocus_nm * 1e-9
-            r = af.run_beam_tilt_auto_focus(RunBeamTiltAutoFocusSettings(**kw))
-        elif name == "eucentric_focus_stage_z":
-            compat.set_focus(m, 0.0)
-            r = af.run_beam_tilt_auto_focus(RunBeamTiltAutoFocusSettings(camera_detector=_camera(),
-                                                                         focus_method=FocusMethod.STAGE_Z, maximum_iterations=6))
-        elif name == "objective_stigmator":
-            r = af.run_objective_auto_stigmator(RunObjectiveAutoStigmatorSettings(camera_detector=_camera()))
-        elif name == "rotation_center":
-            r, how = compat.run_auto_function(af.run_rotation_center_alignment, fallback("rot"), name)
-        elif name == "c2_aperture_centering":
-            m.optics.aperture_mechanisms.C2.insert()
-            s = RunApertureCenteringSettings(aperture_mechanism_type=ApertureMechanismType.C2)
-            r, how = compat.run_auto_function(lambda: af.run_aperture_centering(s), fallback("beam"), name)
-        else:
-            r, how = compat.run_auto_function(af.run_beam_centering, fallback("beam"), name)
-        out = {"function": name, "ran": how, "defocus_nm": _r(compat.get_defocus(m) * 1e9, 1),
+        kw = {"camera_detector": _camera()}
+        if target_defocus_nm is not None:
+            kw["iterate_to_defocus"] = target_defocus_nm * 1e-9
+        r = m.auto_functions.run_beam_tilt_auto_focus(RunBeamTiltAutoFocusSettings(**kw))
+        out = {"function": name, "ran": "autoscript", "defocus_nm": _r(compat.get_defocus(m) * 1e9, 1),
                "stage_z_um": _r(m.specimen.stage.position.z * 1e6)}
-        if isinstance(r, dict):
-            out["steps"] = {k: {"status": v[0], "detail": v[1]} for k, v in r.items()}
         for k in ("quality", "message", "astigmatism", "is_reliable", "defocus"):
             if hasattr(r, k):
                 v = getattr(r, k)
@@ -586,6 +528,28 @@ def twin_randomize(seed: Optional[int] = None) -> dict:
         s = seed if seed is not None else int(time.time()) % 1000000
         m.service.autoscript.server.configuration.get_value("twin.randomize=%d" % s)
         return {"seed": s, "ground_truth": json.loads(m.service.autoscript.server.configuration.get_value("twin.metrics"))}
+
+
+@mcp.tool
+def free_lens_control(
+    request: Annotated[dict, Field(description='JSON for twin.column: {} status; {"start": {"level": "L1"|"L2"|"L3", '
+                                              '"seed": 3}}; {"lens": {name: excitation}, "deflector": {name: [x, y]}, '
+                                              '"specimen": true, "ht_offset": volts}; {"call": "elements"|"nominal"|'
+                                              '"state"|"acquire"|"hidden_parameters"|"truth"|"reset", "args": {...}}; '
+                                              '{"stop": true}')] = None,
+) -> dict:
+    """Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
+    are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
+    images (acquire_image) come from this column; {"call": "acquire"} returns the image as an .npy path."""
+    if request and any(k in request for k in ("start", "lens", "deflector", "specimen", "ht_offset", "stop")) or \
+            (request or {}).get("call") in ("acquire", "reset"):
+        _writable()
+    with _lock, _quiet():
+        m = _scope()
+        if not _is_twin(m):
+            raise RuntimeError("Not available: the connected server is not the TEM Alignment Twin.")
+        key = "twin.column" + ("=" + json.dumps(request) if request else "")
+        return json.loads(m.service.autoscript.server.configuration.get_value(key))
 
 
 # ----------------------------------------------------------------------------- workbench functions (plugins)
@@ -660,8 +624,13 @@ def run_workbench_function(
 
 
 # ----------------------------------------------------------------------------- asyncroscopy-style tools
-from tem_twin3 import asyncroscopy_tools as _asyncroscopy  # noqa: E402
-_asyncroscopy.register(mcp, _scope, _lock, _quiet, _writable, _to_png)
+def _add_asyncroscopy_tools():
+    from tem_twin3 import asyncroscopy_tools as asyncroscopy
+    asyncroscopy.register(mcp, _scope, _lock, _quiet, _writable, _to_png)
+
+
+if CONFIG["asyncroscopy"]:
+    _add_asyncroscopy_tools()
 
 
 # ----------------------------------------------------------------------------- prompt
@@ -670,7 +639,8 @@ def align_and_image(target: str = "HRTEM image of a Au nanoparticle at Scherzer 
     """Guided session: check the column, align it, then acquire the requested image."""
     return ("Use the TEM tools to produce: %s.\n"
             "1. microscope_status; make sure the beam is on, valves open, C2 aperture inserted.\n"
-            "2. auto_align with check_only=true, report what is out of tolerance, then auto_align to correct it.\n"
+            "2. Align the column by hand (set_deflector, set_stigmator, aperture, move_stage), checking each step with "
+            "acquire_image and measure_beam; there is no auto alignment tool.\n"
             "3. Choose magnification and position (amorphous carbon next to particles for HRTEM), focus with "
             "run_auto_function beam_tilt_autofocus (target -66 nm for Scherzer at 200 kV, Cs 1.2 mm).\n"
             "4. acquire_image (with fft=true to verify the Thon rings), and describe what you see." % target)
@@ -682,14 +652,18 @@ def main(argv=None):
     ap.add_argument("--autoscript-host", default=CONFIG["host"], help="AutoScript server (default localhost = the twin)")
     ap.add_argument("--autoscript-port", type=int, default=CONFIG["port"])
     ap.add_argument("--read-only", action="store_true", default=CONFIG["read_only"], help="refuse every tool that changes the column")
-    ap.add_argument("--cs", type=float, default=CONFIG["cs_m"], help="objective Cs in metres (for auto_align)")
+    ap.add_argument("--cs", type=float, default=CONFIG["cs_m"], help="objective Cs in metres")
     ap.add_argument("--start-twin", choices=["browser", "headless", "no"], default=CONFIG["start_twin"],
                     help="if nothing answers on localhost, launch the twin (default: browser window)")
+    ap.add_argument("--asyncroscopy", action="store_true", help="also offer asyncroscopy's 14 AutoScriptMicroscope_* tools")
     ap.add_argument("--transport", choices=["stdio", "http", "sse"], default="stdio")
     ap.add_argument("--http-host", default="127.0.0.1")
     ap.add_argument("--http-port", type=int, default=8000)
     a = ap.parse_args(argv)
     CONFIG.update(host=a.autoscript_host, port=a.autoscript_port, read_only=a.read_only, cs_m=a.cs, start_twin=a.start_twin)
+    if a.asyncroscopy and not CONFIG["asyncroscopy"]:
+        CONFIG["asyncroscopy"] = True
+        _add_asyncroscopy_tools()
     if a.transport == "stdio":
         mcp.run(show_banner=False)
     else:

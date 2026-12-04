@@ -64,6 +64,8 @@ def _load(path):
     path = Path(path)
     if path.suffix.lower() in (".h5", ".hdf5", ".nxs", ".nx5"):
         try:                                              # emtwin's reader keeps attributes as "@..." keys
+            from . import edmore_emtwin
+            edmore_emtwin.load()
             from emtwin.MicroscopeBuilder import load_tree
             return load_tree(str(path))
         except Exception:

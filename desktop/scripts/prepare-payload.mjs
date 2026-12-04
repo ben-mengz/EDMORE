@@ -91,7 +91,11 @@ for (const name of (await readdir(join(twin, 'wheels'))).filter(row => wheelName
 // The launcher of the twins' MCP servers (it can load an edited mcp_server.py) and the tool editor's MCP client.
 const mcpOut = join(payload, 'mcp')
 await mkdir(mcpOut, { recursive: true })
-for (const name of ['twin_mcp.py', 'mcp_call.py']) await cp(join(desktop, 'runtime', name), join(mcpOut, name))
+for (const name of ['twin_mcp.py', 'mcp_call.py', 'edmore_data.py']) await cp(join(desktop, 'runtime', name), join(mcpOut, name))
+
+// emtwin (vendor/emtwin, Apache-2.0): ray tracing for the TEM full simulation, the TEM free lens control and the SEM
+// probe. The twins find it next to their own folders (payload/emtwin).
+for (const name of ['emtwin', 'edmore_emtwin.py', 'README.md', 'NOTICE']) await copy(join(repo, 'vendor/emtwin', name), join(payload, 'emtwin', name))
 
 const semOut = join(payload, 'sem')
 for (const name of ['sem_twin', 'instruments', 'twin_settings.yaml', 'README.md', 'PROVENANCE.md']) await copy(join(semTwin, name), join(semOut, name))

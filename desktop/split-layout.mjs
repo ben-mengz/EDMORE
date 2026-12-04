@@ -101,15 +101,24 @@ export function installSplitHandle(document, storage, { key, fallback, min, max 
   return true
 }
 
-export const SPLIT_HANDLE_SCRIPT = `(${installSplitHandle})(document, (() => { try { return window.localStorage } catch { return null } })(), ${JSON.stringify({ key: SPLIT_KEY, fallback: SPLIT_DEFAULT, min: SPLIT_MIN, max: SPLIT_MAX })})`
+const handleScript = key => `(${installSplitHandle})(document, (() => { try { return window.localStorage } catch { return null } })(), ${JSON.stringify({ key, fallback: SPLIT_DEFAULT, min: SPLIT_MIN, max: SPLIT_MAX })})`
+export const SPLIT_HANDLE_SCRIPT = handleScript(SPLIT_KEY)
+
+// The SEM twin page (vendor/sem-twin/sem_twin/web/sem-twin.html) uses the same class names, but its screen is 4:3
+// (the page caps it at 900 px, so a wider right column left it the same size) and its split is remembered apart.
+export const SEM_SPLIT_KEY = 'edmore.sem.twin.split'
+export const SEM_SPLIT_LAYOUT_CSS = SPLIT_LAYOUT_CSS.replace('html .screen-box{max-width:calc(100vh - 110px)}',
+  'html .screen-box{max-width:calc((100vh - 120px) * 4 / 3)}')
+export const SEM_SPLIT_HANDLE_SCRIPT = handleScript(SEM_SPLIT_KEY)
+export const SEM_SPLIT = { css: SEM_SPLIT_LAYOUT_CSS, script: SEM_SPLIT_HANDLE_SCRIPT }
 
 // Adds the layout and the handle to a twin window each time its page loads (a reload drops inserted styles).
-export function useSplitLayout(window) {
+export function useSplitLayout(window, { css = SPLIT_LAYOUT_CSS, script = SPLIT_HANDLE_SCRIPT } = {}) {
   const contents = window?.webContents
   if (!contents?.on) return window
   contents.on('dom-ready', () => {
-    contents.insertCSS(SPLIT_LAYOUT_CSS).catch(() => {})
-    contents.executeJavaScript?.(SPLIT_HANDLE_SCRIPT).catch(() => {})
+    contents.insertCSS(css).catch(() => {})
+    contents.executeJavaScript?.(script).catch(() => {})
   })
   return window
 }

@@ -81,8 +81,6 @@ Malformed parameter output or provider failure blocks planning; it never silentl
 falls back to an invented plan. Existing approved plans are unchanged. Restart
 Harness to load code changes; assess latency on a fresh plan, not a resumed one.
 
-See [the refactoring plan and verification record](../docs/plugin-decoupling-plan.zh.md)
-for current deployment status and real-hardware acceptance limits.
 # Workflow And Skill Terminology
 
 Executable EDMORE definitions are **Workflows**, including single-step and

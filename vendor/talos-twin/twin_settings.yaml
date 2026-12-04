@@ -95,9 +95,9 @@ auto_align:
 # The twin's fast model is always used. On request (AutoScript: cfg.get_value("twin.fullsim"), workbench:
 # Full simulation), the current state is simulated with emtwin: Runge-Kutta ray tracing through the column of
 # nexus/talos_f200x_{tem,diffraction,stem}.yaml (NeXus NXem), rays -> wave, abTEM multislice, NeXus output.
-# Needs emtwin installed (see INSTALL.md, "Full simulation"); 1-2 minutes per run.
+# emtwin is part of EDMORE (vendor/emtwin); needs abTEM and ASE (pip install abtem ase); 1-2 minutes per run.
 full_simulation:
-  emtwin_path: ""          # folder that contains the emtwin package, if it is not pip-installed
+  emtwin_path: ""          # empty: EDMORE's own emtwin (vendor/emtwin); else a folder with a development copy
   configs_dir: ""          # NeXus YAML files of the column; empty: twin_3/nexus
   output_dir: ""           # where the NeXus results go; empty: ~/tem_twin_data/fullsim
   camera_size: 512         # BM-Ceta readout of the simulated frame (pixels); 4096 needs > 8 GB of memory

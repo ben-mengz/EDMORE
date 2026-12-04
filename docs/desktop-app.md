@@ -43,7 +43,8 @@ Any content change gives a new runtime, so opening a new version repeats the dow
 | SEM digital twin | A view of the simulation; shown with **Open twin** |
 | Python Workbench | One per twin, opened from its card |
 
-The app keeps running in the menu bar after its windows close. Use **Quit Completely** to stop everything.
+The app keeps running in the menu bar after its windows close. To stop everything, use **Quit Completely** in the
+menu bar (Windows: system tray) icon or the app menu, or press `Cmd+Q` (Windows: `Ctrl+Q`).
 
 ## Design system
 

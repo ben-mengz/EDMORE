@@ -5,6 +5,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
+import { datasetList, datasetView } from './data-import.ts'
 
 export const name = 'edmore-tool-pictures'
 
@@ -69,7 +70,7 @@ export async function savePictures(root: string, callId: string, value: unknown,
   return files
 }
 
-export interface DataItem { callId: string, tool: string, arguments: unknown, at: string, files: string[], info: Record<string, unknown>, text: string }
+export interface DataItem { callId: string, tool: string, arguments: unknown, at: string, files: string[], info: Record<string, unknown>, text: string, data?: Record<string, unknown> }
 
 /** Every kept tool call with pictures, newest first: the Data panel's list. Pictures kept before their calls had a
  * record are listed with the file's time and no Info. */
@@ -86,7 +87,8 @@ export async function listDataItems(root: string, limit = 300): Promise<DataItem
     try {
       const record = JSON.parse(await readFile(join(root, `${id}.json`), 'utf8'))
       return { callId: String(record.callId ?? id), tool: String(record.tool ?? ''), arguments: record.arguments ?? null,
-        at: String(record.at ?? ''), files, info: record.info ?? {}, text: String(record.text ?? '') }
+        at: String(record.at ?? ''), files, info: record.info ?? {}, text: String(record.text ?? ''),
+        ...record.data && typeof record.data === 'object' ? { data: record.data } : {} }
     } catch {
       const at = (await stat(join(root, files[0]!)).catch(() => undefined))?.mtime.toISOString() ?? ''
       return { callId: id, tool: '', arguments: null, at, files, info: {}, text: '' }
@@ -115,6 +117,11 @@ export async function readPicture(root: string, file: string): Promise<{ body: B
 
 export function apply(ctx: Context) {
   const root = picturesRoot()
+  // The assistant's data_list and data_view (runtime services.ts) read the same items as the Data panel.
+  ctx.provide('edmoreDataset' as any, {
+    list: () => datasetList(root, listDataItems as any),
+    view: (id: string, options: Record<string, unknown>) => datasetView(root, id, options as any),
+  } as any)
   ctx.on('tools/result' as any, (exec: { callId?: string, rootCallId?: string, name?: string, arguments?: unknown }, result: { isError?: boolean, value?: unknown }) => {
     if (result?.isError || typeof exec?.callId !== 'string') return
     savePictures(root, exec.callId, result.value, { tool: exec.name, arguments: exec.arguments }).catch(error => ctx.logger?.warn?.(`tool pictures of ${exec.name}: ${error.message}`))

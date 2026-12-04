@@ -7,15 +7,22 @@ different address. No assistant and no model are involved.
 
 | Twin | API | Port | Client |
 |---|---|---|---|
-| TEM (Talos F200X) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
+| TEM (Titan 300 by default; Talos F200X in **Twins & ports**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
+
+The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
+Manish Kumar and Meng Zhao.
+
+Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
+member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md) (methods, every `AP_*`, `DP_*` and
+`CMD_*` name with its unit, and the return codes).
 
 Run the examples with [the app's Python](README.md#two-things-every-recipe-uses), from a folder where you want the
 pictures saved.
 
 ## TEM: first image and a defocus series
 
-[`examples/tem_first_image.py`](examples/tem_first_image.py) prepares the column the way you would on the real Talos,
+[`examples/tem_first_image.py`](examples/tem_first_image.py) prepares the column the way you would on the real microscope,
 takes one camera image, saves it, and records how the image contrast changes with defocus.
 
 The core of it:
@@ -44,6 +51,8 @@ Run it:
 "<the app's python>" tem_first_image.py
 ```
 
+In Windows PowerShell: `& "<the app's python>" tem_first_image.py` (the **Copy** button adds the `&`).
+
 Output (the twin's numbers vary a little from run to run):
 
 ```text
@@ -64,11 +73,13 @@ Defocus restored.
 
 ![The TEM twin's first image: gold particles on holey carbon at 58 kx](images/tem-first-image.png)
 
-Things the twin does like the real Talos, which a script must handle:
+Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the AutoScript rules and calibration
+of the real Talos F200X. Things it does like the real Talos, which a script must handle:
 
 - The column starts cold: holder out, column valves closed, beam blanked. Opening the valves before the vacuum is
   ready raises `ApiException: Column valves cannot be opened: the column vacuum is not ready`.
-- The Talos has two condenser lenses, so `optics.beam_diameter` is refused; the beam size follows `optics.intensity`
+- It behaves as a two-condenser (Talos) system, so `optics.beam_diameter` is refused ("only available on systems
+  with three condenser lenses"), also on the Titan profile; the beam size follows `optics.intensity`
   (C2), with the crossover near 0.48. Below it the beam is a small disc on the camera.
 - Some calls print `DeprecationWarning` because the twin uses the AutoScript version of the real instrument. The
   example hides them.
@@ -84,7 +95,7 @@ config.get_value("twin.metrics")        # the true errors, as JSON
 ## SEM: first frame and a focus sweep
 
 [`examples/sem_first_image.py`](examples/sem_first_image.py) reads the column, grabs a frame to a TIFF, then steps the
-working distance and scores each frame's sharpness.
+working distance at 20 kx and scores each frame's sharpness.
 
 The core of it:
 
@@ -95,31 +106,34 @@ sem = EmApiCtrl("127.0.0.1", 8300)
 sem.InitialiseRemoting()
 code, mag = sem.Get("AP_MAG", 0)             # every call returns a code first; 0 means it worked
 sem.Grab(0, 0, 1024, 768, 0, "frame.tif")    # x, y, width, height, reduction, file
-sem.Set("AP_WD", 0.00502)                    # working distance in m
+sem.Set("AP_WD", 0.00542)                    # working distance in m
 ```
 
 Output on a freshly started twin:
 
 ```text
-Magnification: 1000.0 | EHT (V): 5000.0 | WD (m): 0.005
+Magnification: 1137.0 | EHT (V): 5000.0 | WD (m): 0.0054073
 Grab: ok -> /path/to/sem_first_image.tif
-Frame 1024 x 768 px, mean 105.9
+Frame 1024 x 768 px, mean 92.2
 
+At 20 kx:
 WD (mm)  sharpness
-  4.960  16.07
-  4.980  17.46
-  5.000  18.39
-  5.020  17.36
-  5.040  15.96
-Working distance restored.
+  5.367  16.87
+  5.387  20.46
+  5.407  23.80
+  5.427  19.95
+  5.447  16.70
+Working distance and magnification restored.
 ```
 
-The sharpness peaks at the twin's true focus (5.000 mm here).
+The sharpness peaks at the twin's true focus (5.407 mm here). The sweep runs at 20 kx (a 50 µm field): at the lowest
+magnification, 1137 x, the field is almost 1 mm wide, as on the real GeminiSEM, and 40 µm of defocus barely shows.
 
-![The SEM twin's first frame: tin balls at 1 kx](images/sem-first-image.png)
+![The SEM twin's first frame: tin balls at 1137 x](images/sem-first-image.png)
 
-To see every parameter and command the twin knows, with units and whether the name is verified on a real ZEISS:
-`python -m sem_twin.catalog` with the app's Python, or the `list_parameters` MCP tool ([recipe 2](2-mcp.md)).
+Every parameter and command the twin knows, with units and whether the name is verified on a real ZEISS, is in
+[the SEM API reference](reference/sem-api.md#parameters-states-and-commands). The same list comes from
+`python -m sem_twin.catalog` with the app's Python, or from the `list_parameters` MCP tool ([recipe 2](2-mcp.md)).
 
 ## From the twin to the microscope
 

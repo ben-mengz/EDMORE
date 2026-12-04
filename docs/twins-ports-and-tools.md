@@ -117,7 +117,8 @@ def nudge_stage(dx_um: float = 1.0) -> dict:
 
 **Twins & ports** also shows **Your own Python scripts**: the full path of the app's Python, with a **Copy** button.
 That Python has the AutoScript TEM client, `sem_twin.client`, `fastmcp`, numpy, Pillow and OpenCV, so a script that
-drives either twin runs with it directly. In PowerShell, put `&` in front of the quoted path. See the
+drives either twin runs with it directly. On Windows, **Copy** adds
+PowerShell's `&` in front of the quoted path, because PowerShell runs a quoted path only after it. See the
 [cookbook](cookbook/README.md) for tested examples.
 
 ## Python Workbench

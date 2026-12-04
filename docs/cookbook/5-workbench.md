@@ -32,8 +32,11 @@ The Workbench runs any Python you give it, as you, without a login. That is why 
 
 **Alignments** (next to **Functions**) is a separate view with one page per alignment step (for the SEM: focus,
 aperture alignment, stigmator centring, astigmatism, brightness/contrast; for the TEM: beam shift and C2 aperture
-through coma-free alignment). Each has **Check (measure only)**, **Align**, manual controls, the manual procedure as on
-the real instrument, a live image, and the Python of the step. **Run all steps** runs the sequence.
+through coma-free alignment). The SEM pages have **Check (measure only)**, **Align**, manual controls, the manual
+procedure as on the real instrument, a live image, and the Python of the step; **Run all steps** runs the sequence.
+The TEM has no automatic alignment in this app: its pages have the manual controls, the procedure and the live camera,
+and you align by hand (or write your own alignment as a Workbench function). The TEM's only auto function is the
+beam-tilt autofocus.
 
 ![The SEM Workbench's alignment view](images/workbench-sem-alignments.png)
 
@@ -50,11 +53,13 @@ beam blanked, as the real column would be.
 
 1. Press **New function**. Give it a **Title** and a **Category**, pick a **Template** (*Microscope function*,
    *Machine-learning model* or *Sample for the twin*) and press **Create**. The file is created in your folder
-   (*Created in .../workbench/sem*).
+   (*Created in .../workbench/sem*) and named after the title (*My analysis* becomes `my_analysis.py`). The
+   **Category** box suggests the existing categories that match what is typed; clear it to see them all, or type a new
+   one.
 
    ![New function: title, category, template](images/workbench-new-function.png)
 
-2. Replace the template with your code and press **Save**. The function appears in its category, marked **user**.
+2. Replace the template with your code and press **Save**. The function appears in its category, marked **your file**.
 3. Run it.
 
 A function is a plain Python function with the `@function` decorator. Its parameters become the form; `Param(default,
@@ -95,8 +100,8 @@ def focus_sweep(ctx, span_um=100.0, steps=11):
     return {"start_wd_mm": round(start * 1e3, 4), "best_wd_mm": round(best * 1e3, 4), "moved_um": round((best - start) * 1e6, 1)}
 ```
 
-Tested at 20 kx, starting 30 µm out of focus (WD 5.030 mm): the curve peaks at 5.000 mm, the function sets it and
-returns `start_wd_mm 5.03, best_wd_mm 5.0, moved_um -30` (screenshot at the top of this page).
+Tested at 20 kx, starting 30 µm out of focus (WD 5.4373 mm): the curve peaks at 5.4073 mm, the function sets it and
+returns `start_wd_mm 5.4373, best_wd_mm 5.4073, moved_um -30` (screenshot at the top of this page).
 
 ### Example: TEM contrast against defocus
 

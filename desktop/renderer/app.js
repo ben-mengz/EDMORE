@@ -136,7 +136,8 @@ function renderPorts() {
     ['Python (fastmcp)', `from fastmcp import Client\nasync with Client("${tem}") as client:\n    print(await client.call_tool("microscope_status", {}))`],
     ['Python (AutoScript, TEM direct API)', `from autoscript_tem_microscope_client import TemMicroscopeClient\nm = TemMicroscopeClient(); m.connect("127.0.0.1", ${ports.tem.api})`],
     ['Python (SmartSEM EM API, SEM direct API)', `from sem_twin.client import EmApiCtrl\nsem = EmApiCtrl("127.0.0.1", ${ports.sem.api}); sem.InitialiseRemoting()`],
-    ...(python ? [[t('scriptPython'), `"${python}" my_script.py`]] : []),
+    // PowerShell runs a quoted path only after the call operator &; a Windows path has backslashes.
+    ...(python ? [[t('scriptPython'), `${python.includes('\\') ? '& ' : ''}"${python}" my_script.py`]] : []),
   ]
   $('connect-snippets').replaceChildren(...snippets.map(([title, text]) => {
     const box = node('div'); box.className = 'snippet'
@@ -174,6 +175,10 @@ function renderPlugins() {
     if (row.overridden) {
       const reset = node('button', '↶', actions); reset.title = t('reset'); reset.ariaLabel = t('reset'); reset.disabled = pluginBusy
       reset.addEventListener('click', () => pluginAction('toggle', { id: row.id, enabled: null }, 'pluginPending'))
+    }
+    if (row.page && !row.disabled) {          // the plugin's own page, in a window of its own
+      const open = node('button', `${t('openPage')}: ${row.page.title}`, actions); open.disabled = pluginBusy
+      open.addEventListener('click', () => window.edmore.plugins('openPage', { id: row.id }).catch(error => { pluginNotice = say(error); renderPlugins() }))
     }
     if (row.removable) {
       const remove = node('button', t('remove'), actions); remove.disabled = pluginBusy
