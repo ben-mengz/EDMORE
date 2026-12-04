@@ -59,3 +59,9 @@ Hackathon change (2026-12-04): emtwin column model.
 - Twin-only API: `AP_TWIN_CONDENSER`, `AP_TWIN_ALPHA`, `AP_TWIN_CS`, `AP_TWIN_CC`, `AP_TWIN_SOURCE_IMAGE`,
   `DP_TWIN_COLUMN_MODEL`, `TwinColumn(settings)`; the MCP tool `column_physics` takes settings to evaluate.
 
+- Beam booster in `instruments/geminisem_500_column.yaml`: the retarding step moved from 2 mm above to 1 mm below
+  the objective's pole-piece exit, so that the beam is fast through the magnetic field; Cs and Cc now fall at low kV
+  (best probe at 1 kV 1.4 nm instead of 3 nm). The source-image scale was refitted (0.6 nm at 15 kV).
+- Gun valve: `DP_COLUMN_CHAMBER_VALVE` (Closed / Open; closes on venting, opens only at Vac OK); the beam reaches the
+  specimen only when it is open. Column tab: "Open gun valve" / "Close gun valve".
+- Page options `?minsize=WxH` and `?title=` (GUI-agent tests).

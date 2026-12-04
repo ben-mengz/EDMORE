@@ -21,9 +21,10 @@ Four numbers tie emtwin to the real GeminiSEM 500:
 * convergence semi-angle: 7.46 mrad (calibration checks.alpha_mrad, measured through focus on the instrument) with the
   20 um aperture at 20 kV and WD 5 mm. The measured state is taken in the middle of the condenser's operating branch
   (see branch()). emtwin's angles are multiplied by one factor, k_alpha (0.80).
-* source image: the scale of emtwin's source image, SOURCE_SCALE (2.06 times a 20 nm virtual source), makes the best
-  probe at 15 kV (the smallest d50 over the apertures and the condenser branch) equal the data-sheet resolution of
-  0.6 nm (profile objective.resolution_spec_nm). fit_source_scale() recomputes it.
+* source image: the scale of emtwin's source image, SOURCE_SCALE (0.074 times a 20 nm virtual source), makes the best
+  probe at 15 kV (the smallest d50 over the apertures and the condenser branch, beams clipped by the bore excluded)
+  equal the data-sheet resolution of 0.6 nm (profile objective.resolution_spec_nm). The aberration and diffraction
+  floor there is 0.57 nm, so the source image is small. fit_source_scale() recomputes it.
 * probe current: relative changes follow the Lagrange invariant, I ~ d^2 alpha^2 (source image d, angle alpha).
   The scale is SmartSEM's AP_IPROBE: the reference state (20 um aperture, reference condenser) gives the calibrated
   probe current at every high tension (response.probe_current, row "0,Off"). The detector calibration (detected
@@ -39,8 +40,10 @@ monotonically with its excitation (branch()). The twin also lets you set the con
 (AP_TWIN_CONDENSER: 1.0 = 20 mT peak field at 30 kV, scaled with the beam momentum, 0.3-30, both crossover branches).
 AP_IPROBE then reads back the current that results.
 
-At 1-2 kV emtwin's retarding (booster) field makes the convergence angle grow, so the probe there is larger than the
-data-sheet value: treat low-kV numbers as estimates.
+Beam booster: the liner tube keeps the beam at EHT + 8 kV down to 1 mm below the objective's pole-piece exit, where
+it is retarded to the landing energy. Fast through the magnetic field and retarded only in the gap above the
+specimen, the beam sees Cs and Cc fall at low kV (1 kV: Cs 0.57 mm, Cc 0.53 mm), as in the Gemini objective. Best
+probes: 1.4 nm at 1 kV (data sheet 1.1 nm), 1.2 nm at 2 kV, 0.8 nm at 5 kV, 0.57 nm at 15 kV, 0.47 nm at 30 kV.
 """
 from __future__ import annotations
 
@@ -59,7 +62,7 @@ log = logging.getLogger("sem_twin.emtwin")
 
 COLUMN_FILE = Path(__file__).resolve().parent.parent / "instruments" / "geminisem_500_column.yaml"
 SOURCE_NM = 20.0                    # emtwin virtual source size (FWHM) before the calibration scale
-SOURCE_SCALE = 2.05735              # source-image scale from EmtwinColumn.fit_source_scale(): best probe at 15 kV = 0.6 nm
+SOURCE_SCALE = 0.0744422           # source-image scale from EmtwinColumn.fit_source_scale(): best probe at 15 kV = 0.6 nm
 COND_REF_T = 0.02                   # condenser peak field (T) at excitation 1.0 and 30 kV (emtwin design value)
 COND_RANGE = (0.3, 30.0)            # AP_TWIN_CONDENSER limits (the whole lens, both crossover branches)
 BRANCH_GRID = 32                    # condenser points per high tension to find the operating branch
@@ -212,14 +215,17 @@ class EmtwinColumn(Column):
         c1, c2 = self.branch(kv)
         conds = np.round(np.geomspace(c1, c2, n_cond), 4)
 
-        def best(k):
+        def best(k):                                       # beams clipped by the bore or above the gun's limit excluded
             self.k_source = k
-            return min(probe_diameters(self.probe(kv, c, ap, False))["d50_m"] for ap in apertures for c in conds)
+            ps = [self.probe(kv, c, ap, False) for ap in apertures for c in conds]
+            return min(probe_diameters(p)["d50_m"] for p in ps
+                       if p["alpha"] < ALPHA_MAX * 0.999 and p["current_A"] <= self.i_max_total)
         lo, hi = 1e-3, 100.0
         for _ in range(30):
             mid = math.sqrt(lo * hi)
             lo, hi = (mid, hi) if best(mid) < target else (lo, mid)
         self.k_source = math.sqrt(lo * hi)
+        EmtwinColumn._ref_current_model.cache_clear()       # it was filled with trial scales
         return self.k_source
 
     @lru_cache(maxsize=64)
