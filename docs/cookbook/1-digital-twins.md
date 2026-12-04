@@ -10,6 +10,9 @@ different address. No assistant and no model are involved.
 | TEM (Titan 300 by default; Talos F200X in **Twins & ports**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
+The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
+Manish Kumar and Meng Zhao.
+
 Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
 member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md) (methods, every `AP_*`, `DP_*` and
 `CMD_*` name with its unit, and the return codes).

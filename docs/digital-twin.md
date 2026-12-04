@@ -6,7 +6,7 @@ The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this pa
 ZEISS GeminiSEM 500 ([SEM digital twin](#sem-digital-twin), below). Both are simulations only.
 
 The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen under **Twins &
-ports**. The Titan profile (PR #14 of 	em-alignment-twin) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
+ports**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
 for the twin runs on the microscope with a different host and port. It is `tem-alignment-twin` (tem_twin3), by Manish
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
