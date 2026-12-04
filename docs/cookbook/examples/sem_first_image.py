@@ -9,6 +9,7 @@ It reads the column state, grabs one frame to a TIFF, then steps the working dis
 score for each step at 20 kx. Change PORT if you changed the EM API port under Twins & ports.
 """
 import os
+import tempfile
 import numpy as np
 from PIL import Image
 from sem_twin.client import EmApiCtrl
@@ -35,12 +36,16 @@ frame = np.asarray(Image.open(path), dtype=np.float64)
 print(f"Frame {frame.shape[1]} x {frame.shape[0]} px, mean {frame.mean():.1f}")
 
 
+step_path = os.path.join(tempfile.gettempdir(), "sem_focus_step.tif")   # keeps sem_first_image.tif as it is
+
+
 def sharpness():
-    sem.Grab(0, 0, 512, 384, 0, path)
-    a = np.asarray(Image.open(path), dtype=np.float64)
+    sem.Grab(0, 0, 512, 384, 0, step_path)
+    a = np.asarray(Image.open(step_path), dtype=np.float64)
     return float(np.mean(np.abs(np.diff(a, axis=1))))   # mean gradient: larger is sharper
 
 
+start_mag = get("AP_MAG")
 sem.Set("AP_MAG", 20000)                           # 50 um field: focus shows clearly
 best_wd = get("AP_WD")
 print("\nAt 20 kx:\nWD (mm)  sharpness")
@@ -48,4 +53,5 @@ for step_um in (-40, -20, 0, 20, 40):
     sem.Set("AP_WD", best_wd + step_um * 1e-6)
     print(f"{(best_wd + step_um * 1e-6) * 1e3:7.3f}  {sharpness():.2f}")
 sem.Set("AP_WD", best_wd)
-print("Working distance restored.")
+sem.Set("AP_MAG", start_mag)
+print("Working distance and magnification restored.")

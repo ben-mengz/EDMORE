@@ -4,6 +4,9 @@
 
 This guide takes you from the installer to asking the assistant to work with the two digital twins.
 
+> **Outside the HU Berlin network?** The default model, HU LLM, answers only inside the HU network. Set up
+> [your own model](#use-your-own-model) first, or the assistant cannot answer.
+
 ## Install
 
 The installers are not signed with a paid Apple or Microsoft certificate, so your computer warns you the first time you
@@ -32,7 +35,8 @@ Then open the app normally.
 ### Windows
 
 1. Run `Microscopy Hackathon 3 Setup <version>.exe`.
-2. If a blue **Windows protected your PC** window appears, select **More info**, then **Run anyway**.
+2. If a blue **Windows protected your PC** window appears, it shows only **Don't run** at first. Select **More info**
+   (the link under the text), then the **Run anyway** button that appears.
 3. Follow the installer. You can change the install folder.
 
 If your browser blocks the download, keep it: in Edge open **Downloads**, then **…** next to the file → **Keep** →
@@ -50,7 +54,8 @@ no personal key but answers only inside the HU Berlin network. Anywhere else, [u
 ## The control panel
 
 The control panel is the app's home. Open it again any time with `Cmd+,` (Windows: `Ctrl+,`) or from the menu bar
-(Windows: system tray) icon.
+(Windows: system tray) icon. Closing the windows keeps the app and the twins running there; `Cmd+Q` (Windows: `Ctrl+Q`)
+or **Quit Completely** stops everything.
 
 | Tab | What it is for |
 |---|---|
@@ -101,9 +106,10 @@ saved only on your computer.
 4. Select **Test**. The app asks the model a few short questions and shows what works: answering, tool calls, reading
    a picture, and each of the four ways servers switch thinking on (`reasoning_effort`, `enable_thinking`,
    `chat_template_kwargs.enable_thinking`, `thinking.type`). This takes up to a minute.
-5. Choose the options the test unlocked:
-   - **Send pictures from tools to the model**, if it read the test picture. The model then sees the twins' images.
-   - **Thinking**: one of the ways that worked, or **Off**.
+5. The test turns on what worked; change it if you like:
+   - **Send pictures from tools to the model**, ticked if it read the test picture. The model then sees the twins'
+     images.
+   - **Thinking**: the first way that worked, or **Off** if none did. Choose **Off** for faster answers.
 
    Without a test, both stay off. If you change the endpoint or model, test again.
 6. Select **Save**, then **Use**.

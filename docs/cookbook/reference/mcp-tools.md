@@ -4,11 +4,11 @@
 
 [Cookbook](../README.md) · [Reference](README.md)
 
-Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 32 tools and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; **Run a tool on the twin** in the editor lists the tools your copy has.
+Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 17 tools (plus 14 optional ones) and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; **Run a tool on the twin** in the editor lists the tools your copy has.
 
 Tools that do not change the microscope are marked *read-only* for MCP clients. Results are JSON text; tools that take a picture also return it as a PNG image.
 
-## `tem_twin`: 32 tools
+## `tem_twin`: 17 tools
 
 URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm (negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.
 
@@ -26,26 +26,11 @@ URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM t
 | [`aperture`](#tem-twin-aperture) | yes | Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture. |
 | [`beam_control`](#tem-twin-beam-control) | yes | Blank/unblank the beam and open/close the column valves. |
 | [`specimen_holder`](#tem-twin-specimen-holder) | yes | Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles). |
-| [`auto_align`](#tem-twin-auto-align) | yes | Measure each alignment and correct only what is out of tolerance: beam shift + C2 aperture, gun tilt, gun shift, condenser astigmatism, eucentric focus (stage Z), beam-tilt pivot points, rotation centre, diffraction pattern centring (projector), objective astigmatism, coma-free alignment, objective and SA aperture centring. |
-| [`run_auto_function`](#tem-twin-run-auto-function) | yes | Run one AutoScript auto function. |
+| [`run_auto_function`](#tem-twin-run-auto-function) | yes | Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment). |
 | [`twin_ground_truth`](#tem-twin-twin-ground-truth) | no | Twin only: the hidden misalignments (what an alignment should drive to zero). |
 | [`twin_randomize`](#tem-twin-twin-randomize) | yes | Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed). |
 | [`list_workbench_functions`](#tem-twin-list-workbench-functions) | no | List the TEM Workbench functions (built-in scripts and the user's plugins: analysis, machine learning, samples, alignments ...): id, category, name, description and parameters with defaults. |
 | [`run_workbench_function`](#tem-twin-run-workbench-function) | yes | Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries (images are returned as statistics, not pixels). |
-| [`AutoScriptMicroscope_get_parameters`](#tem-twin-autoscriptmicroscope-get-parameters) | no | Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking, defocus (m) and stage [x, y, z (m), alpha, beta (deg)]. |
-| [`AutoScriptMicroscope_acquire_camera_image`](#tem-twin-autoscriptmicroscope-acquire-camera-image) | no | Acquire a camera image (TEM mode). |
-| [`AutoScriptMicroscope_set_column_valves`](#tem-twin-autoscriptmicroscope-set-column-valves) | yes | Open or close the column valves. |
-| [`AutoScriptMicroscope_blank_beam`](#tem-twin-autoscriptmicroscope-blank-beam) | yes | Blank the beam. |
-| [`AutoScriptMicroscope_unblank_beam`](#tem-twin-autoscriptmicroscope-unblank-beam) | yes | Unblank the beam. |
-| [`AutoScriptMicroscope_set_defocus`](#tem-twin-autoscriptmicroscope-set-defocus) | yes | Set the defocus in metres. |
-| [`AutoScriptMicroscope_get_defocus`](#tem-twin-autoscriptmicroscope-get-defocus) | no | Read the defocus in metres. |
-| [`AutoScriptMicroscope_set_image_shift`](#tem-twin-autoscriptmicroscope-set-image-shift) | yes | Set the image shift to [x, y] in metres. |
-| [`AutoScriptMicroscope_get_image_shift`](#tem-twin-autoscriptmicroscope-get-image-shift) | no | Get the image shift as [x, y] in metres. |
-| [`AutoScriptMicroscope_set_beam_tilt`](#tem-twin-autoscriptmicroscope-set-beam-tilt) | yes | Set the beam tilt to [x, y] in radians. |
-| [`AutoScriptMicroscope_get_beam_tilt`](#tem-twin-autoscriptmicroscope-get-beam-tilt) | no | Get the beam tilt as [x, y] in radians. |
-| [`AutoScriptMicroscope_get_stage`](#tem-twin-autoscriptmicroscope-get-stage) | no | Get the stage position as [x, y, z, alpha, beta]: x, y, z in metres, tilts in degrees. |
-| [`AutoScriptMicroscope_move_stage`](#tem-twin-autoscriptmicroscope-move-stage) | yes | Move the stage to [x, y, z, alpha, beta], x/y/z in metres and tilts in degrees (absolute). |
-| [`AutoScriptMicroscope_auto_focus`](#tem-twin-autoscriptmicroscope-auto-focus) | yes | Run the microscope's autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode. |
 
 <a id="tem-twin-microscope-status"></a>
 
@@ -197,36 +182,17 @@ Uses AutoScript's simulator call; a real microscope's holder is loaded by hand.
 |---|---|---|---|
 | `inserted` | boolean | `true` | true: insert the specimen holder, false: remove it |
 
-<a id="tem-twin-auto-align"></a>
-
-### tem_twin · auto_align
-
-Measure each alignment and correct only what is out of tolerance: beam shift + C2 aperture, gun tilt,
-gun shift, condenser astigmatism, eucentric focus (stage Z), beam-tilt pivot points, rotation centre, diffraction
-pattern centring (projector), objective astigmatism, coma-free alignment, objective and SA aperture centring.
-Before aligning, ask the user which apertures to use (none is allowed: the steps then align without them).
-Working conditions (magnification, intensity, focus, mode, stage X/Y) are restored afterwards.
-
-| Argument | Type | Default | Meaning |
-|---|---|---|---|
-| `check_only` | boolean | `false` | measure and report only, change nothing |
-| `steps` | list of string or null | `null` | subset of step ids; default all enabled steps, in order beam, gun, gshift, c2stig, z, pivot, rot, proj, ostig, coma, objap, saap, plus any steps added in user_alignments.py |
-| `c2_aperture` | string | `"as is"` | C2 aperture to align with: diameter in µm (50, 70, 150), 'none', or 'as is' (default; inserted) |
-| `objective_aperture` | string | `"as is"` | objective aperture: µm (10, 20, 40), 'none' or 'as is'. Ask the user; it is usually left out at high magnification |
-| `sa_aperture` | string | `"as is"` | SA aperture: µm (10, 40, 100, 200), 'none' or 'as is' |
-| `objective_at_high_mag` | boolean | `false` | keep the objective aperture in when the working magnification is Mh (default: leave it out) |
-
 <a id="tem-twin-run-auto-function"></a>
 
 ### tem_twin · run_auto_function
 
-Run one AutoScript auto function. Autofocus and stigmator need imaging mode and a specimen in view
-(stigmator: amorphous carbon at Mh magnification).
+Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
+Needs imaging mode and a specimen in view.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `name` | `"beam_tilt_autofocus"` \| `"eucentric_focus_stage_z"` \| `"objective_stigmator"` \| `"rotation_center"` \| `"c2_aperture_centering"` \| `"beam_centering"` | required |  |
-| `target_defocus_nm` | number or null | `null` | beam_tilt_autofocus only: focus to this defocus |
+| `name` | `"beam_tilt_autofocus"` | `"beam_tilt_autofocus"` |  |
+| `target_defocus_nm` | number or null | `null` | focus to this defocus (nm, negative = underfocus) |
 
 <a id="tem-twin-twin-ground-truth"></a>
 
@@ -269,6 +235,27 @@ Run one TEM Workbench function on the microscope and return its tables, text, lo
 |---|---|---|---|
 | `id` | string | required | function id from list_workbench_functions, e.g. 85_analysis.lattice_spacings |
 | `params` | object or null | `null` | parameter values by name; omitted ones use their defaults |
+
+## `tem_twin`, optional: 14 asyncroscopy tools
+
+URL `http://127.0.0.1:8000/mcp`. **Off by default.** asyncroscopy's AutoScript commands under its names, in SI units; turn them on with `--asyncroscopy`, `TEM_MCP_ASYNCROSCOPY=1` or `"asyncroscopy": True` in the server's `CONFIG` ([recipe 6](../6-tango.md#the-tem-twins-asyncroscopy-tools)).
+
+| Tool | Changes the microscope | What it does |
+|---|---|---|
+| [`AutoScriptMicroscope_get_parameters`](#tem-twin-autoscriptmicroscope-get-parameters) | no | Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking, defocus (m) and stage [x, y, z (m), alpha, beta (deg)]. |
+| [`AutoScriptMicroscope_acquire_camera_image`](#tem-twin-autoscriptmicroscope-acquire-camera-image) | no | Acquire a camera image (TEM mode). |
+| [`AutoScriptMicroscope_set_column_valves`](#tem-twin-autoscriptmicroscope-set-column-valves) | yes | Open or close the column valves. |
+| [`AutoScriptMicroscope_blank_beam`](#tem-twin-autoscriptmicroscope-blank-beam) | yes | Blank the beam. |
+| [`AutoScriptMicroscope_unblank_beam`](#tem-twin-autoscriptmicroscope-unblank-beam) | yes | Unblank the beam. |
+| [`AutoScriptMicroscope_set_defocus`](#tem-twin-autoscriptmicroscope-set-defocus) | yes | Set the defocus in metres. |
+| [`AutoScriptMicroscope_get_defocus`](#tem-twin-autoscriptmicroscope-get-defocus) | no | Read the defocus in metres. |
+| [`AutoScriptMicroscope_set_image_shift`](#tem-twin-autoscriptmicroscope-set-image-shift) | yes | Set the image shift to [x, y] in metres. |
+| [`AutoScriptMicroscope_get_image_shift`](#tem-twin-autoscriptmicroscope-get-image-shift) | no | Get the image shift as [x, y] in metres. |
+| [`AutoScriptMicroscope_set_beam_tilt`](#tem-twin-autoscriptmicroscope-set-beam-tilt) | yes | Set the beam tilt to [x, y] in radians. |
+| [`AutoScriptMicroscope_get_beam_tilt`](#tem-twin-autoscriptmicroscope-get-beam-tilt) | no | Get the beam tilt as [x, y] in radians. |
+| [`AutoScriptMicroscope_get_stage`](#tem-twin-autoscriptmicroscope-get-stage) | no | Get the stage position as [x, y, z, alpha, beta]: x, y, z in metres, tilts in degrees. |
+| [`AutoScriptMicroscope_move_stage`](#tem-twin-autoscriptmicroscope-move-stage) | yes | Move the stage to [x, y, z, alpha, beta], x/y/z in metres and tilts in degrees (absolute). |
+| [`AutoScriptMicroscope_auto_focus`](#tem-twin-autoscriptmicroscope-auto-focus) | yes | Run the microscope's autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode. |
 
 <a id="tem-twin-autoscriptmicroscope-get-parameters"></a>
 

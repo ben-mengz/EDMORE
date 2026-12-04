@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
-import { isAbsolute, join, dirname } from 'node:path'
+import { delimiter, isAbsolute, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { normalizeMcp, publicMcp, mcpPatch } from './mcp-settings.mjs'
 import { tarCommand } from './tar.mjs'
@@ -92,6 +92,19 @@ export function planPluginToggle(rows, id, enabled) {
   }
   validatePluginDependencies([...next.values()])
   return [...next.values()].filter(row => Boolean(row.disabled) !== Boolean(original.get(row.id).disabled)).map(row => ({ id: row.id, disabled: row.disabled }))
+}
+
+// The environment of a plugin command: the app's Node, its pnpm and the client's tools come first on the path. Windows
+// spells the variable Path, and a second PATH key next to it leaves which one a child reads to chance, so keep one.
+export function commandEnv(config, base = process.env) {
+  const env = { ...base }
+  delete env.NODE_OPTIONS
+  delete env.ELECTRON_RUN_AS_NODE
+  const keys = Object.keys(env).filter(name => name.toLowerCase() === 'path')
+  const key = keys[0] ?? 'PATH', current = keys.map(name => env[name]).filter(Boolean)
+  for (const name of keys) delete env[name]
+  env[key] = [dirname(config.node), base.EDMORE_PNPM_BIN, join(config.root, 'node_modules', '.bin'), ...current].filter(Boolean).join(delimiter)
+  return env
 }
 
 export class PluginManager {
@@ -191,9 +204,7 @@ export class PluginManager {
   }
 
   async command(operation, spec = '') {
-    const env = { ...process.env, PATH: [dirname(this.config.node), join(this.config.root, 'node_modules/.bin'), process.env.PATH ?? ''].join(process.platform === 'win32' ? ';' : ':') }
-    delete env.NODE_OPTIONS
-    delete env.ELECTRON_RUN_AS_NODE
+    const env = commandEnv(this.config)
     const result = await this.run(this.config.node, ['--import', 'tsx/esm',
       fileURLToPath(new URL('./profile-inspector.mjs', import.meta.url)), this.config.root, this.config.profile, operation, spec],
     { cwd: this.config.root, env, windowsHide: true, timeout: operation === 'list' ? 15000 : 120000, maxBuffer: 1024 * 1024 })

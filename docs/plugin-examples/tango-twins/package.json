@@ -1,10 +1,19 @@
 {
   "name": "hackathon-tango-twins",
-  "version": "0.1.0",
-  "description": "Cookbook 6: drive the digital twins' Tango devices from the assistant",
+  "version": "0.2.0",
+  "description": "Cookbook 6: the digital twins as Tango devices for the assistant (installs PyTango and starts the devices itself)",
   "type": "module",
   "main": "index.js",
-  "exports": { ".": "./index.js" },
-  "files": ["index.js", "tango_call.py"],
-  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "tango_call.py",
+    "tango_server.py",
+    "twin_devices.py"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.1-rc.5"
+  }
 }

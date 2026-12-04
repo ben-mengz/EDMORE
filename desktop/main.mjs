@@ -1,7 +1,7 @@
 // Microscopy Hackathon 3: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
 // Each twin has its own MCP server and its own direct API, on ports the person chooses (ports.mjs, Twins tab).
 // There is no login, no cloud mode, no Wiki and no Tango.
-import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard } from 'electron'
+import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -15,7 +15,7 @@ import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
 import { TwinController } from './twin.mjs'
-import { useSplitLayout } from './split-layout.mjs'
+import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
@@ -93,6 +93,8 @@ function semTwinWindow(url) {
   window.on('page-title-updated', event => event.preventDefault())
   window.once('closed', () => semTwin.windowLost(window))
   window.webContents.once('render-process-gone', () => semTwin.windowLost(window))
+  // The same draggable split as the TEM twin (Meng 2026-12-04: the SEM columns could not be resized).
+  useSplitLayout(window, SEM_SPLIT)
   void window.loadURL(url)
   return window
 }
@@ -168,8 +170,9 @@ function applicationMenu() {
     ...(twin ? [{ label: t('temTwin'), accelerator: 'CmdOrCtrl+Shift+T', click: () => void openTwin(twin) }] : []),
     ...(semTwin ? [{ label: t('semTwin'), accelerator: 'CmdOrCtrl+Shift+S', click: () => void openTwin(semTwin) }] : []),
     { type: 'separator' },
-    { id: 'background', label: t('background'), accelerator: 'CmdOrCtrl+Q', click: background },
-    { id: 'quit-completely', label: t('fullQuit'), accelerator: 'CmdOrCtrl+Shift+Q', click: () => app.quit() },
+    // Cmd+Q quits everything, as people expect on a Mac; closing the windows keeps the twins running in the background.
+    { id: 'background', label: t('background'), click: background },
+    { id: 'quit-completely', label: t('fullQuit'), accelerator: 'CmdOrCtrl+Q', click: () => app.quit() },
   ] }, { role: 'editMenu' }, { role: 'viewMenu' }]))
 }
 
@@ -278,6 +281,8 @@ async function main() {
   await mkdir(dataDir, { recursive: true })
   preferencesPath = join(dataDir, 'preferences.json')
   ports = await readPorts(dataDir)
+  // Plugins keep their own files under the data folder and read the twins' ports from ports.json.
+  process.env.EDMORE_DATA_DIR = dataDir
   // Packaged builds keep their own data: ~/.dsh belongs to any source EDMORE client on this machine.
   const resources = app.isPackaged ? process.resourcesPath : process.env.EDMORE_DESKTOP_PAYLOAD_ROOT
   if (resources) {
@@ -306,6 +311,10 @@ async function main() {
       page: pathToFileURL(join(here, 'renderer/setup.html')).href, onCancel: () => { quitting = true; app.quit() } })
     runtimeChanged = await releaseStaleProfileLink(process.env.DSH_HOME, runtime.paths.client)
     Object.assign(config, { root: runtime.paths.client, node: layout.nodeBin })
+    // Plugins that need Python packages of their own install them with the app's uv (docs/plugin-examples/tango-twins).
+    process.env.EDMORE_UV = layout.uv
+    // Installing a plugin runs the bundled pnpm; a fresh computer has no pnpm (or Node) of its own.
+    process.env.EDMORE_PNPM_BIN = layout.pnpmBin
     // Windows spells the variable Path; toolEnv keeps whichever spelling the environment uses.
     const env = toolEnv(layout), key = Object.keys(env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
     process.env[key] = env[key]
@@ -339,6 +348,14 @@ async function main() {
     })
     twin = new TwinController({ python, root: runtime.paths.twin, createWindow: twinWindow, mcp: temMcp, ports: () => ports.tem, env: workbenchEnv })
     twin.on('state', publish)
+    // macOS App Nap slows a hidden window's page, and the TEM simulation runs in that page: keep the app awake while
+    // the TEM twin starts or runs.
+    let napBlock = null
+    twin.on('state', state => {
+      const on = ['starting', 'running'].includes(state.phase)
+      if (on && napBlock === null) napBlock = powerSaveBlocker.start('prevent-app-suspension')
+      else if (!on && napBlock !== null) { powerSaveBlocker.stop(napBlock); napBlock = null }
+    })
     semTwin = new SemTwinController({ python, root: runtime.paths.sem, createWindow: semTwinWindow, mcp: semMcp, ports: () => ports.sem, env: workbenchEnv })
     toolEditor = new ToolEditor({ python, caller: join(runtime.paths.mcp, 'mcp_call.py'), directory: join(dataDir, 'tools'),
       twins: { tem: { controller: twin, server: temMcp, original: join(runtime.paths.twin, 'tem_twin3', 'mcp_server.py'), url: () => mcpUrl(ports.tem.mcp) },
@@ -375,7 +392,10 @@ async function main() {
         for (const key of running) await controllers[key]().stop()
         ports = next
         publish()
-        for (const key of running) await controllers[key]().start().catch(() => {})
+        // Let the old twin's window and its AutoScript clients go before the new one starts (a restart right after the
+        // stop left the TEM twin "Starting…" after a microscope change).
+        if (running.length) await new Promise(resolve => setTimeout(resolve, 1500))
+        for (const key of running) await controllers[key]().start().catch(error => console.error(`${key} twin restart: ${error.message}`))
         // The assistant reads the MCP addresses when it starts.
         if (changed.length) await restartAssistant().catch(error => supervisor.publish({ error: error.message }))
         return { ports }

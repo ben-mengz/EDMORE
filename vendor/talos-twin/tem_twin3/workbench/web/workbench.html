@@ -559,7 +559,8 @@ $("newDlg").addEventListener("close", async () => {
   msg("Created " + r.path + " · edit it here and Save", "ok");
 });
 
-// ================= Alignments view: one tab per alignment, saved alignments =================
+// ================= Alignments view: one tab per alignment (manual controls), saved alignments =================
+// The hackathon app has no automatic alignment here (Meng 2026-12-04): no Check/Align, no "Run all steps".
 let ASTEPS = [], aSel = null, aStatus = {}, aVals = {}, aJob = null, aLive = false;
 function setView(v){
   $("viewFn").hidden = v !== "fn"; $("viewAl").hidden = v !== "al";
@@ -575,12 +576,11 @@ async function loadSteps(){
 function renderATabs(){
   const t = (id, label, n) => `<button class="atab" role="tab" data-a="${esc(id)}" aria-selected="${aSel === id}"><span class="n">${n ?? ""}</span>${esc(label)}<span class="dot ${aStatus[id] ? aStatus[id].status : ""}"></span></button>`;
   $("atabs").innerHTML = `<h4>Alignments</h4>` + ASTEPS.map((s, i) => t(s.id, s.name, i + 1)).join("") +
-    `<h4>Column</h4>` + t("_all", "Run all steps", "▶") + t("_saved", "Saved alignments", "💾");
+    `<h4>Column</h4>` + t("_saved", "Saved alignments", "💾");
 }
 $("atabs").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) selectA(b.dataset.a); });
 function selectA(id){ aSel = id; renderATabs(); aLive = false;
   if (id === "_saved") return renderSaved();
-  if (id === "_all") return renderAll();
   renderStep(ASTEPS.find(s => s.id === id)); }
 
 const fmtV = (v, one) => v ? (one ? (+v[0]).toFixed(3) : `${(+v[0]).toFixed(3)}, ${(+v[1]).toFixed(3)}`) : "—";
@@ -588,13 +588,8 @@ function renderStep(s){
   if (!s) return;
   const st = aStatus[s.id];
   $("apane").innerHTML = `<h2>${esc(s.name)}</h2>
-   <p class="lead">${esc(s.what)}<br><span class="note">Tolerance: ${esc(s.tolerance)} · ${s.origin === "user" ? "your step (user_alignments.py)" : "built-in step"}</span></p>
+   <p class="lead">${esc(s.what)}<br><span class="note">Tolerance: ${esc(s.tolerance)}</span></p>
    <div class="agrid"><div>
-    <div class="card"><h3>Automatic</h3>
-      <div class="acts2"><button id="aCheck">Check (measure only)</button><button class="primary" id="aFix">Align</button><button class="danger" id="aStop" disabled>Stop</button>
-      <span class="note" id="aSt"></span></div>
-      <div class="res" id="aRes">${st ? `<span class="pill ${st.status}">${esc(st.status)}</span>${esc(st.text)}` : "Not measured yet in this session."}</div>
-      <div id="aOut" style="margin-top:8px"></div></div>
     <div class="card"><h3>Manual · controls</h3>${s.actuators.length ? s.actuators.map(a => `
       <div class="act" data-k="${a.key}"><div><div class="lab">${esc(a.label)}</div><div class="val" id="v_${a.key}">${fmtV(aVals[a.key], a.one_axis)} ${esc(a.unit)}</div></div>
        <div class="pad">${a.one_axis ? `<button data-d="0,1" aria-label="up">▲</button><span class="c">Z</span><button data-d="0,-1" aria-label="down" style="grid-column:2;grid-row:3">▼</button>` :
@@ -603,22 +598,13 @@ function renderStep(s){
     <div class="card"><h3>Manual · procedure</h3><ol class="proc">${(s.procedure || []).map(p => `<li>${esc(p)}</li>`).join("") || "<li>See the code.</li>"}</ol></div>
    </div><div>
     <div class="card livebox"><h3>Camera <label style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400"><input type="checkbox" id="aLiveOn"> live</label></h3><img id="aLiveImg" alt="Camera view"></div>
-    <div class="card"><h3>Python <button id="aOpen" style="margin-left:auto;text-transform:none;letter-spacing:0">Edit in Functions</button></h3><pre class="code" id="aCode">loading…</pre>
-      <p class="note" style="margin:6px 0 0">${esc((s.file || "").split("/").pop())}:${s.span[0]}</p></div>
    </div></div>`;
-  $("aCheck").onclick = () => runStep(s, false); $("aFix").onclick = () => runStep(s, true);
-  $("aStop").onclick = () => aJob && api("/api/stop", {job: aJob.id});
-  $("aOpen").onclick = () => { setView("fn"); showFn("align." + s.id); };
   $("aLiveOn").onchange = e => { aLive = e.target.checked; };
   $("apane").querySelectorAll(".act").forEach(el => el.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
     const [dx, dy] = b.dataset.d.split(",").map(Number), step = +el.querySelector(".stp").value || 0;
     const r = await api("/api/align/nudge", {key: el.dataset.k, dx: dx*step, dy: dy*step});
     if (r.value){ aVals[el.dataset.k] = r.value; const a = s.actuators.find(x => x.key === el.dataset.k); $("v_" + a.key).textContent = fmtV(r.value, a.one_axis) + " " + a.unit; }
   }));
-  if (s.file) api("/api/file?path=" + encodeURIComponent(s.file)).then(f => {
-    if (f.text && $("aCode")) { const ls = f.text.split("\n").slice(s.span[0]-1, s.span[1]);
-      const ind = Math.min(...ls.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
-      $("aCode").textContent = ls.map(l => l.slice(ind)).join("\n"); } });
   refreshAVals(s);
 }
 async function refreshAVals(s){
@@ -651,46 +637,13 @@ async function runJob(id, params, outEl, onDone){
   };
   tick();
 }
-function runStep(s, fix){
-  aStatus[s.id] = {status: "run", text: "measuring…"}; renderATabs();
-  $("aRes").innerHTML = `<span class="pill">running</span>${fix ? "aligning" : "measuring"}…`;
-  ["aCheck", "aFix"].forEach(i => $(i).disabled = true); $("aStop").disabled = false;
-  runJob("align." + s.id, {fix}, $("aOut"), (v, job) => {
-    const rows = job.result || [], get = k => (rows.find(r => r.name === k) || {}).value;
-    const st = v.state === "done" ? (get("status") || "err") : "err", text = v.state === "done" ? (get("result") || "") : (v.error || v.state);
-    aStatus[s.id] = {status: st, text}; renderATabs();
-    if (aSel === s.id){ $("aRes").innerHTML = `<span class="pill ${st}">${esc(st)}</span>${esc(text)}`;
-      ["aCheck", "aFix"].forEach(i => $(i).disabled = false); $("aStop").disabled = true; refreshAVals(s); }
-  });
-}
-
-function renderAll(){
-  $("apane").innerHTML = `<h2>Run all steps</h2><p class="lead">Measures every alignment in order and corrects what is out of tolerance (Check only: measure and report). Working conditions are restored afterwards.</p>
-   <div class="card"><div class="acts2"><button id="allCheck">Check only</button><button class="primary" id="allFix">Auto align</button><button class="danger" id="allStop" disabled>Stop</button>
-   <label class="note" style="margin-left:10px"><input type="checkbox" id="allSave" checked> save as "last auto align" afterwards</label></div>
-   <table style="margin-top:12px"><thead><tr><th>#</th><th>Alignment</th><th>Status</th><th>Result</th></tr></thead><tbody id="allRows">${
-     ASTEPS.map((s, i) => `<tr data-s="${s.id}"><td>${i+1}</td><td>${esc(s.name)}</td><td><span class="pill ${aStatus[s.id] ? aStatus[s.id].status : ""}">${aStatus[s.id] ? esc(aStatus[s.id].status) : "–"}</span></td><td>${aStatus[s.id] ? esc(aStatus[s.id].text) : ""}</td></tr>`).join("")}</tbody></table>
-   <div id="allOut" style="margin-top:10px"></div></div>`;
-  const go = fix => {
-    ["allCheck", "allFix"].forEach(i => $(i).disabled = true); $("allStop").disabled = false;
-    runJob("70_alignments.auto_align", {fix, steps: ""}, $("allOut"), async (v, job) => {
-      (job.result || []).forEach(r => { if (r.step){ aStatus[r.step] = {status: r.status, text: r.result}; } });
-      renderATabs();
-      if (fix && v.state === "done" && $("allSave") && $("allSave").checked) await api("/api/align/save", {name: "last auto align", note: "saved after Run all", include_z: true});
-      if (aSel === "_all") renderAll();
-    });
-  };
-  $("allCheck").onclick = () => go(false); $("allFix").onclick = () => go(true);
-  $("allStop").onclick = () => aJob && api("/api/stop", {job: aJob.id});
-}
-
 async function renderSaved(){
   const r = await api("/api/align/saved");
   $("apane").innerHTML = `<h2>Saved alignments</h2>
    <p class="lead">An aligned column can be stored and loaded again later instead of aligning every time. Mark one as <b>load at start</b> and the twin loads it automatically when it starts. Files: <span style="font-family:var(--mono);font-size:12px">${esc(r.dir)}</span></p>
    <div class="card"><h3>Save the current alignment</h3>
     <div class="formrow"><label for="sName">Name</label><input type="text" id="sName" value="aligned ${new Date().toISOString().slice(0,10)}">
-     <label for="sNote">Note</label><input type="text" id="sNote" placeholder="e.g. 200 kV, Au grid, after auto align">
+     <label for="sNote">Note</label><input type="text" id="sNote" placeholder="e.g. 200 kV, Au grid, aligned by hand">
      <label>Options</label><div><label class="note"><input type="checkbox" id="sZ" checked> include stage Z</label> &nbsp; <label class="note"><input type="checkbox" id="sStart"> load at start</label></div></div>
     <div class="acts2" style="margin-top:10px"><button class="primary" id="sSave">Save</button><span class="note" id="sMsg"></span></div></div>
    <div class="card"><h3>Load</h3>

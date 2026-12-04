@@ -349,7 +349,7 @@ def find_targets(ctx, method="otsu", exposure=0.3, align_mag=205000.0, acquire_m
           beam_diameter_um=Param(1.4, 0.0, 200, unit="µm", help="near-parallel beam for the alignments and acquisitions "
                                                                 "(0 = leave the illumination as it is)"),
           eucentric=Param(False, help="eucentric height (stage Z) on each carbon patch; only needed on uneven grids "
-                                       "(set it once before, e.g. Alignments > Auto align)"),
+                                       "(set it once before, e.g. by hand in the twin page)"),
           rotation_centre=Param(False, help="rotation-centre alignment on the carbon patch"),
           search_exposure=Param(0.3, 0.01, 10, unit="s"), acquire_exposure=Param(1.0, 0.01, 30, unit="s"),
           acquire_size=Param(1024, choices=[256, 512, 1024, 2048, 4096], kind="int"),

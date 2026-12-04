@@ -34,8 +34,7 @@ REPO_DIR = PACKAGE_DIR.parent
 
 # desktop applications (python -m tem_twin3.app --mode tem|stem): categories / functions that belong to the other mode
 MODE_HIDE = {"tem": {"categories": {"STEM"}},
-             "stem": {"categories": {"Imaging", "Diffraction", "Detectors", "Analysis", "Machine learning", "Auto functions", "Segmentation"},
-                      "ids": {"70_alignments.auto_align"}}}
+             "stem": {"categories": {"Imaging", "Diffraction", "Detectors", "Analysis", "Machine learning", "Auto functions", "Segmentation"}}}
 CATEGORY_ORDER = ["Column", "Illumination", "Apertures", "Imaging", "Diffraction", "Stage", "Detectors", "Camera", "STEM",
                   "Auto functions", "Alignments", "Sample", "Analysis", "Machine learning", "Segmentation"]
 

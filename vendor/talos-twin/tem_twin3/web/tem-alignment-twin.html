@@ -47,13 +47,6 @@ button,select,input{font:inherit;color:inherit}
 .tabarea .ctl:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 22px;align-items:start}
 .tabarea .ctl .grid2{grid-column:span 2}
 @media (max-width:620px){.tabarea .ctl .grid2{grid-column:auto}}
-#tab-auto:not([hidden]){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 22px;align-items:start}
-#tab-auto > *{grid-column:1}
-#tab-auto > #autolog{grid-column:2;grid-row:1 / span 6}
-#tab-auto .alist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#tab-auto #autolog{max-height:420px;overflow:auto}
-@media (max-width:1000px){#tab-auto .alist{grid-template-columns:1fr}}
-@media (max-width:820px){#tab-auto:not([hidden]){display:flex}}
 .tabarea .sec.tabpanel[data-cue].cue{margin:0;padding:14px 16px 16px;box-shadow:inset 0 0 0 2px var(--accent);border-radius:0 6px 6px 6px;min-height:150px}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:6px}
@@ -208,7 +201,7 @@ pre.src .kw{color:#e6ad48}pre.src .cm{color:#6f8396;font-style:italic}pre.src .s
 .pill.off,.pill.err{color:var(--bad);border:1px solid var(--bad)}
 .pill.skip{color:var(--accent);border:1px solid var(--accent)}
 .pill.run{color:var(--ink);border:1px solid var(--line-2)}
-#autolog{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:pre-wrap;margin-top:6px;max-height:140px;overflow:auto}
+#autolog{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:pre-wrap;margin-top:6px;max-height:240px;overflow:auto}
 details summary{cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--well);border:1px solid var(--line);border-radius:4px;padding:8px;overflow-x:auto;color:#c9d3dd;margin:8px 0 0}
 .scroll{overflow-x:auto}
@@ -258,18 +251,6 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
   </div>
 </header>
 
-<dialog class="code" id="codeDlg" aria-label="Alignment scripts">
-  <div class="codewrap">
-    <div class="codehead"><h2>Alignment scripts</h2><span class="spacer"></span>
-      <div class="seg" role="group" aria-label="Engine"><button class="btn" id="codePy" aria-pressed="true">Python · AutoScript engine</button><button class="btn" id="codeJs" aria-pressed="false">JavaScript · in-page engine</button></div>
-      <button class="btn" id="codeReload" title="Read the Python files again from disk">Reload</button>
-      <button class="btn" id="codeCopy">Copy</button>
-      <button class="btn" id="codeClose">Close</button></div>
-    <div class="codelist" id="codeList"></div>
-    <div class="codemain"><div class="codebar"><span id="codeTitle"></span><span class="path" id="codePath"></span></div><pre class="src" id="codeSrc"></pre></div>
-    <div class="codefoot" id="codeFoot"></div>
-  </div>
-</dialog>
 <dialog class="img" id="imgDlg" aria-label="Camera image viewer">
   <div class="ivwrap">
     <div class="codehead"><h2 id="ivTitle" style="font-size:14px;margin:0"></h2><span class="spacer" style="flex:1"></span>
@@ -303,23 +284,9 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" value="cancel" id="nxsCancel">Cancel</button><button class="btn primary" id="nxsOk" value="ok">Save</button></div>
   </form>
 </dialog>
-<dialog class="apdlg" id="apDlg" aria-label="Apertures for auto align">
-  <form method="dialog">
-    <h2>Apertures for this alignment</h2>
-    <p class="note">The alignment uses the apertures you choose. <b>None</b> aligns without that aperture and leaves it out.</p>
-    <div class="apf">
-      <label for="apC2">C2 (condenser)</label><select id="apC2"></select>
-      <label for="apObj">Objective</label><select id="apObj"></select>
-      <label class="chk"><input type="checkbox" id="apObjHM"> keep it in at high magnification (Mh, 520 kx and up)</label>
-      <label for="apSA">SA (selected area)</label><select id="apSA"></select>
-    </div>
-    <p class="note" id="apNote"></p>
-    <div class="apbtns"><button class="btn" value="cancel" id="apCancel">Cancel</button><button class="btn primary" value="ok" id="apOk">Start auto align</button></div>
-  </form>
-</dialog>
 <main class="app">
   <!-- CONTROLS -->
-  <nav class="tabbar" role="tablist" aria-label="Microscope functions" id="tabbar"><button class="tab" role="tab" id="tb-spec" data-tab="spec" aria-controls="tab-spec" aria-selected="false">Specimen</button><button class="tab" role="tab" id="tb-column" data-tab="column" aria-controls="tab-column" aria-selected="false">Column</button><button class="tab" role="tab" id="tb-illum" data-tab="illum" aria-controls="tab-illum" aria-selected="false">Illumination</button><button class="tab" role="tab" id="tb-ap" data-tab="ap" aria-controls="tab-ap" aria-selected="false">Apertures</button><button class="tab" role="tab" id="tb-stig" data-tab="stig" aria-controls="tab-stig" aria-selected="false">Stigmators</button><button class="tab" role="tab" id="tb-dir" data-tab="dir" aria-controls="tab-dir" aria-selected="false">Direct alignments</button><button class="tab" role="tab" id="tb-stage" data-tab="stage" aria-controls="tab-stage" aria-selected="false">Stage</button><button class="tab" role="tab" id="tb-imaging" data-tab="imaging" aria-controls="tab-imaging" aria-selected="false">Imaging</button><button class="tab" role="tab" id="tb-cam" data-tab="cam" aria-controls="tab-cam" aria-selected="false">Camera</button><button class="tab" role="tab" id="tb-stem" data-tab="stem" aria-controls="tab-stem" aria-selected="false">STEM</button><button class="tab" role="tab" id="tb-rays" data-tab="rays" aria-controls="tab-rays" aria-selected="false">Ray diagram</button><button class="tab" role="tab" id="tb-auto" data-tab="auto" aria-controls="tab-auto" aria-selected="false">Auto align</button><button class="tab" role="tab" id="tb-truth" data-tab="truth" aria-controls="tab-truth" aria-selected="false">Ground truth</button><button class="tab" role="tab" id="tb-api" data-tab="api" aria-controls="tab-api" aria-selected="false">Scripting</button></nav>
+  <nav class="tabbar" role="tablist" aria-label="Microscope functions" id="tabbar"><button class="tab" role="tab" id="tb-spec" data-tab="spec" aria-controls="tab-spec" aria-selected="false">Specimen</button><button class="tab" role="tab" id="tb-column" data-tab="column" aria-controls="tab-column" aria-selected="false">Column</button><button class="tab" role="tab" id="tb-illum" data-tab="illum" aria-controls="tab-illum" aria-selected="false">Illumination</button><button class="tab" role="tab" id="tb-ap" data-tab="ap" aria-controls="tab-ap" aria-selected="false">Apertures</button><button class="tab" role="tab" id="tb-stig" data-tab="stig" aria-controls="tab-stig" aria-selected="false">Stigmators</button><button class="tab" role="tab" id="tb-dir" data-tab="dir" aria-controls="tab-dir" aria-selected="false">Direct alignments</button><button class="tab" role="tab" id="tb-stage" data-tab="stage" aria-controls="tab-stage" aria-selected="false">Stage</button><button class="tab" role="tab" id="tb-imaging" data-tab="imaging" aria-controls="tab-imaging" aria-selected="false">Imaging</button><button class="tab" role="tab" id="tb-cam" data-tab="cam" aria-controls="tab-cam" aria-selected="false">Camera</button><button class="tab" role="tab" id="tb-stem" data-tab="stem" aria-controls="tab-stem" aria-selected="false">STEM</button><button class="tab" role="tab" id="tb-rays" data-tab="rays" aria-controls="tab-rays" aria-selected="false">Ray diagram</button><button class="tab" role="tab" id="tb-truth" data-tab="truth" aria-controls="tab-truth" aria-selected="false">Ground truth</button><button class="tab" role="tab" id="tb-api" data-tab="api" aria-controls="tab-api" aria-selected="false">Scripting</button></nav>
   <section class="panel controls tabarea" aria-label="Microscope controls">
     <div class="sec tabpanel" id="tab-controls" role="tabpanel" aria-label="Controls" hidden></div>
     <div class="sec ctl tabpanel" id="tab-column" role="tabpanel" aria-label="Column" hidden>
@@ -357,8 +324,7 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
         <div class="cell"><label for="apSize">Size</label><select id="apSize"></select></div>
       </div>
       <div class="padwrap" id="apPad"><div class="padinfo"><button class="btn" id="apInBtn" aria-pressed="false">Insert</button><span class="val" id="apVal"></span></div></div>
-      <div class="cell"><div class="row"><button class="btn" id="apAuto" title="Centre the selected aperture with the auto-align routine (beam + C2, objective in diffraction, SA in imaging)">Auto-centre</button>
-        <span class="note" id="apHint" style="margin:0"></span></div></div>
+      <div class="cell"><div class="row"><span class="note" id="apHint" style="margin:0"></span></div></div>
     </div>
 
     <div class="sec ctl tabpanel" id="tab-stig" role="tabpanel" aria-label="Stigmators" data-cue="stig" hidden>
@@ -577,32 +543,6 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
         <canvas id="edsPlot" width="520" height="150" style="width:100%;height:150px;border:1px solid var(--line);border-radius:4px;display:block;margin-top:4px"></canvas>
         <p class="note" id="edsInfo" style="margin:0">Parked beam: spectrum at the beam position. Scanning: from the whole field.</p></div>
     </div>
-  <div class="sec tabpanel" id="tab-auto" role="tabpanel" aria-label="Auto align" hidden>
-            <p class="note" style="margin-top:0">Each step measures its alignment from camera images and corrects it only if it is out of tolerance. Aligned steps are left untouched, and magnification, intensity, focus, mode, stage X/Y and display are restored afterwards.</p>
-      <div class="row" style="margin-top:8px">
-        <span style="font-size:12px;color:var(--muted)">Engine</span>
-        <div class="seg" role="group" aria-label="Auto align engine">
-          <button class="btn" id="engPage" aria-pressed="true" title="Routines built into this page">In page</button>
-          <button class="btn" id="engAS" aria-pressed="false" disabled title="Python aligner using only AutoScript calls (needs python -m tem_twin3)">AutoScript</button>
-        </div>
-      </div>
-      <ul class="alist" id="alignList"></ul>
-      <div class="autorow" style="margin-top:10px">
-        <button class="btn primary" id="alignBtn">Auto align</button>
-        <button class="btn" id="checkBtn">Check only</button>
-        <button class="btn ghost" id="stopBtn2" disabled>Stop</button>
-      </div>
-      <div class="autorow" style="margin-top:8px"><button class="btn" id="codeBtn">Alignment scripts</button></div>
-      <details style="margin-top:10px">
-        <summary>Single routines</summary>
-        <div class="autorow" style="margin-top:8px">
-          <button class="btn" id="autoBeam">Beam shift + C2 aperture</button>
-          <button class="btn" id="autoGun">Gun tilt</button>
-          <button class="btn" id="autoStig">C2 stigmation</button>
-        </div>
-      </details>
-      <div id="autolog"></div>
-    </div>
 <div class="sec tabpanel" id="tab-rays" role="tabpanel" aria-label="Ray diagram" hidden>
       <div class="colwrap">
         <div class="colmain">
@@ -716,6 +656,7 @@ TEM.stem.eds(10)           // Super-X spectrum, 10 s</pre>
       <ol class="steps" id="steps"></ol>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="prevStep">Back</button><button class="btn ghost" id="skipStep">Skip step</button></div>
     </section>
+    <section class="panel"><h2><span>Log</span></h2><div id="autolog"></div></section>
 
     
     
@@ -2685,17 +2626,6 @@ $("apSel").onchange = e => { UI.apSel = e.target.value; fillApSize(); sync(); };
 $("apSize").onchange = e => { apObj().size = +e.target.value; sync(); };
 function toggleAperture(){ const a = apObj(); a.in = !a.in; controlSync(); }
 $("apInBtn").onclick = toggleAperture;
-$("apAuto").onclick = async () => {
-  if (busy || remoteAligning) return;
-  if (!(S.ht && S.beam && S.valves && S.spec)){ log("Auto-centre: specimen, HT, valves and beam must be on"); return; }
-  const id = {c2: "beam", obj: "objap", sa: "saap"}[UI.apSel], step = ALIGN_STEPS.find(x => x.id === id), a = apObj();
-  if (UI.apSel !== "c2" && !a.in){ a.in = true; }
-  const saved = {mag: S.mag, mode: S.mode, bright: S.bright, dfc: S.dfc, stop: S.stop, fft: S.fft, wob: S.wob};
-  busy = true; $("apAuto").disabled = true; S.wob = "off"; S.fft = false;
-  try { const r = await step.run(true); log(`Auto-centre ${step.name}: ${r.status} · ${r.text}`); }
-  catch(e){ log("Auto-centre: " + e.message); }
-  finally { Object.assign(S, saved); busy = false; $("apAuto").disabled = false; sync(); }
-};
 $("stigC2").onclick = () => { UI.stig = "c2"; sync(); };
 $("stigObj").onclick = () => { UI.stig = "obj"; sync(); };
 $("stigDif").onclick = () => { UI.stig = "dif"; sync(); };
@@ -3084,9 +3014,6 @@ async function autoBeamShift(){
     return hyp(o.centroid);
   } finally { S.bright = save; S.mag = saveMag; sync(); }
 }
-$("autoBeam").onclick = () => guard("beam + C2", autoBeam);
-$("autoGun").onclick = () => guard("gun tilt", autoGun);
-$("autoStig").onclick = () => guard("C2 stig", autoStig);
 
 // ---------------- Auto align: measure each alignment, correct only what is out of tolerance ----------------
 // Every step measures its alignment from camera frames (never the hidden state). Steps within tolerance are
@@ -3627,6 +3554,7 @@ function visibleSteps(){
   return ALIGN_STEPS;
 }
 function renderAlignList(){
+  if (!$("alignList")) return;            // hackathon app: no Auto align tab (Meng 2026-12-04)
   const list = visibleSteps();
   list.forEach(s => { if (s.enabled === false && !alignState[s.id]) alignState[s.id] = {off: true}; });
   $("alignList").innerHTML = list.map(s => {
@@ -3739,14 +3667,9 @@ function simulateDrift(){
   optCache.clear(); dirty = true;
   ALIGN_STEPS.forEach(s => { const st = alignState[s.id]; if (st){ st.status = ""; st.text = ""; } });
   renderAlignList();
-  log("Drift applied to the column; controls unchanged. Run Check or Auto align.");
+  log("Drift applied to the column; controls unchanged. Correct it in the alignment tabs.");
 }
 renderAlignList();
-$("alignBtn").onclick = () => autoAlign(true);
-$("checkBtn").onclick = () => autoAlign(false);
-$("stopBtn2").onclick = () => { if (remoteAligning && linkSend) linkSend({type: "stop"}); else abortAlign = true; };
-$("engPage").onclick = () => setEngine("page");
-$("engAS").onclick = () => setEngine("as");
 $("driftBtn").onclick = simulateDrift;
 
 
@@ -4452,7 +4375,6 @@ async function bridgeCommand(cmd, a){
 let linkSend = null, linkUp = false, remoteAligning = false;
 function setEngine(e){
   alignEngine = (e === "as" && linkUp) ? "as" : "page";
-  press($("engPage"), alignEngine === "page"); press($("engAS"), alignEngine === "as");
   renderAlignList();
 }
 function onLinkEvent(msg){
@@ -4460,7 +4382,7 @@ function onLinkEvent(msg){
     const st = alignState[msg.step] = alignState[msg.step] || {};
     st.status = msg.status; st.text = msg.text; renderAlignList();
   } else if (msg.type === "log"){ log(msg.text); }
-  else if (msg.type === "sources"){ PY_STEPS = msg.steps; PY_FILES = msg.files || []; renderAlignList(); if ($("codeDlg").open) showCode(); }
+  else if (msg.type === "sources"){ PY_STEPS = msg.steps; PY_FILES = msg.files || []; }
   else if (msg.type === "cif" || msg.type === "sim" || msg.type === "simprog" || msg.type === "cifstate"){ onSpecEvent(msg); }
   else if (msg.type === "msmap" || msg.type === "msimg" || msg.type === "mstilt" || msg.type === "mserr"){ msEvent(msg); }
   else if (msg.type === "msstate"){ msStateEvent(msg); }
@@ -4470,7 +4392,6 @@ function onLinkEvent(msg){
   else if (msg.type === "exitwave_tilt"){ ewStoreTilt(msg); }
   else if (msg.type === "done"){
     remoteAligning = false;
-    ["alignBtn", "checkBtn"].forEach(id => $(id).disabled = false); $("stopBtn2").disabled = true;
     sync();
   }
 }
@@ -4516,12 +4437,6 @@ function showCode(){
   const uf = (PY_FILES || []).find(f => f.name === "user_alignments.py");
   $("codeFoot").innerHTML = `To add an alignment or change one, edit <code>${uf ? esc(uf.path) : "tem_twin3/user_alignments.py"}</code>: decorate a function with <code>@alignment_step(id, name, tolerance, after=…)</code>; using a built-in id replaces that step. The file is reloaded before every run (press Reload to refresh this view). The step then appears in Auto align with the AutoScript engine and in the MCP <code>auto_align</code> tool.`;
 }
-$("codeBtn").onclick = () => { if (linkSend) linkSend({type: "sources"}); showCode(); $("codeDlg").showModal(); };
-$("codeClose").onclick = () => $("codeDlg").close();
-$("codePy").onclick = () => { codeLang = "py"; showCode(); };
-$("codeJs").onclick = () => { codeLang = "js"; showCode(); };
-$("codeReload").onclick = () => { if (linkSend) linkSend({type: "sources"}); else showCode(); };
-$("codeCopy").onclick = () => { try { navigator.clipboard.writeText($("codeSrc").textContent); $("codeCopy").textContent = "Copied"; setTimeout(() => $("codeCopy").textContent = "Copy", 1200); } catch(e){} };
 
 (function bridge(){
   const chip = $("linkChip");
@@ -4536,10 +4451,10 @@ $("codeCopy").onclick = () => { try { navigator.clipboard.writeText($("codeSrc")
     try { ws = new WebSocket(`${protocol}://${host}:${port}`); } catch(e){ setTimeout(connect, 3000); return; }
     chip.className = "link wait"; chip.textContent = "Searching";
     ws.onopen = () => { backoff = 1000; chip.className = "link on"; chip.textContent = "Connected";
-      linkUp = true; linkSend = o => ws.send(JSON.stringify(o)); $("engAS").disabled = false; setEngine("as"); $("wbLink").hidden = false;
+      linkUp = true; linkSend = o => ws.send(JSON.stringify(o)); $("wbLink").hidden = false;
       linkSend({type: "sources"}); linkSend({type: "cifstate"}); linkSend({type: "instrument"}); linkSend({type: "exitwave"}); syncSpec(); };
     ws.onclose = () => { chip.className = "link"; chip.textContent = "Offline"; setTimeout(connect, backoff); backoff = Math.min(backoff*1.5, 5000);
-      linkUp = false; linkSend = null; PY_STEPS = null; $("engAS").disabled = true; setEngine("page"); $("wbLink").hidden = true;
+      linkUp = false; linkSend = null; PY_STEPS = null; $("wbLink").hidden = true;
       if (remoteAligning) onLinkEvent({type: "done"}); SPEC.busy = false; syncSpec(); };
     ws.onmessage = async ev => {
       let msg; try { msg = JSON.parse(ev.data); } catch(e){ return; }
@@ -6755,11 +6670,9 @@ window.TEM = {
   observe: () => observe(),
   acquire: () => ({w:N, h:N, data: Float32Array.from(raw)}),
   mags: () => MAGS.map(m => ({mag: m.mag, sub: m.sub, label: m.label, R: m.R})),
-  // auto align without the dialog; plan: {c2, obj, sa: aperture index or null, objHM}
   camera: {acquire: async (patch = {}) => { Object.assign(S.cam.modes.acquire, patch); const r = await cetaAcquire("acquire"); return {n: r.n, meta: r.meta, data: Array.from(r.data)}; },
            detail: (n, frac = 1) => cameraDetail(n, frac).then(d => d && Array.from(d)), geometry: k => camGeom(k || "acquire"), model: CETA},
   apertureRef: () => apertureRef(), apertureDisc: ref => apertureDisc(ref), centralSpot: () => centralSpot(),
-  align: (fix = true, plan = {c2: 1, obj: null, sa: null, objHM: false}) => autoAlign(fix, fix ? plan : undefined),
   metrics, randomize: s => { const r = randomize(s); sync(); return r; },
   sample: spec => { if (spec !== undefined){ setSample(spec === "default" ? null : spec); sync(); } return JSON.parse(JSON.stringify(SAMPLE)); },
   frame, model: () => model(),
@@ -6830,7 +6743,7 @@ buildStemUI(); bindStemStage(); bindColumn(); bindRayDock(); bindSpec(); bindSeg
   document.querySelector("header.top .sub").textContent = APP_MODE === "tem"
     ? "Talos-type TEM · 200 kV X-FEG, Cs 1.2 mm, Cc 1.4 mm · parallel beam, imaging and diffraction, BM-Ceta"
     : "Talos-type STEM · 200 kV X-FEG, Cs 1.2 mm · nanoprobe, HAADF / BF / DF / Panther detectors, Super-X EDS";
-  const hide = APP_MODE === "tem" ? ["stem"] : ["imaging", "auto"];
+  const hide = APP_MODE === "tem" ? ["stem"] : ["imaging"];
   for (const t of hide){ $("tb-" + t).hidden = true; $("tab-" + t).hidden = true; }
   if (APP_MODE === "tem"){
     $("stemOn").hidden = true;

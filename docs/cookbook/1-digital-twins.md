@@ -7,7 +7,7 @@ different address. No assistant and no model are involved.
 
 | Twin | API | Port | Client |
 |---|---|---|---|
-| TEM (Talos F200X) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
+| TEM (Titan 300 by default; Talos F200X in **Twins & ports**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
 Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
@@ -19,7 +19,7 @@ pictures saved.
 
 ## TEM: first image and a defocus series
 
-[`examples/tem_first_image.py`](examples/tem_first_image.py) prepares the column the way you would on the real Talos,
+[`examples/tem_first_image.py`](examples/tem_first_image.py) prepares the column the way you would on the real microscope,
 takes one camera image, saves it, and records how the image contrast changes with defocus.
 
 The core of it:
@@ -48,6 +48,8 @@ Run it:
 "<the app's python>" tem_first_image.py
 ```
 
+In Windows PowerShell: `& "<the app's python>" tem_first_image.py` (the **Copy** button adds the `&`).
+
 Output (the twin's numbers vary a little from run to run):
 
 ```text
@@ -68,11 +70,13 @@ Defocus restored.
 
 ![The TEM twin's first image: gold particles on holey carbon at 58 kx](images/tem-first-image.png)
 
-Things the twin does like the real Talos, which a script must handle:
+Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the AutoScript rules and calibration
+of the real Talos F200X. Things it does like the real Talos, which a script must handle:
 
 - The column starts cold: holder out, column valves closed, beam blanked. Opening the valves before the vacuum is
   ready raises `ApiException: Column valves cannot be opened: the column vacuum is not ready`.
-- The Talos has two condenser lenses, so `optics.beam_diameter` is refused; the beam size follows `optics.intensity`
+- It behaves as a two-condenser (Talos) system, so `optics.beam_diameter` is refused ("only available on systems
+  with three condenser lenses"), also on the Titan profile; the beam size follows `optics.intensity`
   (C2), with the crossover near 0.48. Below it the beam is a small disc on the camera.
 - Some calls print `DeprecationWarning` because the twin uses the AutoScript version of the real instrument. The
   example hides them.
@@ -116,7 +120,7 @@ WD (mm)  sharpness
   5.407  23.80
   5.427  19.95
   5.447  16.70
-Working distance restored.
+Working distance and magnification restored.
 ```
 
 The sharpness peaks at the twin's true focus (5.407 mm here). The sweep runs at 20 kx (a 50 µm field): at the lowest

@@ -26,6 +26,11 @@ export function twinPageUrl(root, linkPort) {
   return `${pathToFileURL(join(root, 'tem_twin3', 'web', 'tem-alignment-twin.html')).href}?link=${linkPort}&link-host=127.0.0.1`
 }
 
+// The last lines of a twin's console output, for an error message (the panel shows it; the app log keeps it).
+export function logTail(log, lines = 20) {
+  return String(log || '').trim().split(/\r?\n/).slice(-lines).join('\n')
+}
+
 export function stopProcess(child, ms) {
   return new Promise(resolve => {
     if (!child || child.exitCode !== null || child.signalCode !== null) return resolve()
@@ -97,8 +102,9 @@ export class TwinBase extends EventEmitter {
 }
 
 export class TwinController extends TwinBase {
-  constructor({ python, root, createWindow, mcp, ports = () => defaultPorts.tem, free, launch = spawn, port = freePort, startupMs = 120000, stopMs = 8000, env = process.env }) {
-    super({ python, root, createWindow, mcp, ports, free, launch, port, startupMs, stopMs, env, label: 'TEM digital twin' })
+  constructor({ python, root, createWindow, mcp, ports = () => defaultPorts.tem, free, launch = spawn, port = freePort, startupMs = 120000, stopMs = 8000,
+    revealMs = 20000, env = process.env }) {
+    super({ python, root, createWindow, mcp, ports, free, launch, port, startupMs, stopMs, revealMs, env, label: 'TEM digital twin' })
   }
 
   async open() {
@@ -122,11 +128,32 @@ export class TwinController extends TwinBase {
     } catch (error) { this.publish({ phase: 'error', error: error.message }); throw error }
     this.child = child
     let log = ''
+    // Startup failures carry the twin's last console lines, so the panel and the app log say why.
+    const withLog = message => {
+      const tail = logTail(log)
+      console.error(`${this.label}: ${message}${tail ? `\n${tail}` : ''}`)
+      return new Error(tail ? `${message}\n\n${tail}` : message)
+    }
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('The digital twin took too long to start.')), this.startupMs)
-      const finish = action => value => { clearTimeout(timer); action(value) }
+      const timer = setTimeout(() => reject(withLog('The digital twin took too long to start.')), this.startupMs)
+      // The twin's page does the simulation. A page in a window that was never shown can be held back by the system
+      // (macOS stopped it after a microscope change in Twins & ports until the window was opened), so a page that is
+      // not ready after revealMs is shown without taking the focus.
+      const reveal = setTimeout(() => {
+        const window = this.window
+        if (window && !window.isDestroyed?.() && !window.isVisible?.()) {
+          console.error(`${this.label}: not ready after ${this.revealMs / 1000} s; showing its window`)
+          window.showInactive?.()
+        }
+      }, this.revealMs)
+      let settled = false
+      const finish = action => value => { settled = true; clearTimeout(timer); clearTimeout(reveal); action(value) }
       const ready = finish(resolve), failed = finish(reject)
+      let seen = 0
       const read = chunk => {
+        // Output of a twin that is being stopped (its MCP client disconnecting, ...) must not open a window: that
+        // window would take the next start's place, whose page then never connects (Stop, Start: "took too long").
+        if (this.child !== child) return
         log = (log + chunk).slice(-6000)
         // The page may only connect once the link port is open.
         if (!this.window && log.includes('Waiting for the twin page')) {
@@ -134,12 +161,15 @@ export class TwinController extends TwinBase {
           catch (error) { failed(error) }
         }
         if (log.includes('Twin ready')) ready()
+        // The twin says it cannot finish its start: no point waiting for the timeout.
+        else if (/Could not prepare the twin|Not started:/.test(log.slice(seen))) failed(withLog('The digital twin could not start.'))
+        seen = Math.max(0, log.length - 64)
       }
       child.stdout?.on('data', read)
       child.stderr?.on('data', read)
       child.once('error', failed)
       child.once('exit', code => {
-        failed(new Error(`The digital twin stopped during startup (${code}).`))
+        if (!settled) failed(withLog(`The digital twin stopped during startup (${code}).`))
         this.exited(child, code, log)
       })
     }).then(() => this.mcp?.start(ports.mcp)).catch(error => this.failed(error))

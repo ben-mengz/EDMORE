@@ -1230,7 +1230,9 @@ function drawColumn(cv, s, views, opt, t) {
     const X = x => x0 + x * sx, Y = z => z * sy;
     const r = rays(s, ax, opt, t);
     g.save();
-    g.fillStyle = C("--muted"); g.textAlign = "center"; g.fillText(ax + "–z view", x0, 14);
+    g.fillStyle = C("--muted"); g.textAlign = "center";
+    const title = g.measureText(ax + "–z view").width < colW - 6 ? ax + "–z view" : ax + "–z";     // narrow views: no overlap
+    g.fillText(title, x0, 14);
     // axis
     g.strokeStyle = C("--line-2"); g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x0, Y(20)); g.lineTo(x0, Y(990)); g.stroke(); g.setLineDash([]);
     // booster tube
@@ -1270,7 +1272,16 @@ function drawColumn(cv, s, views, opt, t) {
       r.rays.forEach(ray => { g.beginPath(); ray.pts.forEach(([x, z], j) => j ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z))); g.stroke(); });
       g.fillStyle = C("--bad"); r.stops.forEach(([x, z]) => { g.beginPath(); g.arc(X(x), Y(z), 2.2, 0, 7); g.fill(); });
       g.fillStyle = C("--accent"); g.beginPath(); g.arc(x0, Y(r.zx), 2.5, 0, 7); g.fill();
-      if (opt.labels) { g.fillStyle = C("--muted"); g.textAlign = "left"; g.fillText("crossover", X(6), Y(r.zx) + 4); }
+      // "crossover" right of the axis when it fits before the next view; otherwise once, in the label column
+      if (opt.labels) {
+        g.fillStyle = C("--muted");
+        const room = colW / 2 - 6 * sx - 4, tw = g.measureText("crossover").width;
+        if (tw <= room) { g.textAlign = "left"; g.fillText("crossover", X(6), Y(r.zx) + 4); }
+        else if (vi === 0) {
+          const y = Y(r.zx) + 4, free = items.every(([n, z, v]) => !n || (Math.abs(z * sy + 4 - y) > 13 && (!v || Math.abs(z * sy + 18 - y) > 13)));
+          if (free) { g.textAlign = "left"; g.fillText("crossover →", 8, y); }
+        }
+      }
       // signal electrons
       if (opt.sig) {
         const land = r.rays.find(q => !q.stopped); const xl = land ? land.pts[land.pts.length - 1][0] : 0;
@@ -1293,17 +1304,21 @@ function drawColumn(cv, s, views, opt, t) {
     const o = s.optics, bw = Math.min(420, W - 16), bx = (W - bw) / 2, by = H - 148, bh = 140;
     g.fillStyle = "rgba(18,22,27,.92)"; g.strokeStyle = C("--line-2"); g.lineWidth = 1; g.fillRect(bx, by, bw, bh); g.strokeRect(bx, by, bw, bh);
     g.fillStyle = C("--muted"); g.font = "11px " + C("--sans"); g.textAlign = "left";
-    g.fillText("Probe at the specimen, x–z (vertical in µm; band: depth of field)", bx + 8, by + 14);
+    const head = ["Probe at the specimen, x–z (vertical in µm; band: depth of field)", "Probe at the specimen (x–z, µm)", "Probe (x–z)"];
+    g.fillText(head.find(h => g.measureText(h).width <= bw - 16) || head[2], bx + 8, by + 14);
     const zsc = (bh - 40) / Math.max(4 * s.dof_um, Math.abs(s.defocus_um || 0) * 2.4, 0.2), cx = bx + bw / 2, cy = by + 26 + (bh - 40) / 2;
     const df = (opt.err ? (s.defocus_um || 0) + o.astig_xy_um[0] : 0), a = o.alpha_mrad * 1e-3;
     const fy = cy - df * zsc;                   // focus above (+) / below the surface line
     const hw = Math.min(bw / 2 - 10, 60);
+    g.save(); g.beginPath(); g.rect(bx + 1, by + 20, bw - 2, bh - 38); g.clip();    // far out of focus: the cone stays in its box
     g.strokeStyle = "rgba(230,173,72,.85)"; g.beginPath(); g.moveTo(cx - hw, fy - hw / Math.max(a * 1e3 / 4, 0.3)); g.lineTo(cx, fy); g.lineTo(cx + hw, fy - hw / Math.max(a * 1e3 / 4, 0.3)); g.stroke();
     g.beginPath(); g.moveTo(cx, fy); g.lineTo(cx - hw * 0.6, fy + hw * 0.6 / Math.max(a * 1e3 / 4, 0.3)); g.moveTo(cx, fy); g.lineTo(cx + hw * 0.6, fy + hw * 0.6 / Math.max(a * 1e3 / 4, 0.3)); g.stroke();
     g.strokeStyle = C("--ink"); g.lineWidth = 2; g.beginPath(); g.moveTo(bx + 10, cy); g.lineTo(bx + bw - 10, cy); g.stroke();
     g.fillStyle = "rgba(95,211,217,.2)"; g.fillRect(bx + 10, cy - s.dof_um / 2 * zsc, bw - 20, s.dof_um * zsc);
+    g.restore();
     g.fillStyle = C("--ink"); g.font = "11px " + C("--mono");
-    g.fillText(`defocus ${(s.defocus_um || 0).toFixed(2)} µm  α ${o.alpha_mrad.toFixed(1)} mrad`, bx + 8, by + bh - 6);
+    const foot = `defocus ${(s.defocus_um || 0).toFixed(2)} µm  α ${o.alpha_mrad.toFixed(1)} mrad`;
+    g.fillText(g.measureText(foot).width <= bw - 16 ? foot : `Δf ${(s.defocus_um || 0).toFixed(2)} µm  α ${o.alpha_mrad.toFixed(1)}`, bx + 8, by + bh - 6);
   }
 }
 

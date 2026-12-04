@@ -8,7 +8,7 @@ token and listen on `127.0.0.1` only.
 
 | Server | URL | Tools |
 |---|---|---|
-| `tem_twin` | `http://127.0.0.1:8000/mcp` | 32: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `auto_align`, `run_auto_function`, `run_workbench_function`, ..., and 14 asyncroscopy-style `AutoScriptMicroscope_*` tools (no STEM) |
+| `tem_twin` | `http://127.0.0.1:8000/mcp` | 17: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `run_auto_function` (autofocus only; no auto alignment), `run_workbench_function`, ... (asyncroscopy's 14 `AutoScriptMicroscope_*` tools are off; [recipe 6](6-tango.md#the-tem-twins-asyncroscopy-tools)) |
 | `sem_twin` | `http://127.0.0.1:8001/mcp` | 15: `microscope_status`, `acquire_image`, `set_imaging`, `set_beam`, `move_stage`, `auto_function`, `align`, `list_parameters`, ... |
 
 Both use streamable HTTP. Tools return JSON text, and pictures as PNG images. Every tool of both servers, with all
@@ -81,17 +81,18 @@ async with Client("http://127.0.0.1:8001/mcp") as sem:
 Output:
 
 ```text
-TEM MCP server: 32 tools: microscope_status, list_magnifications, acquire_image, measure_beam, ...
+TEM MCP server: 17 tools: microscope_status, list_magnifications, acquire_image, measure_beam, ...
 SEM MCP server: 15 tools: microscope_status, smartsem_get, list_parameters, acquire_image, ...
 
 TEM: SA 58000 x | beam blanked: False | column valves: Opened
 
-SEM: defocus by 40 µm at 100 kx, then autofocus
+SEM: defocus by 40 um at 100 kx, then autofocus
   before: WD 5.4473 mm
   saved sem_before_autofocus.png
   autofocus moved WD from 5.4473 to 5.4085 mm
   after:  WD 5.4085 mm
   saved sem_after_autofocus.png
+  magnification restored to 20000 x
 ```
 
 ![Before and after the SEM autofocus, called through MCP](images/sem-autofocus-before-after.png)
@@ -121,7 +122,7 @@ The tools are plain Python in each twin's `mcp_server.py`. Control panel → **T
 
 1. Choose **TEM digital twin** or **SEM digital twin**.
 2. Add or change a function decorated with `@mcp.tool`. Its docstring is what the model reads.
-3. **Save & restart MCP** (`Ctrl+S`). The syntax is checked first; the twin keeps running.
+3. **Save & restart MCP** (`Ctrl+S`, on macOS `Cmd+S`). The syntax is checked first; the twin keeps running.
 4. Pick the tool under **Run a tool on the twin**, edit the arguments, and **Run**. The call goes through the MCP
    server, so the twin really does it. `print()` output appears under **MCP server output**.
 

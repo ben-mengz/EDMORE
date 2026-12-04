@@ -62,3 +62,15 @@ test('without storage the default split is used', () => {
   installSplitHandle(document, broken, { key: SPLIT_KEY, fallback: 42, min: 25, max: 75 })
   assert.equal(app.style.props['--split-left'], '42%')
 })
+
+test('the SEM twin window gets its own split: 4:3 screen and a separate saved width', async () => {
+  const { SEM_SPLIT, SEM_SPLIT_KEY, SEM_SPLIT_LAYOUT_CSS } = await import('../split-layout.mjs')
+  const inserted = [], scripts = []
+  const webContents = Object.assign(new EventEmitter(), {
+    insertCSS: async css => { inserted.push(css) }, executeJavaScript: async js => { scripts.push(js) } })
+  useSplitLayout({ webContents }, SEM_SPLIT)
+  webContents.emit('dom-ready')
+  assert.deepEqual(inserted, [SEM_SPLIT_LAYOUT_CSS])
+  assert.match(SEM_SPLIT_LAYOUT_CSS, /\* 4 \/ 3\)/)
+  assert.ok(scripts[0].includes(JSON.stringify(SEM_SPLIT_KEY)) && SEM_SPLIT_KEY !== SPLIT_KEY)
+})

@@ -12,6 +12,7 @@ Change the URLs if you changed the MCP ports under Twins & ports.
 import asyncio
 import base64
 import json
+import sys
 
 from fastmcp import Client
 
@@ -39,6 +40,10 @@ def save(image, name):
     print("  saved", name)
 
 
+# A Windows console in another language (for example GBK in Chinese) cannot print every character the servers send.
+sys.stdout.reconfigure(errors="replace")
+
+
 async def main():
     async with Client(TEM) as tem, Client(SEM) as sem:
         for label, client in (("TEM", tem), ("SEM", sem)):
@@ -49,7 +54,8 @@ async def main():
         print("\nTEM:", status["magnification"]["label"], "| beam blanked:", status["beam_blanked"],
               "| column valves:", status["column_valves"])
 
-        print("\nSEM: defocus by 40 µm at 100 kx, then autofocus")
+        magnification = (await sem.call_tool("microscope_status", {})).structured_content["magnification"]
+        print("\nSEM: defocus by 40 um at 100 kx, then autofocus")
         await sem.call_tool("set_imaging", {"magnification": 100000})
         await sem.call_tool("set_imaging", {"focus_change_um": 40})
         texts, images = parts(await sem.call_tool("acquire_image", {"store": 1}))
@@ -62,6 +68,8 @@ async def main():
         texts, images = parts(await sem.call_tool("acquire_image", {"store": 1}))
         print(f"  after:  WD {texts[0]['wd_mm']:.4f} mm")
         save(images[0], "sem_after_autofocus.png")
+        await sem.call_tool("set_imaging", {"magnification": magnification})
+        print(f"  magnification restored to {magnification:.0f} x")
 
 
 asyncio.run(main())
