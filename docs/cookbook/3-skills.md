@@ -72,7 +72,7 @@ In the workspace, ask for example:
 
 The assistant picks the skill from its description and follows the steps. The tool calls it makes are the same ones
 [recipe 2](2-mcp.md#from-python-an-autofocus-through-mcp) runs from Python, where moving the focus by 40 µm and running
-the autofocus brought the WD back from 5.040 mm to 5.010 mm.
+the autofocus brought the WD back from 5.447 mm to 5.409 mm (the true focus is at 5.407 mm).
 
 ## Tips
 

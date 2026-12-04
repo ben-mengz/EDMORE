@@ -6,7 +6,7 @@ Run it with the app's Python (control panel -> Twins & ports -> "Run your own sc
 
 On a real GeminiSEM PC the only change is the first lines: win32com.client.Dispatch("CZ.EMApiCtrl.1").
 It reads the column state, grabs one frame to a TIFF, then steps the working distance (focus) and prints a sharpness
-score for each step. Change PORT if you changed the EM API port under Twins & ports.
+score for each step at 20 kx. Change PORT if you changed the EM API port under Twins & ports.
 """
 import os
 import numpy as np
@@ -41,8 +41,9 @@ def sharpness():
     return float(np.mean(np.abs(np.diff(a, axis=1))))   # mean gradient: larger is sharper
 
 
+sem.Set("AP_MAG", 20000)                           # 50 um field: focus shows clearly
 best_wd = get("AP_WD")
-print("\nWD (mm)  sharpness")
+print("\nAt 20 kx:\nWD (mm)  sharpness")
 for step_um in (-40, -20, 0, 20, 40):
     sem.Set("AP_WD", best_wd + step_um * 1e-6)
     print(f"{(best_wd + step_um * 1e-6) * 1e3:7.3f}  {sharpness():.2f}")

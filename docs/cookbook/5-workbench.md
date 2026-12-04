@@ -95,8 +95,8 @@ def focus_sweep(ctx, span_um=100.0, steps=11):
     return {"start_wd_mm": round(start * 1e3, 4), "best_wd_mm": round(best * 1e3, 4), "moved_um": round((best - start) * 1e6, 1)}
 ```
 
-Tested at 20 kx, starting 30 µm out of focus (WD 5.030 mm): the curve peaks at 5.000 mm, the function sets it and
-returns `start_wd_mm 5.03, best_wd_mm 5.0, moved_um -30` (screenshot at the top of this page).
+Tested at 20 kx, starting 30 µm out of focus (WD 5.4373 mm): the curve peaks at 5.4073 mm, the function sets it and
+returns `start_wd_mm 5.4373, best_wd_mm 5.4073, moved_um -30` (screenshot at the top of this page).
 
 ### Example: TEM contrast against defocus
 

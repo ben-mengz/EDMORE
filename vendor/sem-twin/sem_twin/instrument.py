@@ -139,6 +139,8 @@ class GeminiSemTwin:
         self.st.cal = self.resp
         if self.col.table:                                   # calibrated probe current: fixed by aperture, HC, EHT
             self.st.current = self.col.current_range(self.st.aperture, self.st.high_current, self.st.target_volts)[1]
+        _, lo, hi = self.GetLimits("AP_MAG")                # start inside the (calibrated) magnification range
+        self.st.mag = min(max(self.st.mag, lo), hi)
         self._stage_last = {"x": 0, "y": 0}
         self._stage_from = None
         self.lock = threading.RLock()
