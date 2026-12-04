@@ -11,7 +11,8 @@ token and listen on `127.0.0.1` only.
 | `tem_twin` | `http://127.0.0.1:8000/mcp` | 32: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `auto_align`, `run_auto_function`, `run_workbench_function`, ..., and 14 asyncroscopy-style `AutoScriptMicroscope_*` tools (no STEM) |
 | `sem_twin` | `http://127.0.0.1:8001/mcp` | 15: `microscope_status`, `acquire_image`, `set_imaging`, `set_beam`, `move_stage`, `auto_function`, `align`, `list_parameters`, ... |
 
-Both use streamable HTTP. Tools return JSON text, and pictures as PNG images.
+Both use streamable HTTP. Tools return JSON text, and pictures as PNG images. Every tool of both servers, with all
+its arguments, is in [the MCP tool reference](reference/mcp-tools.md).
 
 ## In the app's assistant
 
@@ -70,7 +71,7 @@ then defocuses the SEM on purpose, takes a picture, runs the SEM autofocus and t
 from fastmcp import Client
 
 async with Client("http://127.0.0.1:8001/mcp") as sem:
-    await sem.call_tool("set_imaging", {"magnification": 20000})
+    await sem.call_tool("set_imaging", {"magnification": 100000})
     await sem.call_tool("set_imaging", {"focus_change_um": 40})
     picture = await sem.call_tool("acquire_image", {"store": 1})        # JSON text + PNG image
     result = await sem.call_tool("auto_function", {"kind": "focus"})
@@ -85,11 +86,11 @@ SEM MCP server: 15 tools: microscope_status, smartsem_get, list_parameters, acqu
 
 TEM: SA 58000 x | beam blanked: False | column valves: Opened
 
-SEM: defocus by 40 µm at 20 kx, then autofocus
-  before: WD 5.0400 mm
+SEM: defocus by 40 µm at 100 kx, then autofocus
+  before: WD 5.4473 mm
   saved sem_before_autofocus.png
-  autofocus moved WD from 5.0400 to 5.0102 mm
-  after:  WD 5.0102 mm
+  autofocus moved WD from 5.4473 to 5.4085 mm
+  after:  WD 5.4085 mm
   saved sem_after_autofocus.png
 ```
 

@@ -107,7 +107,7 @@ print(tem.prepare_column())          # valves Opened, beam blanked False
 tem.defocus = -5e-8
 print(tem.set_magnification(74000))  # SA 74000 x
 fmt, data = tem.acquire_image(512)   # ('png', 120 kB), BM-Ceta camera
-print(sem.get_status())              # {"AP_MAG": 1000.0, "AP_WD": 0.005, "AP_MANUALKV": 5000.0, "DP_DETECTOR_TYPE": "InLens"}
+print(sem.get_status())              # {"AP_MAG": 1137.0, "AP_WD": 0.0054073, "AP_MANUALKV": 5000.0, "DP_DETECTOR_TYPE": "InLens"}
 ```
 
 ![TEM image from the TEM twin's BM-Ceta camera, through its Tango device](images/tango-tem-image.png)
@@ -201,8 +201,8 @@ PYTHON=~/tango-env/bin/python node try.mjs
 {"device":"tem","attribute":"defocus","value":-5e-8} -> -5e-8
 {"device":"tem","command":"set_magnification","value":74000} -> "SA 74000 x"
 {"device":"tem","command":"acquire_image","value":512} -> {"image":"/tmp/tango-acquire_image-1796293664590.png","bytes":120334}
-{"device":"sem","command":"get_status"} -> {"AP_MAG":1000,"AP_WD":0.005,"AP_MANUALKV":5000,"DP_DETECTOR_TYPE":"InLens"}
-{"device":"sem","attribute":"working_distance"} -> 0.005
+{"device":"sem","command":"get_status"} -> {"AP_MAG":1137,"AP_WD":0.0054073,"AP_MANUALKV":5000,"DP_DETECTOR_TYPE":"InLens"}
+{"device":"sem","attribute":"working_distance"} -> 0.0054073
 {"device":"sem","command":"grab","value":512} -> {"image":"/tmp/tango-grab-1796293665616.png","bytes":160452}
 ```
 

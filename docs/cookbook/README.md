@@ -14,6 +14,10 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Click through every twin function, and write my own | [5. The Python Workbench](5-workbench.md) | Python |
 | Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](6-tango.md) | Python, and JavaScript for a plugin |
 
+**Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's AutoScript API](reference/tem-api.md)
+and [the SEM twin's EM API, with every parameter and command](reference/sem-api.md). They are generated from the code
+([how](reference/README.md)).
+
 All example files are in [`examples/`](examples), [`../plugin-examples/sem-parameters`](../plugin-examples/sem-parameters) and [`../plugin-examples/tango-twins`](../plugin-examples/tango-twins).
 
 ## Two things every recipe uses

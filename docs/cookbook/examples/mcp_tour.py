@@ -49,8 +49,8 @@ async def main():
         print("\nTEM:", status["magnification"]["label"], "| beam blanked:", status["beam_blanked"],
               "| column valves:", status["column_valves"])
 
-        print("\nSEM: defocus by 40 µm at 20 kx, then autofocus")
-        await sem.call_tool("set_imaging", {"magnification": 20000})
+        print("\nSEM: defocus by 40 µm at 100 kx, then autofocus")
+        await sem.call_tool("set_imaging", {"magnification": 100000})
         await sem.call_tool("set_imaging", {"focus_change_um": 40})
         texts, images = parts(await sem.call_tool("acquire_image", {"store": 1}))
         print(f"  before: WD {texts[0]['wd_mm']:.4f} mm")
