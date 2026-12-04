@@ -24,7 +24,8 @@ Hackathon change (2026-12-02, Meng): the TEM twin stands for the Titan 300 (3217
 - Merged the unmerged PR #14 of `ManishKumarDhillon/tem-alignment-twin` (`feat/modular-titan-column`, 70dcc14, by
   hueseyincelik): Titan profile `instruments/titan_3217.yaml` with its NeXus files, TEM camera lengths, low
   magnification optics (`tem_twin3/fullsim_lm.py`), image-phase calibration of the full simulation. Its
-  `emtwin_koch/` changes are left out (the app does not carry emtwin). Conflicts resolved in `handlers.py`,
+  `emtwin_koch/` changes were first left out; since the hackathon change of 2026-12-04 they are in EDMORE's own
+  emtwin (`vendor/emtwin`, see its README and NOTICE). Conflicts resolved in `handlers.py`,
   `instrument.py` and the twin page (keeping the local changes).
 - `instruments/titan_3217.yaml` (hackathon additions): STEM and EDS, the scanning detectors and STEM camera lengths of
   the Talos F200X; the Talos AutoScript server behaviour (`autoscript.server`, without its magnification and camera
@@ -102,3 +103,12 @@ Port these upstream before the next `sync.mjs`, which would overwrite them (`--c
   back by the step's image rotation (calibrated ~ -94 deg: the x-only reading measured nothing and walked away), both
   tilt axes are measured, frames are flattened and weighted by the part lit in both (a small or moving beam no longer
   sets the shift), and the wobble starts at ~1 pixel per mrad of tilt (max 10 mrad; frames move by whole pixels).
+
+Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
+
+- The full simulation (`tem_twin3/fullsim.py`) and `nexus/make_talos_config.py` import EDMORE's own emtwin
+  (`vendor/emtwin`, through `tem_twin3/edmore_emtwin.py`); `full_simulation.emtwin_path` is only for a development copy.
+- `tem_twin3/column_oracle/` (from `challenges/column-reverse-engineering`) and `tem_twin3/column_mode.py`: free lens
+  control of a hidden as-built Titan column through the configuration call `twin.column`; BM-Ceta acquisitions come
+  from that column while it is on. MCP tool `free_lens_control`.
+

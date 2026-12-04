@@ -13,6 +13,7 @@ How to work on this repository from source.
 | `src/edmore_mcp/` | Python MCP server for tool registration and event forwarding |
 | `vendor/talos-twin/` | TEM digital twin (calibrated Talos F200X), its MCP server, and the AutoScript client wheels |
 | `vendor/sem-twin/` | SEM digital twin (GeminiSEM 500), its MCP server and Workbench |
+| `vendor/emtwin/` | emtwin ray tracer (Apache-2.0, `NOTICE`): TEM full simulation, TEM free lens control, SEM probe |
 | `vendor/tem-alignment-twin/` | Upstream submodule; optional (twin extras such as the segmentation model) |
 | `docs/` | This documentation; `docs/diagrams/` holds each image with its editable `.excalidraw` source |
 

@@ -1,13 +1,13 @@
 """
 Client for the column oracle server (standard library + numpy only).
 
-    from column_oracle.client import ColumnClient
+    from tem_twin3.column_oracle.client import ColumnClient
     col = ColumnClient()                               # http://127.0.0.1:8790
     col.set_lens("intermediate_lens", 0.95)
     col.set_deflector("image_deflector_lower", 2.0, 0.0)
     shot = col.acquire(exposure_s=0.01, binning=4)     # shot["image"]: numpy uint32, shot["pixel_size_m"]
 
-For quick local work the same methods exist on ``column_oracle.ColumnOracle`` itself (no server).
+For quick local work the same methods exist on ``tem_twin3.column_oracle.ColumnOracle`` itself (no server).
 """
 from __future__ import annotations
 

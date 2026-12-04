@@ -87,9 +87,29 @@ that file to model another ZEISS FE-SEM.
 
 ## What the twin models
 
-- **Column**: probe size from the source image, diffraction, Cs and Cc, all depending on EHT, aperture
-  (7.5–120 µm), probe current and WD, with the beam booster below 20 kV. It is calibrated to 0.6 nm at 15 kV and
-  1.1 nm at 1 kV. The probe current is limited by the aperture; *high current* is modelled.
+- **Column** (`column_model` in `twin_settings.yaml`):
+  - **`emtwin`** (default): the probe comes from ray tracing the GeminiSEM 500 column (`instruments/geminisem_500_column.yaml`:
+    Schottky source, condenser, aperture strip, beam booster, Gemini objective) with emtwin (EDMORE's
+    `vendor/emtwin`). emtwin gives, for every EHT, condenser excitation, aperture and WD:
+    - the convergence angle;
+    - the source demagnification;
+    - the probe's Cs and Cc.
+
+    The probe itself is computed by wave optics (aperture, defocus, Cs, chromatic spread, Gaussian source image); its
+    d50 is `AP_PROBE_SIZE`. The model is scaled to the SmartSEM calibration of the real instrument: 7.46 mrad with the
+    20 µm aperture at 20 kV and WD 5 mm, the measured probe current against EHT, and the profile's Cs and Cc. Setting
+    `AP_IPROBE` makes the twin find the condenser excitation that gives this current with the chosen aperture and
+    high-current mode. `AP_TWIN_CONDENSER` (twin only) sets the condenser directly. Calibration: the measured
+    angle (7.46 mrad, 20 µm aperture, 20 kV) sets emtwin's angle scale, and the data-sheet 0.6 nm at 15 kV sets its
+    source-image scale. Currents are on SmartSEM's `AP_IPROBE` scale, which the detector noise is calibrated to.
+    Typical best probes: 0.6–0.75 nm at 15–30 kV with the 20 µm aperture, 1 nm at 5 kV, about 3 nm at 1 kV.
+    Below 2 kV the probe is larger than the data sheet's, because emtwin's booster field widens the beam. See
+    `sem_twin/emtwin_column.py`.
+  - **`first-order`**: source image, diffraction, Cs and Cc blur added in quadrature, calibrated to 0.6 nm at
+    15 kV and 1.1 nm at 1 kV (`sem_twin/column.py`).
+
+  With both models, the aperture limits the probe current (7–120 µm), *high current* is modelled, and the beam
+  booster acts below 20 kV.
 - **Hidden misalignments**:
   - Astigmatism, which depends a little on EHT and aperture. An astigmatic probe has two line foci, so
     through-focus images stretch in perpendicular directions.
@@ -119,6 +139,16 @@ that file to model another ZEISS FE-SEM.
 - **Ground truth** (twin only): `sem.TwinTruth()` returns the true WD and defocus, the hidden and residual
   astigmatism, the aperture misalignment, the probe size and the electrons per pixel.
   `sem.TwinRandomize(seed)` sets a new misalignment.
+- **Lens calculation** (twin only, emtwin column). Parameters (`Get`/`Set`):
+  - `AP_TWIN_CONDENSER`: condenser excitation, 0.3–30; 1.0 = 20 mT at 30 kV, scaled with the beam momentum.
+  - Read-only: `AP_TWIN_ALPHA` (convergence semi-angle, rad), `AP_TWIN_CS` and `AP_TWIN_CC` (m),
+    `AP_TWIN_SOURCE_IMAGE` (m) and `DP_TWIN_COLUMN_MODEL`.
+
+  `sem.TwinColumn()` returns the probe of the present state (condenser, angle, source image, current and its
+  range, Cs, Cc, d50, d59). `sem.TwinColumn({"kv": 5, "aperture": 1, "current_A": 1e-10, "defocus_nm": 50})` gives
+  the same for other settings without changing the twin. The keys are `kv`, `aperture`, `high_current`,
+  `condenser` or `current_A`, `wd_mm`, `defocus_nm` and `astig_nm`. The first call at a new EHT traces the
+  condenser range, which takes about 4 s.
 
 ## Twin page
 

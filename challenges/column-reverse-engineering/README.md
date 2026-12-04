@@ -9,10 +9,17 @@ ray diagram. From the images, work out where the lenses and deflectors really ar
 say which of these properties can be determined well, only coarsely, or not at all.
 
 The column is the Titan 300 (3217) of the TEM twin (`vendor/talos-twin/nexus/titan_3217_tem.yaml`, 300 kV). The
-images are computed with emtwin, the ray tracer behind the twin's full simulation: Runge-Kutta tracing through
-Glaser lens fields and multipole deflectors. The live TEM twin itself cannot be used for this challenge: its
-images come from a fast model of operator-level controls (spot size, intensity, magnification) and contain no
-lens positions.
+images are computed with emtwin (EDMORE's `vendor/emtwin`), the ray tracer behind the twin's full simulation:
+Runge-Kutta tracing through Glaser lens fields and multipole deflectors. The hidden column is the TEM twin's
+**free lens control** (`vendor/talos-twin/tem_twin3/column_oracle`). Three ways reach it, with the same calls and the
+same images:
+
+- **AutoScript, on the running TEM twin** (port 7524): `twin.column` configuration calls switch free lens control on
+  and set lenses and deflectors. `acquire_camera_image(CameraType.BM_CETA, ...)` then returns the hidden column's
+  image. The twin's normal optics (spot size, intensity, magnification) are a fast operator-level model without lens
+  positions, so they are set aside while free lens control is on.
+- **HTTP server**, as in the evaluation: `python -m tem_twin3.column_oracle.server`.
+- **In-process**: `ColumnOracle`.
 
 ## Levels
 
@@ -23,7 +30,7 @@ Everything not hidden at a level is exactly the nominal design.
 | **L1** | projection system: diffraction, intermediate, projector 1 and 2 lenses; upper and lower image deflectors | 18 |
 | **L2** | L1 + objective lens, C3, mini-condenser, upper and lower beam deflectors | 33 |
 | **L3** | the whole column: L2 + C1, C2, C2-aperture height, gun deflector, and lens hysteresis | 52 |
-| SEM | planned: the same task for the GeminiSEM 500 column, once its emtwin column file is added (`--column`) | |
+| SEM | planned: the same task for the GeminiSEM 500 column (`vendor/sem-twin/instruments/geminisem_500_column.yaml`, `--column`) | |
 
 Hidden per lens: position along the column (`z_mm`), half-width of the Glaser field (`half_width_mm`), gain of
 the excitation (`gain`, 1 = nominal) and, at L3, hysteresis (`hysteresis`: the field is higher by this fraction
@@ -57,27 +64,48 @@ third-order transfer maps); an image with the same commands takes about 1 s more
 
 ## Getting started
 
-```sh
-# emtwin: installed, or EMTWIN_PATH=/path/to/folder/with/emtwin, or the vendor/tem-alignment-twin submodule
-pip install numpy scipy numba pyyaml h5py
+emtwin is part of EDMORE (`vendor/emtwin`); nothing to install apart from the Python packages:
 
-cd challenges/column-reverse-engineering
-python -m column_oracle.server --level L1 --seed 3          # http://127.0.0.1:8790
-python examples/quickstart.py                                # measure magnification and a deflector response
+```sh
+pip install numpy scipy numba pyyaml h5py matplotlib
+
+cd vendor/talos-twin
+python -m tem_twin3.column_oracle.server --level L1 --seed 3     # http://127.0.0.1:8790
+python ../../challenges/column-reverse-engineering/examples/quickstart.py   # magnification and a deflector response
 ```
 
-From Python, through the server (what the evaluation uses):
+From Python, through the server (what the evaluation uses), with `vendor/talos-twin` on the path:
 
 ```python
-from column_oracle.client import ColumnClient
+from tem_twin3.column_oracle.client import ColumnClient
 col = ColumnClient()                                  # host, port of the server
 col.set_lens("c3_lens", 0.5)                          # wider beam
 shot = col.acquire(exposure_s=0.01, binning=2)        # shot["image"]: uint32 counts, shot["pixel_size_m"]
 ```
 
-or without a server, `from column_oracle import ColumnOracle; col = ColumnOracle("L1", seed=3)` (same methods).
-The [starter notebook](notebooks/starter.ipynb) shows images, a magnification measurement, the identifiability
-analysis and the scoring.
+or without a server, `from tem_twin3.column_oracle import ColumnOracle; col = ColumnOracle("L1", seed=3)` (same
+methods). The [starter notebook](notebooks/starter.ipynb) shows images, a magnification measurement, the
+identifiability analysis and the scoring.
+
+Through AutoScript on the running TEM twin (EDMORE app or `python -m tem_twin3 --headless`):
+
+```python
+import json
+from autoscript_tem_microscope_client import TemMicroscopeClient
+from autoscript_tem_microscope_client.enumerations import CameraType
+m = TemMicroscopeClient(); m.connect("127.0.0.1", 7524)
+cfg = m.service.autoscript.server.configuration
+cfg.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')           # free lens control on
+cfg.get_value('twin.column={"lens": {"projector_lens_1": 1.02}, "deflector": {"image_deflector_upper": [2, 0]}}')
+cfg.get_value('twin.column={"specimen": true, "ht_offset": 5}')
+img = m.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.05)   # 512 px = binning 8 of 4096
+json.loads(cfg.get_value('twin.column={"call": "nominal"}'))               # any call of the table above
+cfg.get_value('twin.column={"stop": true}')                                 # the normal twin again
+```
+
+`{"call": "acquire", "args": {"binning": 8, "exposure_s": 0.05}}` returns the image as an `.npy` path
+(`image_npy`; add `"inline": true` for base64). The EDMORE assistant has the same through the TEM MCP tool
+`free_lens_control`.
 
 **Rules.** Your code talks to the oracle only through these calls (the client, or the MCP/agent tools built on
 them). Reading the oracle's internal state, its random generator or emtwin's objects is not allowed. Building
@@ -99,7 +127,7 @@ plus your code and a short write-up of the method and of the identifiability map
 
 ## Scoring
 
-`python -m column_oracle.score submission.json` (practice seeds). Per hidden parameter:
+`python -m tem_twin3.column_oracle.score submission.json` (practice seeds; from `vendor/talos-twin`). Per hidden parameter:
 
 - accuracy = max(0, 1 − |error| / prior sigma); guessing the nominal design scores about 0.2;
 - interval score of the ±2-sigma interval (Gneiting & Raftery 2007), normalised by the prior: honest and narrow
@@ -111,7 +139,7 @@ the jury.
 
 ## How far can you get? Reference analysis
 
-`column_oracle.identifiability.fisher(level)` computes the Cramér-Rao bound of every hidden parameter for an
+`tem_twin3.column_oracle.identifiability.fisher(level)` computes the Cramér-Rao bound of every hidden parameter for an
 experiment design on the public nominal column: the smallest uncertainty any method can reach with those
 images. Its observables are what can be measured from the images (beam position and tilt at the specimen, beam
 position and size on the camera, illuminated area, convergence, magnification, rotation and defocus), with
@@ -134,10 +162,11 @@ can get.
 
 | Path | What |
 |---|---|
-| `column_oracle/oracle.py` | the hidden column, its commands and the image formation |
-| `column_oracle/server.py`, `client.py` | HTTP server and client (standard library + numpy) |
-| `column_oracle/identifiability.py` | Cramér-Rao analysis on the nominal column, default experiment design |
-| `column_oracle/score.py` | scoring of a submission |
+| `vendor/talos-twin/tem_twin3/column_oracle/oracle.py` | the hidden column, its commands and the image formation |
+| `.../column_oracle/server.py`, `client.py` | HTTP server and client (standard library + numpy) |
+| `.../column_oracle/identifiability.py` | Cramér-Rao analysis on the nominal column, default experiment design |
+| `.../column_oracle/score.py` | scoring of a submission |
+| `vendor/talos-twin/tem_twin3/column_mode.py` | free lens control in the TEM twin (`twin.column`, camera) |
 | `examples/quickstart.py` | magnification and deflector response from images |
 | `examples/reference_identifiability.py` | regenerates `reference/identifiability_L*.json` |
 | `notebooks/starter.ipynb` | images, measurements, identifiability and scoring, with outputs |
@@ -145,6 +174,4 @@ can get.
 
 ## Licence
 
-emtwin is distributed under the GPL-3.0 (it re-uses the field expansions and equations of motion of TEMGYM
-Advanced). This folder imports emtwin and is therefore also offered under the GPL-3.0; the rest of EDMORE keeps its
-Apache-2.0 licence.
+Apache-2.0, like the rest of EDMORE, emtwin included (`vendor/emtwin/NOTICE`).

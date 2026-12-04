@@ -75,7 +75,8 @@ def main(argv=None):
     seed = random.randrange(1 << 30) if str(seed).lower() == "random" else int(seed)
     twin = GeminiSemTwin(a.instrument or S.get("instrument", "geminisem_500"), seed=seed,
                          time_scale=a.time_scale if a.time_scale is not None else st.get("time_scale"),
-                         start_beam_on=bool(st.get("beam_on", True)), real_page=a.real_page)
+                         start_beam_on=bool(st.get("beam_on", True)), real_page=a.real_page,
+                         column_model=S.get("column_model", "emtwin"))
     twin.TwinSet("drift", bool(st.get("drift", True)))
     host = a.host or srv.get("host", "127.0.0.1")
     api_port = a.api_port or int(srv.get("api_port", 8300))

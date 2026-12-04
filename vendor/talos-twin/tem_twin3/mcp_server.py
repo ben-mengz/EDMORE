@@ -530,6 +530,28 @@ def twin_randomize(seed: Optional[int] = None) -> dict:
         return {"seed": s, "ground_truth": json.loads(m.service.autoscript.server.configuration.get_value("twin.metrics"))}
 
 
+@mcp.tool
+def free_lens_control(
+    request: Annotated[dict, Field(description='JSON for twin.column: {} status; {"start": {"level": "L1"|"L2"|"L3", '
+                                              '"seed": 3}}; {"lens": {name: excitation}, "deflector": {name: [x, y]}, '
+                                              '"specimen": true, "ht_offset": volts}; {"call": "elements"|"nominal"|'
+                                              '"state"|"acquire"|"hidden_parameters"|"truth"|"reset", "args": {...}}; '
+                                              '{"stop": true}')] = None,
+) -> dict:
+    """Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
+    are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
+    images (acquire_image) come from this column; {"call": "acquire"} returns the image as an .npy path."""
+    if request and any(k in request for k in ("start", "lens", "deflector", "specimen", "ht_offset", "stop")) or \
+            (request or {}).get("call") in ("acquire", "reset"):
+        _writable()
+    with _lock, _quiet():
+        m = _scope()
+        if not _is_twin(m):
+            raise RuntimeError("Not available: the connected server is not the TEM Alignment Twin.")
+        key = "twin.column" + ("=" + json.dumps(request) if request else "")
+        return json.loads(m.service.autoscript.server.configuration.get_value(key))
+
+
 # ----------------------------------------------------------------------------- workbench functions (plugins)
 _wb = {"registry": None}
 

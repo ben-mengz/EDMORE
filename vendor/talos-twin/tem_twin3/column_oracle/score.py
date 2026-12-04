@@ -1,8 +1,8 @@
 """
 Score a submission against the hidden column.
 
-    python -m column_oracle.score submission.json                 # practice seeds (< 1000)
-    python -m column_oracle.score submission.json --allow-truth   # organisers, secret seeds
+    python -m tem_twin3.column_oracle.score submission.json                 # practice seeds (< 1000)
+    python -m tem_twin3.column_oracle.score submission.json --allow-truth   # organisers, secret seeds
 
 Submission (JSON):
 

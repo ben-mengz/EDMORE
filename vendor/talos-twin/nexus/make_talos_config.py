@@ -21,15 +21,17 @@ positions as NXtransformations; emtwin extensions optics_model / geometry inside
 Helpers follow configs/make_titan_config.py of emtwin. All positions, field widths, coil and yoke
 parameters are ESTIMATES.
 
-    python make_talos_config.py [path/to/emtwin]      # emtwin installed, or the folder that contains it
+    python make_talos_config.py [path/to/emtwin]      # default: EDMORE's own emtwin (vendor/emtwin)
 """
 import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-if len(sys.argv) > 1:                       # folder that contains the emtwin package (not needed when installed)
+if len(sys.argv) > 1:                       # folder with a development copy of emtwin (default: EDMORE's vendor/emtwin)
     sys.path.insert(0, sys.argv[1])
+else:
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "emtwin"))
 
 import numpy as np  # noqa: E402
 

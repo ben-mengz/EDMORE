@@ -1,6 +1,7 @@
 # Settings of the GeminiSEM twin, read at every start (python -m sem_twin; command-line options override them).
 
 instrument: geminisem_500        # a name in instruments/ or a .yaml path
+column_model: emtwin             # emtwin: probe from ray tracing the Gemini column (vendor/emtwin); first-order: formulas
 
 server:
   host: 127.0.0.1                # EM API clients; 0.0.0.0 lets other computers connect

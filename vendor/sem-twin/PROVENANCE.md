@@ -50,3 +50,12 @@ New in this copy (not on main-dev): the twin can be calibrated to the real SEM, 
   scale, brightness / contrast response, detected electrons per incident electron.
 - Every constant keeps its old value when the file does not set it.
 - `workbench/plugins/30_imaging.py`: the frame-time read-back is labelled without a fixed unit.
+
+Hackathon change (2026-12-04): emtwin column model.
+
+- `sem_twin/emtwin_column.py`, `instruments/geminisem_500_column.yaml`: the probe from emtwin ray tracing of the
+  GeminiSEM 500 column (EDMORE's `vendor/emtwin`), scaled to the SmartSEM calibration; `column_model: emtwin` in
+  `twin_settings.yaml` (default; `first-order` keeps `sem_twin/column.py`).
+- Twin-only API: `AP_TWIN_CONDENSER`, `AP_TWIN_ALPHA`, `AP_TWIN_CS`, `AP_TWIN_CC`, `AP_TWIN_SOURCE_IMAGE`,
+  `DP_TWIN_COLUMN_MODEL`, `TwinColumn(settings)`; the MCP tool `column_physics` takes settings to evaluate.
+

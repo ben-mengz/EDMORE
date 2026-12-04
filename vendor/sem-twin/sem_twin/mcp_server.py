@@ -431,13 +431,32 @@ def ground_truth() -> dict:
 
 
 @mcp.tool(annotations={"readOnlyHint": True})
-def column_physics() -> dict:
+def column_physics(
+    kv: Annotated[Optional[float], Field(description="high tension (kV) to evaluate; omit: the present one")] = None,
+    aperture: Annotated[Optional[int], Field(description="DP_APERTURE index to evaluate")] = None,
+    high_current: Optional[bool] = None,
+    probe_current_pA: Annotated[Optional[float], Field(description="probe current to evaluate (the condenser follows)")] = None,
+    condenser: Annotated[Optional[float], Field(description="condenser excitation (AP_TWIN_CONDENSER units) instead")] = None,
+    wd_mm: Optional[float] = None,
+    defocus_nm: Optional[float] = None,
+) -> dict:
     """Twin only: the column model now - convergence angle, probe-size contributions (source, diffraction, Cs, Cc),
-    Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation."""
+    Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation. With
+    the emtwin column model also its ray-traced probe (condenser, angle, source image, current, Cs, Cc, d50), and
+    with any argument the probe for those settings, computed without changing the twin."""
+    settings = {k: v for k, v in dict(kv=kv, aperture=aperture, high_current=high_current, condenser=condenser,
+                                      wd_mm=wd_mm, defocus_nm=defocus_nm).items() if v is not None}
+    if probe_current_pA is not None:
+        settings["current_A"] = probe_current_pA * 1e-12
     with _lock:
-        s = _twin().TwinStatus()
-    return {"optics": s["optics"], "probe_nm": s["probe_nm"], "depth_of_field_um": s["dof_um"],
-            "defocus_um": s["defocus_um"], "pixel_nm": s["pixel_nm"]}
+        m = _twin()
+        s = m.TwinStatus()
+        col = m.TwinColumn(settings or None) if hasattr(m, "TwinColumn") else None
+    out = {"optics": s["optics"], "probe_nm": s["probe_nm"], "depth_of_field_um": s["dof_um"],
+           "defocus_um": s["defocus_um"], "pixel_nm": s["pixel_nm"]}
+    if col is not None:
+        out["emtwin_probe" if not settings else "evaluated"] = col
+    return out
 
 
 @mcp.tool
