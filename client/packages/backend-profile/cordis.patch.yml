@@ -117,12 +117,17 @@
     - id: fs-observation-policy
       name: '@deepseek-ai/dsh-fs-observation-policy'
 
+    # EDMORE_NO_SHELL_TOOLS=1 (the desktop apps): the assistant reads files (skills need read) but has no bash, write
+    # or edit. Bash cannot run in the Windows sandbox's restricted token, and Meng decided not to offer it for now.
     - id: tool-fs
       disabled: !!js process.env.EDMORE_AUTH_WORKER === '1'
       name: '@deepseek-ai/dsh-tool-fs'
+      config:
+        write: !!js process.env.EDMORE_NO_SHELL_TOOLS !== '1'
+        edit: !!js process.env.EDMORE_NO_SHELL_TOOLS !== '1'
 
     - id: tool-bash
-      disabled: !!js process.env.EDMORE_AUTH_WORKER === '1'
+      disabled: !!js process.env.EDMORE_AUTH_WORKER === '1' || process.env.EDMORE_NO_SHELL_TOOLS === '1'
       name: '@deepseek-ai/dsh-tool-bash'
       config:
         enableRunInBackground: false
