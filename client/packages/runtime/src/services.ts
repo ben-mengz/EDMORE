@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-edmore-core'
 export type { EdmoreEvent } from '@deepseek-ai/dsh-edmore-contracts'
 import { randomUUID } from 'node:crypto'
 import { unchangedExecutorDispatch, emptyOutputAction } from './workflow-dispatch.ts'
-import { isThinkingFormat, parseProbe, probeModel, type ModelProbe, type ThinkingFormat } from './model-probe.ts'
+import { isThinkingFormat, listModels, parseProbe, probeModel, type ModelProbe, type ThinkingFormat } from './model-probe.ts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { loadSkillDirectory } from '../../../skill-format.mjs'
@@ -357,6 +357,23 @@ export function registerDataTools(agentCtx: Context, dataset: DatasetService | u
   } as any)
 }
 
+/** The backend's skill installer (backend skill-install.ts). */
+export interface SkillInstallService {
+  request(url: string, context: { callId?: string, sessionId?: string, signal?: AbortSignal }): Promise<Record<string, unknown>>
+}
+
+/** install_skill: install a skill folder from a GitHub link; the person confirms it in the conversation first. */
+export function registerSkillInstallTool(agentCtx: Context, installer: SkillInstallService | undefined, sessionId?: string): void {
+  if (!installer) return
+  agentCtx.tools.register({
+    name: 'install_skill',
+    description: 'Install a skill from a GitHub link the user gives (repository, folder or SKILL.md link). Downloads the whole skill folder (SKILL.md, scripts, references, templates); the user confirms in the conversation before it is installed. Afterwards load it with the skill tool.',
+    parameters: { type: 'object', properties: { url: { type: 'string', description: 'The GitHub link exactly as the user gave it.' } }, required: ['url'], additionalProperties: false },
+    output: { schema: { type: 'object', additionalProperties: true }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value) }] },
+    execute: async (args: unknown, exec: any) => installer.request(String(asRecord(args).url ?? ''), { callId: exec?.callId, sessionId, signal: exec?.signal }),
+  } as any)
+}
+
 export function roleAllowsMcpAgent(role: string, agent: string): boolean {
   const executionRole = role.split('@')[0]!
   if (executionRole === 'orchestrator') return true
@@ -576,13 +593,11 @@ export class EdmoreLlmProviderManager {
     return profile
   }
 
-  /** Test an endpoint and model; a blank key uses the one saved for that profile. */
-  async probe(input: LlmProviderInput): Promise<ModelProbe> {
+  /** The endpoint and key a test uses: the form's values, else the ones saved for that profile. */
+  private async endpointOf(input: LlmProviderInput) {
     await this.ready()
     const id = optionalString(input.id)
     const saved = id === undefined ? undefined : this.profiles().find(profile => profile.id === this.normalizeProviderId(id))
-    const model = optionalString(input.model) || saved?.model
-    if (model === undefined) throw new Error('model is required')
     const baseURL = optionalString(input.baseURL) || optionalString(input.base_url) || saved?.baseURL
       || (saved?.id === 'openai' ? 'https://api.openai.com/v1' : undefined)
     if (baseURL === undefined) throw new Error('endpoint is required')
@@ -591,6 +606,20 @@ export class EdmoreLlmProviderManager {
       const credentials = this.ctx.get('credentials' as never) as { resolve?(ref: string): Promise<{ value: string } | undefined> } | undefined
       apiKey = (await credentials?.resolve?.(credentialRefName(saved.apiKeyEnv)))?.value
     }
+    return { saved, baseURL, apiKey }
+  }
+
+  /** The models the endpoint serves, so the user picks a name instead of typing it. */
+  async models(input: LlmProviderInput): Promise<string[]> {
+    const { baseURL, apiKey } = await this.endpointOf(input)
+    return listModels({ baseURL, apiKey })
+  }
+
+  /** Test an endpoint and model; a blank key uses the one saved for that profile. */
+  async probe(input: LlmProviderInput): Promise<ModelProbe> {
+    const { saved, baseURL, apiKey } = await this.endpointOf(input)
+    const model = optionalString(input.model) || saved?.model
+    if (model === undefined) throw new Error('model is required')
     const probe = await probeModel({ baseURL, model, apiKey })
     // A probe of the saved profile's own endpoint names it as saved, so the options can be kept.
     return saved !== undefined && (saved.baseURL ?? '') === '' && baseURL === 'https://api.openai.com/v1' ? { ...probe, baseURL: '' } : probe
@@ -1271,6 +1300,7 @@ export class EdmoreAgentLoopBridge {
           })
         }
         registerDataTools(agentCtx, this.ctx.get('edmoreDataset' as any) as unknown as DatasetService | undefined)
+        if (!role.includes('@')) registerSkillInstallTool(agentCtx, this.ctx.get('edmoreSkillInstaller' as any) as unknown as SkillInstallService | undefined, sessionId)
         const allow = allowedToolNamesForRole(role, agentCtx.tools.schemas().map(schema => schema.name))
         if (allow !== undefined) agentCtx.tools.restrict({ allow })
         if (options.retryToolName) agentCtx.tools.restrict({ allow: [options.retryToolName, 'skill', 'edmore_read_evidence'] })
@@ -1490,11 +1520,17 @@ export class EdmoreAgentLoopBridge {
           call_id: sessionEvent.data.message.source.callId,
           is_error: wrapped ? block.isError : message.isError === true,
           content,
-          text: contentText([...content]),
+          text: explainToolError(contentText([...content])),
         },
       }, event.session_id))
     }
   }
+}
+
+// The Windows shell sandbox reports a folder it cannot label as a bare Win32 error; say what to do instead.
+export function explainToolError(text: string): string {
+  return text.replace(/SetNamedSecurityInfoW failed \(Win32 5\): grantWrite\(([^)]+)\)/g, (raw, folder: string) =>
+    `${raw}. The app cannot set permissions on ${folder}: give your user full control of that folder, or choose a project folder under your user folder.`)
 }
 
 export function parseToolArguments(raw: string): Record<string, unknown> {

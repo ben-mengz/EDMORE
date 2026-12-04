@@ -98,6 +98,7 @@
               <label>
                 Model
                 <input id="providerModel" placeholder="model name the endpoint serves">
+                <select id="providerModelList" hidden aria-label="Models the endpoint serves"></select>
               </label>
               <label>
                 Embedder
@@ -106,6 +107,7 @@
               <input id="providerName" type="hidden">
               <div class="actions">
                 <button type="button" id="loadProvider">Load</button>
+                <button type="button" id="listModels" title="Ask the endpoint which models it serves">Find models</button>
                 <button type="button" id="testProvider" title="Ask the model a few questions to see which options it supports">Test</button>
                 <button type="submit">Save</button>
                 <button type="button" id="selectProvider">Use</button>

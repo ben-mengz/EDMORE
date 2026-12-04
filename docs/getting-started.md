@@ -15,6 +15,8 @@ version.
 
 ### macOS (Apple Silicon)
 
+_Not tested yet with a downloaded installer: these are the usual steps for an unsigned app._
+
 1. Open `Microscopy Hackathon 3-<version>-arm64.dmg` and drag the app to **Applications**.
 2. Open the app from **Applications**. macOS says it cannot verify the app. Select **Done** (or **Cancel**), not
    **Move to Trash**.
@@ -102,7 +104,10 @@ saved only on your computer.
 
 1. Control panel → **Models** → **Open model settings**. The workspace opens **Settings → Models**.
 2. Select **+ OpenAI-compatible**.
-3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL), **API key** and **Model**.
+3. Fill in **Name** (anything, for example `my-server`), **Endpoint** (the base URL) and **API key**, then select
+   **Find models**: the app asks the endpoint which models it serves (`/models`) and lists them under **Model**. Pick
+   one there, so the name is exactly right (the list also appears by itself once you leave the Endpoint or API key
+   box). If the endpoint has no model list, type the model name instead; **Test** refuses a name the list does not have.
 4. Select **Test**. The app asks the model a few short questions and shows what works: answering, tool calls, reading
    a picture, and each of the four ways servers switch thinking on (`reasoning_effort`, `enable_thinking`,
    `chat_template_kwargs.enable_thinking`, `thinking.type`). This takes up to a minute.
@@ -112,6 +117,11 @@ saved only on your computer.
    - **Thinking**: the first way that worked, or **Off** if none did. Choose **Off** for faster answers.
 
    Without a test, both stay off. If you change the endpoint or model, test again.
+
+   ![Models: Find models, Test, and what the test of HU llm3 found](cookbook/images/models-test.png)
+
+   Here HU llm3 answered, called a tool and read the picture, so **Send pictures from tools to the model** is ticked;
+   of the four thinking switches only `chat_template_kwargs.enable_thinking` worked, so **Thinking** is set to it.
 6. Select **Save**, then **Use**.
 
 The new model also appears in the selector under the message box. If the test shows that tool calls failed, the

@@ -175,8 +175,11 @@ const providerHint = document.querySelector('#providerHint')
 let creatingProvider = false
 // The last test of the model in the form; its options are offered only while endpoint and model match it.
 let providerProbe, providerProbeChoice = { imageInput: false, thinking: 'off' }
+let providerModels = null   // the ids the endpoint listed, or null before Find models
 const providerProbeView = document.querySelector('#providerProbe')
 const testProvider = document.querySelector('#testProvider')
+const listModelsButton = document.querySelector('#listModels')
+const providerModelList = document.querySelector('#providerModelList')
 
 function probeMatchesForm() {
   return providerProbe !== undefined && providerProbe.model === providerModel.value.trim()
@@ -602,6 +605,7 @@ function toolSection(card, heading, text) {
 
 function addToolCall(payload) {
   const card = toolCard(payload.call_id, payload.name)
+  if (payload.name === 'install_skill' && payload.call_id) void skillInstallPrompt(card, payload.call_id)
   const args = payload.arguments && Object.keys(payload.arguments).length ? JSON.stringify(payload.arguments, null, 2) : '(none)'
   if (!card.querySelector('.tool-section.arguments')) {
     toolSection(card, 'Arguments', args)
@@ -610,10 +614,54 @@ function addToolCall(payload) {
   chatHistory.scrollTop = chatHistory.scrollHeight
 }
 
+// install_skill waits for the person: show what the skill brings, with Install / Don't install (backend skill-install.ts).
+async function skillInstallPrompt(card, callId) {
+  if (card.dataset.installPrompt) return
+  card.dataset.installPrompt = '1'
+  let request
+  // The download takes a moment; ask until the request appears or the call has ended.
+  for (let tries = 0; tries < 900 && card.classList.contains('running') && card.isConnected; tries++) {
+    try { request = (await api(`/api/edmore/skill-installs?call_id=${encodeURIComponent(callId)}`)).pending?.[0] } catch {}
+    if (request) break
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
+  if (!request || !card.classList.contains('running')) { delete card.dataset.installPrompt; return }
+  const box = document.createElement('div'); box.className = 'skill-install'
+  const title = document.createElement('div'); title.className = 'skill-install-title'
+  title.textContent = request.exists ? `Replace the installed skill "${request.name}"?` : `Install the skill "${request.name}"?`
+  const description = document.createElement('p'); description.textContent = request.description
+  const source = document.createElement('a'); source.href = request.source; source.target = '_blank'; source.rel = 'noreferrer'; source.textContent = request.source
+  const kb = size => size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`
+  const files = document.createElement('details')
+  const filesSummary = document.createElement('summary'); filesSummary.textContent = `${request.files.length} files, ${kb(request.bytes)}`
+  const list = document.createElement('ul')
+  for (const file of request.files) { const li = document.createElement('li'); li.textContent = `${file.path}  (${kb(file.size)})`; list.append(li) }
+  files.append(filesSummary, list)
+  const note = document.createElement('p'); note.className = 'skill-install-note'
+  note.textContent = 'A skill is instructions for the assistant. It reads these files when the skill needs them'
+    + (request.scripts.length ? ` and may run its scripts (${request.scripts.join(', ')}) in its sandbox, which can write only in the workspace folder.` : '.')
+    + (request.complete ? '' : ' GitHub\'s file list was unavailable: only SKILL.md and the files it mentions were downloaded.')
+  const actions = document.createElement('div'); actions.className = 'skill-install-actions'
+  const answer = async approve => {
+    for (const button of actions.querySelectorAll('button')) button.disabled = true
+    try { await api(`/api/edmore/skill-installs/${encodeURIComponent(request.id)}`, { method: 'POST', body: JSON.stringify({ approve }) }) } catch {}
+    actions.textContent = approve ? 'Installing…' : 'Not installed.'
+  }
+  const install = document.createElement('button'); install.type = 'button'; install.className = 'primary'; install.textContent = request.exists ? 'Replace' : 'Install'
+  install.onclick = () => void answer(true)
+  const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = "Don't install"
+  cancel.onclick = () => void answer(false)
+  actions.append(install, cancel)
+  box.append(title, description, source, files, note, actions)
+  card.append(box)
+  chatHistory.scrollTop = chatHistory.scrollHeight
+}
+
 async function addToolResult(payload) {
   const live = !replaying
   const card = toolCard(payload.call_id, '')
   card.classList.remove('running')
+  card.querySelector('.skill-install')?.remove()
   card.classList.toggle('failed', Boolean(payload.is_error))
   card.querySelector('.tool-state').textContent = payload.is_error ? 'failed' : 'done'
   const shown = text(payload.text).replace(/\[image unavailable:[^\]]*\]|\[image\]/g, '[picture]')
@@ -1276,6 +1324,8 @@ function fillProviderForm(profile) {
   providerName.value = profile.displayName || profile.id || ''
   providerBaseUrl.value = profile.baseURL || ''
   providerModel.value = profile.model || ''
+  providerModels = null
+  providerModelList.hidden = true
   providerEmbeddingModel.value = profile.embeddingModel || ''
   providerApiKey.value = ''
   creatingProvider = false
@@ -1510,17 +1560,74 @@ newProvider.addEventListener('click', () => {
   for (const field of [providerId, providerBaseUrl, providerModel, providerEmbeddingModel, providerApiKey]) { field.disabled = false; field.value = '' }
   document.querySelector('#providerForm button[type=submit]').disabled = false
   providerName.value = ''
+  providerModels = null
+  providerModelList.hidden = true
   providerId.placeholder = 'My University LLM'
   providerHint.hidden = false
   deleteProvider.hidden = true
-  providerStatus.textContent = 'Enter a name, endpoint, API key, and model, then Save.'
+  providerStatus.textContent = 'Enter a name, endpoint and API key, then Find models to choose the model, and Save.'
   providerId.focus()
 })
 
 for (const field of [providerBaseUrl, providerModel]) field.addEventListener('input', () => renderProviderProbe())
 
+// The models the endpoint serves (GET /models), offered in a list so nobody has to guess the exact name. Endpoints
+// without a model list keep the text box.
+async function loadProviderModels({ quiet = false } = {}) {
+  providerModels = null
+  providerModelList.hidden = true
+  if (!providerBaseUrl.value.trim() && creatingProvider) {
+    if (!quiet) providerStatus.textContent = 'Enter the endpoint first.'
+    return null
+  }
+  try {
+    const data = await api('/api/edmore/llm/providers/models', {
+      method: 'POST',
+      body: JSON.stringify({ ...creatingProvider ? {} : { id: providerSelect.value }, baseURL: providerBaseUrl.value.trim(), apiKey: providerApiKey.value }),
+    })
+    providerModels = data.models
+  } catch (error) {
+    if (!quiet) providerStatus.textContent = `The endpoint did not list its models (${error.message}). Type the model name.`
+    return null
+  }
+  if (!providerModels.length) {
+    if (!quiet) providerStatus.textContent = 'The endpoint lists no models. Type the model name.'
+    return providerModels
+  }
+  const current = providerModel.value.trim()
+  providerModelList.replaceChildren(new Option(`Choose one of ${providerModels.length} models`, ''), ...providerModels.map(id => new Option(id, id)))
+  providerModelList.value = providerModels.includes(current) ? current : ''
+  providerModelList.hidden = false
+  if (!quiet) providerStatus.textContent = providerModels.includes(current) ? `${current} is served by this endpoint.` : 'Choose the model from the list.'
+  return providerModels
+}
+providerModelList.addEventListener('change', () => {
+  if (!providerModelList.value) return
+  providerModel.value = providerModelList.value
+  renderProviderProbe()
+  providerStatus.textContent = `Model ${providerModel.value}. Test it, then Save.`
+})
+providerModel.addEventListener('input', () => {
+  if (providerModels) providerModelList.value = providerModels.includes(providerModel.value.trim()) ? providerModel.value.trim() : ''
+})
+for (const field of [providerBaseUrl, providerApiKey]) field.addEventListener('change', () => {
+  providerModels = null
+  providerModelList.hidden = true
+  if (providerBaseUrl.value.trim()) void loadProviderModels({ quiet: true })
+})
+listModelsButton.addEventListener('click', async () => {
+  listModelsButton.disabled = true
+  try { await loadProviderModels() } finally { listModelsButton.disabled = false }
+})
+
 testProvider.addEventListener('click', async () => {
-  if (!providerModel.value.trim()) { providerStatus.textContent = 'Enter the model name first.'; return }
+  const models = providerModels ?? await loadProviderModels({ quiet: true })
+  const model = providerModel.value.trim()
+  if (models?.length && !models.includes(model)) {
+    providerStatus.textContent = model ? `This endpoint does not serve "${model}". Choose the model from the list.` : 'Choose the model from the list first.'
+    return
+  }
+  if (!model) { providerStatus.textContent = 'Enter the model name first.'; return }
   testProvider.disabled = true
   const label = testProvider.textContent
   testProvider.textContent = 'Testing…'

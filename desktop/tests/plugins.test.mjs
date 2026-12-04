@@ -152,3 +152,45 @@ test('plugin commands find the bundled pnpm, with one path key', async () => {
   assert.ok(env.Path.includes('/usr/bin') && env.Path.includes('/other'))
   assert.equal(env.NODE_OPTIONS, undefined)
 })
+
+test('a plugin page needs a title and a path under /plugins/', async () => {
+  const { pluginPage } = await import('../plugins.mjs')
+  assert.deepEqual(pluginPage({ edmore: { page: { title: ' Tango ', path: '/plugins/tango-twins/' } } }), { title: 'Tango', path: '/plugins/tango-twins/' })
+  assert.equal(pluginPage({ edmore: { page: { title: 'Bad', path: '/api/edmore/settings' } } }), undefined)
+  assert.equal(pluginPage({ edmore: { page: { title: 'Bad', path: '/plugins/../api' } } }), undefined)
+  assert.equal(pluginPage({ edmore: { page: { title: 'Bad', path: 'https://example.com/plugins/x' } } }), undefined)
+  assert.equal(pluginPage({ name: 'no-page' }), undefined)
+})
+
+test('lists the page of a desktop-installed plugin from its package.json', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'edmore-dsh-home-'))
+  const before = process.env.DSH_HOME
+  process.env.DSH_HOME = home
+  t.after(async () => { if (before === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = before; await rm(home, { recursive: true, force: true }) })
+  const { mkdir } = await import('node:fs/promises')
+  await mkdir(join(home, 'profiles', 'test', 'node_modules', 'paged-plugin'), { recursive: true })
+  await writeFile(join(home, 'profiles', 'test', 'node_modules', 'paged-plugin', 'package.json'),
+    JSON.stringify({ name: 'paged-plugin', edmore: { page: { title: 'Paged', path: '/plugins/paged/' } } }))
+  const { manager } = await fixture(t)
+  await mkdir(manager.directory, { recursive: true })
+  await writeFile(manager.statePath, JSON.stringify({ added: [{ id: 'desktop-1', name: 'paged-plugin', config: {} }], disabled: {}, packages: ['paged-plugin'] }))
+  const row = (await manager.list()).rows.find(item => item.id === 'desktop-1')
+  assert.deepEqual(row.page, { title: 'Paged', path: '/plugins/paged/' })
+})
+
+test('a local plugin on another Windows drive is copied to the data drive before pnpm add', async () => {
+  const { crossDrive, stageLocalPlugin } = await import('../plugins.mjs')
+  assert.equal(crossDrive('G:\\repo\\plugin', 'C:\\Users\\me\\AppData', 'win32'), true)
+  assert.equal(crossDrive('c:\\repo\\plugin', 'C:\\Users\\me\\AppData', 'win32'), false)
+  assert.equal(crossDrive('/Volumes/x/plugin', '/Users/me', 'darwin'), false)
+  assert.equal(await stageLocalPlugin('file:/Volumes/x/plugin', 'p', '/tmp/none', '/Users/me', 'darwin'), 'file:/Volumes/x/plugin')
+  assert.equal(await stageLocalPlugin('my-plugin@1.0.0', 'my-plugin', '/tmp/none', '/Users/me', 'win32'), 'my-plugin@1.0.0')
+  const source = await mkdtemp(join(tmpdir(), 'plugin-src-')), data = await mkdtemp(join(tmpdir(), 'plugin-data-'))
+  try {
+    await writeFile(join(source, 'package.json'), '{"name":"p"}')
+    // Force the copy path on any OS: pretend the data folder is on another drive.
+    const staged = await stageLocalPlugin(`file:${source}`, '@scope/p', data, 'Z:\\data', 'win32')
+    assert.equal(staged, `file:${join(data, 'sources', '_scope_p')}`)
+    assert.equal(await readFile(join(data, 'sources', '_scope_p', 'package.json'), 'utf8'), '{"name":"p"}')
+  } finally { await rm(source, { recursive: true, force: true }); await rm(data, { recursive: true, force: true }) }
+})

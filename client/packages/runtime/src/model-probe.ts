@@ -97,6 +97,29 @@ export function reasoningOf(reply: Reply): string {
 
 const short = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 80)
 
+/** The model ids an endpoint serves (GET <baseURL>/models), sorted; an error names what went wrong. */
+export async function listModels(input: { baseURL: string; apiKey?: string; timeoutMs?: number }): Promise<string[]> {
+  const timeoutMs = input.timeoutMs ?? 15000
+  let response: Response
+  try {
+    response = await fetch(`${input.baseURL.replace(/\/+$/, '')}/models`, {
+      headers: input.apiKey ? { authorization: `Bearer ${input.apiKey}` } : {},
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+  } catch (error) {
+    throw new Error(error instanceof Error && error.name === 'TimeoutError' ? `no answer within ${timeoutMs / 1000} s` : error instanceof Error ? error.message : String(error))
+  }
+  const text = await response.text()
+  let parsed: { data?: unknown; models?: unknown; error?: { message?: string } } = {}
+  try { parsed = JSON.parse(text) } catch {}
+  if (!response.ok) throw new Error(`HTTP ${response.status}: ${parsed.error?.message ?? (text.slice(0, 200) || response.statusText)}`)
+  // OpenAI style { data: [{ id }] }; Ollama's native list is { models: [{ name }] }.
+  const rows = Array.isArray(parsed.data) ? parsed.data : Array.isArray(parsed.models) ? parsed.models : []
+  const ids = rows.map(row => typeof row === 'string' ? row : (row as { id?: unknown; name?: unknown })?.id ?? (row as { name?: unknown })?.name)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b))
+}
+
 export async function probeModel(input: { baseURL: string; model: string; apiKey?: string; timeoutMs?: number }): Promise<ModelProbe> {
   const post = poster(input.baseURL, input.apiKey, input.timeoutMs ?? 90_000)
   const ask = (extra: Record<string, unknown> = {}, messages: unknown[] = [{ role: 'user', content: QUESTION }]) =>
