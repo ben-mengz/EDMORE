@@ -108,7 +108,8 @@ Your own things live in the app's data folder and are kept when you install a ne
 
 - [Column reverse engineering (challenge 2.4)](challenges/column-reverse-engineering/README.md): a hidden as-built
   Titan column, driven lens by lens and deflector by deflector, observed only through camera images; work out where
-  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring)
+  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring). The hidden column
+  is the TEM twin's free lens control (`twin.column` over AutoScript, MCP tool `free_lens_control`).
 
 ### Extending and developing
 
@@ -130,4 +131,5 @@ and the tool editor run any Python you give them. See [trust boundaries](docs/ar
 
 ## Licence
 
-See [LICENSE](LICENSE). The Digital Twin, emtwin and the AutoScript client have their own terms.
+See [LICENSE](LICENSE). emtwin (`vendor/emtwin`) is under the same Apache-2.0 licence (see its `NOTICE`). The
+Digital Twin and the AutoScript client have their own terms.

@@ -31,10 +31,9 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from . import _emtwin
+from .. import edmore_emtwin as _emtwin
 
-REPO = Path(__file__).resolve().parents[3]
-NOMINAL_COLUMN = REPO / "vendor" / "talos-twin" / "nexus" / "titan_3217_tem.yaml"
+NOMINAL_COLUMN = Path(__file__).resolve().parents[2] / "nexus" / "titan_3217_tem.yaml"   # the TEM twin's Titan column
 
 LENSES_ALL = ["c1_lens", "c2_lens", "c3_lens", "mini_condenser", "objective_lens", "diffraction_lens",
               "intermediate_lens", "projector_lens_1", "projector_lens_2"]

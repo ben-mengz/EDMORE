@@ -33,7 +33,7 @@ Not on the microscope. Remove them before you run a script on the real instrumen
 
 `m.service.simulator`: `set_accelerator_off`, `set_accelerator_on`, `set_specimen_holder`.
 
-`m.service.autoscript.server.configuration.get_value(key)`: Twin extras through AutoScript's configuration call (for benchmarking and ML): "twin.metrics" -> hidden misalignments as JSON; "twin.randomize=<seed>" -> new misaligned column; "twin.sample[=<json>|default]" -> read or replace the specimen.
+`m.service.autoscript.server.configuration.get_value(key)`: Twin extras through AutoScript's configuration call (for benchmarking and ML): "twin.metrics" -> hidden misalignments as JSON; "twin.randomize=<seed>" -> new misaligned column; "twin.sample[=<json>|default]" -> read or replace the specimen; "twin.column[=<json>]" -> free lens control of a hidden as-built column (column_mode.py).
 
 | Key | What it does |
 |---|---|
@@ -43,6 +43,7 @@ Not on the microscope. Remove them before you run a script on the real instrumen
 | `twin.mdescribe` | multiscale specimens |
 | `twin.classmap` | "twin.classmap[=<n>]": ground-truth region labels of the view (base64 uint8, n×n) |
 | `twin.metrics` | the hidden misalignments, as JSON (what an alignment should drive to zero) |
+| `twin.column` | free lens control of a hidden as-built column (column_mode.py) |
 | `twin.sample` | "twin.sample" -> current sample; "twin.sample=<json>\|default" -> replace it |
 | `twin.vacuum` | gauges (Pa), state, airlock, valves |
 | `twin.holder=` | "twin.holder=in\|out": specimen holder through the airlock |
@@ -56,7 +57,6 @@ Not on the microscope. Remove them before you run a script on the real instrumen
 | `twin.instrument` | instrument profile: name, operation modes, high tension, detectors |
 | `twin.cif` | "twin.cif={"path"\|"text": ..., "form", "zone", ...}" -> load a CIF crystal |
 | `twin.simulate` | "twin.simulate={"mode", "engine", "thickness_nm", ...}" -> images (base64 float32) |
-| `twin.column` | ray diagram of the column: {svg, png (base64), planes, mode} |
 | `twin.truth` | ground-truth labels of the current view: {"kind": "tem"\|"stem", "n", "frac"} |
 | `twin.state` | "twin.state={...}": change twin-only settings, e.g. {"drift": false} |
 | `twin.randomize` | "twin.randomize[=<seed>]": a new, randomly misaligned column (reproducible with a seed) |

@@ -4,11 +4,11 @@
 
 [Cookbook](../README.md) · [Reference](README.md)
 
-Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 17 tools (plus 14 optional ones) and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; **Run a tool on the twin** in the editor lists the tools your copy has.
+Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 18 tools (plus 14 optional ones) and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; **Run a tool on the twin** in the editor lists the tools your copy has.
 
 Tools that do not change the microscope are marked *read-only* for MCP clients. Results are JSON text; tools that take a picture also return it as a PNG image.
 
-## `tem_twin`: 17 tools
+## `tem_twin`: 18 tools
 
 URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm (negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.
 
@@ -29,6 +29,7 @@ URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM t
 | [`run_auto_function`](#tem-twin-run-auto-function) | yes | Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment). |
 | [`twin_ground_truth`](#tem-twin-twin-ground-truth) | no | Twin only: the hidden misalignments (what an alignment should drive to zero). |
 | [`twin_randomize`](#tem-twin-twin-randomize) | yes | Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed). |
+| [`free_lens_control`](#tem-twin-free-lens-control) | yes | Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). |
 | [`list_workbench_functions`](#tem-twin-list-workbench-functions) | no | List the TEM Workbench functions (built-in scripts and the user's plugins: analysis, machine learning, samples, alignments ...): id, category, name, description and parameters with defaults. |
 | [`run_workbench_function`](#tem-twin-run-workbench-function) | yes | Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries (images are returned as statistics, not pixels). |
 
@@ -212,6 +213,18 @@ Twin only: draw a new, randomly misaligned column (optionally reproducible with 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `seed` | integer or null | `null` |  |
+
+<a id="tem-twin-free-lens-control"></a>
+
+### tem_twin · free_lens_control
+
+Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
+are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
+images (acquire_image) come from this column; {"call": "acquire"} returns the image as an .npy path.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `request` | object | `null` | JSON for twin.column: {} status; {"start": {"level": "L1"\|"L2"\|"L3", "seed": 3}}; {"lens": {name: excitation}, "deflector": {name: [x, y]}, "specimen": true, "ht_offset": volts}; {"call": "elements"\|"nominal"\|"state"\|"acquire"\|"hidden_parameters"\|"truth"\|"reset", "args": {...}}; {"stop": true} |
 
 <a id="tem-twin-list-workbench-functions"></a>
 
@@ -561,9 +574,19 @@ No arguments.
 ### sem_twin · column_physics
 
 Twin only: the column model now - convergence angle, probe-size contributions (source, diffraction, Cs, Cc),
-Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation.
+Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation. With
+the emtwin column model also its ray-traced probe (condenser, angle, source image, current, Cs, Cc, d50), and
+with any argument the probe for those settings, computed without changing the twin.
 
-No arguments.
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `kv` | number or null | `null` | high tension (kV) to evaluate; omit: the present one |
+| `aperture` | integer or null | `null` | DP_APERTURE index to evaluate |
+| `high_current` | boolean or null | `null` |  |
+| `probe_current_pA` | number or null | `null` | probe current to evaluate (the condenser follows) |
+| `condenser` | number or null | `null` | condenser excitation (AP_TWIN_CONDENSER units) instead |
+| `wd_mm` | number or null | `null` |  |
+| `defocus_nm` | number or null | `null` |  |
 
 <a id="sem-twin-new-misalignment"></a>
 
