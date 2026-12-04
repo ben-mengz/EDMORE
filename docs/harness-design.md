@@ -104,7 +104,7 @@ entry for each (streamable HTTP, `http://127.0.0.1:<port>/mcp`) to the profile p
 `dsh-skill` keeps one catalog of task instructions, and `dsh-skill-filesystem` reads `SKILL.md` files from
 `client/skills/` and custom folders. A skill is guidance for the model, not code. Skills that declare a
 `references/workflow.yaml` also carry an EDMORE workflow contract, which only applies when the Workflow Engine is on.
-In this package they act as ordinary skills. See [`docs/skill-format-migration.md`](skill-format-migration.md).
+In this package they act as ordinary skills.
 
 ## Models and credentials
 

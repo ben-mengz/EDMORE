@@ -110,12 +110,6 @@ Your own things live in the app's data folder and are kept when you install a ne
 - [Open-source projects](docs/open-source.md): the public projects this app is built on
 - [Problems to be solved](docs/problems-to-solve.md): open problems where help is welcome
 
-### Deployment and records
-
-- [Plan Judge](client/packages/plan-judge/README.md): the Workflow Engine, not included in the app
-- [Skill format](docs/skill-format-migration.md)
-- [Plugin decoupling plan](docs/plugin-decoupling-plan.zh.md) (Chinese)
-
 ## Status
 
 Built for macOS on Apple Silicon and Windows; Linux is configured but not tested. The app reaches only the two digital
