@@ -4,6 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { compactProfile, stringField, withOptionalSession, type AgentRoleConfigInput, type LlmProviderInput } from '@deepseek-ai/dsh-edmore-runtime/services'
 import { listDataItems, listPictures, picturesRoot, readPicture } from './tool-pictures.ts'
+import { deleteItem, exportItem, importUpload, originalFile, planeBody, readPlane, virtualImage } from './data-import.ts'
+import { createReadStream } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { readJsonBody, sendJson, sendError, eventQuery, queryUiEvents, projectUiEvents, uiEventMatches } from './views.ts'
 export const name = 'edmore-backend'
 export const inject = ['webServer', 'tools', 'skills', 'edmoreTasks', 'edmoreEvents', 'edmoreActions', 'edmoreCapabilities', 'edmoreAgentLoop', 'edmoreNionSwift', 'edmoreLlmProviders', 'edmoreAgentRoles', 'edmoreSkills', 'edmoreToolBridge']
@@ -54,6 +57,49 @@ export async function apply(ctx: Context): Promise<void> {
         }
         if (req.method === 'GET' && url.pathname === '/api/edmore/data-items') {
           sendJson(res, 200, { items: await listDataItems(picturesRoot()) })
+          return
+        }
+        // Data panel imports (data-import.ts): upload, planes (image, frame, summed image, pattern), virtual detector, original.
+        if (req.method === 'POST' && url.pathname === '/api/edmore/data-import') {
+          try {
+            sendJson(res, 200, { ok: true, item: await importUpload(picturesRoot(), req, stringField(url.searchParams.get('name'), 'name')) })
+          } catch (error: any) { req.resume(); sendJson(res, error.status ?? 500, { error: error.message }) }
+          return
+        }
+        const itemRoute = /^\/api\/edmore\/data-items\/([A-Za-z0-9_-]{1,120})(\/export)?$/.exec(url.pathname)
+        if (itemRoute) {
+          try {
+            if (!itemRoute[2] && req.method === 'DELETE') {
+              sendJson(res, 200, { ok: true, removed: await deleteItem(picturesRoot(), itemRoute[1]!) })
+            } else if (itemRoute[2] && req.method === 'GET') {
+              const file = await exportItem(picturesRoot(), itemRoute[1]!, String(url.searchParams.get('format') ?? ''), Number(url.searchParams.get('index') ?? 0))
+              res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`, 'x-content-type-options': 'nosniff' })
+              const stream = createReadStream(file.path)
+              stream.pipe(res)
+              stream.on('close', () => { void rm(file.path, { force: true }) })
+            } else sendJson(res, 405, { error: 'Unsupported method' })
+          } catch (error: any) { sendJson(res, error.status ?? 500, { error: error.message }) }
+          return
+        }
+        const dataRoute = /^\/api\/edmore\/data\/(import-[a-z0-9]+-[0-9a-f]{8})\/(plane|virtual|original)$/.exec(url.pathname)
+        if (dataRoute) {
+          const [, id, what] = dataRoute
+          try {
+            if (what === 'original' && req.method === 'GET') {
+              const file = await originalFile(picturesRoot(), id!, (url.searchParams.get('ext') ?? '').toLowerCase())
+              if (!file) { sendJson(res, 404, { error: 'Original file not found' }); return }
+              res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': String(file.size), 'x-content-type-options': 'nosniff' })
+              createReadStream(file.path).pipe(res)
+              return
+            }
+            const number = (name: string) => url.searchParams.has(name) ? Number(url.searchParams.get(name)) : undefined
+            const plane = what === 'plane' && req.method === 'GET'
+              ? await readPlane(picturesRoot(), id!, { frame: number('frame'), y: number('y'), x: number('x'), nav: url.searchParams.get('nav') === '1', mean: url.searchParams.get('mean') === '1' })
+              : what === 'virtual' && req.method === 'POST' ? await virtualImage(picturesRoot(), id!, await readJsonBody(req) as any) : undefined
+            if (!plane) { sendJson(res, 405, { error: 'Unsupported method' }); return }
+            res.writeHead(200, { 'content-type': 'application/octet-stream', 'x-width': String(plane.width), 'x-height': String(plane.height), 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
+            res.end(planeBody(plane))
+          } catch (error: any) { sendJson(res, error.status ?? 500, { error: error.message }) }
           return
         }
         const pictureRoute = /^\/api\/edmore\/tool-pictures\/([^/]+)$/.exec(url.pathname)

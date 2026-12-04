@@ -299,6 +299,64 @@ export function executorRoleForMcpAgent(agent: string): string {
   return `executor:${agent}`
 }
 
+/** The Data panel's items (backend data-import.ts), as the assistant reads them. */
+export interface DatasetService {
+  list(): Promise<Array<Record<string, unknown>>>
+  view(id: string, options: Record<string, unknown>): Promise<{ png: Buffer, view: Record<string, unknown>, details: Record<string, unknown> }>
+}
+
+/** Whether the model of this tool call takes images (the same check the MCP client makes before it sends one). */
+async function imageStore(agentCtx: Context, exec: any): Promise<{ store?: { saveImages(images: Array<{ data: Buffer, mediaType: string }>): Promise<unknown[]> }, reason?: string }> {
+  const store = agentCtx.get('attachments' as any) as any
+  if (!store) return { reason: 'no attachment store is mounted' }
+  const routed = exec?.agent?.session?.requestHeader?.()?.config
+  const provider = routed?.provider ?? exec?.agent?.options?.provider, model = routed?.model ?? exec?.agent?.options?.model
+  const llm = agentCtx.get('llm' as any) as any
+  if (!provider || !model || !llm) return { reason: 'the current model could not be resolved' }
+  try {
+    const info = await llm.resolveModelInfo(provider, model, exec.signal)
+    if (!info?.inputModalities?.includes('image')) return { reason: `model "${model}" does not take images (turn image input on in Settings → Models after a Test)` }
+  } catch { return { reason: 'the current model could not be verified' } }
+  return { store }
+}
+
+/** data_list and data_view: the pictures the tools took and the files the person imported into the Data panel. */
+export function registerDataTools(agentCtx: Context, dataset: DatasetService | undefined): void {
+  if (!dataset) return
+  agentCtx.tools.register({
+    name: 'data_list',
+    description: 'List the data in the Data panel, newest first: pictures the tools took and files the user imported (images, stacks, 4D-STEM). Gives each item\'s id, shape, calibration and file path.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    output: { schema: { type: 'object', additionalProperties: true }, render: (_args: unknown, value: unknown) => [{ type: 'text', text: JSON.stringify(value) }] },
+    execute: async () => ({ items: await dataset.list() }),
+  } as any)
+  agentCtx.tools.register({
+    name: 'data_view',
+    description: 'Look at one Data panel item by id (from data_list): its numbers, metadata and the picture. For a stack give frame; for 4D-STEM give scan_y and scan_x for the diffraction pattern there, or neither for the summed image.',
+    parameters: {
+      type: 'object',
+      properties: { id: { type: 'string' }, index: { type: 'integer', minimum: 0 }, frame: { type: 'integer', minimum: 0 }, scan_y: { type: 'integer', minimum: 0 }, scan_x: { type: 'integer', minimum: 0 }, log: { type: 'boolean' } },
+      required: ['id'], additionalProperties: false,
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: any) => [
+        { type: 'text', text: JSON.stringify({ ...value, picture: undefined }) },
+        ...value?.picture ? [{ type: 'image', attachment: value.picture }] : [],
+      ],
+    },
+    execute: async (args: unknown, exec: any) => {
+      const input = asRecord(args)
+      const number = (name: string) => input[name] === undefined ? undefined : Number(input[name])
+      const result = await dataset.view(String(input.id ?? ''), { index: number('index'), frame: number('frame'), scan_y: number('scan_y'), scan_x: number('scan_x'), log: input.log === undefined ? undefined : input.log === true })
+      const { store, reason } = await imageStore(agentCtx, exec)
+      if (!store) return { ...result.details, view: result.view, picture_note: `The picture is not attached: ${reason}. Use the numbers instead.` }
+      const [picture] = await store.saveImages([{ data: result.png, mediaType: 'image/png' }])
+      return { ...result.details, view: result.view, picture }
+    },
+  } as any)
+}
+
 export function roleAllowsMcpAgent(role: string, agent: string): boolean {
   const executionRole = role.split('@')[0]!
   if (executionRole === 'orchestrator') return true
@@ -1212,6 +1270,7 @@ export class EdmoreAgentLoopBridge {
             },
           })
         }
+        registerDataTools(agentCtx, this.ctx.get('edmoreDataset' as any) as unknown as DatasetService | undefined)
         const allow = allowedToolNamesForRole(role, agentCtx.tools.schemas().map(schema => schema.name))
         if (allow !== undefined) agentCtx.tools.restrict({ allow })
         if (options.retryToolName) agentCtx.tools.restrict({ allow: [options.retryToolName, 'skill', 'edmore_read_evidence'] })
@@ -1318,7 +1377,9 @@ export class EdmoreAgentLoopBridge {
       'Call executable EDMORE definitions Workflows, and knowledge or guidance documents Skills. Workflows remain stored in the compatible Harness skill registry and SKILL.md files; load the matching definition before discussing or planning it.',
       'Distinguish the installed Judge plugin from per-message Workflow mode. When mode is off or Judge is unavailable, use Skills normally with permitted tools, preserving device selection, safety confirmations, prerequisites and result verification. Workflow metadata alone does not require switching modes. Only an available Judge provides Workflow mode: prepare a reviewed plan and wait for separate approval. Never bypass a pending, active or paused plan. Judge failure cancels existing workflows; never continue those as ordinary tool calls. New user requests may use ordinary Skills. Disabling Judge does not grant tool permissions.',
       'Do not claim that hardware has been changed unless an approved MCP tool result proves it.',
-      'Pictures that tools return are shown to the user automatically, under the tool call in the conversation. Never write image links or Markdown images for them, and never invent file names or URLs; refer to "the picture above" instead. If you cannot see a picture yourself, say so rather than describing it.',
+      // Kept short on purpose: the longer wording (image links, invented file names, "the picture above") made
+      // llm3 (HU) write its tool calls as text instead of calling the tools, with the full tool list.
+      'Pictures from tools are shown to the user automatically; do not write image links.',
       'For destructive, acquisition, server submission, or hardware-changing actions, honor tool permissions and obtain the required user confirmation before acting; normal Skill mode does not remove safety gates. Never interpret a request for an explanation or a draft as execution authorization.',
       'Use English for user-facing replies and status messages. Do not tell users to enable Workflow mode merely to get an answer or follow a Skill. Only report a plan as submitted, approved or executed when the corresponding system result proves it.',
     ].join('\n')

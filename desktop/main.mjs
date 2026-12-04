@@ -287,6 +287,8 @@ async function main() {
     process.env.EDMORE_FEATURE_PACKAGES = JSON.stringify(featurePackages)
     // The assistant's working folder (files it reads and writes, shell commands): kept with the user's data.
     process.env.EDMORE_WORKSPACE ||= join(dataDir, 'workspace')
+    // No bash, write or edit tools in the desktop app for now (Meng, 2026-12-02); read and skill stay.
+    process.env.EDMORE_NO_SHELL_TOOLS = '1'
     await mkdir(process.env.EDMORE_WORKSPACE, { recursive: true })
     process.env.EDMORE_DEFAULT_PROJECT ||= 'Digital twins'
     await moveProjectsOutOfRuntime(join(process.env.DSH_HOME, 'edmore', 'workspace.json'), join(dataDir, 'runtime'), process.env.EDMORE_WORKSPACE)
@@ -320,6 +322,9 @@ async function main() {
   if (bundled) {
     const python = runtime.paths.python, launcher = join(runtime.paths.mcp, 'twin_mcp.py')
     scriptPython = python
+    // The Data panel's Import reads files with the app's Python (runtime/edmore_data.py, backend data-import.ts).
+    process.env.EDMORE_PYTHON = python
+    process.env.EDMORE_DATA_SCRIPT = join(runtime.paths.mcp, 'edmore_data.py')
     // New Workbench functions are saved in the data folder, so they survive an app update (the runtime is replaced).
     const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem') }
     // Each twin's own MCP server, on its MCP port, reaching the twin through its direct API port.
