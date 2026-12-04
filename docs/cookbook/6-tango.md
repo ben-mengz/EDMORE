@@ -1,6 +1,6 @@
 # 6. Control the twins through Tango
 
-[Cookbook](README.md) · Previous: [5. The Python Workbench](5-workbench.md)
+[Cookbook](README.md) · Previous: [5. The Python Workbench](5-workbench.md) · Next: [7. Give a plugin its own page](7-plugin-page.md)
 
 [Tango Controls](https://www.tango-controls.org/) is the device layer many facilities use for their instruments. The
 app has no Tango built in, but the twins speak the microscopes' own APIs (AutoScript for the TEM, the SmartSEM Remote
@@ -17,14 +17,19 @@ To just try it, install the ready-made plugin. It sets everything up by itself:
 2. Start both twins (**Twins & ports**, or the workspace's **Digital twin** button).
 3. Ask the assistant, for example `Use tango_twin to grab a 512 pixel frame from the SEM.`
 
-The first call takes up to a minute: the plugin installs PyTango (from PyPI, so it needs the internet once) with the
-app's own Python and uv into `<data folder>/plugins/tango-twins`, then starts the device server of
-[step 1](#step-1-the-twins-as-tango-devices) in the background on `127.0.0.1:10000`. Later calls take under a second.
+When the assistant starts, the plugin installs PyTango (from PyPI, so it needs the internet once; up to a minute) with
+the app's own Python and uv into `<data folder>/plugins/tango-twins`, then starts the device server of
+[step 1](#step-1-the-twins-as-tango-devices) in the background on `127.0.0.1:10010`. Calls take under a second.
 It reads the twins' ports from **Twins & ports**. Uninstalling the plugin (or quitting the app) stops the server.
 
 If a call says the device server stopped, start both twins and ask again. To remove PyTango as well, delete the
 `plugins/tango-twins` folder in the data folder (macOS `~/Library/Application Support/Microscopy Hackathon 3`,
 Windows `%APPDATA%\Microscopy Hackathon 3`).
+
+The plugin has its own settings page: **Plugins** → **Installed** → **Open page: Tango**. There you choose how the
+assistant reaches the devices (the `tango_twin` tool, the Tango MCP server of [A](#a-through-an-mcp-server), or both),
+change the ports and device addresses, edit the device code and try a command. [Recipe 7](7-plugin-page.md) shows how
+the page is built, so you can give your own plugin one.
 
 The rest of this recipe builds the same thing by hand, so you can write devices and plugins of your own.
 
@@ -35,7 +40,7 @@ flowchart LR
     tem[TEM twin<br/>AutoScript :7524]
     sem[SEM twin<br/>EM API :8300]
   end
-  devices[twin_devices.py<br/>Tango devices :10000]
+  devices[twin_devices.py<br/>Tango devices :10010]
   bridge[tango_mcp.py<br/>MCP :8010]
   plugin[tango-twins plugin]
   devices --> tem
@@ -51,7 +56,7 @@ flowchart LR
 | Added in the app | **MCP servers** → **+ Connect an MCP server** | **Plugins** → **Install Plugin** |
 | Other harnesses can use it | Yes (Claude Code, Cursor, ...) | No, only this assistant |
 | Tools the model sees | One per command and attribute (`mcp__tango__twin_sem_1_grab`, ...) | One tool, `tango_twin`, with a `device` and a `command` |
-| Pictures | Shown in the conversation | Saved to a file; the tool returns its path |
+| Pictures | Shown in the conversation and in the Data panel | Shown on the tool's card and in the Data panel; also saved to a file whose path the model gets |
 
 Use A unless the tool has to live inside the assistant (for example to check something before every call).
 
@@ -83,7 +88,7 @@ The SEM client is one file with no dependencies; point `PYTHONPATH` at the app's
 `sem_twin/client.py` next to your script.
 
 No Tango database is needed for this recipe: the device server below runs stand-alone and clients address it as
-`tango://127.0.0.1:10000/twin/tem/1#dbase=no`. At a facility you register the same classes in your Tango database.
+`tango://127.0.0.1:10010/twin/tem/1#dbase=no`. At a facility you register the same classes in your Tango database.
 
 ## Step 1: the twins as Tango devices
 
@@ -129,15 +134,15 @@ tango-env\Scripts\python twin_devices.py
 ```
 
 ```text
-Tango devices ready: tango://127.0.0.1:10000/twin/tem/1#dbase=no and .../twin/sem/1#dbase=no
+Tango devices ready: tango://127.0.0.1:10010/twin/tem/1#dbase=no, tango://127.0.0.1:10010/twin/sem/1#dbase=no
 ```
 
 Any Tango client can now drive the twins, for example:
 
 ```python
 import tango
-tem = tango.DeviceProxy("tango://127.0.0.1:10000/twin/tem/1#dbase=no")
-sem = tango.DeviceProxy("tango://127.0.0.1:10000/twin/sem/1#dbase=no")
+tem = tango.DeviceProxy("tango://127.0.0.1:10010/twin/tem/1#dbase=no")
+sem = tango.DeviceProxy("tango://127.0.0.1:10010/twin/sem/1#dbase=no")
 print(tem.prepare_column())          # valves Opened, beam blanked False
 tem.defocus = -5e-8
 print(tem.set_magnification(74000))  # SA 74000 x
@@ -155,12 +160,12 @@ as a picture. It is the idea of asyncroscopy's `run_mcp.py`, cut down to one fil
 
 ```sh
 tango-env/bin/python tango_mcp.py --port 8010 \
-  "tango://127.0.0.1:10000/twin/tem/1#dbase=no" "tango://127.0.0.1:10000/twin/sem/1#dbase=no"
+  "tango://127.0.0.1:10010/twin/tem/1#dbase=no" "tango://127.0.0.1:10010/twin/sem/1#dbase=no"
 ```
 
 ```powershell
 tango-env\Scripts\python tango_mcp.py --port 8010 `
-  "tango://127.0.0.1:10000/twin/tem/1#dbase=no" "tango://127.0.0.1:10000/twin/sem/1#dbase=no"
+  "tango://127.0.0.1:10010/twin/tem/1#dbase=no" "tango://127.0.0.1:10010/twin/sem/1#dbase=no"
 ```
 
 Then in the app: control panel → **MCP servers** → **+ Connect an MCP server**, name `tango`, transport HTTP, URL
@@ -189,7 +194,10 @@ twin_sem_1_grab {"value": 512}              -> <image image/png>
 ```
 
 In the workspace the server appears in the conversation's **MCP servers** list, with its own check box. Ask for
-example `Use the tango tools to set the SEM to 20 kx and grab a frame.`
+example `Use the tango tools to set the SEM to 20 kx and grab a frame.` A tool from this server shows `tango` on its
+card:
+
+![The assistant reads the SEM magnification with the tango MCP tool twin_sem_1_read_magnification](images/tango-mcp-tool-card.png)
 
 The same server works in Claude Code: `claude mcp add --transport http tango http://127.0.0.1:8010/mcp`.
 
@@ -211,7 +219,7 @@ export const name = 'tango-twins'          // the plugin's name
 export const inject = ['tools']            // the services it needs
 
 export function apply(ctx, config = {}) {  // called once when the assistant starts; config is the install JSON
-  const devices = { tem: 'tango://127.0.0.1:10000/twin/tem/1#dbase=no', sem: 'tango://127.0.0.1:10000/twin/sem/1#dbase=no', ...config.devices }
+  const devices = { tem: 'tango://127.0.0.1:10010/twin/tem/1#dbase=no', sem: 'tango://127.0.0.1:10010/twin/sem/1#dbase=no', ...config.devices }
   ctx.tools.register(defineTool({
     name: 'tango_twin',
     description: 'Drive the digital twins through their Tango devices (tem, sem). ...',
@@ -264,11 +272,34 @@ Install it with your own Python: control panel → **Plugins** → **Install Plu
 { "python": "/Users/you/tango-env/bin/python", "imageFolder": "/Users/you/Pictures/twins" }
 ```
 
-Without `"python"` it is the one-click plugin. Other keys: `"tangoPort"` (default 10000) and `"devices"` (Tango
-addresses for `tem` and `sem`).
+Without `"python"` it is the one-click plugin. Other keys: `"mode"` (`"tool"`, `"mcp"` or `"both"`, default `"tool"`),
+`"tangoPort"` (default 10010), `"mcpPort"` (default 8010) and `"devices"` (Tango addresses by name, default `tem` and
+`sem`). The settings page saves its own settings over these.
 
-After the assistant restarts, workspace **Settings → Tools** lists `tango_twin`. Tested from the installed copy:
+The Tango port is 10010, not Tango's usual 10000, because other programs often hold 10000 (on Windows, Baidu
+Netdisk does). If the port is taken anyway, the device server says `Port ... is already in use by another program`:
+choose another Tango port on the plugin's page. Addresses on `127.0.0.1` follow the new port.
+
+After the assistant restarts, workspace **Settings → Tools** lists `tango_twin`. Asked
+`Use tango_twin to get the status of the tem device.`, the assistant makes one `tango_twin` call:
+
+![The assistant reads the TEM status through the tango_twin plugin tool](images/tango-tool-card.png)
+
+Tested from the installed copy:
 `{"device": "sem", "command": "grab", "value": 512}` returned `{"image": ".../tango-grab-1796219427564.png", "bytes": 161154}`.
+In the app the picture also shows on the tool's card and in the Data panel: `index.js` adds the PNG to the result as
+an image block (`withPicture`), and the model still gets only the text.
+
+Errors come back as one readable line the model can act on. `tango_call.py` checks the call before sending it: an
+unknown command lists the device's commands, a missing value says what the command needs, and a number sent as text
+(`"512"`) is turned into a number. For example:
+
+```text
+{"device":"sem","command":"acquire_image","value":512} -> twin/sem/1 has no command acquire_image. Its commands: get_status, grab
+{"device":"sem","command":"grab"}                       -> grab needs a value: frame width in pixels (height is 3/4 of it)
+```
+
+Errors from the device itself come back as the device's own message, not PyTango's long error dump.
 
 ## Writing a Cordis plugin
 

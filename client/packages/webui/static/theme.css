@@ -223,3 +223,13 @@ pre { background: var(--surface-sunk); color: var(--ink); font-family: var(--mon
 .data-list { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .data-list { grid-auto-rows: max-content; }
 .data-item { min-height: max-content; align-content: start; }
+
+.tool-card .skill-install { margin-top: 6px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.tool-card .skill-install-title { font-weight: 600; margin-bottom: 4px; }
+.tool-card .skill-install p { margin: 4px 0; }
+.tool-card .skill-install a { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.tool-card .skill-install ul { margin: 4px 0; padding-left: 18px; font-family: var(--mono); font-size: 12px; max-height: 180px; overflow: auto; }
+.tool-card .skill-install-note { color: var(--muted); font-size: 12px; }
+.tool-card .skill-install-actions { display: flex; gap: 8px; margin-top: 8px; }
+.tool-card .skill-install-actions button { min-height: 28px; padding: 3px 12px; }
+.tool-card .skill-install-actions button.primary { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }

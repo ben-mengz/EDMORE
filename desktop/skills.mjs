@@ -1,4 +1,7 @@
-import { mkdir, readdir, readFile, rename, writeFile, lstat } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, writeFile, lstat, rm } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { tarCommand } from './tar.mjs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -100,6 +103,37 @@ export class SkillManager {
     await writeFile(temporary, content, { mode: 0o600 })
     await rename(temporary, join(target, 'SKILL.md'))
     return { ...await loadSkillDirectory(target), source: 'custom' }
+  }
+
+  /**
+   * Import a whole skill folder (or a .zip of one): SKILL.md with its scripts, references and templates, kept as they
+   * are, like Claude Code's skills. `confirm(info)` shows the person what it brings and returns true to install.
+   */
+  async importFolder(path, confirm) {
+    const { stageLocalFolder, findSkillRoot, inspectSkill, installSkill } = await import(pathToFileURL(join(this.config.root, 'skill-install.mjs')).href)
+    const staging = join(this.root, '..', 'skill-staging')
+    let unpacked, staged
+    try {
+      let source = path
+      if (/\.zip$/i.test(path)) {
+        unpacked = join(staging, `zip-${randomUUID()}`)
+        await mkdir(unpacked, { recursive: true })
+        // bsdtar (macOS, Windows 10+) unpacks .zip; a skill zip is small.
+        await promisify(execFile)(tarCommand(), ['-xf', path, '-C', unpacked], { maxBuffer: 1024 * 1024 })
+        source = unpacked
+      }
+      staged = await stageLocalFolder(source, staging)
+      const skillRoot = await findSkillRoot(staged)
+      const info = await inspectSkill(skillRoot)
+      const builtin = (await this.list()).rows.filter(row => row.source === 'builtin').map(row => row.id)
+      if (builtin.includes(info.name)) throw new Error(`"${info.name}" is a built-in skill and cannot be replaced.`)
+      const exists = (await readdir(this.root).catch(() => [])).includes(info.name)
+      if (!(await confirm({ ...info, exists }))) return null
+      const directory = await installSkill(skillRoot, this.root, { name: info.name, replace: true, reserved: builtin })
+      return { name: info.name, directory, files: info.files.length }
+    } finally {
+      for (const dir of [unpacked, staged]) if (dir) await rm(dir, { recursive: true, force: true }).catch(() => {})
+    }
   }
 
   async rejectSymlink(path) {

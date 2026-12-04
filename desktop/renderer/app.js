@@ -176,6 +176,10 @@ function renderPlugins() {
       const reset = node('button', '↶', actions); reset.title = t('reset'); reset.ariaLabel = t('reset'); reset.disabled = pluginBusy
       reset.addEventListener('click', () => pluginAction('toggle', { id: row.id, enabled: null }, 'pluginPending'))
     }
+    if (row.page && !row.disabled) {          // the plugin's own page, in a window of its own
+      const open = node('button', `${t('openPage')}: ${row.page.title}`, actions); open.disabled = pluginBusy
+      open.addEventListener('click', () => window.edmore.plugins('openPage', { id: row.id }).catch(error => { pluginNotice = say(error); renderPlugins() }))
+    }
     if (row.removable) {
       const remove = node('button', t('remove'), actions); remove.disabled = pluginBusy
       remove.addEventListener('click', () => pluginAction('remove', { id: row.id }, 'removed'))

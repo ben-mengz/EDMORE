@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readFile, symlink, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, rm, readFile, readdir, symlink, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { SkillManager } from '../skills.mjs'
@@ -132,5 +132,36 @@ test('round-trips an explicit Jev semantic judgment criterion', async () => {
     const saved = await manager.save(skill)
     assert.equal(saved.steps[0].completion.type, 'semantic_judge')
     assert.match(saved.steps[0].completion.criteria, /0\.02/)
+  } finally { await rm(home, { recursive: true, force: true }) }
+})
+
+test('imports a whole skill folder or zip with its scripts, after confirmation', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'edmore-skill-folder-'))
+  try {
+    const manager = new SkillManager({ root: resolve('../client') }, home)
+    const source = join(home, 'src', 'reader-main')
+    await mkdir(join(source, 'scripts'), { recursive: true })
+    await writeFile(join(source, 'SKILL.md'), '---\nname: paper-reader\ndescription: Read a paper.\n---\n\nRun `scripts/a.py`.\n')
+    await writeFile(join(source, 'scripts', 'a.py'), 'print(1)\n')
+    let seen
+    assert.equal(await manager.importFolder(join(home, 'src'), async info => { seen = info; return false }), null)
+    assert.deepEqual(seen.scripts, ['scripts/a.py'])
+    await assert.rejects(readFile(join(home, 'edmore/skills/paper-reader/SKILL.md')), /ENOENT/)
+    const done = await manager.importFolder(join(home, 'src'), async () => true)
+    assert.equal(done.name, 'paper-reader')
+    assert.equal(await readFile(join(home, 'edmore/skills/paper-reader/scripts/a.py'), 'utf8'), 'print(1)\n')
+    const row = (await manager.list()).rows.find(item => item.id === 'paper-reader')
+    assert.equal(row.category, 'support')
+    // A zip of the folder replaces it, after saying it exists.
+    await writeFile(join(source, 'scripts', 'a.py'), 'print(2)\n')
+    const { execFileSync } = await import('node:child_process')
+    execFileSync('python3', ['-c', 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])', join(home, 'skill'), join(home, 'src')])
+    const zipped = await manager.importFolder(join(home, 'skill.zip'), async info => { seen = info; return true }).catch(error => error)
+    if (zipped instanceof Error && process.platform === 'linux' && /tar/i.test(zipped.message)) return // GNU tar cannot unpack zip (Linux only)
+    assert.ok(!(zipped instanceof Error), zipped.message)
+    assert.equal(seen.exists, true)
+    assert.equal(await readFile(join(home, 'edmore/skills/paper-reader/scripts/a.py'), 'utf8'), 'print(2)\n')
+    assert.deepEqual((await readdir(join(home, 'edmore'))).sort(), ['skill-staging', 'skills'])
+    assert.deepEqual(await readdir(join(home, 'edmore/skill-staging')), [])
   } finally { await rm(home, { recursive: true, force: true }) }
 })

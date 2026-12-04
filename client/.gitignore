@@ -1,3 +1,4 @@
 node_modules/
 .runtime/
 coverage/
+.skill-script-test/

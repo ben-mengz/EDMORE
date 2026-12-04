@@ -55,6 +55,21 @@ async function importSupport(file) {
   } catch (error) { notice = error.message }
   finally { loading = false; render() }
 }
+// A whole skill folder or .zip (SKILL.md with its scripts, references and templates); the main process confirms it.
+async function importFolder(kind) {
+  if (!canLeave()) return
+  loading = true; notice = ''; render()
+  try {
+    const result = await window.edmore.skills('import-folder', kind)
+    if (result) {
+      rows = (await window.edmore.skills('list')).rows
+      const row = rows.find(item => item.id === result.name)
+      if (row) { draft = structuredClone(row); selected = row.id; category = 'support'; dirty = false }
+      notice = label(`Installed ${result.name} (${result.files} files).`, `已安装 ${result.name}（${result.files} 个文件）。`)
+    }
+  } catch (error) { notice = error.message }
+  finally { loading = false; render() }
+}
 async function load() {
   if (loading) return
   loading = true; render()
@@ -136,6 +151,8 @@ function render() {
     const file = el('input'); file.type = 'file'; file.accept = '.md,text/markdown,text/plain'; file.hidden = true; file.ariaLabel = t('importSupport')
     file.addEventListener('change', () => { void importSupport(file.files[0]) })
     actions.append(file, button(t('importSupport'), () => file.click()))
+    actions.append(button(navigator.platform.startsWith('Mac') ? label('Import folder / zip', '导入文件夹 / zip') : label('Import folder', '导入文件夹'), () => void importFolder('folder')))
+    if (!navigator.platform.startsWith('Mac')) actions.append(button(label('Import zip', '导入 zip'), () => void importFolder('zip')))
   }
   actions.append(button(t(category === 'workflow' ? 'newWorkflow' : 'newSupport'), () => create(false)))
   actions.querySelectorAll('button').forEach(node => { node.disabled = loading })

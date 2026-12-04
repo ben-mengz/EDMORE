@@ -777,6 +777,7 @@ code {
 #settingsSide { display: flex; flex-direction: column; padding-bottom: 12px; background: #f7f7f7; }
 
 /* Model test results and the options a test unlocks. */
+#providerModelList { margin-top: 4px; width: 100%; }
 .provider-probe { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; }
 .provider-probe .probe-heading { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .provider-probe .probe-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }

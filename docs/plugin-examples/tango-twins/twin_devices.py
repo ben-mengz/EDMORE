@@ -7,10 +7,10 @@ Two PyTango device classes, each a thin wrapper over the twin's own API, the sam
 
 Run it with the app open, in a Python that has PyTango, the AutoScript client and sem_twin.client (see the recipe):
 
-    python twin_devices.py                 # serves both devices on 127.0.0.1:10000, no Tango database needed
+    python twin_devices.py                 # serves the DEVICES at the bottom on 127.0.0.1:10010, no Tango database needed
 
 Then any Tango client reaches them, for example
-    tango.DeviceProxy("tango://127.0.0.1:10000/twin/tem/1#dbase=no").get_defocus()
+    tango.DeviceProxy("tango://127.0.0.1:10010/twin/tem/1#dbase=no").get_defocus()
 
 On a real microscope PC, point TEM_HOST/SEM_HOST at the instrument's API and register the devices in your Tango
 database instead of using the stand-alone server at the bottom of this file.
@@ -161,12 +161,23 @@ class SemTwin(Device):
             return "png", png(np.asarray(Image.open(path)))
 
 
+# The devices the stand-alone server below (and the tango-twins plugin) serves: (Tango name, device class).
+# A device class of your own goes here too, for example ("twin/stage/1", MyStage).
+DEVICES = [("twin/tem/1", TemTwin), ("twin/sem/1", SemTwin)]
+
+
+def device_classes(devices=None):
+    """DEVICES in the form MultiDeviceTestContext takes: one entry per class with all its device names."""
+    grouped = {}
+    for name, cls in devices or DEVICES:
+        grouped.setdefault(cls, []).append({"name": name})
+    return [{"class": cls, "devices": names} for cls, names in grouped.items()]
+
+
 if __name__ == "__main__":
-    # A stand-alone server without a Tango database: both devices on one port.
+    # A stand-alone server without a Tango database: all devices on one port.
     from tango.test_context import MultiDeviceTestContext
-    port = int(os.environ.get("TANGO_PORT", 10000))
-    devices = [{"class": TemTwin, "devices": [{"name": "twin/tem/1"}]},
-               {"class": SemTwin, "devices": [{"name": "twin/sem/1"}]}]
-    with MultiDeviceTestContext(devices, host="127.0.0.1", port=port, process=False):
-        print("Tango devices ready: tango://127.0.0.1:%d/twin/tem/1#dbase=no and .../twin/sem/1#dbase=no" % port, flush=True)
+    port = int(os.environ.get("TANGO_PORT", 10010))
+    with MultiDeviceTestContext(device_classes(), host="127.0.0.1", port=port, process=False):
+        print("Tango devices ready: " + ", ".join("tango://127.0.0.1:%d/%s#dbase=no" % (port, name) for name, _ in DEVICES), flush=True)
         threading.Event().wait()

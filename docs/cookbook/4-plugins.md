@@ -98,9 +98,13 @@ tool sem_parameters:
 5. The assistant stops, the plugin installs, and the assistant starts again: *Plugin installed. The assistant
    restarted to load it.* The plugin appears under **Installed** with source **Desktop** and an **On** switch.
 
+   ![Install Plugin: the message after a successful install](images/plugin-installed.png)
+
 Check that the assistant has the tool: the workspace's **Settings → Tools** lists `sem_parameters` (with the app open,
 `curl "http://127.0.0.1:7480/api/edmore/harness/tools?include=all"` lists it too). Then ask, for example,
 `Use sem_parameters to read the SEM magnification and working distance.`
+
+![The assistant calls sem_parameters and answers 1,137 x and WD 5.407 mm](images/plugin-sem-parameters.png)
 
 The plugin is installed into the app's runtime and reinstalled automatically after an app update. **Remove** takes it
 out again.

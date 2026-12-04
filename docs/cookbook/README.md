@@ -2,23 +2,46 @@
 
 [Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the tool editor](../twins-ports-and-tools.md)
 
-Six recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Eight recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
 |---|---|---|
 | Script the TEM or SEM twin myself, without the assistant | [1. Drive the digital twins from Python](1-digital-twins.md) | Python |
 | Use the twins from Claude Code, Codex or my own agent, or change the tools the assistant gets | [2. Use the MCP servers](2-mcp.md) | nothing, or Python |
-| Teach the assistant a procedure | [3. Import a skill](3-skills.md) | Markdown |
+| Teach the assistant a procedure, or install a skill from GitHub that runs its own scripts | [3. Import a skill](3-skills.md) | Markdown |
 | Give the assistant a new tool written in JavaScript | [4. Install a plugin](4-plugins.md) | JavaScript |
 | Click through every twin function, and write my own | [5. The Python Workbench](5-workbench.md) | Python |
 | Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](6-tango.md) | Python, and JavaScript for a plugin |
+| Give my plugin a settings page in the app | [7. Give a plugin its own page](7-plugin-page.md) | JavaScript and HTML |
+| Build a plugin for my own instrument or code, with Python behind it | [8. Build your own plugin, step by step](8-build-a-plugin.md) | JavaScript and Python |
 
 **Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's AutoScript API](reference/tem-api.md)
 and [the SEM twin's EM API, with every parameter and command](reference/sem-api.md). They are generated from the code
 ([how](reference/README.md)).
 
 All example files are in [`examples/`](examples), [`../plugin-examples/sem-parameters`](../plugin-examples/sem-parameters) and [`../plugin-examples/tango-twins`](../plugin-examples/tango-twins).
+
+## Install the app
+
+Install it as in [Getting started](../getting-started.md#install). The installers are not signed, so the first start
+needs one extra step.
+
+**Windows.** Running `Microscopy Hackathon 3 Setup <version>.exe` shows a blue **Windows protected your PC** window with
+only **Don't run**. Select **More info**:
+
+![SmartScreen at first: only Don't run, and the More info link](images/windows-smartscreen-1.png)
+
+The window now names the app and *Unknown publisher*. Select **Run anyway**, then follow the installer:
+
+![SmartScreen after More info: Run anyway appears](images/windows-smartscreen-2.png)
+
+Tested on Windows (the pictures are the English wording of the window; on a Chinese Windows the buttons read 更多信息,
+仍要运行 and 不运行).
+
+**macOS.** macOS shows a similar warning (it cannot verify the app). The steps in
+[Getting started](../getting-started.md#macos-apple-silicon) are what Apple documents for unsigned apps; they are **not
+tested yet**: an installer built on the developers' own Mac carries no download flag, so macOS did not block it.
 
 ## Two things every recipe uses
 
@@ -58,5 +81,5 @@ Your own things live in the app's data folder and are kept when you install a ne
 | `workbench/tem`, `workbench/sem` | Your Workbench functions ([recipe 5](5-workbench.md)) |
 | `tools/` | Your edited MCP tool code ([recipe 2](2-mcp.md#change-the-tools-the-assistant-gets)) |
 | `dsh/edmore/skills/` | Your skills ([recipe 3](3-skills.md)) |
-| `plugins/` | Your plugin list and MCP servers ([recipe 4](4-plugins.md)) |
+| `plugins/` | Your plugin list and MCP servers ([recipe 4](4-plugins.md)); `plugins/tango-twins` the Tango plugin's settings, device code and PyTango ([recipe 7](7-plugin-page.md)) |
 | `ports.json` | Your ports |

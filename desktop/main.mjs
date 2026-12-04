@@ -4,7 +4,7 @@
 import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Supervisor } from './supervisor.mjs'
 import { PluginManager, resolvePluginSpec } from './plugins.mjs'
@@ -16,6 +16,7 @@ import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-insta
 import { ensureRuntime } from './setup.mjs'
 import { TwinController } from './twin.mjs'
 import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
+import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
@@ -101,11 +102,14 @@ function semTwinWindow(url) {
 
 // The twins' Python Workbench: every function is a script that can be read, edited and run against the twin.
 const workbenches = {}
-function workbenchWindow(key, url) {
+function workbenchWindow(key, url) { pageWindow(`workbench-${key}`, `${t(key === 'tem' ? 'temTwin' : 'semTwin')} · Workbench`, url) }
+
+// A web page in a window of its own (a twin's Workbench, a plugin's page), kept on that page's own address.
+function pageWindow(key, title, url) {
   let window = workbenches[key]
   if (!window || window.isDestroyed() || !window.webContents.getURL().startsWith(url)) {
     if (window && !window.isDestroyed()) window.destroy()
-    window = workbenches[key] = new BrowserWindow({ width: 1400, height: 950, title: `${t(key === 'tem' ? 'temTwin' : 'semTwin')} · Workbench`,
+    window = workbenches[key] = new BrowserWindow({ width: 1400, height: 950, title,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } })
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', (event, target) => { if (new URL(target).origin !== new URL(url).origin) event.preventDefault() })
@@ -292,9 +296,12 @@ async function main() {
     process.env.EDMORE_FEATURE_PACKAGES = JSON.stringify(featurePackages)
     // The assistant's working folder (files it reads and writes, shell commands): kept with the user's data.
     process.env.EDMORE_WORKSPACE ||= join(dataDir, 'workspace')
-    // No bash, write or edit tools in the desktop app for now (Meng, 2026-12-02); read and skill stay.
-    process.env.EDMORE_NO_SHELL_TOOLS = '1'
+    // The assistant has a shell (bash on macOS, PowerShell on Windows) and write/edit, confined by the sandbox to this
+    // workspace, so it can run a skill's scripts (Meng, 2026-12-04). EDMORE_NO_SHELL_TOOLS=1 turns them off again.
     await mkdir(process.env.EDMORE_WORKSPACE, { recursive: true })
+    // Windows: the shell's sandbox labels the workspace before each command, which needs full control of it
+    // (a data folder on another drive, e.g. F:\, often inherits only Modify). Only this folder is changed.
+    await grantWorkspaceToUser(process.env.EDMORE_WORKSPACE)
     process.env.EDMORE_DEFAULT_PROJECT ||= 'Digital twins'
     await moveProjectsOutOfRuntime(join(process.env.DSH_HOME, 'edmore', 'workspace.json'), join(dataDir, 'runtime'), process.env.EDMORE_WORKSPACE)
     await applyModelDefault(process.env.DSH_HOME)
@@ -333,6 +340,9 @@ async function main() {
     scriptPython = python
     // The Data panel's Import reads files with the app's Python (runtime/edmore_data.py, backend data-import.ts).
     process.env.EDMORE_PYTHON = python
+    // `python` in the assistant's shell is the app's Python (twins' packages, numpy, Pillow …): skills' scripts run with it.
+    const pathKey = Object.keys(process.env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
+    process.env[pathKey] = [dirname(python), process.env[pathKey]].filter(Boolean).join(delimiter)
     process.env.EDMORE_DATA_SCRIPT = join(runtime.paths.mcp, 'edmore_data.py')
     // New Workbench functions are saved in the data folder, so they survive an app update (the runtime is replaced).
     const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem') }
@@ -448,6 +458,14 @@ async function main() {
   ipcMain.handle('edmore:plugins', async (event, operation, value) => {
     assertSender(event)
     if (operation === 'list') return plugins.list()
+    // A plugin's own page (package.json "edmore": { "page": ... }), served by the assistant (docs/cookbook/7-plugin-page.md).
+    if (operation === 'openPage') {
+      const page = (await plugins.list()).rows.find(row => row.id === value?.id)?.page
+      if (!page) throw new Error('This plugin has no page')
+      if (!['running', 'external'].includes(supervisor.state.phase)) throw new Error(t('notReady'))
+      pageWindow(`plugin-${value.id}`, page.title, `${supervisor.endpoint}${page.path}`)
+      return { ok: true }
+    }
     if (operation === 'previewToggle') return plugins.previewToggle(value?.id, value?.enabled)
     if (operation === 'pick') {
       const picked = await dialog.showOpenDialog(panel, { title: t('pluginChoose'),
@@ -493,6 +511,24 @@ async function main() {
     if (operation === 'list') return skills.list()
     if (operation === 'tools') return skills.tools()
     if (operation === 'parse-support') return skills.parseSupport(value)
+    if (operation === 'import-folder') {
+      // A skill folder or a .zip of one, with its scripts and templates (skill-install.mjs).
+      const picked = await dialog.showOpenDialog(panel, { title: 'Import a skill folder or .zip',
+        properties: process.platform === 'darwin' ? ['openFile', 'openDirectory'] : value === 'zip' ? ['openFile'] : ['openDirectory'],
+        filters: [{ name: 'Skill (.zip)', extensions: ['zip'] }] })
+      if (picked.canceled || !picked.filePaths[0]) return null
+      if (mutationBusy) throw new Error(t('pluginBusy'))
+      mutationBusy = true
+      try {
+        return await skills.importFolder(picked.filePaths[0], async info => {
+          const scripts = info.scripts.length ? `\n\nScripts included (the assistant may run them in its sandbox, which can write only in the workspace folder): ${info.scripts.join(', ')}` : ''
+          const answer = await dialog.showMessageBox(panel, { type: 'question', message: info.exists ? `Replace the installed skill "${info.name}"?` : `Install the skill "${info.name}"?`,
+            detail: `${info.description}\n\n${info.files.length} files, ${Math.ceil(info.bytes / 1024)} KB:\n${info.files.slice(0, 25).map(file => file.path).join('\n')}${info.files.length > 25 ? '\n…' : ''}${scripts}`,
+            buttons: [info.exists ? 'Replace' : 'Install', t('cancel')], defaultId: 0, cancelId: 1 })
+          return answer.response === 0
+        })
+      } finally { mutationBusy = false }
+    }
     if (operation !== 'save') throw new Error('Unknown skill operation')
     if (mutationBusy) throw new Error(t('pluginBusy'))
     mutationBusy = true

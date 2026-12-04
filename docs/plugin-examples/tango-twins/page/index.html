@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tango</title>
+<link rel="stylesheet" href="page.css"></head>
+<body>
+<header><h1>Tango</h1><p class="hint">Settings of the tango-twins plugin: how the assistant reaches the twins' Tango devices, the
+device code, and a place to try a command. This page belongs to the plugin (docs/plugin-examples/tango-twins/page).</p></header>
+
+<section>
+  <div class="row"><h2>Devices</h2><span id="phase" class="phase"></span><button id="restart">Restart devices</button><span id="restart-status" role="status"></span></div>
+  <p id="error" class="error" hidden></p>
+  <details><summary>Server output</summary><pre id="output"></pre></details>
+</section>
+
+<form id="settings">
+  <h2>How the assistant reaches them</h2>
+  <label class="choice"><input type="radio" name="mode" value="tool"> <span><strong>Plugin tool</strong> · one tool, <code>tango_twin</code>, with a device and a command</span></label>
+  <label class="choice"><input type="radio" name="mode" value="mcp"> <span><strong>Tango MCP server</strong> · <code>tango_mcp.py</code>, one MCP tool per command and attribute (<code>mcp__tango__…</code>)</span></label>
+  <label class="choice"><input type="radio" name="mode" value="both"> <span><strong>Both</strong></span></label>
+  <div class="fields">
+    <label>Tango port <input name="tangoPort" type="number" min="1024" max="65535" required></label>
+    <label>MCP port <input name="mcpPort" type="number" min="1024" max="65535" required></label>
+  </div>
+  <p id="mcp-url" class="hint"></p>
+  <h3>Device addresses</h3>
+  <table><thead><tr><th>Name</th><th>Tango address</th><th></th></tr></thead><tbody id="devices"></tbody></table>
+  <p><button type="button" id="add-device">+ Add a device</button></p>
+  <p class="row"><button type="submit" class="primary">Save</button><span id="settings-status" role="status"></span></p>
+</form>
+
+<section>
+  <div class="row"><h2>Device code</h2><code id="code-path" class="muted"></code></div>
+  <p class="hint">twin_devices.py: every method marked <code>@command</code> is a Tango command, every <code>@attribute</code> an
+  attribute. Add a device class to <code>DEVICES</code> at the bottom, and its address above. Saving restarts the devices with your code.</p>
+  <textarea id="code" rows="24" spellcheck="false"></textarea>
+  <p class="row"><button id="code-save" class="primary">Save &amp; restart devices</button><button id="code-reset">Back to the original</button><span id="code-status" role="status"></span></p>
+</section>
+
+<section>
+  <h2>Try a command</h2>
+  <div class="fields">
+    <label>Device <select id="try-device"></select></label>
+    <label>Command or attribute <select id="try-name"></select></label>
+    <label>Value <input id="try-value" placeholder="empty: none, or read"></label>
+  </div>
+  <p class="row"><button id="try-list">List</button><button id="try-run" class="primary">Run</button></p>
+  <div id="try-result"></div>
+</section>
+<script type="module" src="page.js"></script>
+</body></html>

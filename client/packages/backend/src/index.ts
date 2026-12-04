@@ -51,6 +51,19 @@ export async function apply(ctx: Context): Promise<void> {
           } else sendJson(res, 405, { error: 'Unsupported method' })
           return
         }
+        // install_skill's pending requests (skill-install.ts): the conversation shows them with Install / Don't install.
+        if (url.pathname === '/api/edmore/skill-installs' || url.pathname.startsWith('/api/edmore/skill-installs/')) {
+          const installer = ctx.get('edmoreSkillInstaller' as any) as unknown as { list(callId?: string): unknown[], decide(id: string, approve: boolean): boolean } | undefined
+          if (!installer) { sendJson(res, 404, { error: 'Skill install unavailable' }); return }
+          const decide = /^\/api\/edmore\/skill-installs\/([0-9a-f-]{36})$/.exec(url.pathname)
+          if (req.method === 'GET' && !decide) {
+            sendJson(res, 200, { pending: installer.list(url.searchParams.get('call_id') ?? undefined) })
+          } else if (req.method === 'POST' && decide) {
+            const body = await readJsonBody(req)
+            sendJson(res, installer.decide(decide[1]!, body.approve === true) ? 200 : 404, { ok: true })
+          } else sendJson(res, 405, { error: 'Unsupported method' })
+          return
+        }
         if (req.method === 'GET' && url.pathname === '/api/edmore/tool-pictures') {
           sendJson(res, 200, { files: await listPictures(picturesRoot(), stringField(url.searchParams.get('call_id'), 'call_id')) })
           return
@@ -179,6 +192,10 @@ export async function apply(ctx: Context): Promise<void> {
         if (req.method === 'POST' && url.pathname === '/api/edmore/llm/providers') {
           const profile = await llmProviders.upsert(await readJsonBody(req) as LlmProviderInput)
           sendJson(res, 200, { ok: true, profile: compactProfile(profile) })
+          return
+        }
+        if (req.method === 'POST' && url.pathname === '/api/edmore/llm/providers/models') {
+          sendJson(res, 200, { ok: true, models: await llmProviders.models(await readJsonBody(req) as LlmProviderInput) })
           return
         }
         if (req.method === 'POST' && url.pathname === '/api/edmore/llm/providers/probe') {

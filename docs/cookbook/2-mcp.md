@@ -140,7 +140,12 @@ def nudge_stage(dx_um: float = 1.0) -> dict:
         return {"x_um_before": before * 1e6, "x_um_after": m.specimen.stage.position.x * 1e6}
 ```
 
-Running it with `{"dx_um": 2.5}` returned `{"x_um_before": 0.346, "x_um_after": 2.846}`. Your copy is saved in the
+Running it with `{"dx_um": 2.5}` returned `{"x_um_before": 0.346, "x_um_after": 2.846}`. The same tool run with
+`{"dx_um": 5}` on Windows:
+
+![Tool editor: Run a tool on the twin, nudge_stage moved the stage by 5 µm](images/tool-editor-run.png)
+
+ Your copy is saved in the
 data folder (`tools/tem_mcp_server.py`); **Back to the original** removes it. See
 [the tool editor](../twins-ports-and-tools.md#tool-editor) for details.
 
