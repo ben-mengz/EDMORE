@@ -1535,7 +1535,9 @@ testProvider.addEventListener('click', async () => {
         apiKey: providerApiKey.value,
       }),
     })
-    setProviderProbe(data.probe, providerProbeChoice)
+    // A new test turns on what worked (pictures, the first thinking switch); the user can still turn them off before Save.
+    const firstThinking = data.probe.thinking.find(format => format.ok)?.format
+    setProviderProbe(data.probe, { imageInput: data.probe.image.ok, thinking: firstThinking ?? 'off' })
     providerStatus.textContent = data.probe.text.ok ? 'Test finished. Choose the options below, then Save.' : `The model did not answer: ${data.probe.text.detail}`
   } catch (error) {
     providerStatus.textContent = `Test failed: ${error.message}`

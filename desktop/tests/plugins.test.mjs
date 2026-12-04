@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { PluginManager, packageName, resolvePluginSpec, validatePluginDependencies, planPluginToggle } from '../plugins.mjs'
 import { en, zh } from '../locale.mjs'
 import { trayTemplate } from '../menus.mjs'
@@ -140,4 +140,15 @@ test('plugin state survives a runtime path change when a stable key is used', as
   const manager = root => new PluginManager({ root, node: process.execPath, profile: 'test' }, directory, async () => ({ stdout: '{"rows":[],"bundles":[]}' }), 'bundled-runtime')
   await manager('/runtime/old/client').save({ added: [], packages: ['my-plugin'], disabled: {} })
   assert.deepEqual((await manager('/runtime/new/client').read()).packages, ['my-plugin'])
+})
+
+test('plugin commands find the bundled pnpm, with one path key', async () => {
+  const { commandEnv } = await import('../plugins.mjs')
+  const env = commandEnv({ node: '/app/tools/node/bin/node', root: '/rt/client' },
+    { Path: '/usr/bin', PATH: '/other', EDMORE_PNPM_BIN: '/app/tools/pnpm/bin', NODE_OPTIONS: '--x' })
+  const keys = Object.keys(env).filter(name => name.toLowerCase() === 'path')
+  assert.deepEqual(keys, ['Path'])
+  assert.ok(env.Path.startsWith(['/app/tools/node/bin', '/app/tools/pnpm/bin'].join(delimiter)))
+  assert.ok(env.Path.includes('/usr/bin') && env.Path.includes('/other'))
+  assert.equal(env.NODE_OPTIONS, undefined)
 })

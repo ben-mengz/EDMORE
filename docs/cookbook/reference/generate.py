@@ -115,12 +115,25 @@ def mcp_page():
         "tem_twin", "http://127.0.0.1:8000/mcp", tem,
         "Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm "
         "(negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.")
+    # asyncroscopy's tools are off by default (mcp_server.py CONFIG "asyncroscopy"): listed apart, as optional.
+    from types import SimpleNamespace
+    from fastmcp import FastMCP
+    from tem_twin3 import asyncroscopy_tools
+    extra = FastMCP("asyncroscopy")
+    asyncroscopy_tools.register(extra, tem._scope, tem._lock, tem._quiet, tem._writable, tem._to_png)
+    opt_lines, n_opt = tools_section(
+        "tem_twin", "http://127.0.0.1:8000/mcp", SimpleNamespace(mcp=extra),
+        "**Off by default.** asyncroscopy's AutoScript commands under its names, in SI units; turn them on with "
+        "`--asyncroscopy`, `TEM_MCP_ASYNCROSCOPY=1` or `\"asyncroscopy\": True` in the server's `CONFIG` "
+        "([recipe 6](../6-tango.md#the-tem-twins-asyncroscopy-tools)).")
+    opt_lines[0] = "## `tem_twin`, optional: %d asyncroscopy tools" % n_opt
+    tem_lines += opt_lines
     sem_lines, n_sem = tools_section(
         "sem_twin", "http://127.0.0.1:8001/mcp", sem,
         "Every tool goes through the SmartSEM EM API to the SEM twin (port 8300).")
     lines = [HEADER, "# MCP tools of both twins", "", NAV, "",
              "Every tool of the two built-in MCP servers, with its arguments, as the model sees them. "
-             "`tem_twin` has %d tools and `sem_twin` has %d. How to connect a client: "
+             "`tem_twin` has %d tools (plus 14 optional ones) and `sem_twin` has %d. How to connect a client: "
              "[recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; "
              "**Run a tool on the twin** in the editor lists the tools your copy has." % (n_tem, n_sem), "",
              "Tools that do not change the microscope are marked *read-only* for MCP clients. Results are JSON text; "

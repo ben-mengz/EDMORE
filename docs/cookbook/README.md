@@ -30,7 +30,13 @@ scripts** shows the command with its full path and a **Copy** button, for exampl
 "/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/<id>/venv/bin/python" my_script.py
 ```
 
-On Windows the path ends in `venv\Scripts\python.exe`. In PowerShell, put `&` in front of the quoted path. The path
+On Windows the path ends in `venv\Scripts\python.exe` and **Copy** puts PowerShell's `&` in front of it:
+
+```powershell
+& "C:\Users\you\AppData\Roaming\Microscopy Hackathon 3\runtime\<id>\venv\Scripts\python.exe" my_script.py
+```
+
+In PowerShell, a quoted path runs only with `&` in front of it. The path
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
 one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
 `runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).

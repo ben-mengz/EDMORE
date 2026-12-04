@@ -6,7 +6,7 @@ Everything the two twins offer, generated from the app's code. The recipes show 
 
 | Page | What it lists |
 |---|---|
-| [MCP tools of both twins](mcp-tools.md) | All 32 tools of `tem_twin` and all 15 of `sem_twin`, with every argument, its type, default and meaning |
+| [MCP tools of both twins](mcp-tools.md) | All 17 tools of `tem_twin` and all 15 of `sem_twin`, with every argument, its type, default and meaning |
 | [TEM twin: the AutoScript API](tem-api.md) | Every object, property and method of the AutoScript TEM client, and what the twin does with each (simulated, kept, or accepted); the twin-only calls and `twin.*` keys |
 | [SEM twin: the SmartSEM EM API](sem-api.md) | The EM API methods, the twin-only `Twin*` methods, every `AP_*` parameter, `DP_*` state and `CMD_*` command with unit and access, and the return codes |
 

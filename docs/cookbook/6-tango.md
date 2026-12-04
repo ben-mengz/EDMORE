@@ -8,6 +8,26 @@ API for the SEM), so a Tango device written for the real instrument works on a t
 This recipe is a template you can copy: the twins as Tango devices, then two ways to give the assistant those
 devices.
 
+## Quick start: the one-click plugin
+
+To just try it, install the ready-made plugin. It sets everything up by itself:
+
+1. Control panel → **Plugins** → **Install Plugin**, choose the folder `docs/plugin-examples/tango-twins` of your
+   copy of this repository, leave **Configuration (JSON)** empty (`{}`) and install. The assistant restarts.
+2. Start both twins (**Twins & ports**, or the workspace's **Digital twin** button).
+3. Ask the assistant, for example `Use tango_twin to grab a 512 pixel frame from the SEM.`
+
+The first call takes up to a minute: the plugin installs PyTango (from PyPI, so it needs the internet once) with the
+app's own Python and uv into `<data folder>/plugins/tango-twins`, then starts the device server of
+[step 1](#step-1-the-twins-as-tango-devices) in the background on `127.0.0.1:10000`. Later calls take under a second.
+It reads the twins' ports from **Twins & ports**. Uninstalling the plugin (or quitting the app) stops the server.
+
+If a call says the device server stopped, start both twins and ask again. To remove PyTango as well, delete the
+`plugins/tango-twins` folder in the data folder (macOS `~/Library/Application Support/Microscopy Hackathon 3`,
+Windows `%APPDATA%\Microscopy Hackathon 3`).
+
+The rest of this recipe builds the same thing by hand, so you can write devices and plugins of your own.
+
 ```mermaid
 flowchart LR
   subgraph app[The app]
@@ -40,15 +60,25 @@ Everything below was run against the twins with the app open.
 ## What you need
 
 Tango clients and servers need [PyTango](https://pytango.readthedocs.io/), which the app's Python does not have. Make
-a Python environment of your own (Python 3.10 or newer):
+a Python environment of your own (Python 3.10 or newer). macOS and Linux (on macOS the command is usually `python3`):
 
 ```sh
-python -m venv tango-env
+python3 -m venv tango-env
 tango-env/bin/pip install pytango==10.1.2 fastmcp pillow numpy
 tango-env/bin/pip install "<data folder>/runtime/<id>/twin/wheels/"*.whl     # the AutoScript client, from the app
 ```
 
-On Windows use `tango-env\Scripts\pip`. The AutoScript wheels carry a Thermo Fisher licence: keep them in your group.
+Windows PowerShell (`py` is the Python launcher; `python` works too if it is on your PATH):
+
+```powershell
+py -m venv tango-env
+tango-env\Scripts\pip install pytango==10.1.2 fastmcp pillow numpy
+tango-env\Scripts\pip install (Get-ChildItem "$env:APPDATA\Microscopy Hackathon 3\runtime\<id>\twin\wheels\*.whl").FullName
+```
+
+`<data folder>` is `~/Library/Application Support/Microscopy Hackathon 3` on macOS and
+`%APPDATA%\Microscopy Hackathon 3` on Windows; `<id>` is the one folder under its `runtime`. **Twins & ports** shows
+the app's Python, whose path contains both. The AutoScript wheels carry a Thermo Fisher licence: keep them in your group.
 The SEM client is one file with no dependencies; point `PYTHONPATH` at the app's `runtime/<id>/sem` folder, or copy
 `sem_twin/client.py` next to your script.
 
@@ -93,6 +123,11 @@ Start it with the app open:
 PYTHONPATH="<data folder>/runtime/<id>/sem" tango-env/bin/python twin_devices.py
 ```
 
+```powershell
+$env:PYTHONPATH = "$env:APPDATA\Microscopy Hackathon 3\runtime\<id>\sem"
+tango-env\Scripts\python twin_devices.py
+```
+
 ```text
 Tango devices ready: tango://127.0.0.1:10000/twin/tem/1#dbase=no and .../twin/sem/1#dbase=no
 ```
@@ -120,6 +155,11 @@ as a picture. It is the idea of asyncroscopy's `run_mcp.py`, cut down to one fil
 
 ```sh
 tango-env/bin/python tango_mcp.py --port 8010 \
+  "tango://127.0.0.1:10000/twin/tem/1#dbase=no" "tango://127.0.0.1:10000/twin/sem/1#dbase=no"
+```
+
+```powershell
+tango-env\Scripts\python tango_mcp.py --port 8010 `
   "tango://127.0.0.1:10000/twin/tem/1#dbase=no" "tango://127.0.0.1:10000/twin/sem/1#dbase=no"
 ```
 
@@ -156,8 +196,10 @@ The same server works in Claude Code: `claude mcp add --transport http tango htt
 ## B. Through a Cordis plugin
 
 [`docs/plugin-examples/tango-twins`](../plugin-examples/tango-twins) adds one tool, `tango_twin`, to the assistant.
-Node has no Tango client, so each call runs [`tango_call.py`](../plugin-examples/tango-twins/tango_call.py) with the
-Python you name in the configuration.
+It is the plugin of the [quick start](#quick-start-the-one-click-plugin). Node has no Tango client, so each call runs
+[`tango_call.py`](../plugin-examples/tango-twins/tango_call.py) with a Python that has PyTango. With an empty
+configuration it uses the app's Python and starts its own device server; with `"python"` set it uses your Python and
+your running `twin_devices.py`, as below.
 
 **`index.js`** (shortened):
 
@@ -195,6 +237,14 @@ npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
 PYTHON=~/tango-env/bin/python node try.mjs
 ```
 
+```powershell
+cd docs\plugin-examples\tango-twins
+npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+$env:PYTHON = "$HOME\tango-env\Scripts\python.exe"; node try.mjs
+```
+
+`npm install` may report vulnerabilities in the package's dependencies; for this local try-out you can ignore them.
+
 ```text
 {"device":"tem"} -> {"commands":["acquire_image","get_status","prepare_column","set_magnification"],"attributes":["defocus"]}
 {"device":"tem","command":"prepare_column"} -> "valves Opened, beam blanked False"
@@ -206,12 +256,16 @@ PYTHON=~/tango-env/bin/python node try.mjs
 {"device":"sem","command":"grab","value":512} -> {"image":"/tmp/tango-grab-1796293665616.png","bytes":160452}
 ```
 
-Install it: control panel → **Plugins** → **Install Plugin**, the folder `docs/plugin-examples/tango-twins`, and under
-**Configuration (JSON)**:
+Install it with your own Python: control panel → **Plugins** → **Install Plugin**, the folder
+`docs/plugin-examples/tango-twins`, and under **Configuration (JSON)** (on Windows for example
+`"C:\\Users\\you\\tango-env\\Scripts\\python.exe"`; JSON needs double backslashes):
 
 ```json
 { "python": "/Users/you/tango-env/bin/python", "imageFolder": "/Users/you/Pictures/twins" }
 ```
+
+Without `"python"` it is the one-click plugin. Other keys: `"tangoPort"` (default 10000) and `"devices"` (Tango
+addresses for `tem` and `sem`).
 
 After the assistant restarts, workspace **Settings → Tools** lists `tango_twin`. Tested from the installed copy:
 `{"device": "sem", "command": "grab", "value": 512}` returned `{"image": ".../tango-grab-1796219427564.png", "bytes": 161154}`.
@@ -238,11 +292,20 @@ result) and set policies. See [Developing Cordis plugins](../cordis-plugins.md),
 ## The TEM twin's asyncroscopy tools
 
 You do not need Tango to use [asyncroscopy](https://github.com/pycroscopy/asyncroscopy)'s tool vocabulary: the
-built-in TEM MCP server has the commands of asyncroscopy's AutoScript microscope device under the same names,
+TEM MCP server can offer the commands of asyncroscopy's AutoScript microscope device under the same names,
 `AutoScriptMicroscope_get_parameters`, `_acquire_camera_image`, `_set_defocus`, `_auto_focus`, `_get_stage`,
 `_move_stage` and the rest (14 tools), with the same SI units. The twin has no STEM mode, so asyncroscopy's scanning
 commands (`_set_scan_settings`, `_set_fov`, `_acquire_scanned_image`, `_place_beam`) are not there. A prompt or skill
 written for asyncroscopy's TEM commands works with the server name changed. Tested on the twin:
+
+They are **off in the app's built-in server**: with them and the SEM twin's tools (about 50 in all), the default
+model (HU llm3) wrote broken tool calls and answered without using any tool. Turn them on in either way:
+
+- **Tool editor** → TEM: in your copy of `mcp_server.py`, set `"asyncroscopy": True` in `CONFIG` (near the top) and
+  save. The assistant then sees them too, so prefer this with a model that handles many tools.
+- Your own server, for another client: `"<the app's python>" -m tem_twin3.mcp_server --asyncroscopy --transport http
+  --http-port 8010 --start-twin no` (run it in the twin's folder, see **Twins & ports**), and connect
+  `http://127.0.0.1:8010/mcp`.
 
 ```text
 AutoScriptMicroscope_set_defocus {"defocus": -5e-08}   -> {"defocus": -5e-8}

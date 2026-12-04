@@ -152,3 +152,51 @@ test('a crashed engine window is destroyed, not left hidden', async () => {
   await context.controller.engineLost(context.windows[0])
   assert.equal(context.windows[0].destroyed, true)
 })
+
+test('a twin that cannot prepare fails at once, with its last console lines', async () => {
+  const context = fixture()
+  const pending = context.controller.start().catch(error => error)
+  await tick()
+  const { child } = context.launches[0]
+  child.stderr.emit('data', 'Waiting for the twin page\n')
+  child.stderr.emit('data', 'tem_twin: Could not prepare the twin: Twin: timeout in feg\n')
+  const error = await pending
+  assert.match(error.message, /could not start/)
+  assert.match(error.message, /Could not prepare the twin: Twin: timeout in feg/)
+  assert.equal(context.controller.state.phase, 'error')
+})
+
+test('a page that is not ready in time gets its window shown, without focus', async () => {
+  const context = fixture({ revealMs: 10 })
+  const pending = context.controller.start()
+  await tick()
+  const { child } = context.launches[0]
+  child.stderr.emit('data', 'Waiting for the twin page\n')
+  const window = context.windows[0]
+  Object.assign(window, { inactive: 0, isVisible() { return this.inactive > 0 }, showInactive() { this.inactive++ } })
+  await new Promise(resolve => setTimeout(resolve, 30))
+  assert.equal(window.inactive, 1)
+  assert.equal(window.focused, 0)
+  child.stderr.emit('data', 'Twin ready\n')
+  await pending
+  assert.equal(context.controller.state.phase, 'running')
+})
+
+test('output of a twin being stopped opens no window, so the next start gets its own page', async () => {
+  const context = fixture()
+  const first = await boot(context)
+  const stopping = context.controller.stop()
+  // the stopped twin still logs (its MCP client disconnecting) after its window is closed
+  first.stderr.emit('data', 'tem_twin.orc: Client disconnected\n')
+  await stopping
+  assert.equal(context.windows.length, 1)
+  assert.equal(context.controller.window, undefined)
+  const pending = context.controller.start()
+  await tick()
+  const { child } = context.launches.at(-1)
+  child.stderr.emit('data', 'Waiting for the twin page\n')
+  assert.equal(context.windows.length, 2)
+  child.stderr.emit('data', 'Twin ready\n')
+  await pending
+  assert.equal(context.controller.state.phase, 'running')
+})

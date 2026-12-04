@@ -70,6 +70,9 @@ npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
 node try.mjs
 ```
 
+`npm install` may report vulnerabilities in the package's dependencies. This is a local try-out that nothing else
+uses, so you can ignore them.
+
 Output:
 
 ```text

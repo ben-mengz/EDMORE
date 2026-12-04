@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { join } from 'node:path'
@@ -10,7 +11,10 @@ if (!['list', 'mcp'].includes(operation)) {
   process.argv = [process.execPath, 'dsh', 'plugin', '--profile', profile, operation, spec]
   // client/runtime is a legacy snapshot and is absent from packaged builds; start.mjs uses this same launcher.
   const { runCli } = await import(pathToFileURL(join(root, 'node_modules/@deepseek-ai/dsh/lib/bin.js')).href)
-  await runCli()
+  // The installed app brings its own pnpm (EDMORE_PNPM_BIN). Run it on this Node directly: on Windows a bare "pnpm"
+  // needs pnpm.cmd on the path, and a computer without Node or pnpm of its own has neither.
+  const pnpm = process.env.EDMORE_PNPM_BIN && join(process.env.EDMORE_PNPM_BIN, 'pnpm.cjs')
+  await runCli(pnpm && existsSync(pnpm) ? { packageManager: { command: process.execPath, args: [pnpm] } } : {})
 } else {
   const require = createRequire(join(root, 'runtime/cli/package.json'))
   const boot = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href)
