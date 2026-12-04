@@ -1,12 +1,15 @@
 """Start both digital twins from this checkout (no app), run the cookbook's examples against them, and check the results.
 
-    python scripts/check_twins_from_source.py [--keep] [--no-start] [--out DIR]
+    python scripts/check_twins_from_source.py [--keep] [--no-start [--app-data DIR]] [--out DIR]
 
 Needs a Python 3.12 with desktop/runtime/requirements.in, the AutoScript wheels (vendor/talos-twin/wheels/*.whl) and,
 because the TEM simulation runs in a page, Playwright with Chromium (pip install playwright; playwright install
 chromium). The app's own Python has all of it except Playwright. Works on Windows, macOS and Linux.
 
 --no-start uses twins that are already running (for example the app's, on the default ports) instead of starting them.
+It then copies the cookbook's two Workbench functions into the app's data folder (workbench/tem, workbench/sem; a file
+of yours with the same name is kept) and reloads the Workbenches. --app-data names that folder if it is not the default
+(macOS ~/Library/Application Support/Microscopy Hackathon 3, Windows %APPDATA%\\Microscopy Hackathon 3).
 The run uses the default ports, so quit the app first unless you pass --no-start.
 
 What it checks (each line prints PASS or FAIL):
@@ -140,7 +143,7 @@ def sem_workbench_sweep():
         async with Client("http://127.0.0.1:8001/mcp") as sem:
             return json.loads((await sem.call_tool("ground_truth", {})).content[0].text)
 
-    funcs = json.load(urllib.request.urlopen("http://127.0.0.1:8320/api/functions", timeout=30))
+    funcs = json.load(urllib.request.urlopen("http://127.0.0.1:8320/api/functions?reload=1", timeout=30))
     if not check("SEM Workbench lists the cookbook focus sweep", "sem_focus_sweep.focus_sweep" in json.dumps(funcs)):
         return
     sem = EmApiCtrl("127.0.0.1", 8300)
@@ -162,9 +165,39 @@ def sem_workbench_sweep():
           "best %s mm, true %.4f mm (state %s %s)" % (best, true_wd * 1e3, view.get("state"), view.get("error") or ""))
 
 
+def default_app_data():
+    name = "Microscopy Hackathon 3"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / name
+    if os.name == "nt":
+        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / name
+    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / name
+
+
+def install_workbench_functions(app_data):
+    """--no-start: the running twins read Workbench functions from the app's data folder, so put the cookbook's there."""
+    if not app_data.is_dir():
+        check("App data folder found", False, "%s (pass --app-data)" % app_data)
+        return
+    for twin, f in (("tem", "tem_defocus_contrast.py"), ("sem", "sem_focus_sweep.py")):
+        dest, src = app_data / "workbench" / twin / f, EXAMPLES / "workbench" / f
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists() and dest.read_bytes() != src.read_bytes():
+            print("Kept your own %s (it differs from the cookbook's)" % dest)
+        elif not dest.exists():
+            shutil.copy(src, dest)
+            print("Copied %s" % dest)
+    for port in (8780, 8320):                          # make both Workbenches read the folder again
+        try:
+            urllib.request.urlopen("http://127.0.0.1:%d/api/functions?reload=1" % port, timeout=30).read()
+        except OSError as ex:
+            print("Workbench on %d not reloaded: %s" % (port, ex))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--no-start", action="store_true", help="use twins that are already running")
+    ap.add_argument("--app-data", help="the app's data folder, with --no-start (default: the app's usual folder)")
     ap.add_argument("--keep", action="store_true", help="leave the twins running afterwards")
     ap.add_argument("--out", help="folder for pictures and logs (default: a new temporary folder)")
     a = ap.parse_args()
@@ -178,6 +211,8 @@ def main():
            "TEM_TWIN_PLUGINS": str(wb / "tem"), "SEM_TWIN_PLUGINS": str(wb / "sem"),
            "PYTHONPATH": os.pathsep.join([str(SEM_DIR), os.environ.get("PYTHONPATH", "")])}
     print("Output folder:", out)
+    if a.no_start:
+        install_workbench_functions(Path(a.app_data).expanduser() if a.app_data else default_app_data())
     procs = [] if a.no_start else start(out, env)
     try:
         for name, port in PORTS.items():
