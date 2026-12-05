@@ -175,7 +175,12 @@ def _paper(x, y, pixel_nm, salt):
     h_um, m, info = paper_surface(x / 1e3, y / 1e3, pixel_nm / 1e3, seed=salt)
     silk = m == 1
     stri = multiscale_noise(info["along"], info["across"], pixel_nm / 1e3, salt, 40, 0.01, 2.0, aniso=6.0)
-    h = h_um * 1e3 + np.where(silk, 60.0, 0.0) * stri + fbm(x, y, pixel_nm, salt + 5, amp_at_100nm=1.5)
+    # sericin residues and debris on the filaments: bumps of 0.3-1.5 um, up to 0.5 um high
+    bump = np.clip((multiscale_noise(x / 1e3, y / 1e3, pixel_nm / 1e3, salt, 70, 0.3, 1.5) - 0.35) / 0.65, 0, 1) * silk
+    # fine structure at every magnification: striations along the filaments (amplitude ~ scale), roughness
+    amp = np.clip(pixel_nm * 1.5, 20.0, 400.0)
+    h = (h_um * 1e3 + np.where(silk, amp, 0.0) * stri + 500.0 * bump
+         + fbm(x, y, pixel_nm, salt + 5, amp_at_100nm=3.0))
     return h, np.where(silk, 6, 1).astype(np.int8)
 
 
@@ -217,6 +222,9 @@ def evaluate(x, y, pixel_nm, seed=1):
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=2.5)
             _balls(xs, ys, pixel_nm, salt, [(8000, 0.10), (2600, 0.18), (850, 0.30), (280, 0.40), (95, 0.45),
                                              (32, 0.45), (11, 0.45)], hs, ms, 2)
+            # grains and oxide on the tin: roughness from 2 pixels upwards on the balls, so every magnification has
+            # structure to focus on (the balls' tops are otherwise smooth spheres)
+            hs += np.where(ms == 2, fbm(xs, ys, pixel_nm, salt + 3, amp_at_100nm=4.0), 0.0)
         else:
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=1.5)
             _balls(xs, ys, pixel_nm, salt, [(30, 0.35), (12, 0.45), (5, 0.45)], hs, ms, 3, cluster=400.0)
