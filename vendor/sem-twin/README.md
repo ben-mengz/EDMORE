@@ -117,7 +117,7 @@ that file to model another ZEISS FE-SEM.
     wobbler shows.
   - Stigmator centring (`AP_STIG_ALIGN_X/Y`, a name not confirmed on SmartSEM). The image moves when the
     stigmator changes, which the stigmator wobbler shows.
-- **Specimens** on a three-stub holder, each a deterministic function of position, so you can revisit any spot at
+- **Specimens** on a four-stub holder (calibration grid, tin balls, gold on carbon, silk paper), each a deterministic function of position, so you can revisit any spot at
   any magnification:
   - x = 45 mm: Si calibration grid (10 µm squares, 500 nm Au dots, 100 µm crosses)
   - x = 65 mm: tin balls on carbon, 7 nm–8 µm
@@ -161,7 +161,7 @@ that file to model another ZEISS FE-SEM.
 - **Detectors**: signal A, brightness and contrast, auto brightness/contrast.
 - **Scan**: magnification, scan speed, store resolution, freeze, beam shift, scan rotation.
 - **Stage**: X/Y pad, go to, Z, tilt.
-- **Specimen**: the three stubs and the specimen variant.
+- **Specimen**: the four stubs and the specimen variant.
 - **Ray diagram**: see below.
 - **Auto functions**: the SmartSEM auto commands.
 - **Ground truth**: the hidden misalignments.

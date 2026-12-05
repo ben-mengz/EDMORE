@@ -1,14 +1,19 @@
 """
-Procedural specimens on a three-stub holder.  Every point of the specimen is a pure function of its position (and
+Procedural specimens on a four-stub holder.  Every point of the specimen is a pure function of its position (and
 the specimen seed), so a region looks the same whenever it is revisited, at any magnification, and every image has
 its ground truth (height and material per pixel).
 
-World coordinates are nanometres in the stage frame.  The holder carries three 12.7 mm stubs at stage
-x = 45, 65, 85 mm, y = 65 mm:
+World coordinates are nanometres in the stage frame.  The holder carries four 12.7 mm stubs at stage
+x = 45, 65, 85, 105 mm, y = 65 mm:
 
     45 mm  calibration grid  (Si with raised squares, 10 um pitch, and a 500 nm dot array)
     65 mm  tin balls on carbon (resolution standard; balls from 7 nm to 8 um)
     85 mm  gold nanoparticles on carbon (5 - 60 nm, with some clusters)
+   105 mm  handmade silk paper on carbon tape (paper.py): a 3-D network of 10-14 um silk filaments and fibrils over
+           open pores, about 60 um of relief, with striations and roughness down to about 10 nm. Images like the
+           SEM gallery of The Paper Project (https://paperproject.org/semgallery/semgallery4c.html).
+
+Each specimen seed (twin.specimen_seed) gives another sample of the same kind; the same seed gives the same sample.
 
 Outside a stub: aluminium holder 2 mm lower (out of focus at short WD).
 """
@@ -26,6 +31,7 @@ MATERIALS = {
     3: ("Au", 79, 197.0, 19.3, 1.7),
     4: ("Si", 14, 28.1, 2.33, 1.15),
     5: ("Al", 13, 27.0, 2.7, 1.1),
+    6: ("silk", 6.5, 13.0, 1.35, 1.1),      # fibroin (C, H, N, O); mean Z and A
 }
 MAT_Z = np.array([MATERIALS[i][1] for i in range(len(MATERIALS))], dtype=np.float64)
 MAT_A = np.array([MATERIALS[i][2] for i in range(len(MATERIALS))], dtype=np.float64)
@@ -36,6 +42,7 @@ STUBS = [  # (name, centre x mm, centre y mm, radius mm)
     ("calibration_grid", 45.0, 65.0, 6.35),
     ("tin_balls", 65.0, 65.0, 6.35),
     ("gold_on_carbon", 85.0, 65.0, 6.35),
+    ("paper", 105.0, 65.0, 6.35),
 ]
 HOLDER_DROP_NM = 2.0 * MM
 
@@ -162,6 +169,21 @@ def _grid(x, y, pixel_nm, h, mat):
     mat[cross] = 3
 
 
+def _paper(x, y, pixel_nm, salt):
+    """Silk paper (paper.py; um there, nm here) with striations along the filaments and roughness down to ~10 nm."""
+    from .paper import paper_surface, multiscale_noise
+    h_um, m, info = paper_surface(x / 1e3, y / 1e3, pixel_nm / 1e3, seed=salt)
+    silk = m == 1
+    stri = multiscale_noise(info["along"], info["across"], pixel_nm / 1e3, salt, 40, 0.01, 2.0, aniso=6.0)
+    # sericin residues and debris on the filaments: bumps of 0.3-1.5 um, up to 0.5 um high
+    bump = np.clip((multiscale_noise(x / 1e3, y / 1e3, pixel_nm / 1e3, salt, 70, 0.3, 1.5) - 0.35) / 0.65, 0, 1) * silk
+    # fine structure at every magnification: striations along the filaments (amplitude ~ scale), roughness
+    amp = np.clip(pixel_nm * 1.5, 20.0, 400.0)
+    h = (h_um * 1e3 + np.where(silk, amp, 0.0) * stri + 500.0 * bump
+         + fbm(x, y, pixel_nm, salt + 5, amp_at_100nm=3.0))
+    return h, np.where(silk, 6, 1).astype(np.int8)
+
+
 def evaluate(x, y, pixel_nm, seed=1):
     """Height (nm) and material index of the specimen at world positions x, y (nm arrays)."""
     h = np.zeros_like(x)
@@ -194,10 +216,15 @@ def evaluate(x, y, pixel_nm, seed=1):
         if name == "calibration_grid":
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=0.4, octaves=4)
             _grid(xs, ys, pixel_nm, hs, ms)
+        elif name == "paper":
+            hs, ms = _paper(xs, ys, pixel_nm, salt)
         elif name == "tin_balls":
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=2.5)
             _balls(xs, ys, pixel_nm, salt, [(8000, 0.10), (2600, 0.18), (850, 0.30), (280, 0.40), (95, 0.45),
                                              (32, 0.45), (11, 0.45)], hs, ms, 2)
+            # grains and oxide on the tin: roughness from 2 pixels upwards on the balls, so every magnification has
+            # structure to focus on (the balls' tops are otherwise smooth spheres)
+            hs += np.where(ms == 2, fbm(xs, ys, pixel_nm, salt + 3, amp_at_100nm=4.0), 0.0)
         else:
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=1.5)
             _balls(xs, ys, pixel_nm, salt, [(30, 0.35), (12, 0.45), (5, 0.45)], hs, ms, 3, cluster=400.0)

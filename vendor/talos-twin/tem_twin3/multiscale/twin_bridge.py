@@ -118,7 +118,8 @@ def camera_rate(link, rate, info, frac, size, half_fov_nm):
     if S["mode"] == "img":
         field = 2 * half_fov_nm * frac
         with _engine_lock:
-            r = eng.image(o, centre, field, size, rot_rad=rot, k3=k3, ks=ks, stage_deg=stage, truth=True)
+            r = eng.image(o, centre, field, size, rot_rad=rot, k3=k3, ks=ks, stage_deg=stage, truth=True,
+                          keep_wave=not _lean())
         _state["last"] = {"kind": "image", "field_nm": field, "n": size, "centre_nm": centre, "lod": r["lod"],
                           "px_nm": r["px_nm"], "seconds": r["seconds"], "objects": r.get("objects")}
         _state["last_maps"] = {k: r[k] for k in ("labels", "instance", "thickness_nm") if k in r}
@@ -386,6 +387,13 @@ def _page_map(msg):
     return out
 
 
+def _lean():
+    """TEM_TWIN_LEAN=1 (small machines): the page's live view never computes atoms and no tilt images are prefetched;
+    camera acquisitions (AutoScript) still give the full level of detail."""
+    import os
+    return os.environ.get("TEM_TWIN_LEAN", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _page_image(msg):
     """The properly computed specimen image (relative to vacuum) of the page's current field, screen pixels."""
     o = dict(msg["optics"])
@@ -396,7 +404,7 @@ def _page_image(msg):
     k3, ks = (0.0, 0.0) if msg.get("roi") else (float(o.get("proj_k3", 0.0)), float(o.get("proj_ks", 0.0)))
     with _engine_lock:
         r = eng.image(o, (cx, cy), float(msg["field"]), n, rot_rad=rot, k3=k3, ks=ks, stage_deg=o.get("stage_deg") or (0, 0),
-                      truth=False)
+                      truth=False, **({"lod": "meso"} if _lean() else {}))
     st = o.get("stage_deg") or (0, 0)
     return {"type": "msimg", "key": msg.get("key"), "tkey": msg.get("tkey"), "a": round(float(st[0]), 6), "b": round(float(st[1]), 6),
             "roi": bool(msg.get("roi")), "n": n, "lod": r["lod"],
@@ -408,7 +416,7 @@ def _plan_prefetch(link, msg):
     step = float(msg.get("tilt_step", 0) or 0)
     ring = int(msg.get("tilt_ring", 1) or 0)
     tkey = msg.get("tkey")
-    if step <= 0 or ring <= 0 or not tkey:
+    if step <= 0 or ring <= 0 or not tkey or _lean():
         _prefetch["todo"] = []
         return
     a, b = (float(v) for v in (msg["optics"].get("stage_deg") or (0.0, 0.0)))
