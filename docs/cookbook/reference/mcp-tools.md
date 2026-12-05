@@ -606,4 +606,4 @@ Twin only: move to the centre of a specimen stub on the holder.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `stub` | `"calibration_grid"` \| `"tin_balls"` \| `"gold_on_carbon"` | required |  |
+| `stub` | `"calibration_grid"` \| `"tin_balls"` \| `"gold_on_carbon"` \| `"paper"` | required |  |
