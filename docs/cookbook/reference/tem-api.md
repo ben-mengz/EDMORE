@@ -46,6 +46,7 @@ Not on the microscope. Remove them before you run a script on the real instrumen
 | `twin.column` | free lens control of a hidden as-built column (column_mode.py) |
 | `twin.sample` | "twin.sample" -> current sample; "twin.sample=<json>\|default" -> replace it |
 | `twin.vacuum` | gauges (Pa), state, airlock, valves |
+| `twin.holdertype` | "twin.holdertype=DoubleTilt\|SingleTilt": which holder is loaded |
 | `twin.holder=` | "twin.holder=in\|out": specimen holder through the airlock |
 | `twin.normalize` | lens normalisation: clears the hysteresis offsets |
 | `twin.fullsim` | optional full simulation with emtwin (Runge-Kutta ray tracing, rays -> wave, abTEM, NeXus file): "twin.fullsim?" -> available or not; "twin.fullsim[=tem\|diffraction\|stem][,<camera size>]" -> run on the current state (mode: the twin's own if omitted); returns file, image (.npy), seconds, applied state |

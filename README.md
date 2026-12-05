@@ -131,5 +131,9 @@ and the tool editor run any Python you give them. See [trust boundaries](docs/ar
 
 ## Licence
 
-See [LICENSE](LICENSE). emtwin (`vendor/emtwin`) is under the same Apache-2.0 licence (see its `NOTICE`). The
-Digital Twin and the AutoScript client have their own terms.
+See [LICENSE](LICENSE). emtwin (`vendor/emtwin`) is under the same Apache-2.0 licence, except three files under
+GPL-3.0 because they contain or use code contributed under GPL-3.0 by Hüseyin Çelik: `vendor/emtwin/emtwin/TwinSim.py`,
+`vendor/emtwin/emtwin/WaveSim.py` and `vendor/talos-twin/tem_twin3/fullsim.py` (the TEM twin's optional full
+simulation). See [vendor/emtwin/NOTICE](vendor/emtwin/NOTICE) and
+[vendor/emtwin/LICENSE.GPL-3.0](vendor/emtwin/LICENSE.GPL-3.0). The Digital Twin and the AutoScript client have
+their own terms.
