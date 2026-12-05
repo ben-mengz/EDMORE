@@ -124,3 +124,5 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   `--floating`: some control groups are floating windows (moved by the title bar, opened from View or a pop-up
   list), some open over other controls. No instrument model is named. Also `?minsize=WxH` and `?title=`.
 - `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
+- Licence: `tem_twin3/fullsim.py` is under GPL-3.0 (SPDX header), because it uses emtwin's `TwinSim`, which contains
+  code contributed under GPL-3.0 by Hüseyin Çelik; see `vendor/emtwin/NOTICE`. Everything else here stays Apache-2.0.
