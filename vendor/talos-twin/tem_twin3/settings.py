@@ -29,7 +29,7 @@ DEFAULTS = {
         "workbench_port": 8780,
         "window": "browser",                 # browser | headless | none
         "mode": "both",                      # both | tem | stem
-        "skin": "standard",                  # standard | f200 (page look)
+        "skin": "twin",                      # twin | jeol | hitachi | zeiss | random (UI layout of the page)
         "minsize": "",                       # WxH: the page keeps this size (GUI-agent tests)
         "instrument": "talos_f200x",         # instrument profile in twin_3/instruments (name or path)
         "log_level": "info",                 # info | debug
