@@ -316,10 +316,15 @@ class GeminiSemTwin:
             if abs(d) < 1e-12:
                 continue
             sign = 1 if d > 0 else -1
-            err = (float(sc.get("scale_mean", 1.0)) - 1.0) * d
+            # the scale error was measured on short moves (micrometres to ~0.1 mm, within one field); a long move
+            # (to another stub, mm) is not 10-30 % off, it ends within a few micrometres of its target
+            ds = math.copysign(min(abs(d), float(sc.get("scale_range_m", 1e-4))), d)
+            err = (float(sc.get("scale_mean", 1.0)) - 1.0) * ds
             sig = float(sc.get("scale_sigma", 0.0))
             if sig:
-                err += self.rng.normal(0, sig) * d
+                err += self.rng.normal(0, sig) * ds
+            if abs(d) > abs(ds):
+                err += self.rng.normal(0, float(sc.get("long_move_sigma_m", 2e-6)))
             lo, hi = (sc.get("backlash_nm") or [0.0, 0.0])[:2]
             if self._stage_last[k] and sign != self._stage_last[k] and float(hi) > 0:
                 err -= sign * min(abs(d), self.rng.uniform(float(lo), float(hi)) * 1e-9)
