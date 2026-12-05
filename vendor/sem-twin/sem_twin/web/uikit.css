@@ -1,0 +1,135 @@
+/* uikit.css: the vendor-like UI layouts of the twin pages (uikit.js). The same file serves the TEM and the SEM page. */
+html.ux-on body { padding-top: 26px }
+html.ux-side-left body { padding-left: 312px }
+html.ux-side-right body { padding-right: 312px }
+html.ux-bar-on body { padding-bottom: 48px }
+/* the page's own tab controls are replaced by the panels (Window > Expert tabs shows them) */
+html.ux-on:not(.ux-expert) .app > .tabbar, html.ux-on:not(.ux-expert) .app > .tabarea,
+html.ux-on:not(.ux-expert) .app > aside.side, html.ux-on:not(.ux-expert) .top > .grp,
+html.ux-on:not(.ux-expert) #stepsPanel { display: none !important }
+html.ux-on:not(.ux-expert) .app { grid-template-columns: 1fr !important; display: block }
+
+.ux-menubar { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 40; display: flex; align-items: stretch;
+  font: 13px "Segoe UI", Tahoma, Arial, sans-serif; background: #f0f0f0; color: #111; border-bottom: 1px solid #a0a0a0 }
+.ux-menu { position: relative }
+.ux-mtop { height: 100%; padding: 0 12px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer }
+.ux-mtop:hover { background: #cce4f7 }
+.ux-mlist { position: absolute; top: 26px; left: 0; min-width: 230px; background: #f9f9f9; border: 1px solid #888;
+  box-shadow: 2px 3px 8px rgba(0,0,0,.35); z-index: 41; padding: 2px 0 }
+.ux-mlist button { display: block; width: 100%; text-align: left; padding: 4px 22px; background: none; border: 0; font: inherit; color: #111; cursor: pointer }
+.ux-mlist button:hover { background: #91c9f7 }
+
+.ux-col { position: fixed; top: 26px; bottom: 0; width: 300px; overflow-y: auto; z-index: 20; padding: 8px }
+.ux-col.ux-left { left: 0 } .ux-col.ux-right { right: 0 }
+html.ux-bar-on .ux-col { bottom: 40px }
+.ux-bar { position: fixed; left: 0; right: 0; bottom: 0; height: 40px; z-index: 21; display: flex; gap: 6px; align-items: center; padding: 0 10px }
+.ux button, .ux-bar button, .ux-extra button { cursor: pointer; font: inherit }
+.ux input, .ux-extra input { font: inherit; width: 70px }
+.ux .row { display: grid; grid-template-columns: 96px 1fr auto auto auto; align-items: center; gap: 4px; margin: 4px 0 }
+.ux .pair { display: flex; flex-wrap: wrap; gap: 4px } .ux .pair button { flex: 1 }
+.ux .ttl { font-size: 11px; margin-bottom: 4px }
+.ux .kv { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0 }
+.ux .ctl { display: grid; grid-template-columns: 34px 1fr 34px; gap: 3px }
+.ux .pad3 { display: grid; grid-template-columns: repeat(3, 30px); gap: 2px; justify-content: center; margin: 4px 0 }
+.ux .pad3 button { height: 26px }
+
+.ux-float { position: fixed; z-index: 60; width: 290px; box-shadow: 3px 5px 18px rgba(0,0,0,.55); border: 1px solid #555; background: #ececec }
+.ux-ftitle { height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 8px; cursor: move;
+  background: linear-gradient(#4a6fa5, #2d4f80); color: #fff; font: bold 12px "Segoe UI", Tahoma, Arial, sans-serif; user-select: none }
+.ux-fclose { width: 20px; height: 18px; padding: 0; border: 1px solid #ccd; background: #c94a4a; color: #fff; font-size: 11px; cursor: pointer }
+.ux-float .ux-fbody { margin: 0 !important; border: 0 !important; max-height: 70vh; overflow: auto }
+.ux-about .ux-fbody { padding: 12px; font: 13px "Segoe UI", Arial, sans-serif; color: #111 }
+
+/* ---- JEOL-like: dark, blue arrow buttons, green active */
+html.skin-jeol { --console:#141414; --panel:#232323; --panel-2:#2d2d2d; --line:#3a3a3a; --accent:#2f7de1 }
+.ux-col.v-jeol { background: #0b0b0b; border-right: 1px solid #000 }
+.ux-menubar.v-jeol { background: #1e1e1e; color: #ddd; border-color: #000 } .ux-menubar.v-jeol .ux-mtop:hover { background: #2f7de1 }
+.v-jeol.ux, .ux-float.v-jeol .ux { color: #e8e8e8; font: 12px "Segoe UI", Arial, sans-serif; padding: 4px 4px; border-bottom: 1px solid #222; background: #0b0b0b }
+.ux-float.v-jeol .ux-ftitle { background: linear-gradient(#3a3a3a, #1a1a1a) }
+.v-jeol .lab { color: #6fb3ff; text-decoration: underline }
+.v-jeol .ttl { color: #9a9a9a }
+.v-jeol .v.box { display: block; border: 1px solid #5c5c5c; background: #000; color: #fff; padding: 2px 6px; font-weight: 600; text-align: right; min-height: 22px }
+.v-jeol .v.big { font-size: 17px; text-align: center }
+.v-jeol .v.ok { color: #45c46e; font-weight: 600 }
+.v-jeol button { color: #fff; padding: 3px 6px; background: linear-gradient(#3b78d8, #1f56b0); border: 1px solid #0e3a80; border-radius: 2px }
+.v-jeol button.on { background: linear-gradient(#45c46e, #2a9a4f); border-color: #1d6e38 }
+.v-jeol input { background: #000; color: #fff; border: 1px solid #5c5c5c }
+
+/* ---- Hitachi-like: light-blue Windows-classic panel, green-on-navy read-out, grey buttons */
+.ux-col.v-hitachi { background: #c9d6e6; border-right: 1px solid #8ea2bd }
+.ux-menubar.v-hitachi { background: #dfe7f1 }
+.v-hitachi.ux, .ux-float.v-hitachi .ux { color: #10233d; font: 12px "Segoe UI", Tahoma, Arial, sans-serif; background: #dbe5f1; border: 1px solid #9fb0c6; margin: 0 0 6px; padding: 5px 7px }
+.ux-float.v-hitachi .ux-ftitle { background: linear-gradient(#7d9cc7, #4f6f9f) }
+.v-hitachi .ttl { color: #10233d; font-weight: 600 }
+.v-hitachi.navy, .ux-float .v-hitachi.navy { background: #0c1d6b; border: 2px solid #4f6bd8; color: #3dff6b; font-family: Arial, sans-serif }
+.v-hitachi.navy .big { font-size: 26px } .v-hitachi.navy .g { font-size: 15px; color: #3dff6b }
+.v-hitachi .v.fld { display: inline-block; min-width: 70px; background: #cfe3fb; border: 1px solid #7c95b8; padding: 1px 5px; text-align: right }
+.v-hitachi button { padding: 2px 8px; background: linear-gradient(#fdfdfd, #dcdcdc); border: 1px solid #8a8a8a; border-radius: 2px; color: #111 }
+.v-hitachi button.on { box-shadow: inset 0 0 0 2px #2fbf4a }
+.v-hitachi .map { position: relative; width: 150px; height: 150px; margin: 4px auto; border-radius: 50%; background: #000; cursor: crosshair;
+  background-image: linear-gradient(#2c2 1px, transparent 1px), linear-gradient(90deg, #2c2 1px, transparent 1px); background-size: 100% 50%, 50% 100%; background-position: 0 -1px, -1px 0 }
+.v-hitachi .map i { position: absolute; width: 6px; height: 6px; margin: -3px; background: #f33; border-radius: 3px; pointer-events: none }
+.ux-bar.v-hitachi { background: #c9d6e6; border-top: 1px solid #8ea2bd; margin: 0; padding: 4px 10px; font: 12px "Segoe UI", Tahoma, Arial, sans-serif }
+.ux-bar.v-hitachi button { min-width: 70px; padding: 4px; background: linear-gradient(#fdfdfd, #dcdcdc); border: 1px solid #8a8a8a }
+.ux-bar.v-hitachi button.on { box-shadow: inset 0 0 0 2px #2fbf4a }
+
+/* ---- Zeiss-like: grey panels, plain rectangular buttons, blue tab titles, black data-zone bar */
+.ux-col.v-zeiss { background: #cfcfcf; border-left: 1px solid #999 }
+.v-zeiss.ux, .ux-float.v-zeiss .ux { color: #111; font: 12px Tahoma, Verdana, Arial, sans-serif; background: #ececec; border: 1px solid #a8a8a8; margin: 0 0 6px; padding: 0 0 6px }
+.ux-float.v-zeiss .ux-ftitle { background: linear-gradient(#d8d8d8, #b4b4b4); color: #111 }
+.v-zeiss .ttl { background: linear-gradient(#5d7fa8, #3f5f88); color: #fff; padding: 3px 6px; font-weight: bold; margin: 0 0 5px }
+.v-zeiss .kv, .v-zeiss .pair, .v-zeiss .row { padding: 0 6px }
+.v-zeiss .v { font-weight: bold }
+.v-zeiss button { padding: 3px 8px; background: #f7f7f7; border: 1px solid #8c8c8c; border-radius: 0; color: #111 }
+.v-zeiss button.on { background: #ffe28a }
+.ux-bar.v-zeiss { background: #000; color: #fff; font: 13px Tahoma, Arial, sans-serif; justify-content: space-around; border: 0; margin: 0; padding: 0 }
+.ux-bar.v-zeiss button { background: #333; color: #fff; border: 1px solid #777; padding: 3px 10px }
+.ux-bar.v-zeiss button.on { background: #2a7d2a }
+.ux-extra.v-zeiss { position: fixed; z-index: 22; top: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px;
+  background: #e6e6e6; border: 1px solid #999; box-shadow: 0 1px 4px rgba(0,0,0,.3) }
+.ux-extra.v-zeiss button { min-width: 34px; height: 28px; background: #f6f6f6; border: 1px solid #8c8c8c; font: 11px Tahoma, Arial, sans-serif }
+
+/* ---- Thermo-like (after a vendor TEM manual): workset tabs, stacked control panels with title bars, yellow
+   active buttons, flap-out arrows, a pop-up panel selector at the bottom right */
+.ux-col.v-tfs { background: #d4d0c8; border-right: 2px solid #808080; padding: 0 4px 4px }
+.ux-col.v-tfs .ux-worksets { display: flex; gap: 1px; margin: 4px 0 6px }
+.ux-col.v-tfs .ux-worksets span { flex: 1; text-align: center; padding: 4px 0; background: #b8c4d6; border: 1px solid #7a869a; font: 12px Tahoma, Arial, sans-serif; color: #102040 }
+.ux-col.v-tfs .ux-worksets span:first-child { background: #f3f3f3; font-weight: bold }
+.v-tfs.ux, .ux-float.v-tfs .ux { color: #000; font: 12px Tahoma, "MS Sans Serif", Arial, sans-serif; background: #d4d0c8; border: 2px outset #f0f0f0; margin: 0 0 4px; padding: 0 0 5px }
+.ux-float.v-tfs .ux-ftitle { background: linear-gradient(90deg, #0a246a, #a6caf0) }
+.v-tfs .ttl { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; padding: 2px 6px; font-weight: bold; margin: 0 0 5px }
+.v-tfs .ttl .flap { border: 0; background: none; color: #fff; padding: 0 2px; font-size: 13px }
+.v-tfs .kv, .v-tfs .pair, .v-tfs .row, .v-tfs .ctl { padding: 0 6px }
+.v-tfs .v { background: #fff; border: 1px inset #999; padding: 0 4px; min-width: 60px; display: inline-block; text-align: right }
+.v-tfs button { padding: 3px 8px; background: #d4d0c8; border: 2px outset #f4f4f4; color: #000; border-radius: 0 }
+.v-tfs button.on { background: #ffd800; border-style: inset }
+.ux-extra.v-tfs { position: fixed; z-index: 22; right: 8px; bottom: 8px; display: flex; gap: 4px; align-items: center; padding: 3px 6px;
+  background: #d4d0c8; border: 2px outset #f0f0f0; font: 12px Tahoma, Arial, sans-serif }
+.ux-extra.v-tfs select { font: inherit } .ux-extra.v-tfs span { white-space: nowrap }
+html.ux-bar-on .ux-extra.v-tfs { bottom: 50px }
+
+/* ---- Tescan-like (after a vendor SEM manual): dark grey window, right-hand panel stack with expandable
+   headers, blue state buttons, a vertical image toolbar */
+.ux-col.v-tescan { background: #3c3f44; border-left: 1px solid #222 }
+.ux-menubar.v-tescan { background: #2c2f33; color: #e6e6e6; border-color: #111 } .ux-menubar.v-tescan .ux-mtop:hover { background: #3e7bd6 }
+.v-tescan.ux, .ux-float.v-tescan .ux { color: #e6e6e6; font: 12px "Segoe UI", Arial, sans-serif; background: #4a4e55; border: 1px solid #2a2c30; margin: 0 0 5px; padding: 0 0 6px }
+.ux-float.v-tescan .ux-ftitle { background: linear-gradient(#5c6068, #3b3e44) }
+.v-tescan .ttl { background: #2d3036; color: #fff; padding: 4px 8px; font-weight: 600; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .04em }
+.v-tescan .ttl::before { content: "\25BE  " }
+.v-tescan .kv, .v-tescan .pair, .v-tescan .row { padding: 0 8px }
+.v-tescan .v { color: #9fe0ff }
+.v-tescan button { padding: 3px 8px; background: #61666e; border: 1px solid #2a2c30; color: #fff; border-radius: 3px }
+.v-tescan button.on { background: #2f6fd0; border-color: #1b4b94 }
+.v-tescan input { background: #2d3036; color: #fff; border: 1px solid #222 }
+.v-tescan .bar2 { height: 8px; background: #222; border-radius: 4px; overflow: hidden; margin: 2px 8px }
+.v-tescan .bar2 i { display: block; height: 100%; background: #2fbf4a }
+.ux-extra.v-tescan { position: fixed; z-index: 22; top: 80px; display: flex; flex-direction: column; gap: 3px; padding: 4px;
+  background: #2d3036; border: 1px solid #111 }
+html.ux-side-left .ux-extra.v-tescan { right: 6px } html.ux-side-right .ux-extra.v-tescan { right: 318px }
+.ux-extra.v-tescan button { width: 64px; padding: 5px 2px; background: #4a4e55; color: #fff; border: 1px solid #111; font: 11px "Segoe UI", Arial, sans-serif }
+.ux-bar.v-tescan { background: #2c2f33; color: #e6e6e6; font: 12px "Segoe UI", Arial, sans-serif; border-top: 1px solid #111 }
+
+/* random: a column that mixes looks gets a neutral background */
+.ux-col.ux-mixed { background: #3a3f46 }
+.ux-col.ux-mixed > .ux { margin-bottom: 6px }
+#uiLayout { width: auto }
