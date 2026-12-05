@@ -7,7 +7,8 @@ import { chmod, cp, lstat, mkdir, readFile, readdir, readlink, rm, unlink, write
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join } from 'node:path'
 
-const payloadParts = ['client', 'twin', 'sem', 'mcp']
+// emtwin sits next to twin/ and sem/: both twins load it from <runtime>/emtwin (parents[2] of their package).
+const payloadParts = ['client', 'twin', 'sem', 'mcp', 'emtwin']
 const networkFailure = /ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|network|timed? ?out|tls|certificate|failed to fetch|failed to download/i
 
 export class RuntimeInstallError extends Error {
