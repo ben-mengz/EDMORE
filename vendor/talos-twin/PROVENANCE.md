@@ -126,3 +126,5 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
 - `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
 - Licence: `tem_twin3/fullsim.py` is under GPL-3.0 (SPDX header), because it uses emtwin's `TwinSim`, which contains
   code contributed under GPL-3.0 by Hüseyin Çelik; see `vendor/emtwin/NOTICE`. Everything else here stays Apache-2.0.
+- Multiscale specimens: optional `size_max_nm` per particle population (no particle larger), and a new example
+  `MgO_small_cubes` (MgO cubes of at most 20 nm on lacey carbon) for HRTEM demos with little memory.
