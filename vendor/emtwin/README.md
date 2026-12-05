@@ -29,9 +29,8 @@ Dependencies: numpy, scipy, numba, pyyaml, h5py, matplotlib; abTEM and ASE only 
 ## Licence
 
 This copy of emtwin is distributed under the licence of EDMORE, the Apache License 2.0 (see `LICENSE` in the
-repository root and `NOTICE` in this folder), except `emtwin/TwinSim.py` and `emtwin/WaveSim.py`. These two contain
-code by Hüseyin Çelik contributed under GPL-3.0 and are distributed under GPL-3.0 (`LICENSE.GPL-3.0`), as is
-`vendor/talos-twin/tem_twin3/fullsim.py`, which uses them. See `NOTICE`.
+repository root and `NOTICE` in this folder). This includes the code Hüseyin Çelik contributed to `TwinSim.py` and
+`WaveSim.py`, which he has licensed under Apache-2.0.
 
 ## Provenance
 
