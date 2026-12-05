@@ -466,7 +466,7 @@ EXAMPLES = {
         "type": "particles_on_support", "seed": 8, "name": "small MgO cubes (at most 20 nm) on lacey carbon",
         "support": {"kind": "lacey", "thickness_nm": 30, "hole_um": 1.0, "strand_nm": 40, "filled_fraction": 0.04},
         "particles": [{"material": "MgO", "shape": "cube", "size_nm": {"a": 14}, "size_cv": 0.25, "size_max_nm": 20,
-                       "number_per_um2": 15, "orientation": "facet", "tilt_sd_deg": 2.0}]},
+                       "number_per_um2": 6, "orientation": "facet", "tilt_sd_deg": 2.0}]},
     "FeOx_core_shell": {
         "type": "particles_on_support", "seed": 3, "name": "Fe2O3/FeO core-shell particles on holey carbon",
         "support": {"kind": "holey", "thickness_nm": 15},
