@@ -220,6 +220,7 @@ class Population:
         size.update(d.get("size_nm", {}) or {})
         self.size = size
         self.cv = float(d.get("size_cv", 0.2))                     # log-normal spread of the size
+        self.size_max = d.get("size_max_nm")                       # optional: no particle larger than this (main size)
         self.orientation = d.get("orientation", "random")          # random | facet | flat | zone
         self.tilt_sd = math.radians(float(d.get("tilt_sd_deg", 3.0)))
         self.zone = d.get("zone")
@@ -269,6 +270,10 @@ class Population:
     def draw(self, rng):
         """Size dict and orientation (shape frame -> specimen frame) of one particle."""
         f = math.exp(rng.normal(0, self.cv) - self.cv ** 2 / 2) if self.cv > 0 else 1.0
+        if self.size_max:                                          # clip the main dimension (d, a or L)
+            k0 = next((k for k in ("d", "a", "L") if k in self.size and self.size[k]), None)
+            if k0:
+                f = min(f, float(self.size_max) / self.size[k0])
         size = {k: (v * f if k not in ("walls",) else v) for k, v in self.size.items()}
         if self.shape == "nanotube":
             size["L"] = self.size["L"] * math.exp(rng.normal(0, 0.5))
