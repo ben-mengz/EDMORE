@@ -12,8 +12,9 @@ async function fixture(t) {
   const base = await mkdtemp(join(tmpdir(), 'edmore-runtime-'))
   t.after(() => rm(base, { recursive: true, force: true }))
   const layout = runtimeLayout({ resources: join(base, 'resources'), dataDir: join(base, 'data'), platform: 'darwin' })
-  for (const part of ['client', 'twin/wheels', 'sem', 'mcp', 'python']) await mkdir(join(layout.payload, part), { recursive: true })
+  for (const part of ['client', 'twin/wheels', 'sem', 'mcp', 'python', 'emtwin']) await mkdir(join(layout.payload, part), { recursive: true })
   await writeFile(join(layout.payload, 'client', 'package.json'), '{}')
+  await writeFile(join(layout.payload, 'emtwin', 'edmore_emtwin.py'), '')
   await writeFile(join(layout.wheels, 'autoscript_core-1.3.0-py3-none-any.whl'), '')
   await writeFile(join(layout.wheels, 'README.txt'), '')
   await writeFile(layout.requirements, '')
@@ -50,6 +51,7 @@ test('a fresh install runs npm, then uv, and only then marks the runtime ready',
   assert.ok(!calls[3].args.some(arg => arg.endsWith('README.txt')))
   assert.equal(JSON.parse(await readFile(paths.ready, 'utf8')).id, id)
   assert.ok(existsSync(paths.sem), 'the SEM twin is installed')
+  assert.ok(existsSync(join(paths.root, 'emtwin', 'edmore_emtwin.py')), 'emtwin sits next to both twins, where they load it')
   assert.deepEqual((await readFile(join(paths.venv, 'lib', 'python3.12', 'site-packages', 'edmore-twins.pth'), 'utf8')).trim().split('\n'),
     [join(paths.root, 'twin'), join(paths.root, 'sem')], 'scripts on the runtime Python can import both twins')
 })
