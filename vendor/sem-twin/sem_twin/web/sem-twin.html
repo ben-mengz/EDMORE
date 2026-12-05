@@ -4,12 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GeminiSEM Twin</title>
-<script>/* ?minsize=2400x1500: the page keeps this size, so a smaller window has to be scrolled (GUI-agent tests); ?title= */
-(function () { const q = new URLSearchParams(location.search + "&" + location.hash.replace(/^#/, ""));
-  const m = q.get("minsize"); if (m) { const [w, h] = m.toLowerCase().split("x").map(Number);
-    const st = document.createElement("style"); st.textContent = `html,body{min-width:${w || 0}px;min-height:${h || 0}px}body{overflow:auto}`;
-    document.head.appendChild(st); }
-  if (q.get("title")) document.title = q.get("title"); })();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
@@ -1357,5 +1351,6 @@ function drawCol() {
 })();
 window.addEventListener("resize", drawCol);
 </script>
+<script src="skins.js"></script><script src="uikit.js"></script>
 </body>
 </html>

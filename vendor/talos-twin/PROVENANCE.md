@@ -116,8 +116,11 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   `TEM_TWIN_TILT_BACKLASH="lo,hi"` in degrees, `0` off), next to the x/y backlash of the Talos calibration.
 - `TEM_TWIN_WAVE_CACHE` (default 3): exit waves kept by the multiscale engine; 1 for machines with 8 GB of memory
   (an atomic-level window holds about 1 GB).
-- UI layouts of the page (`web/skins.js`, `web/skins.css`), chosen with the pull-down "UI layout" in the page header,
-  `?skin=` or `--skin`: `twin` (its own), `jeol`, `hitachi`, `zeiss` (vendor-like looks: the same controls in
-  different styles and places), `random` (their panels mixed, `&seed=N`). No instrument model is named. Also
-  `?minsize=WxH` (the page keeps this size, so a smaller window scrolls) and `?title=`.
+- UI layouts of the page (`web/uikit.js`, `web/uikit.css`: the layout engine, the same files as in the SEM twin;
+  `web/skins.js`: this page's panels), chosen with the pull-down "UI layout" in the page header, `?skin=` or
+  `--skin`: `twin` (its own), `jeol`, `hitachi`, `zeiss`, `tfs` (vendor-like looks after the vendors' user manuals:
+  the same controls in different styles and places, with a classic menu bar), `random` (their panels mixed,
+  `&seed=N`). In the vendor-like layouts the page's own tabs are hidden (Window > Expert tabs). `?float=1` /
+  `--floating`: some control groups are floating windows (moved by the title bar, opened from View or a pop-up
+  list), some open over other controls. No instrument model is named. Also `?minsize=WxH` and `?title=`.
 - `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).

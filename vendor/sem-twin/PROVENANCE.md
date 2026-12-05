@@ -65,3 +65,9 @@ Hackathon change (2026-12-04): emtwin column model.
 - Gun valve: `DP_COLUMN_CHAMBER_VALVE` (Closed / Open; closes on venting, opens only at Vac OK); the beam reaches the
   specimen only when it is open. Column tab: "Open gun valve" / "Close gun valve".
 - Page options `?minsize=WxH` and `?title=` (GUI-agent tests).
+- UI layouts of the page (`web/uikit.js`, `web/uikit.css`: the layout engine, the same files as in the TEM twin;
+  `web/skins.js`: this page's panels; served by `server.py`), chosen with the pull-down "UI layout" or `?skin=`:
+  `twin` (its own), `zeiss` and `tescan` (vendor-like looks after the vendors' user manuals: menu bar, toolbar,
+  docking panel and status bar, or a dark panel stack with an image toolbar and info panel), `random` (their panels
+  mixed, `&seed=N`); `?float=1` adds floating control windows. No instrument model is named in these layouts. The
+  inline `?minsize=` / `?title=` script moved into `uikit.js`.
