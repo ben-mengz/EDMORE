@@ -1223,6 +1223,7 @@ function drawColumn(cv, s, views, opt, t) {
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const css = getComputedStyle(document.documentElement), C = n => css.getPropertyValue(n).trim();
   const labelW = opt.labels ? 150 : 8, nv = views.length, colW = (W - labelW - 8) / nv;
+  if (!(colW > 0) || H <= 0) return;                                      // hidden or too narrow (a docked panel of a UI layout): nothing to draw
   const sy = (opt.labels ? H - 160 : H) / 1000, small = !opt.labels;      // full view: room for the focus inset below
   g.font = (small ? "10px " : "12px ") + C("--sans");
   const zs = zSpec(s);
