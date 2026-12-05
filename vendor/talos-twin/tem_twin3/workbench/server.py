@@ -34,8 +34,8 @@ from .registry import Registry, new_plugin, plugin_dirs, user_dir
 log = logging.getLogger("tem_twin.workbench")
 PAGE = Path(__file__).resolve().parent / "web" / "workbench.html"
 TWIN_WEB = Path(__file__).resolve().parent.parent / "web"
-TWIN_ASSETS = {"controls.js": "text/javascript", "controls.css": "text/css", "skin-f200.js": "text/javascript",
-               "skin-f200.css": "text/css"}
+TWIN_ASSETS = {"controls.js": "text/javascript", "controls.css": "text/css", "skins.js": "text/javascript",
+               "skins.css": "text/css"}
 TWIN_ASSET_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
 
 
