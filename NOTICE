@@ -1,0 +1,15 @@
+EDMORE
+Copyright 2026 the EDMORE contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+emtwin (vendor/emtwin)
+  Copyright 2026 Christoph T. Koch; written with the support of Claude, Anthropic's AI model.
+  Licensed under the Apache License, Version 2.0. See vendor/emtwin/NOTICE.
+
+Contribution by Hüseyin Çelik
+  Hüseyin Çelik contributed code to vendor/emtwin/emtwin/TwinSim.py and vendor/emtwin/emtwin/WaveSim.py
+  (tem-alignment-twin, commit 70dcc14). He has licensed his original contributions to these files under the
+  Apache License, Version 2.0 (email of 5 December 2026).
+
+The Digital Twin and the AutoScript client have their own terms.
