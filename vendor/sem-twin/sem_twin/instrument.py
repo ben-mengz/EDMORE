@@ -34,7 +34,8 @@ import yaml
 from . import calibration
 from . import catalog as C
 from . import imaging
-from .column import Column
+from .column import Column  # noqa: F401  (first-order model; emtwin_column.make_column chooses)
+from .emtwin_column import make_column
 from .autotune import Tuner
 from .extscan import ExtScan
 
@@ -66,6 +67,7 @@ class State:
         self.aperture = int(prof["default_aperture"])
         self.high_current = False
         self.current = 100e-12
+        self.condenser = None                             # emtwin column: None = follow AP_IPROBE, else set directly
         self.wd = ob["default_wd_mm"] * 1e-3
         self.stig_x = self.stig_y = 0.0
         self.ap_align = {}                                 # per aperture: [x %, y %] (stored per aperture, as SmartSEM)
@@ -79,6 +81,7 @@ class State:
         self.contrast = 50.0
         self.detector = prof["default_detector"]
         self.blanked = False
+        self.gun_valve_open = True                        # column chamber valve (gun / column isolation): beam path
         self.ext_scan = False                              # DP_EXT_SCAN_CONTROL: the scan comes from outside
         self.ext_select = "Ext 0"                          # DP_EXT_SCAN_SELECT
         self.beam_blanked = False                          # DP_BEAM_BLANKED: the slow blanker
@@ -126,13 +129,17 @@ class State:
 
 class GeminiSemTwin:
     def __init__(self, profile="geminisem_500", seed=20261117, time_scale=None, start_beam_on=True, hub=False,
-                 real_page=None):
+                 real_page=None, column_model="emtwin"):
         # hub: this object is the SEM device's hold on the REAL microscope (sem_twin.hub); it never simulates.
         # real_page: this twin is simulation only; the real microscope is its own device, whose page is there.
         self.hub, self.real_page = bool(hub), real_page or None
         self.prof = load_profile(profile) if isinstance(profile, str) else profile
-        self.col = Column(self.prof)
+        # column_model "emtwin": probe from emtwin ray tracing (emtwin_column.py); "first-order": column.py
+        self.col = make_column(self.prof, column_model)
         self.st = State(self.prof)
+        self._columns = {getattr(self.col, "model", "first-order"): self.col}
+        if hasattr(self.col, "bind"):
+            self.col.bind(self.st)
         self.cal = self.prof.get("_calibration") or {}
         self.api = dict(self.cal.get("api") or {})
         self.resp = dict(self.cal.get("response") or {})
@@ -482,6 +489,12 @@ class GeminiSemTwin:
             "AP_PIXEL_DWELL": lambda: st.dwell,
             "AP_PROBE_SIZE": lambda: self.col.probe_size(st.volts or st.target_volts, st.current, st.aperture, st.wd),
         }
+        if n.startswith("AP_TWIN_") and hasattr(self.col, "state_probe"):    # emtwin column (twin only)
+            p = self.col.state_probe(st)
+            twin = {"AP_TWIN_CONDENSER": p["condenser"], "AP_TWIN_ALPHA": p["alpha"], "AP_TWIN_CS": p["Cs"],
+                    "AP_TWIN_CC": p["Cc"], "AP_TWIN_SOURCE_IMAGE": p["d_source_m"]}
+            if n in twin:
+                return float(twin[n])
         if n in ap:
             return float(ap[n]())
         dp = {
@@ -500,6 +513,7 @@ class GeminiSemTwin:
             "DP_SCAN_ROT": lambda: "On" if st.scanrot_on else "Off",
             "DP_BEAM_BLANKING": lambda: "On" if st.blanked else "Off",
             "DP_BEAM_BLANKED": lambda: "Yes" if st.beam_blanked else "No",
+            "DP_COLUMN_CHAMBER_VALVE": lambda: "Open" if getattr(st, "gun_valve_open", True) else "Closed",
             "DP_EXT_SCAN_CONTROL": lambda: "On" if st.ext_scan else "Off",
             "DP_EXT_SCAN_SELECT": lambda: st.ext_select,
             "DP_AUTO_FUNCTION": lambda: st.auto_fn,
@@ -507,6 +521,7 @@ class GeminiSemTwin:
             "DP_STAGE_IS": lambda: "Busy" if st.stage_target is not None else "Idle",
             "DP_DETECTOR_TYPE": lambda: st.detector,
             "DP_DETECTOR_CHANNEL": lambda: "A",
+            "DP_TWIN_COLUMN_MODEL": lambda: getattr(self.col, "model", "first-order"),
         }
         if n in dp:
             return dp[n]()
@@ -538,6 +553,9 @@ class GeminiSemTwin:
             "AP_STIG_ALIGN_X": (-100.0, 100.0), "AP_STIG_ALIGN_Y": (-100.0, 100.0),
             "AP_HP_TARGET": (5.0, 500.0), "AP_CC_PRESSURE": (0.0, 100.0),
         }
+        if hasattr(self.col, "state_probe"):
+            from .emtwin_column import COND_RANGE
+            lim["AP_TWIN_CONDENSER"] = COND_RANGE
         if name not in lim:
             return C.API_E_GET_TRANSLATE_FAIL, 0.0, 0.0
         lo, hi = lim[name]
@@ -599,6 +617,7 @@ class GeminiSemTwin:
             if self.col.table:                               # calibrated: the current follows EHT and aperture
                 lo, hi = self.col.current_range(st.aperture, st.high_current, st.target_volts)
                 st.current = min(max(st.current, lo), hi)
+            self._column_follow()
         elif n == "AP_IPROBE":
             v = float(value)
             lo, hi = self.col.current_range(st.aperture, st.high_current, st.target_volts)
@@ -607,6 +626,12 @@ class GeminiSemTwin:
             if v > self.col.i_max_total * 1.0001:
                 raise C.ApiError(C.API_E_SET_FLOAT_LIMIT_HIGH)
             st.current = min(max(v, lo), hi)                 # limited by the aperture, read back AP_IPROBE
+            st.condenser = None                              # emtwin column: the condenser follows the current
+        elif n == "AP_TWIN_CONDENSER":                       # twin only (emtwin column): condenser excitation
+            if not hasattr(self.col, "state_probe"):
+                raise C.ApiError(C.API_E_SET_TRANSLATE_FAIL)
+            st.condenser = self._num(n, value)
+            st.current = self.col.state_probe(st)["current_A"]
         elif n in ("AP_STIG_X", "AP_STIG_Y"):
             setattr(st, n[3:].lower(), self._num(n, value))
         elif n == "AP_SCANROTATION":
@@ -632,10 +657,12 @@ class GeminiSemTwin:
             self._refresh_hidden()
             lo, hi = self.col.current_range(st.aperture, st.high_current, st.target_volts)
             st.current = min(max(st.current, lo), hi)
+            self._column_follow()
         elif n == "DP_HIGH_CURRENT":
             st.high_current = bool(self._index(value, ["Off", "On"], 2))
             lo, hi = self.col.current_range(st.aperture, st.high_current, st.target_volts)
             st.current = min(max(st.current, lo), hi)
+            self._column_follow()
         elif n == "DP_IMAGE_STORE":
             st.store = self._index(value, self.prof["store_resolutions"], len(self.prof["store_resolutions"]))
         elif n == "DP_FREEZE_ON":
@@ -644,12 +671,32 @@ class GeminiSemTwin:
             st.scanrot_on = bool(self._index(value, ["Off", "On"], 2))
         elif n == "DP_BEAM_BLANKING":
             st.blanked = bool(self._index(value, ["Off", "On"], 2))
+        elif n == "DP_COLUMN_CHAMBER_VALVE":                 # the gun valve: the beam reaches the specimen only when open
+            want = bool(self._index(value, ["Closed", "Open"], 2))
+            if want and not st.vacuum_ok:
+                raise C.ApiError(C.API_E_SET_BAD_VALUE, "the column chamber valve opens only with Vac OK")
+            st.gun_valve_open = want
         elif n == "DP_BEAM_BLANKED":
             st.beam_blanked = bool(self._index(value, ["No", "Yes"], 2))
         elif n == "DP_EXT_SCAN_CONTROL":
             st.ext_scan = bool(self._index(value, ["Off", "On"], 2))
         elif n == "DP_EXT_SCAN_SELECT":
             st.ext_select = "Ext %d" % self._index(value, ["Ext 0", "Ext 1", "Ext 2", "Ext 3"], 4)
+        elif n == "DP_TWIN_COLUMN_MODEL":                    # twin only: switch the column model while running
+            model = ["emtwin", "first-order"][self._index(value, ["emtwin", "first-order"], 2)]
+            col = self._columns.get(model)
+            if col is None:
+                col = make_column(self.prof, model)
+                if getattr(col, "model", "first-order") != model:
+                    raise C.ApiError(C.API_E_SET_BAD_VALUE, "emtwin column not available (see the twin's log)")
+                self._columns[model] = col
+            self.col = col
+            st.condenser = None
+            if hasattr(col, "bind"):
+                col.bind(st)
+            else:
+                lo, hi = col.current_range(st.aperture, st.high_current, st.target_volts)
+                st.current = hi if col.table else min(max(st.current, lo), hi)
         elif n == "DP_DETECTOR_TYPE":
             dets = self.prof["detectors"]
             st.detector = dets[self._index(value, dets, len(dets))]
@@ -657,6 +704,15 @@ class GeminiSemTwin:
             raise C.ApiError(C.API_E_SET_BAD_PARAMETER)
         else:
             raise C.ApiError(C.API_E_SET_TRANSLATE_FAIL)
+
+    def _column_follow(self):
+        """emtwin column with the condenser set directly: the current follows high tension, aperture and HC."""
+        st = self.st
+        if hasattr(self.col, "state_probe") and st.condenser is not None:
+            st.current = self.col.state_probe(st)["current_A"]
+        elif hasattr(self.col, "state_probe"):
+            lo, hi = self.col.current_range(st.aperture, st.high_current, st.target_volts)
+            st.current = min(max(st.current, lo), hi)
 
     # ---------------------------------------------------------------- Execute
     def Execute(self, cmd):
@@ -715,6 +771,7 @@ class GeminiSemTwin:
             pass
         elif c == "CMD_VENT":
             st.runup, st.volts, st.vacuum, self._pump_t0 = "EHT Off", 0.0, "Vented", None
+            st.gun_valve_open = False                        # the column chamber valve closes before venting
         elif c == "CMD_PUMP":
             if st.vacuum == "Vented":
                 st.vacuum, self._pump_t0 = "Pumping", time.time()
@@ -806,7 +863,7 @@ class GeminiSemTwin:
     def _sharpness(self, **override):
         """Focus measure of a 256 x 192 scan of the current field (smoothed Laplacian energy, robust to noise)."""
         with self.lock:
-            if not (self.st.beam_on and self.st.vacuum_ok) or self.st.blanked:
+            if not (self.st.beam_on and self.st.vacuum_ok) or self.st.blanked or not self.st.gun_valve_open:
                 raise RuntimeError("no beam")
             saved = {k: getattr(self.st, k) for k in override}
             for k, v in override.items():
@@ -920,6 +977,50 @@ class GeminiSemTwin:
                      stub=__import__("sem_twin.specimen", fromlist=["stub_at"]).stub_at(st.stage["x"] * 1e3,
                                                                                        st.stage["y"] * 1e3))
         return t
+
+    def TwinColumn(self, settings=None):
+        """The probe-forming column (twin only, not on the microscope).
+
+        Without settings: the column model, the condenser excitation and the probe of the present state (convergence
+        semi-angle, source image, current, Cs, Cc, d50 probe size), with the parts of the probe size.
+        With settings {"kv", "aperture", "high_current", "condenser" or "current_A", "wd_mm", "defocus_nm",
+        "astig_nm"}: the same numbers for those settings, computed without changing the twin (missing keys: the
+        present state). Needs the emtwin column model (DP_TWIN_COLUMN_MODEL = emtwin)."""
+        if self.real_mode:
+            return {"real": True}
+        col = self.col
+        if not hasattr(col, "state_probe"):
+            return {"model": getattr(col, "model", "first-order"),
+                    "error": "the column model is first-order; set column_model: emtwin in twin_settings.yaml"}
+        with self.lock:
+            st = copy.deepcopy(self.st)
+        s = dict(settings or {})
+        kv = float(s.get("kv", (st.volts or st.target_volts) / 1e3))
+        ap = int(s.get("aperture", st.aperture))
+        hc = bool(s.get("high_current", st.high_current))
+        wd = float(s["wd_mm"]) * 1e-3 if "wd_mm" in s else st.wd
+        if "condenser" in s:
+            cond = float(s["condenser"])
+        elif "current_A" in s:
+            cond = col._cond_for(round(kv, 3), ap, hc, float("%.4g" % float(s["current_A"])))
+        elif settings and any(k in s for k in ("kv", "aperture", "high_current")):
+            cond = col._cond_for(round(kv, 3), ap, hc, float("%.4g" % st.current))
+        else:
+            cond = col.condenser(st)
+        p = col.probe(kv, cond, ap, hc, wd)
+        from .emtwin_column import probe_diameters
+        dz = float(s.get("defocus_nm", 0.0)) * 1e-9
+        astig = [float(a) * 1e-9 for a in s.get("astig_nm", (0.0, 0.0))]
+        d = probe_diameters(p, dz, astig)
+        lo, hi = col.current_range(ap, hc, kv * 1e3)
+        return {"model": col.model, "kv": kv, "aperture": ap, "aperture_um": p["aperture_um"], "high_current": hc,
+                "wd_mm": wd * 1e3, "condenser": p["condenser"], "condenser_follows_current": st.condenser is None
+                and not settings, "alpha_mrad": p["alpha"] * 1e3, "source_image_nm": p["d_source_m"] * 1e9,
+                "current_A": p["current_A"], "current_range_A": [lo, hi], "cs_mm": p["Cs"] * 1e3,
+                "cc_mm": p["Cc"] * 1e3, "energy_spread_eV": p["energy_spread_eV"], "wavelength_pm": p["wavelength"] * 1e12,
+                "defocus_nm": dz * 1e9, "astig_nm": [a * 1e9 for a in astig],
+                "d50_nm": d["d50_m"] * col.probe_scale * 1e9, "d59_nm": d["d59_m"] * col.probe_scale * 1e9,
+                "depth_of_field_um_per_nm_pixel": 1e-3 / max(p["alpha"], 1e-9)}
 
     def TwinAcquire(self, width=512):
         """The current view as a JPEG (base64) and its numbers, for the workbench and MCP (twin only)."""
@@ -1210,6 +1311,7 @@ class GeminiSemTwin:
                 "scan_rate": st.scan_rate, "dwell_s": st.dwell, "frame_time_s": self.frame_time(),
                 "pixel_nm": self.pixel_size() * 1e9, "field_um": self.field_width() * 1e6,
                 "frozen": st.frozen, "freeze_pending": st.freeze_pending, "blanked": st.blanked,
+                "gun_valve_open": bool(getattr(st, "gun_valve_open", True)),
                 "auto_fn": st.auto_fn, "stage_busy": st.stage_target is not None,
                 "stage": {"x_mm": st.stage["x"] * 1e3, "y_mm": st.stage["y"] * 1e3, "z_mm": st.stage["z"] * 1e3,
                           "t": st.stage["t"], "r": st.stage["r"], "m_mm": st.stage["m"] * 1e3},

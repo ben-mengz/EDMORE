@@ -12,6 +12,10 @@ Open problems where help is welcome.
    emtwin path, ray tracing through the column followed by abTEM multislice, is optional. If it ran at close to that
    speed, an automated alignment of many steps could use the realistic model at every step.
 
+2. **Reverse engineering of the column.** From camera images only, find the positions, field widths and gains of
+   the lenses and deflectors of a column whose as-built geometry is hidden, and say which of them cannot be
+   determined. A ready challenge kit: [challenges/column-reverse-engineering](../challenges/column-reverse-engineering/README.md).
+
 ## GUI controlling
 
 1. **Automated alignment through the GUI.**

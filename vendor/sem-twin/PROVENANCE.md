@@ -50,3 +50,24 @@ New in this copy (not on main-dev): the twin can be calibrated to the real SEM, 
   scale, brightness / contrast response, detected electrons per incident electron.
 - Every constant keeps its old value when the file does not set it.
 - `workbench/plugins/30_imaging.py`: the frame-time read-back is labelled without a fixed unit.
+
+Hackathon change (2026-12-04): emtwin column model.
+
+- `sem_twin/emtwin_column.py`, `instruments/geminisem_500_column.yaml`: the probe from emtwin ray tracing of the
+  GeminiSEM 500 column (EDMORE's `vendor/emtwin`), scaled to the SmartSEM calibration; `column_model: emtwin` in
+  `twin_settings.yaml` (default; `first-order` keeps `sem_twin/column.py`).
+- Twin-only API: `AP_TWIN_CONDENSER`, `AP_TWIN_ALPHA`, `AP_TWIN_CS`, `AP_TWIN_CC`, `AP_TWIN_SOURCE_IMAGE`,
+  `DP_TWIN_COLUMN_MODEL`, `TwinColumn(settings)`; the MCP tool `column_physics` takes settings to evaluate.
+
+- Beam booster in `instruments/geminisem_500_column.yaml`: the retarding step moved from 2 mm above to 1 mm below
+  the objective's pole-piece exit, so that the beam is fast through the magnetic field; Cs and Cc now fall at low kV
+  (best probe at 1 kV 1.4 nm instead of 3 nm). The source-image scale was refitted (0.6 nm at 15 kV).
+- Gun valve: `DP_COLUMN_CHAMBER_VALVE` (Closed / Open; closes on venting, opens only at Vac OK); the beam reaches the
+  specimen only when it is open. Column tab: "Open gun valve" / "Close gun valve".
+- Page options `?minsize=WxH` and `?title=` (GUI-agent tests).
+- UI layouts of the page (`web/uikit.js`, `web/uikit.css`: the layout engine, the same files as in the TEM twin;
+  `web/skins.js`: this page's panels; served by `server.py`), chosen with the pull-down "UI layout" or `?skin=`:
+  `twin` (its own), `zeiss` and `tescan` (vendor-like looks after the vendors' user manuals: menu bar, toolbar,
+  docking panel and status bar, or a dark panel stack with an image toolbar and info panel), `random` (their panels
+  mixed, `&seed=N`); `?float=1` adds floating control windows. No instrument model is named in these layouts. The
+  inline `?minsize=` / `?title=` script moved into `uikit.js`.

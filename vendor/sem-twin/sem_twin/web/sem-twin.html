@@ -192,6 +192,9 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
       <div class="cell" data-cue="eht"><label>EHT / gun <span class="val" id="ehtVal"></span></label>
         <div class="row"><button class="btn primary" id="ehtOn">EHT on</button><button class="btn" id="ehtOff">EHT off</button></div>
         <p class="note">Schottky field emitter. After CMD_BEAM_ON the EHT runs up (DP_RUNUPSTATE: Running Up → Beam On).</p></div>
+      <div class="cell" data-cue="gunvalve"><label>Gun valve <span class="val" id="gvVal"></span></label>
+        <div class="row"><button class="btn primary" id="gvOpen">Open gun valve</button><button class="btn" id="gvClose">Close gun valve</button></div>
+        <p class="note">Column chamber valve between gun/column and chamber (DP_COLUMN_CHAMBER_VALVE). The beam reaches the specimen only when it is open; it opens only at Vac OK and closes when the chamber is vented.</p></div>
       <div class="cell"><label>Beam blanking</label><button class="btn" id="blankBtn" aria-pressed="false">Blank</button></div>
       <div class="cell"><label>Vacuum mode <span class="val" id="vacMode"></span></label>
         <div class="seg"><button class="btn" id="hvBtn">High vacuum</button><button class="btn" id="vpBtn">NanoVP</button></div>
@@ -589,6 +592,8 @@ $("ventBtn").onclick = async () => (await ask("Vent the chamber? EHT goes off.")
 $("ehtOn").onclick = async () => (await sure("Switch EHT ON?")) && exec("CMD_BEAM_ON");
 $("ehtOff").onclick = async () => (await sure("Switch EHT OFF?")) && exec("CMD_EHT_OFF");
 $("blankBtn").onclick = () => set("DP_BEAM_BLANKING", S.blanked ? 0 : 1);
+$("gvOpen").onclick = () => set("DP_COLUMN_CHAMBER_VALVE", 1);
+$("gvClose").onclick = () => set("DP_COLUMN_CHAMBER_VALVE", 0);
 $("hvBtn").onclick = () => exec("CMD_GOTO_HV");
 $("vpBtn").onclick = () => exec("CMD_GOTO_VP");
 $("kvSet").onclick = async () => { const kv = +$("kv").value; if (await sure("Set EHT to " + kv + " kV?")) set("AP_MANUALKV", kv * 1000); };
@@ -978,7 +983,8 @@ async function refresh() {
   // column
   $("vacVal").textContent = (real ? s.vac_text : s.vacuum) + " · " + s.pressure_mbar.toExponential(1) + " mbar";
   $("ehtVal").textContent = s.runup + (s.kv ? " · " + s.kv.toFixed(2) + " kV" : "");
-  press($("blankBtn"), s.blanked); $("vacMode").textContent = s.pressure_mbar > 1e-3 && s.vacuum === "Vac OK" ? "variable pressure" : "high vacuum";
+  press($("blankBtn"), s.blanked);
+  if ($("gvVal")) { $("gvVal").textContent = s.gun_valve_open === false ? "Closed" : "Open"; press($("gvOpen"), s.gun_valve_open !== false); } $("vacMode").textContent = s.pressure_mbar > 1e-3 && s.vacuum === "Vac OK" ? "variable pressure" : "high vacuum";
   $("colTab").innerHTML = [["Source", "Schottky FEG, " + (s.limits.eht.min_kv * 1000) + " V – " + s.limits.eht.max_kv + " kV"],
     ["Beam booster", o.booster_kv ? "+" + o.booster_kv + " kV (on below 20 kV)" : "off (EHT ≥ 20 kV)"],
     ["Objective Cs / Cc at this WD", o.cs_mm.toFixed(2) + " / " + o.cc_mm.toFixed(2) + " mm"],
@@ -1345,5 +1351,6 @@ function drawCol() {
 })();
 window.addEventListener("resize", drawCol);
 </script>
+<script src="skins.js"></script><script src="uikit.js"></script>
 </body>
 </html>

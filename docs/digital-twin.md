@@ -90,6 +90,21 @@ config.get_value("twin.randomize=42")   # a new, reproducible misaligned column
 config.get_value("twin.metrics")        # the true errors, as JSON
 ```
 
+**Free lens control** (twin only): AutoScript has no call for single lens currents, so the twin offers them through
+the same configuration call. `twin.column` switches to a Titan column whose as-built geometry is hidden (challenge 2.4,
+[challenges/column-reverse-engineering](../challenges/column-reverse-engineering/README.md)). You set every lens and
+deflector, and `acquire_camera_image` returns that column's BM-Ceta image, computed with emtwin (`vendor/emtwin`):
+
+```python
+config.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')
+config.get_value('twin.column={"lens": {"projector_lens_1": 1.02}, "deflector": {"image_deflector_upper": [2, 0]}}')
+image = microscope.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.05)
+config.get_value('twin.column={"stop": true}')   # back to the normal twin
+```
+
+The full simulation (`twin.fullsim`) and free lens control both use EDMORE's own copy of emtwin, so nothing has to be
+installed apart from numba (and abTEM for the full simulation).
+
 Measured on an Apple Silicon laptop, one step of changing a stigmator and acquiring an image takes about 0.13 s at
 512 px and 0.19 s at 1024 px. The simulated exposure time does not add real waiting.
 

@@ -29,6 +29,8 @@ DEFAULTS = {
         "workbench_port": 8780,
         "window": "browser",                 # browser | headless | none
         "mode": "both",                      # both | tem | stem
+        "skin": "twin",                      # twin | jeol | hitachi | zeiss | random (UI layout of the page)
+        "minsize": "",                       # WxH: the page keeps this size (GUI-agent tests)
         "instrument": "talos_f200x",         # instrument profile in twin_3/instruments (name or path)
         "log_level": "info",                 # info | debug
         "beam_diameter_call": True,          # False: refuse optics.beam_diameter like a two-condenser server (Talos F200X)
@@ -68,7 +70,7 @@ DEFAULTS = {
         "library": "",                       # stored waves; default: ~/tem_twin_data/exitwaves
     },
     "full_simulation": {                     # optional emtwin simulation (tem_twin3/fullsim.py); off unless asked for
-        "emtwin_path": "",                   # folder that contains the emtwin package, if it is not pip-installed
+        "emtwin_path": "",                   # empty: EDMORE's own emtwin (vendor/emtwin); else a development copy
         "configs_dir": "",                   # NeXus YAML files; default: twin_3/nexus
         "output_dir": "",                    # NeXus results; default: ~/tem_twin_data/fullsim
         "camera_size": 512,                  # BM-Ceta readout of the simulated frame (pixels)

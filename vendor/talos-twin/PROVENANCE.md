@@ -24,7 +24,8 @@ Hackathon change (2026-12-02, Meng): the TEM twin stands for the Titan 300 (3217
 - Merged the unmerged PR #14 of `ManishKumarDhillon/tem-alignment-twin` (`feat/modular-titan-column`, 70dcc14, by
   hueseyincelik): Titan profile `instruments/titan_3217.yaml` with its NeXus files, TEM camera lengths, low
   magnification optics (`tem_twin3/fullsim_lm.py`), image-phase calibration of the full simulation. Its
-  `emtwin_koch/` changes are left out (the app does not carry emtwin). Conflicts resolved in `handlers.py`,
+  `emtwin_koch/` changes were first left out; since the hackathon change of 2026-12-04 they are in EDMORE's own
+  emtwin (`vendor/emtwin`, see its README and NOTICE). Conflicts resolved in `handlers.py`,
   `instrument.py` and the twin page (keeping the local changes).
 - `instruments/titan_3217.yaml` (hackathon additions): STEM and EDS, the scanning detectors and STEM camera lengths of
   the Talos F200X; the Talos AutoScript server behaviour (`autoscript.server`, without its magnification and camera
@@ -102,3 +103,26 @@ Port these upstream before the next `sync.mjs`, which would overwrite them (`--c
   back by the step's image rotation (calibrated ~ -94 deg: the x-only reading measured nothing and walked away), both
   tilt axes are measured, frames are flattened and weighted by the part lit in both (a small or moving beam no longer
   sets the shift), and the wobble starts at ~1 pixel per mrad of tilt (max 10 mrad; frames move by whole pixels).
+
+Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
+
+- The full simulation (`tem_twin3/fullsim.py`) and `nexus/make_talos_config.py` import EDMORE's own emtwin
+  (`vendor/emtwin`, through `tem_twin3/edmore_emtwin.py`); `full_simulation.emtwin_path` is only for a development copy.
+- `tem_twin3/column_oracle/` (from `challenges/column-reverse-engineering`) and `tem_twin3/column_mode.py`: free lens
+  control of a hidden as-built Titan column through the configuration call `twin.column`; BM-Ceta acquisitions come
+  from that column while it is on. MCP tool `free_lens_control`.
+
+- Goniometer backlash: an alpha or beta tilt that reverses loses 0.02-0.08 deg (`calibration.Stage.tilt`;
+  `TEM_TWIN_TILT_BACKLASH="lo,hi"` in degrees, `0` off), next to the x/y backlash of the Talos calibration.
+- `TEM_TWIN_WAVE_CACHE` (default 3): exit waves kept by the multiscale engine; 1 for machines with 8 GB of memory
+  (an atomic-level window holds about 1 GB).
+- UI layouts of the page (`web/uikit.js`, `web/uikit.css`: the layout engine, the same files as in the SEM twin;
+  `web/skins.js`: this page's panels), chosen with the pull-down "UI layout" in the page header, `?skin=` or
+  `--skin`: `twin` (its own), `jeol`, `hitachi`, `zeiss`, `tfs` (vendor-like looks after the vendors' user manuals:
+  the same controls in different styles and places, with a classic menu bar), `random` (their panels mixed,
+  `&seed=N`). In the vendor-like layouts the page's own tabs are hidden (Window > Expert tabs). `?float=1` /
+  `--floating`: some control groups are floating windows (moved by the title bar, opened from View or a pop-up
+  list), some open over other controls. No instrument model is named. Also `?minsize=WxH` and `?title=`.
+- `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
+- Licence: `tem_twin3/fullsim.py` is under GPL-3.0 (SPDX header), because it uses emtwin's `TwinSim`, which contains
+  code contributed under GPL-3.0 by Hüseyin Çelik; see `vendor/emtwin/NOTICE`. Everything else here stays Apache-2.0.

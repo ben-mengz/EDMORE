@@ -152,6 +152,9 @@ class _Http(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif u.path in ("/skins.js", "/uikit.js", "/uikit.css"):     # UI layouts of the page (uikit.js)
+                self._send((PAGE.parent / u.path[1:]).read_bytes(),
+                           "text/css" if u.path.endswith(".css") else "text/javascript")
             elif u.path == "/live.jpg":
                 w = min(max(int(q.get("w", ["768"])[0]), 128), 1536)
                 self._send(self.twin.live_jpeg(w), "image/jpeg")

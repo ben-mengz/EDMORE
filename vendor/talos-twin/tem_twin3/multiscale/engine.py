@@ -16,6 +16,7 @@ distortion of the twin).
 """
 
 import math
+import os
 import time
 
 import numpy as np
@@ -74,7 +75,9 @@ class Engine:
         self.margin = float(margin)
         self.last = {}
         self._waves = {}
-        self.wave_cache = 3
+        # exit waves kept for focal / astigmatism series; each atomic-level window holds about 1 GB
+        # (wave + coordinates): TEM_TWIN_WAVE_CACHE=1 for machines with 8 GB of memory
+        self.wave_cache = max(1, int(os.environ.get("TEM_TWIN_WAVE_CACHE", "3")))
 
     # ------------------------------------------------------------------ windows
     def plan(self, optics, field_nm, n, rot_rad=0.0, k3=0.0, ks=0.0, lod=None, stage_deg=(0.0, 0.0)):
