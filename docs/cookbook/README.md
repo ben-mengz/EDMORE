@@ -2,7 +2,7 @@
 
 [Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the tool editor](../twins-ports-and-tools.md)
 
-Authors: Meng Zhao, Manish Kumar and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
+Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
 [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by Manish Kumar and Meng Zhao.
 
 Eight recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the

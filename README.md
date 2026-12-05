@@ -8,7 +8,7 @@ your own plugins, skills, MCP servers and models.
 Built on [EDMORE](docs/harness-design.md#edmore-on-the-harness) (Event-Driven Multi-agent Orchestration for Research
 Microscopy) and [DeepSeek Harness](docs/harness-design.md#what-deepseek-harness-is).
 
-EDMORE authors: Meng Zhao, Manish Kumar, Anton Gladyshev, Sherjeel Shabih, Christoph T. Koch.
+EDMORE authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik, Anton Gladyshev, Sherjeel Shabih, Christoph T. Koch.
 
 ## How it fits together
 

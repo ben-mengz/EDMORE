@@ -1,6 +1,6 @@
 # Challenge 2.4: reverse engineering of the microscope column
 
-Microscopy Hackathon 3 · Christoph Koch, Manish Kumar, Meng Zhao (HU Berlin)
+Microscopy Hackathon 3 · Christoph Koch, Manish Kumar, Tolga Wagner, Hüseyin Çelik, Meng Zhao (HU Berlin)
 
 You get a transmission electron microscope column whose **as-built** geometry is hidden. The design drawing is
 public. You can change the excitation of every lens and deflector, put a calibration specimen in or take it out,

@@ -1,4 +1,5 @@
 import { messages, explain } from '../locale.mjs'
+import { contributorsOf } from '../contributors.mjs'
 import { skillsView } from './skills.js'
 import { mcpEditor } from './mcp.js'
 import { toolEditor } from './tools.js'
@@ -52,6 +53,9 @@ function renderTwinCard(key, state = { phase: 'stopped' }, builtin) {
     if (field === 'mcp' && mcpOff) node('small', t('mcpOff'), value)
     const actions = node('td', undefined, tr); if (values[field]) actions.append(copyButton(address(values[field])))
   }
+  const instrument = key === 'tem' ? (ports?.tem?.instrument ?? 'titan_3217') : undefined
+  const which = instrument ? ` (${t(`instrument_${instrument}`).replace(/\s*[（(].*$/, '')})` : ''
+  card.querySelector('.twin-contributors').textContent = `${t('twinContributors')}${which}: ${contributorsOf(key, instrument).join(', ')}`
   const error = card.querySelector('.twin-error')
   error.hidden = !(state.error || state.mcpError); error.textContent = say(state.error || state.mcpError || '')
   card.querySelector('[data-twin-op=open]').disabled = phase === 'starting'

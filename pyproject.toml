@@ -7,7 +7,13 @@ name = "edmore-mcp"
 version = "0.1.0"
 description = "Event-Driven Multi-agent Orchestration for Research Microscopy"
 authors = [
-    { name = "Meng Zhao", email = "zhaomenq@physik.hu-berlin.de" }
+    { name = "Meng Zhao", email = "zhaomenq@physik.hu-berlin.de" },
+    { name = "Manish Kumar" },
+    { name = "Tolga Wagner" },
+    { name = "Hüseyin Çelik" },
+    { name = "Anton Gladyshev" },
+    { name = "Sherjeel Shabih" },
+    { name = "Christoph T. Koch" },
 ]
 readme = "README.md"
 requires-python = ">=3.10"
