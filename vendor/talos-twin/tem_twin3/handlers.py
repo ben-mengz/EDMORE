@@ -239,6 +239,14 @@ def _(t, key):
         return json.dumps(t.link.call("sample", spec=spec))
     if key == "twin.vacuum":                       # gauges (Pa), state, airlock, valves
         return json.dumps(_vac(t))
+    if key.startswith("twin.holdertype"):          # "twin.holdertype=DoubleTilt|SingleTilt": which holder is loaded
+        import os
+        if "=" in key:
+            v = key.split("=", 1)[1].strip()
+            if v not in ("SingleTilt", "DoubleTilt"):
+                raise TwinApiError("twin.holdertype: SingleTilt or DoubleTilt")
+            os.environ["TEM_TWIN_HOLDER"] = v
+        return os.environ.get("TEM_TWIN_HOLDER") or "profile default"
     if key.startswith("twin.holder="):             # "twin.holder=in|out": specimen holder through the airlock
         return json.dumps(t.link.call("holder", **{"in": key.split("=", 1)[1].strip().lower() == "in"}))
     if key.startswith("twin.classmap"):            # "twin.classmap[=<n>]" -> ground-truth region labels (base64 uint8, n×n)

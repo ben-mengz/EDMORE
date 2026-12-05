@@ -16,7 +16,7 @@ server:
   workbench_port: 8780     # http://127.0.0.1:8780 (twin page: http://127.0.0.1:8780/twin)
   window: browser          # browser: opens the twin page | headless: no window (needs playwright) | none
   mode: both               # both: TEM and STEM | tem | stem
-  skin: standard           # look of the twin page: standard | f200 (TEM Center-like, for the Talos profiles)
+  skin: twin               # UI layout of the page: twin | jeol | hitachi | zeiss | random (also a pull-down on the page)
   minsize: ""              # e.g. 2400x1500: the page keeps this size and a smaller window scrolls (GUI-agent tests)
   instrument: titan_3217   # which microscope the twin stands for: a profile in twin_3/instruments
                            # (titan_3217, talos_f200x, talos_f200c, talos_l120c, or your own .yaml / a path). The twin then

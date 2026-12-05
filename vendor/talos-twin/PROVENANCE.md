@@ -116,5 +116,8 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   `TEM_TWIN_TILT_BACKLASH="lo,hi"` in degrees, `0` off), next to the x/y backlash of the Talos calibration.
 - `TEM_TWIN_WAVE_CACHE` (default 3): exit waves kept by the multiscale engine; 1 for machines with 8 GB of memory
   (an atomic-level window holds about 1 GB).
-- Page options `?skin=f200` (a JEOL TEM Center-like look with a TEM STATUS column, `web/skin-f200.*`), `?minsize=WxH`
-  (the page keeps this size, so a smaller window scrolls) and `?title=`; command line `--skin f200`, `--minsize WxH`.
+- UI layouts of the page (`web/skins.js`, `web/skins.css`), chosen with the pull-down "UI layout" in the page header,
+  `?skin=` or `--skin`: `twin` (its own), `jeol`, `hitachi`, `zeiss` (vendor-like looks: the same controls in
+  different styles and places), `random` (their panels mixed, `&seed=N`). No instrument model is named. Also
+  `?minsize=WxH` (the page keeps this size, so a smaller window scrolls) and `?title=`.
+- `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
