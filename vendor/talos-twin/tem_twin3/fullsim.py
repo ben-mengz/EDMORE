@@ -1,7 +1,6 @@
-# SPDX-License-Identifier: GPL-3.0-only
-# This file contains or uses code that Hüseyin Çelik contributed under the GNU General Public License v3.0
-# (tem-alignment-twin, commit 70dcc14). It is therefore distributed under GPL-3.0, not under EDMORE's Apache-2.0;
-# see vendor/emtwin/LICENSE.GPL-3.0 and vendor/emtwin/NOTICE.
+# SPDX-License-Identifier: Apache-2.0
+# Uses emtwin's TwinSim, which includes code contributed by Hüseyin Çelik and licensed by him under Apache-2.0;
+# see vendor/emtwin/NOTICE.
 """
 Optional full simulation of the twin's current state with emtwin (Koch group).
 

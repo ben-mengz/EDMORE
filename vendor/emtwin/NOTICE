@@ -6,29 +6,23 @@ with the License. You may obtain a copy of the License at http://www.apache.org/
 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on
 an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
+Authorship
+----------
+emtwin was written by Christoph T. Koch with the support of Claude, Anthropic's AI model.
+
 Licence history
 ---------------
 emtwin was first published under GPL-3.0 in ManishKumarDhillon/tem-alignment-twin (folder emtwin_koch). The
 copyright holder has relicensed it under Apache-2.0 for EDMORE.
 
-Contributions by others in this copy, and the files under GPL-3.0
--------------------------------------------------------------------
-Hüseyin Çelik contributed to emtwin in commit 70dcc14 of tem-alignment-twin ("Add modular Titan TEM optics"),
-under GPL-3.0: in TwinSim.py and WaveSim.py, the declared imaging mode, an explicit energy spread of the coherence
-modes and a per-energy phase correction of the wave (about 70 lines). His code keeps its licence. The files that
-contain it or use it are distributed under the GNU General Public License v3.0 (LICENSE.GPL-3.0 in this folder),
-and each carries "SPDX-License-Identifier: GPL-3.0-only" in its first line:
-
-  vendor/emtwin/emtwin/TwinSim.py          contains the contribution
-  vendor/emtwin/emtwin/WaveSim.py          contains the contribution
-  vendor/talos-twin/tem_twin3/fullsim.py   uses TwinSim (the twin's optional full simulation)
-
-All other files of emtwin and of EDMORE stay under Apache-2.0. The TEM twin loads fullsim.py only when the
-optional full simulation is asked for (configuration call twin.fullsim, handlers.py); the workbench plugin and the
-MCP tools reach it through the AutoScript API only. Whoever distributes EDMORE together with these three files
-distributes them under GPL-3.0 (with their source, as here); Apache-2.0 code may be combined with GPL-3.0 code.
-To ship EDMORE entirely under Apache-2.0, leave these three files out (the twin then reports the full
-simulation as unavailable) or obtain the contributor's agreement to relicense his lines.
+Contributions by others
+-----------------------
+Hüseyin Çelik contributed to emtwin in commit 70dcc14 of tem-alignment-twin ("Add modular Titan TEM optics"): in
+TwinSim.py and WaveSim.py, the declared imaging mode, an explicit energy spread of the coherence modes and a
+per-energy phase correction of the wave (about 70 lines). He contributed them under GPL-3.0 and has since also
+licensed his original contributions to TwinSim.py and WaveSim.py under the Apache License, Version 2.0 (email to
+Christoph Koch, 5 December 2026). All of emtwin, and vendor/talos-twin/tem_twin3/fullsim.py, which uses it, are
+therefore distributed under Apache-2.0, like the rest of EDMORE.
 
 Physics references (cited, no code copied)
 ------------------------------------------
