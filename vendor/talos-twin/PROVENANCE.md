@@ -128,3 +128,8 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   code contributed under GPL-3.0 by Hüseyin Çelik; see `vendor/emtwin/NOTICE`. Everything else here stays Apache-2.0.
 - Multiscale specimens: optional `size_max_nm` per particle population (no particle larger), and a new example
   `MgO_small_cubes` (MgO cubes of at most 20 nm on lacey carbon) for HRTEM demos with little memory.
+
+- `TEM_TWIN_LEAN=1` (multiscale/twin_bridge.py): the live page renders at the meso level only, tilt prefetch is off
+  and camera waves are not cached. The 660 kx atomic frame of a particle still needs about 5.5 GB, because the
+  instrument's image rotation enlarges the computed window; use a machine with 16 GB for atomic frames.
+- `MgO_small_cubes`: thin (8 nm) lacey support, 6 cubes per µm².
