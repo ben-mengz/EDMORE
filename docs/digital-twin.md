@@ -11,6 +11,17 @@ for the twin runs on the microscope with a different host and port. It is `tem-a
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
 
+## Contributors
+
+| Twin | Contributors |
+|---|---|
+| SEM (GeminiSEM 500) | Manish Kumar, Meng Zhao, Christoph T. Koch |
+| TEM, Titan 300 profile | Hüseyin Çelik, Tolga Wagner, Manish Kumar, Meng Zhao, Christoph T. Koch |
+| TEM, Talos F200X profile | Manish Kumar, Meng Zhao, Jaqueline Leddin, Walid Hetaba, Christoph T. Koch |
+
+The app shows the same names on each twin card of **Overview**; the TEM card follows the microscope chosen under
+**Twins & ports**.
+
 ## Calibrated to a real Talos F200X
 
 The numbers in `vendor/talos-twin/instruments/talos_f200x_calibration.yaml` come from runs on a real Talos F200X, and

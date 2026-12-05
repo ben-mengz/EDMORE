@@ -11,7 +11,13 @@ different address. No assistant and no model are involved.
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
 The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
-Manish Kumar and Meng Zhao.
+Manish Kumar and Meng Zhao. Who contributed to each twin:
+
+| Twin | Contributors |
+|---|---|
+| SEM (GeminiSEM 500) | Manish Kumar, Meng Zhao, Christoph T. Koch |
+| TEM, Titan 300 profile | Hüseyin Çelik, Tolga Wagner, Manish Kumar, Meng Zhao, Christoph T. Koch |
+| TEM, Talos F200X profile | Manish Kumar, Meng Zhao, Jaqueline Leddin, Walid Hetaba, Christoph T. Koch |
 
 Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
 member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md) (methods, every `AP_*`, `DP_*` and
