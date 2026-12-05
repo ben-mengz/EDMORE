@@ -125,3 +125,10 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   list), some open over other controls. No instrument model is named. Also `?minsize=WxH` and `?title=`.
 - `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
 - Licence: everything here, `tem_twin3/fullsim.py` included, is under Apache-2.0 (see `vendor/emtwin/NOTICE`).
+- Multiscale specimens: optional `size_max_nm` per particle population (no particle larger), and a new example
+  `MgO_small_cubes` (MgO cubes of at most 20 nm on lacey carbon) for HRTEM demos with little memory.
+
+- `TEM_TWIN_LEAN=1` (multiscale/twin_bridge.py): the live page renders at the meso level only, tilt prefetch is off
+  and camera waves are not cached. The 660 kx atomic frame of a particle still needs about 5.5 GB, because the
+  instrument's image rotation enlarges the computed window; use a machine with 16 GB for atomic frames.
+- `MgO_small_cubes`: thin (8 nm) lacey support, 6 cubes per µm².

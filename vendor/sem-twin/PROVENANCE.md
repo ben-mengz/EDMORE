@@ -71,3 +71,11 @@ Hackathon change (2026-12-04): emtwin column model.
   docking panel and status bar, or a dark panel stack with an image toolbar and info panel), `random` (their panels
   mixed, `&seed=N`); `?float=1` adds floating control windows. No instrument model is named in these layouts. The
   inline `?minsize=` / `?title=` script moved into `uikit.js`.
+- A fourth stub at x = 105 mm: handmade silk paper (`sem_twin/paper.py`, the same file as `mlm3/sem/paper.py` in
+  MLM3_Challenges), a 3-D network of silk filaments and fibrils with striations down to about 10 nm; material 6 (silk)
+  in `specimen.py`. Images like the SEM gallery of The Paper Project (paperproject.org/semgallery).
+- `emtwin_column.probe_diameters`: the grid now holds the whole defocused probe (it was cropped at 2049 points, so
+  the diameter far from focus came out too small and the depth of field too large).
+- Stage error: the calibrated scale error (scale_mean 0.89, sigma 0.23, measured on short moves) now applies to the
+  first 0.1 mm of a move only (response.stage.scale_range_m); a longer move ends within a few micrometres
+  (long_move_sigma_m, 2 um). Before, a move between stubs (20 mm) could land 2-5 mm off, on the holder.
