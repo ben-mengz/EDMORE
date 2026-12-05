@@ -393,6 +393,10 @@ def probe_diameters(p, defocus_m=0.0, astig_m=(0.0, 0.0)):
     """d50 and d59 (diameters that hold 50 % and 59 % of the current) of the probe, in m."""
     lam, a = p["wavelength"], p["alpha"]
     dx = min(lam / (4 * a), p["d_source_m"] / 8 + 1e-12)
+    # the grid must hold the whole probe: a defocused probe is a disc of diameter 2 alpha |defocus| (probe_kernel
+    # returns at most 2049 x 2049 points, which would otherwise crop it and give a too small diameter)
+    ext = 2 * a * (abs(defocus_m) + math.hypot(*astig_m)) + p["Cs"] * a ** 3 + 2.5 * p["d_source_m"] + 1.22 * lam / a
+    dx = max(dx, 2.5 * ext / 1500)
     K = probe_kernel(p, defocus_m, dx, astig_m)
     n = K.shape[0]
     x = (np.arange(n) - n // 2) * dx
