@@ -145,6 +145,11 @@ class EmApiCtrl:
     def TwinTruth(self):
         return self._call("TwinTruth")
 
+    def TwinColumn(self, settings=None):
+        """Probe-forming column (emtwin): present state, or {"kv", "aperture", "high_current", "condenser" |
+        "current_A", "wd_mm", "defocus_nm", "astig_nm"} without changing the twin."""
+        return self._call("TwinColumn", settings)
+
     def TwinRandomize(self, seed=None):
         return self._call("TwinRandomize", seed)
 

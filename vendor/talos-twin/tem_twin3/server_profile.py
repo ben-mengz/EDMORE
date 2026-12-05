@@ -187,7 +187,8 @@ def intercept(t, key, args):
         from autoscript_tem_microscope_client import structures as st
         return True, [st.CameraImageSize(int(s), str(a)) for s, a in _cam(_hid(args))["supported_sizes"]]
 
-    holder = p.get("holder")
+    import os
+    holder = os.environ.get("TEM_TWIN_HOLDER") or p.get("holder")   # TEM_TWIN_HOLDER / twin.holdertype=DoubleTilt
     if obj == "Specimen.Stage" and holder:
         if method == "GetHolderType":
             return True, holder
@@ -253,7 +254,9 @@ def after(t, key, args, value):
             if _ap().get("order") == "descending":
                 sizes = sorted(sizes, reverse=True)
             return [_aperture(u) for u in sizes]
-    if obj == "Specimen.Stage" and method == "Position_GET" and p.get("holder") == "SingleTilt" and value is not None:
+    import os
+    if obj == "Specimen.Stage" and method == "Position_GET" and value is not None \
+            and (os.environ.get("TEM_TWIN_HOLDER") or p.get("holder")) == "SingleTilt":
         value.b = None
     if obj == "Optics.Magnification" and not _is_stem(t):
         mg = p.get("magnification") or {}

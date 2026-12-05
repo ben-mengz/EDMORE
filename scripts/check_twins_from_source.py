@@ -16,7 +16,7 @@ What it checks (each line prints PASS or FAIL):
   - every port listens: TEM AutoScript 7524, Workbench 8780, MCP 8000; SEM EM API 8300, page 8310, Workbench 8320, MCP 8001
   - recipe 1: tem_first_image.py and sem_first_image.py run and save their pictures; the SEM focus sweep peaks at the
     twin's true focus (the calibrated SEM twin must start in focus)
-  - recipe 2: mcp_tour.py runs, the servers list 17 (TEM) and 15 (SEM) tools, the SEM autofocus brings the WD closer to
+  - recipe 2: mcp_tour.py runs, the servers list 18 (TEM) and 15 (SEM) tools, the SEM autofocus brings the WD closer to
     the true focus; the TEM server runs the cookbook's Workbench function
   - recipe 5: the cookbook's SEM focus sweep, run in the SEM Workbench, finds the true focus
   - the SEM twin is calibrated (AP_WIDTH x AP_MAG = 1003 mm, as on the real GeminiSEM)
@@ -111,7 +111,7 @@ async def mcp_checks():
     from fastmcp import Client
     async with Client("http://127.0.0.1:8000/mcp") as tem, Client("http://127.0.0.1:8001/mcp") as sem:
         nt, ns = len(await tem.list_tools()), len(await sem.list_tools())
-        check("TEM MCP lists 17 tools", nt == 17, nt)
+        check("TEM MCP lists 18 tools", nt == 18, nt)
         check("SEM MCP lists 15 tools", ns == 15, ns)
         truth = json.loads((await sem.call_tool("ground_truth", {})).content[0].text)
         check("SEM twin starts near focus", abs(truth["defocus_m"]) < 50e-6, "defocus %.1f um" % (truth["defocus_m"] * 1e6))

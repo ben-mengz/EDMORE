@@ -250,6 +250,13 @@ def main(argv=None):
                     "default both, switched with optics.optical_mode")
     ap.add_argument("--instrument", help="instrument profile: a name in twin_3/instruments (talos_f200x, talos_f200c, "
                     "talos_l120c) or a .yaml path; the twin offers only its operation modes")
+    ap.add_argument("--skin", choices=["twin", "jeol", "hitachi", "zeiss", "tfs", "random"],
+                    help="UI layout of the twin page: twin (its own), jeol / hitachi / zeiss / tfs (vendor-like looks), "
+                         "random (their panels mixed; add &seed=N to the page address to fix it); same controls and API")
+    ap.add_argument("--minsize", help="WxH in px: the twin page keeps at least this size, so a smaller window has to be "
+                    "scrolled (GUI-agent tests)")
+    ap.add_argument("--floating", action="store_true", help="vendor-like layouts with floating control panels (some open "
+                    "over other controls, the others in the View menu)")
     ap.add_argument("-v", "--verbose", action="store_true", default=None)
     a = ap.parse_args(argv)
     import os
@@ -424,6 +431,13 @@ def main(argv=None):
     query = {}
     if a.mode:
         query["mode"] = a.mode
+    skin = a.skin or str(srv.get("skin", "twin")).lower()
+    if skin and skin not in ("twin", "standard"):
+        query["skin"] = skin
+    if a.floating:
+        query["float"] = 1
+    if a.minsize or srv.get("minsize"):
+        query["minsize"] = a.minsize or srv.get("minsize")
     if a.mode or a.link_port != 8777:
         query["link"] = a.link_port
     if a.no_workbench:

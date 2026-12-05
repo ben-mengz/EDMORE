@@ -97,6 +97,13 @@ AP = {
     "AP_FRAME_TIME":        ("s", True, False, "frame time at the current scan rate and store resolution"),
     "AP_PIXEL_DWELL":       ("s", True, False, "pixel dwell time (twin name)"),
     "AP_PROBE_SIZE":        ("m", True, False, "probe diameter (twin model, not on SmartSEM)"),
+    # emtwin column (column_model: emtwin): twin only, not on SmartSEM
+    "AP_TWIN_CONDENSER":    ("", False, False, "condenser excitation (1.0 = 20 mT at 30 kV); Set fixes it, AP_IPROBE "
+                                               "then reads the current it gives; Set AP_IPROBE to follow the current again"),
+    "AP_TWIN_ALPHA":        ("rad", True, False, "convergence semi-angle at the specimen (emtwin)"),
+    "AP_TWIN_CS":           ("m", True, False, "spherical aberration of the probe (emtwin)"),
+    "AP_TWIN_CC":           ("m", True, False, "chromatic aberration of the probe (emtwin)"),
+    "AP_TWIN_SOURCE_IMAGE": ("m", True, False, "geometric source image (FWHM) at the specimen (emtwin)"),
 }
 
 # name: (values or None for integers, read_only, verified, description)
@@ -117,6 +124,8 @@ DP = {
     "DP_SCAN_ROT":       (["Off", "On"], False, True, "scan rotation on"),
     "DP_BEAM_BLANKING":  (["Off", "On"], False, True, "beam blanked"),
     "DP_BEAM_BLANKED":   (["No", "Yes"], False, True, "slow beam blanker (CMD_UNFREEZE_ALL sets it to No)"),
+    "DP_COLUMN_CHAMBER_VALVE": (["Closed", "Open"], False, False, "gun valve (column chamber valve) between gun/column "
+                                                                 "and chamber; the beam reaches the specimen only when Open"),
     "DP_EXT_SCAN_CONTROL": (["Off", "On"], False, True, "the scan comes from the external scan input"),
     "DP_EXT_SCAN_SELECT": (["Ext 0", "Ext 1", "Ext 2", "Ext 3"], False, True, "external scan input; the NI card is on Ext 1"),
     "DP_AUTO_FUNCTION":  (["Off", "Focus", "Stig", "Focus+Stig"], True, True, "running auto function"),
@@ -124,6 +133,7 @@ DP = {
     "DP_STAGE_IS":       (["Idle", "Busy"], True, True, "stage moving"),
     "DP_DETECTOR_TYPE":  (None, False, False, "detector of the image (InLens, SE2, ESB, AsB, STEM); Set a name or index"),
     "DP_DETECTOR_CHANNEL": (None, True, False, "channel A"),
+    "DP_TWIN_COLUMN_MODEL": (["emtwin", "first-order"], False, False, "column model of the twin (twin only); Set switches it"),
 }
 
 CMD = {

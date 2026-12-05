@@ -147,7 +147,7 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
     p_nm = pixel_m * 1e9
     truth = {"pixel_size_m": pixel_m, "field_width_m": pixel_m * width}
     x, y, v = scan_grid(st, width, height, pixel_m)
-    beam = st.beam_on and not st.blanked and st.vacuum_ok and st.volts > 10
+    beam = st.beam_on and not st.blanked and st.vacuum_ok and st.volts > 10 and getattr(st, "gun_valve_open", True)
     if not beam:
         img = rng.normal(0.02, 0.01, (height, width)).astype(np.float32)
         truth.update(beam=False)

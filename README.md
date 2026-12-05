@@ -104,6 +104,13 @@ Your own things live in the app's data folder and are kept when you install a ne
 - [Harness design](docs/harness-design.md): DeepSeek Harness, Cordis, profiles, the tool pipeline, and EDMORE on top
 - [Desktop app](docs/desktop-app.md): packaging, first run, updates, design system
 
+### Hackathon challenges
+
+- [Column reverse engineering (challenge 2.4)](challenges/column-reverse-engineering/README.md): a hidden as-built
+  Titan column, driven lens by lens and deflector by deflector, observed only through camera images; work out where
+  the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring). The hidden column
+  is the TEM twin's free lens control (`twin.column` over AutoScript, MCP tool `free_lens_control`).
+
 ### Extending and developing
 
 - [Developing Cordis plugins](docs/cordis-plugins.md): write, install and share a plugin
@@ -124,4 +131,9 @@ and the tool editor run any Python you give them. See [trust boundaries](docs/ar
 
 ## Licence
 
-See [LICENSE](LICENSE). The Digital Twin, emtwin and the AutoScript client have their own terms.
+See [LICENSE](LICENSE). emtwin (`vendor/emtwin`) is under the same Apache-2.0 licence, except three files under
+GPL-3.0 because they contain or use code contributed under GPL-3.0 by Hüseyin Çelik: `vendor/emtwin/emtwin/TwinSim.py`,
+`vendor/emtwin/emtwin/WaveSim.py` and `vendor/talos-twin/tem_twin3/fullsim.py` (the TEM twin's optional full
+simulation). See [vendor/emtwin/NOTICE](vendor/emtwin/NOTICE) and
+[vendor/emtwin/LICENSE.GPL-3.0](vendor/emtwin/LICENSE.GPL-3.0). The Digital Twin and the AutoScript client have
+their own terms.

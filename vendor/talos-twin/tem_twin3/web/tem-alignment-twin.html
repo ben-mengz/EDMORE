@@ -224,6 +224,7 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
 .vacstate.ok{color:#5cc87a}.vacstate.bad{color:#e6ad48}
 </style>
 <link rel="stylesheet" href="controls.css">
+<script src="skins.js"></script><script src="uikit.js"></script>
 </head>
 <body>
 
@@ -6801,6 +6802,8 @@ window.TwinControls.mount($("tab-controls"), {
   targets: hardwareTargets,
 });
 requestAnimationFrame(loop);
+// for the UI layouts (skins.js): stage moves and the beam-size knob, the same functions as the page's own controls
+window.TWIN_UI = {nudge, sync, stepIntensity, brightToKnob, get S(){ return S; }};
 })();
 </script>
 

@@ -192,8 +192,28 @@ class Stage:
     def __init__(self):
         self.reset()
 
+    # goniometer tilts: an axis that reverses loses 0.02-0.08 deg (gear backlash); TEM_TWIN_TILT_BACKLASH="lo,hi" in
+    # degrees changes it, "0" switches it off
+    TILT_BACKLASH_DEG = (0.02, 0.08)
+
     def reset(self):
-        self.last = {"x": 0, "y": 0}
+        self.last = {"x": 0, "y": 0, "a": 0, "b": 0}
+
+    def tilt(self, axis, delta_deg):
+        """Tilt actually made (deg) for an asked alpha ("a") or beta ("b") change: backlash on reversal."""
+        import os
+        if abs(delta_deg) < 1e-9:
+            return delta_deg
+        env = os.environ.get("TEM_TWIN_TILT_BACKLASH")
+        lo, hi = ([float(v) for v in env.split(",")] + [0.0])[:2] if env else self.TILT_BACKLASH_DEG
+        if env and len(env.split(",")) == 1:
+            lo = hi = float(env)
+        sign = 1 if delta_deg > 0 else -1
+        real = delta_deg
+        if self.last.get(axis) and sign != self.last[axis] and hi > 0:
+            real = delta_deg - sign * min(abs(delta_deg), rng().uniform(lo, hi))
+        self.last[axis] = sign
+        return real
 
     def move(self, axis, delta_nm, backlash=True):
         """(read-back delta, hidden delta) in nm for an asked x or y delta. backlash=False: a move that approaches

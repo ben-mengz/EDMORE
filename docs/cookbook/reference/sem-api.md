@@ -35,6 +35,7 @@ Not on the microscope. The ones with a method on `EmApiCtrl` are called directly
 | `TwinAcquire(width=512)` | yes | The current view as a JPEG (base64) and its numbers, for the workbench and MCP (twin only). |
 | `TwinAgentAccess(on=None)` | - | Real-microscope mode: let the assistant's device service read and control the microscope (True / False). Without an argument: reports. Returns {"agent_access": bool, "real": bool}. |
 | `TwinAuto(action='status', options=None)` | - | Automatic routines on the external scan (see sem_twin.autotune): "focus_calibrate", "focus" (focus and stigmation), "focus_only", "focus_coarse" (one frame at each of a row of working distances, go to the sharpest), "bc" (brightness / contrast), "aperture", "abort", "status". The focus routines take options, e.g. TwinAuto("focus", {"coarse": True, "range_um": 400}): the status entry "focus_options" lists every option with its limits; "data" holds the numbers of the last run (final working distance, converged or not, the coarse search's sharpness curve). A wrong option is refused ("refused"). |
+| `TwinColumn(settings=None)` | yes | Probe-forming column (emtwin): present state, or {"kv", "aperture", "high_current", "condenser" \| "current_A", "wd_mm", "defocus_nm", "astig_nm"} without changing the twin. |
 | `TwinDaqBlanker(blanked)` | yes | Fast blanker line (PFI14): True = HIGH = beam blanked. |
 | `TwinDaqPark(y_volt, x_volt)` | yes | Leave the analog outputs at these voltages (beam parked). |
 | `TwinDaqScan(volts, rate, inputs=('ai0', 'ai1'))` | yes | One frame: `volts` is an array (2, N) of y and x voltages, `rate` in samples per second. Returns a float32 array (len(inputs), N) of the analog-input samples in volts. |
@@ -86,6 +87,11 @@ Everything `Get`, `Set` and `Execute` accept on the twin (`python -m sem_twin.ca
 | `AP_STIG_ALIGN_Y` | % | read / write | - | stigmator centring Y |
 | `AP_STIG_X` | % | read / write | yes | stigmator X |
 | `AP_STIG_Y` | % | read / write | yes | stigmator Y |
+| `AP_TWIN_ALPHA` | rad | read | - | convergence semi-angle at the specimen (emtwin) |
+| `AP_TWIN_CC` | m | read | - | chromatic aberration of the probe (emtwin) |
+| `AP_TWIN_CONDENSER` |  | read / write | - | condenser excitation (1.0 = 20 mT at 30 kV); Set fixes it, AP_IPROBE then reads the current it gives; Set AP_IPROBE to follow the current again |
+| `AP_TWIN_CS` | m | read | - | spherical aberration of the probe (emtwin) |
+| `AP_TWIN_SOURCE_IMAGE` | m | read | - | geometric source image (FWHM) at the specimen (emtwin) |
 | `AP_WD` | m | read / write | yes | working distance = focus |
 | `AP_WIDTH` | m | read | - | field width |
 
@@ -100,6 +106,7 @@ Everything `Get`, `Set` and `Execute` accept on the twin (`python -m sem_twin.ca
 | `DP_BEAM_BLANKING` | 0 = Off, 1 = On | read / write | yes | beam blanked |
 | `DP_CAPCC_FITTED` | 0 = Yes, 1 = No | read | yes | focal charge compensation fitted |
 | `DP_CC_STATUS` | 0 = Off, 1 = On | read | yes | charge compensation needle |
+| `DP_COLUMN_CHAMBER_VALVE` | 0 = Closed, 1 = Open | read / write | - | gun valve (column chamber valve) between gun/column and chamber; the beam reaches the specimen only when Open |
 | `DP_DETECTOR_CHANNEL` | integer or text | read | - | channel A |
 | `DP_DETECTOR_TYPE` | integer or text | read / write | - | detector of the image (InLens, SE2, ESB, AsB, STEM); Set a name or index |
 | `DP_EXT_SCAN_CONTROL` | 0 = Off, 1 = On | read / write | yes | the scan comes from the external scan input |
@@ -112,6 +119,7 @@ Everything `Get`, `Set` and `Execute` accept on the twin (`python -m sem_twin.ca
 | `DP_SCANRATE` | integer or text | read | yes | scan rate 0..15 (set with CMD_SCANRATEn) |
 | `DP_SCAN_ROT` | 0 = Off, 1 = On | read / write | yes | scan rotation on |
 | `DP_STAGE_IS` | 0 = Idle, 1 = Busy | read | yes | stage moving |
+| `DP_TWIN_COLUMN_MODEL` | 0 = emtwin, 1 = first-order | read / write | - | column model of the twin (twin only); Set switches it |
 | `DP_VACUUM` | 0 = Vented, 1 = Pumping, 2 = Vac OK | read | - | chamber vacuum |
 | `DP_VAC_MODE` | 0 = High vacuum, 1 = Variable pressure | read | yes | vacuum mode |
 | `DP_VP_SYSTEM` | 0 = Yes, 1 = No | read | yes | variable-pressure system fitted |
