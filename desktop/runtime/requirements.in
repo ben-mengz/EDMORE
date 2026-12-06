@@ -12,5 +12,8 @@ h5py
 numba
 matplotlib
 websockets>=12
+# Challenges run on this Python as well: their tests (pytest) and starter notebooks (JupyterLab).
+pytest
+jupyterlab
 # The twins' MCP servers need fastmcp 4 (the SEM twin is tested with 4.1.1).
 fastmcp==4.1.1
