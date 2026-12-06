@@ -1,11 +1,11 @@
 # Cookbook
 
-[Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the tool editor](../twins-ports-and-tools.md)
+[Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the MCP tools](../twins-ports-and-tools.md)
 
 Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
 [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by Manish Kumar and Meng Zhao.
 
-Eight recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Ten recipes, one for each way to use the app, and a user manual of the twins. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
@@ -18,6 +18,9 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](6-tango.md) | Python, and JavaScript for a plugin |
 | Give my plugin a settings page in the app | [7. Give a plugin its own page](7-plugin-page.md) | JavaScript and HTML |
 | Build a plugin for my own instrument or code, with Python behind it | [8. Build your own plugin, step by step](8-build-a-plugin.md) | JavaScript and Python |
+| Set single TEM lenses and deflectors myself (challenge 2.4: column reverse engineering) | [9. Free lens control of the TEM twin](9-free-lens-control.md) | Python |
+| Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI | [10. Vendor-like UI layouts of the twins](10-ui-layouts.md) | nothing |
+| Learn every panel and setting of the twins: first image, column stability, FEG registers, drift, Workbench, MCP | [11. User manual of the digital twins](11-twin-manual.md) | nothing |
 
 **Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's AutoScript API](reference/tem-api.md)
 and [the SEM twin's EM API, with every parameter and command](reference/sem-api.md). They are generated from the code

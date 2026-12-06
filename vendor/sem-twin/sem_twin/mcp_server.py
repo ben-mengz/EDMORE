@@ -480,6 +480,39 @@ def go_to_stub(stub: Literal["calibration_grid", "tin_balls", "gold_on_carbon", 
     return move_stage(x_mm=x, y_mm=65.0)
 
 
+# ----------------------------------------------------------------------------- Workbench functions as tools
+# Workbench functions ticked "Expose to MCP" (or @function(..., mcp=True)) become their own wb_* tools.
+from sem_twin.workbench import mcp_tools  # noqa: E402
+
+_wb = {"registry": None}
+
+
+def _registry():
+    from sem_twin.workbench.registry import Registry
+    if _wb["registry"] is None:
+        _wb["registry"] = Registry()
+    return _wb["registry"].load()                    # re-read: edits in the Workbench apply immediately
+
+
+class _McpScope:
+    def client(self):
+        return _scope()
+
+    def is_twin(self):
+        return _is_twin(_scope())
+
+
+def _run_exposed(fid, params):
+    reg = _registry()
+    info = reg.functions.get(fid)
+    if info is None:
+        raise ValueError("The Workbench function %s is gone; list the tools again." % fid)
+    return mcp_tools.run(reg, info, params, _McpScope(), _lock, writable=_writable)
+
+
+mcp.add_middleware(mcp_tools.Exposer(mcp, _registry, _run_exposed).middleware())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m sem_twin.mcp_server", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)

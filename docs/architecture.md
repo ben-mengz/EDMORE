@@ -1,6 +1,6 @@
 # Architecture
 
-[Documentation home](../README.md) · Next: [Digital twins](digital-twin.md) · [Ports, MCP servers and the tool editor](twins-ports-and-tools.md) · [Harness design](harness-design.md)
+[Documentation home](../README.md) · Next: [Digital twins](digital-twin.md) · [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md) · [Harness design](harness-design.md)
 
 Microscopy Hackathon 3 is one desktop app with two parts: an **assistant** (the Harness) and **two digital twins**, a
 simulated TEM and a simulated SEM. Each twin brings its own MCP server, and the assistant reaches the twins only through
@@ -39,7 +39,7 @@ flowchart LR
 | Other harness to twin | The same MCP servers | No token; loopback only |
 | MCP server to twin | AutoScript (TEM), SmartSEM EM API (SEM) | The twins' own clients; a script uses the same API |
 
-Every default port is listed in [Ports, MCP servers and the tool editor](twins-ports-and-tools.md#ports), and all can be
+Every default port is listed in [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md#ports), and all can be
 changed in the control panel.
 
 ## Processes
@@ -50,9 +50,9 @@ Started by the app. All listen on `127.0.0.1` only.
 |---|---|---|---|
 | Electron app | You open it | Quit | none |
 | TEM twin (`python -m tem_twin3`) | App launch, or **Start twin** | **Stop twin**, or app | AutoScript 7524, Workbench 8780, page link chosen per run |
-| TEM MCP server (`twin_mcp.py tem_twin3`) | With the TEM twin, and after a save in the tool editor | With the twin | 8000 |
+| TEM MCP server (`twin_mcp.py tem_twin3`) | With the TEM twin, and after a save in its Workbench's MCP tools tab | With the twin | 8000 |
 | SEM twin (`python -m sem_twin`) | App launch, or **Start twin** | **Stop twin**, or app | EM API 8300, page 8310, Workbench 8320 |
-| SEM MCP server (`twin_mcp.py sem_twin`) | With the SEM twin, and after a save in the tool editor | With the twin | 8001 |
+| SEM MCP server (`twin_mcp.py sem_twin`) | With the SEM twin, and after a save in its Workbench's MCP tools tab | With the twin | 8001 |
 | Harness client (the assistant) | App launch, after both twins | App | 7480 |
 
 At launch both twins and their MCP servers start first, so the assistant finds both servers when it starts.
@@ -79,7 +79,7 @@ The app never reads or writes `~/.dsh`, which belongs to a source checkout of ED
 - **Everything is local.** Every port listens on `127.0.0.1`, and the MCP servers and Workbenches need no token. Any
   program on this computer running as you can drive the twins. That is the point of a playground, and the twins reach no
   hardware.
-- **The Workbenches and the tool editor run arbitrary Python** on this computer, as you.
+- **The Workbenches (with their MCP tools tab) run arbitrary Python** on this computer, as you.
 - **There is no per-call confirmation.** The assistant runs twin tools without asking.
 - **User plugins are trusted code.** They run inside the assistant process. See
   [security](cordis-plugins.md#security).
@@ -101,6 +101,6 @@ of the app (`desktop/main.mjs` forces them off or does not load them):
 ## Read next
 
 - [Digital twins](digital-twin.md): what the twins simulate and how the app hosts them
-- [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+- [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md)
 - [Harness design](harness-design.md): how the assistant is composed
 - [Desktop app](desktop-app.md): packaging and first run

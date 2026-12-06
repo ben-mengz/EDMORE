@@ -134,8 +134,8 @@ def mcp_page():
     lines = [HEADER, "# MCP tools of both twins", "", NAV, "",
              "Every tool of the two built-in MCP servers, with its arguments, as the model sees them. "
              "`tem_twin` has %d tools (plus 14 optional ones) and `sem_twin` has %d. How to connect a client: "
-             "[recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; "
-             "**Run a tool on the twin** in the editor lists the tools your copy has." % (n_tem, n_sem), "",
+             "[recipe 2](../2-mcp.md). If you changed a server in a Workbench's **MCP tools** tab, or exposed Workbench "
+             "functions to MCP, your server differs; that tab lists the tools it has." % (n_tem, n_sem), "",
              "Tools that do not change the microscope are marked *read-only* for MCP clients. Results are JSON text; "
              "tools that take a picture also return it as a PNG image.", ""]
     return "\n".join(lines + tem_lines + sem_lines)
@@ -306,10 +306,11 @@ def tem_page():
              "%d of %d members are simulated. Members are listed by their Python names; `m` is the connected "
              "`TemMicroscopeClient`. *Objects* sections are the objects that calls return, for example "
              "`m.detectors.get_camera_detector(CameraType.BM_CETA)`." % (n_model, n_all), "",
-             "The app's twin has no STEM mode, and so no EDS. The STEM, scanning-detector and EDS calls are listed "
-             "because the server knows them, but they give no STEM data in this app.", "",
+             "STEM and EDS (both microscopes) use the Talos F200X values and are not calibrated against a real "
+             "microscope: the calls work and return simulated data, but probe size, current, counts and the image "
+             "scale are not those of the real instruments.", "",
              "## Refused like on the real instrument", "",
-             "The instrument profile (Control panel → **Twins & ports**: Titan 300 by default, or Talos F200X) makes "
+             "The instrument profile (Control panel → **Overview**, TEM card → **Microscope**: Titan 300 by default, or Talos F200X) makes "
              "the server refuse what that microscope's server refuses, with the same `ApplicationServerException` "
              "text. From `tem_twin3/server_profile.py`:", "",
              "- Two condenser lenses (Talos): `optics.beam_diameter` and `optics.illumination_mode` are refused; "

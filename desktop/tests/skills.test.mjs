@@ -155,7 +155,7 @@ test('imports a whole skill folder or zip with its scripts, after confirmation',
     // A zip of the folder replaces it, after saying it exists.
     await writeFile(join(source, 'scripts', 'a.py'), 'print(2)\n')
     const { execFileSync } = await import('node:child_process')
-    execFileSync('python3', ['-c', 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])', join(home, 'skill'), join(home, 'src')])
+    execFileSync(process.env.EDMORE_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['-c', 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])', join(home, 'skill'), join(home, 'src')])
     const zipped = await manager.importFolder(join(home, 'skill.zip'), async info => { seen = info; return true }).catch(error => error)
     if (zipped instanceof Error && process.platform === 'linux' && /tar/i.test(zipped.message)) return // GNU tar cannot unpack zip (Linux only)
     assert.ok(!(zipped instanceof Error), zipped.message)

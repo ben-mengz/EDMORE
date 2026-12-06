@@ -37,7 +37,7 @@ and [`desktop/runtime/requirements.lock`](../desktop/runtime/requirements.lock).
 
 | Project | Role |
 |---|---|
-| [FastMCP](https://github.com/PrefectHQ/fastmcp) | The twins' MCP servers and the tool editor's client |
+| [FastMCP](https://github.com/PrefectHQ/fastmcp) | The twins' MCP servers and the Workbench's MCP tools tab |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | MCP protocol support in Python |
 | [websockets](https://github.com/python-websockets/websockets) | Link between Twin 3 and its engine window |
 | [asyncroscopy](https://github.com/pycroscopy/asyncroscopy) | The TEM tool interface is adapted from it |

@@ -142,6 +142,18 @@ pre.txt{margin:0;font-family:var(--mono);font-size:12px;white-space:pre-wrap;bac
 .views button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 
 /* alignments view */
+.mview{flex:1;display:grid;grid-template-columns:minmax(380px,1.5fr) minmax(340px,1fr);min-height:0}
+.mside{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.mhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mhead .mono{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.mtools{font-size:12.5px;max-height:38vh;min-height:120px;flex-shrink:0;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.mtools div{padding:4px 8px;border-bottom:1px solid var(--line);font-family:var(--mono)}.mtools div:last-child{border-bottom:0}
+.mtools div span{font-family:var(--sans);color:var(--muted);margin-left:8px}
+.mtools .bad{color:var(--bad);font-family:var(--sans)}
+.mtry{display:flex;flex-direction:column;gap:6px}.mtry textarea{font-family:var(--mono);font-size:12px}
+.mout{margin:0;font-family:var(--mono);font-size:11.5px;background:var(--well);border-radius:5px;padding:8px 10px;max-height:30vh;overflow:auto;white-space:pre-wrap;color:#c9d2db}
+.mnote{font-size:12px;color:var(--muted);margin:0}
+#mMsg{white-space:pre-wrap;max-height:9em;overflow:auto}
+.expose{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:2px 0 8px}.exnote{margin:-4px 0 8px;font-size:12px;color:var(--warn,#d9a441)}.expose code{font-family:var(--mono);font-size:11.5px}
 .aview{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
 .atabs{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 8px}
 .atabs h4{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:10px 8px 6px}
@@ -196,7 +208,7 @@ dialog.zoom img{width:100%;display:block;image-rendering:pixelated}
 <body>
 <header class="top">
   <h1>TEM Workbench</h1>
-  <div class="views" role="tablist" aria-label="View"><button id="vFn" role="tab" aria-pressed="true">Functions</button><button id="vAl" role="tab" aria-pressed="false">Alignments</button></div>
+  <div class="views" role="tablist" aria-label="View"><button id="vFn" role="tab" aria-pressed="true">Functions</button><button id="vAl" role="tab" aria-pressed="false">Alignments</button><button id="vMcp" role="tab" aria-pressed="false">MCP tools</button></div>
   <span class="chip" id="conn">connecting…</span>
   <div class="strip" id="strip"></div>
   <div class="acts">
@@ -244,6 +256,36 @@ dialog.zoom img{width:100%;display:block;image-rendering:pixelated}
 <div class="aview" id="viewAl" hidden>
   <nav class="atabs" id="atabs" role="tablist" aria-label="Alignments"></nav>
   <section class="apane" id="apane"></section>
+</div>
+
+<div class="mview" id="viewMcp" hidden>
+  <section class="col code" aria-label="MCP tool code">
+    <div class="codebar">
+      <span class="path" id="mPath">—</span>
+      <span class="dirty" id="mDirty" hidden>● unsaved</span>
+      <button id="mRevert" disabled>Revert</button>
+      <button id="mReset" title="Delete your copy: the MCP server runs the twin's own tools again">Use the twin's code</button>
+      <button id="mSave" class="primary" disabled title="Save (Ctrl/Cmd+S); the app restarts the MCP server">Save</button>
+    </div>
+    <div class="codemsg" id="mMsg"></div>
+    <div class="editor" id="mEditor"></div>
+  </section>
+  <section class="col mside" aria-label="Tools of the MCP server">
+    <div class="mhead"><b>Tools the assistant gets</b><span class="mono" id="mUrl"></span><button id="mRefresh">Refresh</button></div>
+    <div class="mtools" id="mTools"></div>
+    <div class="mtry">
+      <label for="mTool"><b>Try a tool</b> on the twin, as the assistant would</label>
+      <select id="mTool"></select>
+      <textarea id="mArgs" rows="5" spellcheck="false" aria-label="Arguments (JSON)">{}</textarea>
+      <div class="runbar" style="margin:0"><button class="primary" id="mRun">Run</button><span class="st" id="mRunSt"></span></div>
+      <pre class="mout" id="mOut" hidden></pre>
+    </div>
+    <details id="mLogBox"><summary>MCP server output (print, errors)</summary><pre class="mout" id="mLog"></pre></details>
+    <p class="mnote">On the left is the code of the twin's MCP tools (<code>mcp_server.py</code>). Save keeps your copy in
+      the app's data folder and the app restarts the MCP server. Workbench functions with <b>Expose to MCP</b> ticked
+      are added as <code>wb_…</code> tools without a restart of the MCP server; the assistant sees a new
+      <code>wb_…</code> tool after it is restarted (control panel, Restart).</p>
+  </section>
 </div>
 
 <dialog id="newDlg">
@@ -378,12 +420,24 @@ function showFn(id, keepValues){
   $("fnPane").className = "fn";
   $("fnPane").innerHTML = `<h2>${esc(f.name)}</h2>
     <div class="meta"><span>${esc(f.category)}</span><span>${esc(f.file.split("/").pop())}:${f.span[0]}</span>${origin}${f.twin_only ? '<span class="tag twin">twin only</span>' : ""}</div>
+    <label class="expose" title="${f.mcp ? "Turned on in the code: @function(..., mcp=True)" : "The assistant gets this function as its own MCP tool"}"><input type="checkbox" id="exposeChk" ${f.exposed ? "checked" : ""} ${f.mcp ? "disabled" : ""}> Expose to MCP as <code>${esc(f.tool)}</code></label>
+    <p class="exnote" id="exposeNote" hidden></p>
     ${f.doc ? `<p class="doc">${esc(f.doc.replace(/([^\n])\n(?![\n])/g, "$1 "))}</p>` : ""}
     ${f.params.length ? `<div class="form">${f.params.map(field).join("")}</div>` : ""}
     <div class="runbar"><button class="primary" id="runBtn" title="Ctrl/Cmd+Enter">Run</button><button class="danger" id="stopBtn" disabled>Stop</button><span class="st" id="runSt"></span></div>
     <div class="prog"><i id="progBar"></i></div>`;
   if (prev) f.params.forEach(p => { if (prev[p.name] !== undefined) setVal(p, prev[p.name]); });
   $("runBtn").onclick = run;
+  $("exposeChk").onchange = async e => {
+    const on = e.target.checked, r = await api("/api/mcp/expose", {id: f.id, on});
+    if (!r || r.error){ e.target.checked = !on; alert((r && r.error) || "Could not change it."); return; }
+    f.exposed = on;
+    // the MCP server has it now; the assistant reads its tools when it starts (it is not told of a change)
+    $("exposeNote").hidden = false;
+    $("exposeNote").textContent = on
+      ? `Added to the MCP server as ${f.tool}. The assistant reads its tools when it starts: restart the assistant (control panel, Restart) to use it in chat.`
+      : `Removed from the MCP server. The assistant drops ${f.tool} when it is restarted.`;
+  };
   $("stopBtn").onclick = stop;
   openFile(f.file, f.span);
   updateRunButtons();
@@ -563,12 +617,13 @@ $("newDlg").addEventListener("close", async () => {
 // The hackathon app has no automatic alignment here (Meng 2026-12-04): no Check/Align, no "Run all steps".
 let ASTEPS = [], aSel = null, aStatus = {}, aVals = {}, aJob = null, aLive = false;
 function setView(v){
-  $("viewFn").hidden = v !== "fn"; $("viewAl").hidden = v !== "al";
-  $("vFn").setAttribute("aria-pressed", v === "fn"); $("vAl").setAttribute("aria-pressed", v === "al");
+  $("viewFn").hidden = v !== "fn"; $("viewAl").hidden = v !== "al"; $("viewMcp").hidden = v !== "mcp";
+  $("vFn").setAttribute("aria-pressed", v === "fn"); $("vAl").setAttribute("aria-pressed", v === "al"); $("vMcp").setAttribute("aria-pressed", v === "mcp");
+  if (v === "mcp"){ if (!mInfo) mLoad(); else if (mcm.refresh) setTimeout(() => mcm.refresh(), 0); mRefreshTools(); }
   try { localStorage.setItem("wbView", v); } catch(e){}
   if (v === "al" && !ASTEPS.length) loadSteps();
 }
-$("vFn").onclick = () => setView("fn"); $("vAl").onclick = () => setView("al");
+$("vFn").onclick = () => setView("fn"); $("vAl").onclick = () => setView("al"); $("vMcp").onclick = () => setView("mcp");
 async function loadSteps(){
   const r = await api("/api/align/steps"); ASTEPS = r.steps || [];
   renderATabs(); if (!aSel) selectA(ASTEPS.length ? ASTEPS[0].id : "_saved");
@@ -672,8 +727,103 @@ async function renderSaved(){
   const ns = $("noStart"); if (ns) ns.onclick = async e => { e.preventDefault(); await api("/api/align/startup", {name: null}); renderSaved(); };
 }
 
+// ================= MCP tools view: the MCP server's tool code, its tools, and trying one =================
+let mcm = null, mSaved = "", mInfo = null, mTools = [];
+function mInitEditor(){
+  if (mcm) return;
+  const host = $("mEditor");
+  if (window.CodeMirror){
+    mcm = CodeMirror(host, {mode: "python", lineNumbers: true, indentUnit: 4, matchBrackets: true, tabSize: 4,
+                            extraKeys: {Tab: c => c.replaceSelection("    "), "Ctrl-S": mSave, "Cmd-S": mSave}});
+    mcm.on("change", mDirty);
+  } else {
+    const ta = document.createElement("textarea"); ta.className = "fallback"; ta.spellcheck = false; host.appendChild(ta);
+    ta.addEventListener("input", mDirty);
+    mcm = {getValue: () => ta.value, setValue: v => { ta.value = v; }, refresh(){}};
+  }
+}
+function mDirty(){ const d = mInfo && mcm.getValue() !== mSaved; $("mDirty").hidden = !d; $("mRevert").disabled = !d; $("mSave").disabled = !d || !mInfo.editable; }
+function mMsg(t, cls = ""){ $("mMsg").textContent = t || ""; $("mMsg").className = "codemsg " + cls; }
+function mStatusText(s){
+  if (!s) return ["", ""];
+  const when = new Date(s.time * 1000).toLocaleTimeString();
+  return s.ok ? [`${when}: ${s.restarted ? "MCP server restarted with this code." : "Saved; the MCP server starts with this code next time."}`, "ok"]
+              : [`${when}: the MCP server did not start with this code. ${s.error || ""}\n${(s.log || "").trim().split("\n").slice(-8).join("\n")}`, "bad"];
+}
+async function mLoad(keepMsg){
+  mInitEditor();
+  const r = await api("/api/mcp/source");
+  if (r.error){ mMsg(r.error, "bad"); return; }
+  mInfo = r; mSaved = r.source; mcm.setValue(r.source); if (mcm.refresh) setTimeout(() => mcm.refresh(), 0);
+  $("mPath").textContent = (r.edited ? "your copy: " : "the twin's code: ") + r.path;
+  $("mReset").disabled = !r.edited || !r.editable;
+  if (!keepMsg){ const [t, c] = r.editable ? mStatusText(r.status) : ["Read only: open this Workbench from the app to change the MCP tools.", ""]; mMsg(t, c); }
+  mDirty();
+}
+async function mWaitRestart(t0){
+  for (let i = 0; i < 120; i++){
+    await new Promise(res => setTimeout(res, 1000));
+    const r = await api("/api/mcp/source");
+    if (r.status && r.status.time >= t0 - 1){ const [t, c] = mStatusText(r.status); mMsg(t, c); mRefreshTools(); return; }
+  }
+  mMsg("Saved. The app has not reported a restart; is this Workbench open from the app?", "bad");
+}
+async function mSave(){
+  if (!mInfo || $("mSave").disabled) return;
+  const r = await api("/api/mcp/source", {source: mcm.getValue()});
+  if (!r.saved){ mMsg(r.error || "Not saved.", "bad"); return; }
+  mSaved = mcm.getValue(); mMsg("Saved. Restarting the MCP server…");
+  await mLoad(true); mWaitRestart(r.time);
+}
+$("mSave").onclick = mSave;
+$("mRevert").onclick = () => { mcm.setValue(mSaved); mDirty(); };
+$("mReset").onclick = async () => {
+  if (!confirm("Delete your copy of the MCP tool code? The MCP server then runs the twin's own tools again.")) return;
+  const r = await api("/api/mcp/reset", {});
+  if (!r.saved){ mMsg(r.error || "Not reset.", "bad"); return; }
+  mMsg("Reset. Restarting the MCP server…"); await mLoad(true); mWaitRestart(r.time);
+};
+async function mRefreshTools(){
+  $("mTools").innerHTML = '<div><span>asking the MCP server…</span></div>';
+  const r = await api("/api/mcp/tools");
+  $("mUrl").textContent = r.url || "";
+  if (!r.ok){ mTools = []; $("mTools").innerHTML = `<div class="bad">${esc(r.error)}</div>`; $("mTool").innerHTML = ""; return; }
+  mTools = r.tools;
+  $("mTools").innerHTML = mTools.map(t => `<div title="${esc(t.description)}">${esc(t.name)}${t.workbench ? ' <span class="tag user">Workbench</span>' : ""}<span>${esc((t.description || "").split("\n")[0].slice(0, 90))}</span></div>`).join("") || "<div><span>no tools</span></div>";
+  const cur = $("mTool").value;
+  $("mTool").innerHTML = mTools.map(t => `<option ${t.name === cur ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  mArgsFor();
+}
+function mArgsFor(){
+  const t = mTools.find(x => x.name === $("mTool").value); if (!t) return;
+  const props = (t.schema && t.schema.properties) || {}, ex = {};
+  Object.entries(props).forEach(([k, v]) => { if (v.default !== undefined && v.default !== null) ex[k] = v.default; });
+  $("mArgs").value = JSON.stringify(ex, null, 1);
+}
+$("mTool").onchange = mArgsFor;
+async function mLogTick(){
+  if ($("viewMcp").hidden || !$("mLogBox").open) return;
+  const r = await api("/api/mcp/log"), el = $("mLog"), end = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+  if (r && el.textContent !== r.log){ el.textContent = r.log || "(no output yet)"; if (end) el.scrollTop = el.scrollHeight; }
+}
+$("mLogBox").addEventListener("toggle", mLogTick);
+setInterval(mLogTick, 2000);
+$("mRefresh").onclick = mRefreshTools;
+$("mRun").onclick = async () => {
+  let args; try { args = JSON.parse($("mArgs").value || "{}"); } catch(e){ $("mRunSt").textContent = "Arguments are not valid JSON."; return; }
+  $("mRun").disabled = true; $("mRunSt").textContent = "running…"; $("mOut").hidden = true;
+  try {
+    const r = await api("/api/mcp/call", {tool: $("mTool").value, args});
+    $("mRunSt").textContent = r.ok ? "done" : "error";
+    $("mOut").textContent = r.error ? r.error : JSON.stringify(r.data ?? r.content, null, 1);
+    $("mOut").hidden = false;
+  } finally { $("mRun").disabled = false; }
+};
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s" && !$("viewMcp").hidden){ e.preventDefault(); e.stopImmediatePropagation(); mSave(); } }, true);
+
 initEditor();
-try { if (localStorage.getItem("wbView") === "al") setView("al"); } catch(e){}
+window.addEventListener("hashchange", () => { if (location.hash === "#mcp") setView("mcp"); });
+try { const v = location.hash === "#mcp" ? "mcp" : location.hash === "#al" ? "al" : localStorage.getItem("wbView"); if (v === "al" || v === "mcp") setView(v); } catch(e){}
 loadTree(false).then(() => {
   const first = TREE[0] && TREE[0].functions[0];
   if (first) showFn(first.id);

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const plugin = new URL('../../docs/plugin-examples/tango-twins/', import.meta.url)
 const read = path => readFile(new URL(path, plugin), 'utf8')
@@ -56,7 +57,8 @@ test('the Tango port defaults to 10010 and local addresses follow a new port', a
 test('the device server says when its port is taken', async t => {
   const { createServer } = await import('node:net')
   const { spawnSync } = await import('node:child_process')
-  const python = process.env.EDMORE_TEST_PYTHON || 'python3'
+  // On Windows `python3` is usually the Microsoft Store stub (exit 9009, no output).
+  const python = process.env.EDMORE_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
   const blocker = createServer().listen(0, '127.0.0.1')
   await new Promise(resolve => blocker.once('listening', resolve))
   t.after(() => blocker.close())
@@ -65,8 +67,8 @@ test('the device server says when its port is taken', async t => {
 tree = ast.parse(open(sys.argv[1]).read())
 exec(compile(ast.Module([n for n in tree.body if getattr(n, 'name', '') == 'port_free'], []), 'port_free', 'exec'))
 print(port_free(int(sys.argv[2])))`
-  const result = spawnSync(python, ['-c', script, new URL('tango_server.py', plugin).pathname, String(blocker.address().port)], { encoding: 'utf8' })
-  if (result.error) { t.skip('no python'); return }
+  const result = spawnSync(python, ['-c', script, fileURLToPath(new URL('tango_server.py', plugin)), String(blocker.address().port)], { encoding: 'utf8' })
+  if (result.error || result.status === 9009) { t.skip('no python'); return }
   assert.equal(result.stdout.trim(), 'False', result.stderr)
 })
 
@@ -79,7 +81,7 @@ test('the settings page serves its files and refuses requests from other sites',
   const folder = await mkdtemp(join(tmpdir(), 'tango-page-'))
   t.after(() => rm(folder, { recursive: true, force: true }))
   const calls = []
-  const handler = settingsPage({ setup: { devicesFolder: folder }, original: new URL('twin_devices.py', plugin).pathname,
+  const handler = settingsPage({ setup: { devicesFolder: folder }, original: fileURLToPath(new URL('twin_devices.py', plugin)),
     read: () => ({ settings: { mode: 'tool' }, status: { phase: 'ready' } }), save: async value => value, restart: async () => {},
     call: async args => { calls.push(args); return { commands: {}, attributes: [] } }, python: () => '' })
   const server = createServer((req, res) => { if (req.url.startsWith('/plugins/tango-twins')) void handler(req, res); else res.end() })

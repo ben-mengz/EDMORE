@@ -58,9 +58,10 @@ class Param:
 
 
 class FunctionInfo:
-    def __init__(self, fn, category, name, params, doc, twin_only, file, source_obj, fid, danger):
+    def __init__(self, fn, category, name, params, doc, twin_only, file, source_obj, fid, danger, mcp=False):
         self.fn, self.category, self.name, self.params, self.doc = fn, category, name, params, doc
         self.twin_only, self.file, self.source_obj, self.id, self.danger = twin_only, file, source_obj, fid, danger
+        self.mcp = mcp                               # offered as an MCP tool by the code itself (mcp_tools.py)
 
     def describe(self, ctx=None):
         try:
@@ -80,7 +81,7 @@ class FunctionInfo:
             params.append(q)
         return {"id": self.id, "category": self.category, "name": self.name, "doc": self.doc, "params": params,
                 "twin_only": self.twin_only, "danger": self.danger, "file": str(src_file), "span": span,
-                "origin": origin_of(src_file)}
+                "origin": origin_of(src_file), "mcp": self.mcp}
 
 
 def origin_of(path):
@@ -126,7 +127,7 @@ def _params_of(fn, hints):
 _loading = threading.local()
 
 
-def function(category, title=None, /, *, doc=None, twin_only=False, source=None, id=None, danger=False, **hints):
+def function(category, title=None, /, *, doc=None, twin_only=False, source=None, id=None, danger=False, mcp=False, **hints):
     """Register a workbench function. Keyword arguments other than the options are Param hints by parameter name.
 
     category   group in the function tree (e.g. "Illumination", "Machine learning")
@@ -134,6 +135,7 @@ def function(category, title=None, /, *, doc=None, twin_only=False, source=None,
     doc        description (default: the docstring)
     twin_only  uses twin-only calls (sample, ground truth); hidden as unavailable on a real microscope
     danger     ask for confirmation before running (e.g. HT off)
+    mcp        offer it as an MCP tool (wb_<id>); the Workbench's "Expose to MCP" does the same without code
     source     object whose source the code view shows (default: the function itself)
     id         explicit id (default: <file stem>.<function name>)
     """
@@ -141,7 +143,7 @@ def function(category, title=None, /, *, doc=None, twin_only=False, source=None,
         file = getattr(_loading, "file", None) or inspect.getsourcefile(fn)
         fid = id or "%s.%s" % (Path(file).stem, fn.__name__)
         info = FunctionInfo(fn, category, title or fn.__name__.replace("_", " ").capitalize(), _params_of(fn, hints),
-                            inspect.cleandoc(doc or fn.__doc__ or ""), twin_only, file, source or fn, fid, danger)
+                            inspect.cleandoc(doc or fn.__doc__ or ""), twin_only, file, source or fn, fid, danger, mcp)
         bucket = getattr(_loading, "bucket", None)
         if bucket is not None:
             bucket.append(info)

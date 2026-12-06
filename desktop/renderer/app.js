@@ -2,13 +2,11 @@ import { messages, explain } from '../locale.mjs'
 import { contributorsOf } from '../contributors.mjs'
 import { skillsView } from './skills.js'
 import { mcpEditor } from './mcp.js'
-import { toolEditor } from './tools.js'
 const $ = id => document.getElementById(id)
 let busy = false, current, language = 'en', inventory, pluginBusy = false, pluginNotice = '', ports, defaults, python = ''
 const t = key => messages(language)[key] ?? key
 const say = error => explain(error?.message ?? error, language)
 const mcpSettings = mcpEditor($('mcp-settings'), { list: () => window.edmore.mcp('list'), save: value => window.edmore.mcp('save', value), language: () => language })
-const tools = toolEditor({ call: (operation, value) => window.edmore.tools(operation, value), t: key => t(key), say, onLog: window.edmore.onToolLog })
 function showError(error) { $('error').hidden = false; $('error').textContent = say(error) }
 const node = (tag, text, parent) => { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; parent?.append(el); return el }
 
@@ -27,7 +25,7 @@ function translate(id) {
 // The rows of a twin card: every port with what it is for, and a copy button for its address.
 const portRows = key => [
   ['api', t(`portApi_${key}`), port => `127.0.0.1:${port}`, t(`portApiHint_${key}`)],
-  ...(key === 'sem' ? [['page', t('portPage'), port => `http://127.0.0.1:${port}/`, t('portPageHint')]] : []),
+  ['page', t('portPage'), port => `http://127.0.0.1:${port}/`, t('portPageHint')],
   ['workbench', t('portWorkbench'), port => `http://127.0.0.1:${port}/`, t('portWorkbenchHint')],
   ['mcp', t('portMcp'), port => `http://127.0.0.1:${port}/mcp`, t('portMcpHint')],
 ]
@@ -56,6 +54,7 @@ function renderTwinCard(key, state = { phase: 'stopped' }, builtin) {
   const instrument = key === 'tem' ? (ports?.tem?.instrument ?? 'titan_3217') : undefined
   const which = instrument ? ` (${t(`instrument_${instrument}`).replace(/\s*[（(].*$/, '')})` : ''
   card.querySelector('.twin-contributors').textContent = `${t('twinContributors')}${which}: ${contributorsOf(key, instrument).join(', ')}`
+  renderTwinView(card, key)
   const error = card.querySelector('.twin-error')
   error.hidden = !(state.error || state.mcpError); error.textContent = say(state.error || state.mcpError || '')
   card.querySelector('[data-twin-op=open]').disabled = phase === 'starting'
@@ -63,6 +62,52 @@ function renderTwinCard(key, state = { phase: 'stopped' }, builtin) {
   const toggle = card.querySelector('[data-twin-op=toggle]')
   toggle.textContent = t(['running', 'starting'].includes(phase) ? 'stopTwin' : 'startTwin'); toggle.disabled = phase === 'starting'
   toggle.dataset.next = ['running', 'starting'].includes(phase) ? 'stop' : 'start'
+}
+
+// The twin window's UI layout and floating panels, chosen on its card before it opens (the window has no layout menu).
+// A change is saved at once; an open window loads its page again in it.
+const viewStatus = {}   // the last layout change's answer per twin, kept when the card is drawn again
+function renderTwinView(card, key) {
+  const box = card.querySelector('.twin-view')
+  if (!ports?.[key] || box.contains(document.activeElement)) return
+  box.replaceChildren()
+  // TEM: which microscope, chosen only here (Meng 2026-12-06, not under Twins & ports); a change restarts the TEM twin
+  let instrument
+  if (key === 'tem') {
+    const label = node('label', undefined, box); label.className = 'twin-layout'
+    node('span', t('temInstrument'), label)
+    instrument = node('select', undefined, label); instrument.name = 'tem-instrument'
+    for (const id of temInstruments) { const option = node('option', t(`instrument_${id}`), instrument); option.value = id }
+    instrument.value = ports.tem.instrument ?? temInstruments[0]
+    // Short names in the select (a long one is cut off on the card); what each one is goes in a note below it.
+    const note = node('small', t(`instrumentNote_${instrument.value}`), box); note.className = 'twin-instrument-note'
+    instrument.title = `${t(`instrument_${instrument.value}`)}: ${note.textContent}`
+    instrument.addEventListener('change', () => { note.textContent = t(`instrumentNote_${instrument.value}`) })
+  }
+  const layout = node('label', undefined, box); layout.className = 'twin-layout'
+  node('span', t('twinLayout'), layout)
+  const select = node('select', undefined, layout)
+  for (const id of twinLayouts[key]) { const option = node('option', t(`layout_${key}_${id}`), select); option.value = id }
+  select.value = ports[key].layout ?? 'twin'
+  const float = node('label', undefined, box); float.className = 'check'
+  const tick = node('input', undefined, float); tick.type = 'checkbox'; tick.checked = ports[key].float === true
+  node('span', t('twinFloatShort'), float)
+  node('small', t(`twinLayoutHint_${key}`), box)
+  const status = node('small', viewStatus[key] ?? '', box); status.setAttribute('role', 'status')
+  const show = text => { viewStatus[key] = text; const now = card.querySelector('.twin-view [role=status]'); if (now) now.textContent = text }
+  const controls = [select, tick, instrument].filter(Boolean)
+  const save = async () => {
+    controls.forEach(c => { c.disabled = true }); show(t('working'))
+    try {
+      const value = JSON.parse(JSON.stringify(ports)); value[key].layout = select.value; value[key].float = tick.checked
+      if (instrument) value.tem.instrument = instrument.value
+      const saved = await window.edmore.twins('savePorts', value)
+      ports = saved.ports
+      show(t(saved.restarted === false ? 'layoutSaved' : 'instrumentSaved'))
+    } catch (error) { show(say(error)) }
+    finally { controls.forEach(c => { c.disabled = false }) }
+  }
+  for (const c of controls) c.onchange = save
 }
 
 function render(state) {
@@ -96,13 +141,14 @@ function render(state) {
   const builtin = Object.fromEntries((state.builtinMcp ?? []).map(row => [row.id, row]))
   renderTwinCard('tem', state.twin, builtin.tem_twin)
   renderTwinCard('sem', state.semTwin, builtin.sem_twin)
-  tools.state({ tem: state.twin, sem: state.semTwin })
   $('updated').textContent = new Date().toLocaleTimeString(language === 'zh' ? 'zh-CN' : 'en-GB')
 }
 
 // Twins & ports: one field per port, and how to connect other harnesses.
-const portFields = { tem: ['api', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
+const portFields = { tem: ['api', 'page', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
 const temInstruments = ['titan_3217', 'talos_f200x']
+// The twin pages' UI layouts (ports.mjs twinLayouts): chosen here, the twin windows have no layout menu.
+const twinLayouts = { tem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tfs', 'random'], sem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tescan', 'tfs', 'random'] }
 function renderPorts() {
   if (!ports) return
   const form = $('ports'); form.replaceChildren()
@@ -116,21 +162,12 @@ function renderPorts() {
       input.name = `${key}.${field}`; input.value = ports[key][field]
       node('small', `${labels[field][1]} · ${t('portsDefaults')}: ${defaults?.[key]?.[field] ?? ''}`, label)
     }
-    if (key === 'tem') {                      // which microscope the TEM twin stands for (saving restarts it)
-      const label = node('label', undefined, box)
-      node('span', t('temInstrument'), label)
-      const select = node('select', undefined, label); select.name = 'tem.instrument'
-      for (const id of temInstruments) { const option = node('option', t(`instrument_${id}`), select); option.value = id }
-      select.value = ports.tem.instrument ?? temInstruments[0]
-      node('small', t('temInstrumentHint'), label)
-    }
   }
   const actions = node('div', undefined, form); actions.className = 'actions'
   const submit = node('button', t('portsSave'), actions); submit.type = 'submit'; submit.className = 'primary'
   const reset = node('button', t('portsDefaults'), actions); reset.type = 'button'
   reset.onclick = () => {
     for (const key of ['tem', 'sem']) for (const field of portFields[key]) form.elements[`${key}.${field}`].value = defaults[key][field]
-    form.elements['tem.instrument'].value = defaults.tem.instrument ?? temInstruments[0]
   }
   const status = node('span', '', actions); status.id = 'ports-status'; status.setAttribute('role', 'status')
   const tem = `http://127.0.0.1:${ports.tem.mcp}/mcp`, sem = `http://127.0.0.1:${ports.sem.mcp}/mcp`
@@ -154,9 +191,10 @@ $('ports').addEventListener('submit', async event => {
   event.preventDefault()
   const form = event.target, value = {}
   for (const key of ['tem', 'sem']) { value[key] = {}; for (const field of portFields[key]) value[key][field] = Number(form.elements[`${key}.${field}`].value) }
-  value.tem.instrument = form.elements['tem.instrument'].value
+  value.tem.instrument = ports.tem.instrument      // the microscope, layout and floating panels are chosen on the Overview cards
+  for (const key of ['tem', 'sem']) { value[key].layout = ports[key].layout; value[key].float = ports[key].float }
   $('ports-status').textContent = t('working')
-  try { ports = (await window.edmore.twins('savePorts', value)).ports; renderPorts(); $('ports-status').textContent = t('portsSaved') }
+  try { const saved = await window.edmore.twins('savePorts', value); ports = saved.ports; renderPorts(); $('ports-status').textContent = t(saved.restarted === false ? 'layoutSaved' : 'portsSaved') }
   catch (error) { $('ports-status').textContent = say(error) }
 })
 
@@ -220,7 +258,6 @@ function selectTab(name) {
   if (name === 'plugins') void pluginAction('list')
   if (name === 'skills') void skillsView.open()
   if (name === 'mcp') void mcpSettings.open()
-  if (name === 'tools') void tools.open()
   if (name === 'twins') renderPorts()
 }
 document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => selectTab(button.dataset.tab)))
@@ -237,13 +274,18 @@ document.querySelectorAll('.twin-card').forEach(card => card.addEventListener('c
   if (!button) return
   const twin = card.dataset.twin
   let operation = button.dataset.twinOp
-  if (operation === 'edit') { tools.select(twin); selectTab('tools'); return }
+  const view = operation === 'edit' ? 'mcp' : undefined     // Edit MCP tools: the Workbench's MCP tools tab
+  if (operation === 'edit') operation = 'workbench'
   if (operation === 'toggle') operation = button.dataset.next
   button.disabled = true
-  try { const result = await window.edmore.twins(operation, { twin }); if (result && result.ok === false) showError(result.error) }
+  try { const result = await window.edmore.twins(operation, { twin, view }); if (result && result.ok === false) showError(result.error) }
   catch (error) { showError(error) }
   finally { button.disabled = false }
 }))
+document.querySelector('[data-workbench-mcp]')?.addEventListener('click', async event => {
+  try { const result = await window.edmore.twins('workbench', { twin: event.currentTarget.dataset.workbenchMcp, view: 'mcp' }); if (result && result.ok === false) showError(result.error) }
+  catch (error) { showError(error) }
+})
 $('plugins-refresh').addEventListener('click', () => pluginAction('list'))
 $('plugin-pick').addEventListener('click', async () => {
   const path = await window.edmore.plugins('pick')

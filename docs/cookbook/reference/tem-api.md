@@ -15,11 +15,11 @@ The TEM twin's server on port `7524` answers every call of the Thermo Fisher Aut
 
 210 of 319 members are simulated. Members are listed by their Python names; `m` is the connected `TemMicroscopeClient`. *Objects* sections are the objects that calls return, for example `m.detectors.get_camera_detector(CameraType.BM_CETA)`.
 
-The app's twin has no STEM mode, and so no EDS. The STEM, scanning-detector and EDS calls are listed because the server knows them, but they give no STEM data in this app.
+STEM and EDS (both microscopes) use the Talos F200X values and are not calibrated against a real microscope: the calls work and return simulated data, but probe size, current, counts and the image scale are not those of the real instruments.
 
 ## Refused like on the real instrument
 
-The instrument profile (Control panel → **Twins & ports**: Titan 300 by default, or Talos F200X) makes the server refuse what that microscope's server refuses, with the same `ApplicationServerException` text. From `tem_twin3/server_profile.py`:
+The instrument profile (Control panel → **Overview**, TEM card → **Microscope**: Titan 300 by default, or Talos F200X) makes the server refuse what that microscope's server refuses, with the same `ApplicationServerException` text. From `tem_twin3/server_profile.py`:
 
 - Two condenser lenses (Talos): `optics.beam_diameter` and `optics.illumination_mode` are refused; the beam size follows `optics.intensity`.
 - `optics.convergence_angle` is refused outside STEM where the profile says so.

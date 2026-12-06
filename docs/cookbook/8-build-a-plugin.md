@@ -1,6 +1,6 @@
 # 8. Build your own plugin, step by step
 
-[Cookbook](README.md) · Previous: [7. Give a plugin its own page](7-plugin-page.md)
+[Cookbook](README.md) · Previous: [7. Give a plugin its own page](7-plugin-page.md) · Next: [9. Free lens control of the TEM twin](9-free-lens-control.md)
 
 This recipe takes apart the Tango plugin of [recipe 6](6-tango.md),
 [`docs/plugin-examples/tango-twins`](../plugin-examples/tango-twins), file by file, so you can build a plugin like
@@ -151,6 +151,12 @@ defineTool({
   `{ type: 'image', data: <base64>, mimeType: 'image/png' }`, plus a text block with the call. The app then shows
   the picture on the tool's card and keeps it in the Data panel. `render` (with `withoutPicture`) gives the model the
   text only, so the picture does not fill its context; it can open the file with `read_image` if it needs to look.
+
+  Any tool's pictures reach the Data panel, from a plugin or from any MCP server, without the tool doing anything
+  special. The assistant keeps image blocks, embedded image resources, `data:image/...;base64,` strings and bare
+  base64 PNG, JPEG, WebP or GIF anywhere in the text or JSON, and absolute paths of picture files the tool wrote
+  (`client/packages/backend/src/tool-pictures.ts`, at most 8 pictures of 20 MB per call). They also show on the tool's card.
+  An image block is still the best form: a model that reads images then sees the picture too.
 
 ## Step 5. Settings: install configuration and your own checks
 

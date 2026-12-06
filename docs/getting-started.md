@@ -1,6 +1,6 @@
 # Getting started
 
-[Documentation home](../README.md) · Next: [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+[Documentation home](../README.md) · Next: [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md)
 
 This guide takes you from the installer to asking the assistant to work with the two digital twins.
 
@@ -88,14 +88,13 @@ or **Quit Completely** stops everything.
 |---|---|
 | **Overview** | The assistant, and one card per twin with its status, every port, and **Open twin**, **Python Workbench**, **Edit MCP tools**, **Start/Stop twin**. Below them, one entry for each way to extend the assistant. |
 | **Twins & ports** | Change any port, and copy the snippets that connect other harnesses to the twins |
-| **Tool editor** | Edit the Python code each twin's MCP server exposes, and run a tool on the twin |
 | **MCP servers** | Switch each MCP server on or off, and connect your own |
 | **Plugins** | Install a Cordis plugin |
 | **Skills** | Import or write a skill |
 | **Models** | Use your own model |
 | **Settings** | The assistant's port |
 
-Every port, and how to use it, is in [Ports, MCP servers and the tool editor](twins-ports-and-tools.md).
+Every port, and how to use it, is in [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md).
 
 ## The twins
 
@@ -181,6 +180,6 @@ MCP tools, plugins and skills are kept.
 ## Next
 
 - [Cookbook](cookbook/README.md): worked examples for each way to use the app
-- [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+- [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md)
 - [Digital twins](digital-twin.md)
 - [Write your own plugin](cordis-plugins.md)

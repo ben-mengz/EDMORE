@@ -92,6 +92,22 @@ def on(obj, *methods):
     return deco
 
 
+# While free lens control is on (column_mode.py) the twin's own controls are locked: reads, acquisitions and the
+# configuration call (twin.column) keep working, every call that changes the twin is refused.
+_FREE_LENS_OPEN = ("Acquisition", "Service.AutoScript", "Service.System", "DynamicObjects.CameraDetector")
+_FREE_LENS_READS = ("Get", "Read", "Is", "Measure")
+
+
+def _free_lens_locked(key):
+    obj, method = key
+    if method.endswith("_GET") or method.startswith(_FREE_LENS_READS):
+        return False
+    if obj.startswith(_FREE_LENS_OPEN) or (obj == "Detectors" and method.startswith("Get")):
+        return False
+    from . import column_mode
+    return column_mode.active()
+
+
 def hid(v):
     return getattr(v, "id", v)
 
@@ -126,6 +142,9 @@ class TwinMicroscope:
         if key not in RETURN_TYPE and key not in _handlers:
             raise TwinApiError("Unknown AutoScript call %s.%s" % key)
         rt = RETURN_TYPE.get(key)
+        if _free_lens_locked(key):
+            raise TwinApiError("Free lens control is on: the twin's optics, stage and vacuum are locked. Stop it with "
+                               'configuration.get_value(\'twin.column={"stop": true}\') to use the twin again')
         handled, value = server_profile.intercept(self, key, args)   # the instrument's server refuses / answers
         if not handled:
             fn = _handlers.get(key)

@@ -26,8 +26,9 @@ html .tabbar{flex-wrap:wrap;overflow:visible}
 html .tabarea{container-type:inline-size}
 @container (max-width:600px){html .tabarea .ctl .grid2{grid-column:auto}}
 
-/* The right column stays put while the controls scroll. Below the screen (status, acquired images, NOMAD upload)
-   scrolls inside the column, under the screen. */
+/* The right column stays put while the controls scroll. Below the screen (status, NOMAD upload) scrolls inside the
+   column. The page itself (uikit.js) puts the screen and the acquired images side by side in a row (.lv-row) and sizes
+   the screen with its own grip, so the screen-frame rule below no longer matches there. */
 html .app > .screen-col{grid-column:2;grid-row:1 / span 3;position:sticky;top:8px;align-self:start;
   max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 html .screen-col > .screen-frame{position:sticky;top:0;z-index:2;flex:none}

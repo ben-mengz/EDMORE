@@ -1,6 +1,6 @@
 {
   "name": "edmore-desktop",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Microscopy Hackathon 3: the assistant with the TEM and SEM digital twins",
   "private": true,
   "type": "module",

@@ -1,10 +1,10 @@
-# Ports, MCP servers and the tool editor
+# Ports, MCP servers and the MCP tools
 
 [Documentation home](../README.md) · [Getting started](getting-started.md) · [Digital twins](digital-twin.md)
 
 The app runs two digital twins, a TEM and an SEM. Each twin has its own MCP server, built into the app. The assistant
 uses both servers, and any other harness on this computer can use them too. Each twin can also be driven directly
-through its own API. This page lists every port, shows how to connect other programs, and explains the tool editor.
+through its own API. This page lists every port, shows how to connect other programs, and explains how to edit the MCP tools.
 
 ## Ports
 
@@ -22,8 +22,8 @@ panel under **Twins & ports**. Saving restarts the twins whose ports changed, an
 | SEM | MCP server | `8001` | `http://127.0.0.1:8001/mcp` (streamable HTTP) |
 | | Assistant (workspace) | `7480` | set under **Settings** |
 
-The TEM twin's page runs inside the app window (**Open twin**), so it has no browser address. Its link between page and
-server uses a port the app chooses for each run.
+The TEM twin's page is a view of the twin's Python engine: the app window (**Open twin**), and any browser at
+`http://127.0.0.1:8770/` (the TEM twin page port) or the Workbench's `/twin`, all show the same microscope.
 
 If a port is already taken by another program, the twin's card on **Overview** says so and names the port. Choose
 another one under **Twins & ports**.
@@ -79,22 +79,33 @@ of its tools is refused. New conversations start with every server on.
 The TEM server also offers asyncroscopy's tool names (`AutoScriptMicroscope_set_fov`, `_acquire_scanned_image`, ...);
 see [cookbook recipe 6](cookbook/6-tango.md#the-tem-twins-asyncroscopy-tools).
 
-## Tool editor
+## Edit the MCP tools
 
-Control panel → **Tool editor** (or **Edit MCP tools** on a twin's card) opens the Python code each twin's MCP server
-exposes to the assistant and to other harnesses. It is the twin's own `mcp_server.py`. Every function decorated with
-`@mcp.tool` is one tool, and its docstring is the description the model reads.
+The tools each twin's MCP server gives the assistant (and other harnesses) are edited in that twin's Python Workbench,
+in its **MCP tools** tab. **Edit MCP tools** on a twin's card, or **Edit the twins' MCP tools** on Overview, opens it.
 
-1. Choose **TEM** or **SEM** at the top.
-2. Edit the code. `Ctrl+S` (`Cmd+S` on a Mac) or **Save & restart MCP** checks the syntax, saves your copy and restarts
-   that twin's MCP server. The twin and its simulation keep running.
-3. Under **Run a tool on the twin**, pick a tool. The arguments box is filled from the tool's parameters; change them
-   and select **Run**. The call goes through the MCP server, exactly as the assistant would make it, so the twin really
-   carries it out. Pictures are shown, and so is a traceback when the tool fails.
-4. **MCP server output** shows the server's log, including your `print()` output.
+**Your Workbench functions as tools.** In the Workbench's **Functions** view, tick **Expose to MCP** on a function.
+The MCP server offers it as a tool of its own, `wb_<function id>`, with the function's parameters and description,
+without a restart of the MCP server: it reads the Workbench functions again whenever a client lists or calls tools.
+The assistant reads a server's tools when it starts, so restart the assistant (control panel, **Restart**) to use a
+newly ticked function in chat; the Workbench says so under the tick. The ticks are kept
+in `mcp_tools.json` in the twin's functions folder (`workbench/tem`, `workbench/sem`); `@function(..., mcp=True)` in
+the code does the same.
+
+**The tool code.** The **MCP tools** tab shows the Python code of the twin's MCP server, the twin's own
+`mcp_server.py`. Every function decorated with `@mcp.tool` is one tool, and its docstring is the description the
+model reads.
+
+1. Edit the code. `Ctrl+S` (`Cmd+S` on a Mac) or **Save** checks the syntax and saves your copy. The app then restarts
+   that twin's MCP server, and the line above the code says whether it started (with the error when it did not). The
+   twin and its simulation keep running.
+2. On the right, **Tools the assistant gets** lists the server's tools. Under **Try a tool**, pick one; the arguments
+   box is filled from the tool's defaults. Change them and select **Run**. The call goes through the MCP server,
+   exactly as the assistant would make it, so the twin really carries it out.
+3. **MCP server output** shows the server's log, including your `print()` output.
 
 Your copy is saved in the app's data folder as `tools/tem_mcp_server.py` or `tools/sem_mcp_server.py`, and the MCP
-server uses it from then on, also after a restart or an app update. **Back to the original** deletes your copy.
+server uses it from then on, also after a restart or an app update. **Use the twin's code** deletes your copy.
 
 A new tool appears to the assistant after the restart that saving triggers, and to other harnesses the next time they
 list tools.
@@ -124,9 +135,9 @@ PowerShell's `&` in front of the quoted path, because PowerShell runs a quoted p
 ## Python Workbench
 
 Each twin also has a Python Workbench (**Python Workbench** on its card): every twin function as a Python script you
-can edit and run in the browser. It is separate from the tool editor. The Workbench runs scripts against the twin
-directly, while the tool editor changes what the MCP servers offer. The TEM MCP server can also run Workbench functions
-through its `list_workbench_functions` and `run_workbench_function` tools.
+can edit and run in the browser. Its **MCP tools** tab is where the MCP tools are edited (above), and **Expose to MCP**
+turns a Workbench function into a tool. The TEM MCP server can also run any Workbench function through its
+`list_workbench_functions` and `run_workbench_function` tools.
 
 Functions you make with **New function** are saved in the data folder (`workbench/tem`, `workbench/sem`) and kept
 across app updates. See the [Workbench recipe](cookbook/5-workbench.md).
@@ -139,7 +150,7 @@ The Workbench runs any Python you give it, without a login, so keep its port on 
 |---|---|
 | Ports, defaults and checks | [`desktop/ports.mjs`](../desktop/ports.mjs) |
 | One MCP server process per twin | [`desktop/twin-mcp.mjs`](../desktop/twin-mcp.mjs), launcher [`desktop/runtime/twin_mcp.py`](../desktop/runtime/twin_mcp.py) |
-| Tool editor (save, reset, Run) | [`desktop/tool-editor.mjs`](../desktop/tool-editor.mjs), client [`desktop/runtime/mcp_call.py`](../desktop/runtime/mcp_call.py), panel [`desktop/renderer/tools.js`](../desktop/renderer/tools.js) |
+| MCP tools tab and Expose to MCP | `workbench/mcp_tools.py` in [`tem_twin3`](../vendor/talos-twin/tem_twin3/workbench/mcp_tools.py) and [`sem_twin`](../vendor/sem-twin/sem_twin/workbench/mcp_tools.py); the app restarts the MCP server after a save ([`desktop/mcp-tools-watch.mjs`](../desktop/mcp-tools-watch.mjs), [`desktop/tool-editor.mjs`](../desktop/tool-editor.mjs)) |
 | Built-in servers in the assistant | `builtinMcpRows` and `pluginPatch` in [`desktop/plugins.mjs`](../desktop/plugins.mjs) |
 
 `twin_mcp.py` loads your edited copy as `<package>.mcp_server`, so its relative imports work as in the original.

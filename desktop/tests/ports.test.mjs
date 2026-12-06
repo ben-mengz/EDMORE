@@ -4,11 +4,11 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
-import { defaultPorts, portFree, readPorts, requireFree, savePorts, validatePorts } from '../ports.mjs'
+import { defaultPorts, onlyViewChanged, portFree, readPorts, requireFree, savePorts, validatePorts, viewQuery } from '../ports.mjs'
 import { builtinMcpRows, pluginPatch } from '../plugins.mjs'
 
 test('the defaults are the twins\' own ports', () => {
-  assert.deepEqual(validatePorts({}), { tem: { api: 7524, workbench: 8780, mcp: 8000, instrument: 'titan_3217' }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001 } })
+  assert.deepEqual(validatePorts({}), { tem: { api: 7524, page: 8770, workbench: 8780, mcp: 8000, instrument: 'titan_3217', layout: 'twin', float: false }, sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001, layout: 'twin', float: false } })
   assert.deepEqual(validatePorts({}), JSON.parse(JSON.stringify(defaultPorts)))
 })
 
@@ -22,6 +22,18 @@ test('ports are checked: a number from 1024 to 65535, every one different', () =
 test('the TEM twin stands for the Titan by default; the Talos can be chosen, nothing else', () => {
   assert.equal(validatePorts({ tem: { instrument: 'talos_f200x' } }).tem.instrument, 'talos_f200x')
   assert.throws(() => validatePorts({ tem: { instrument: '../x' } }), /instrumentInvalid/)
+})
+
+test('each twin window has a UI layout chosen before it opens, from that twin\'s own layouts', () => {
+  const value = validatePorts({ tem: { layout: 'jeol', float: true }, sem: { layout: 'tescan' } })
+  assert.deepEqual([value.tem.layout, value.tem.float, value.sem.layout, value.sem.float], ['jeol', true, 'tescan', false])
+  assert.throws(() => validatePorts({ tem: { layout: 'tescan' } }), /layoutInvalid:tem.tescan/)
+  assert.throws(() => validatePorts({ tem: { layout: '"><x' } }), /layoutInvalid/)
+  assert.equal(validatePorts({ tem: { float: 'yes' } }).tem.float, false)
+  assert.equal(viewQuery({ layout: 'zeiss', float: true }), 'skin=zeiss&float=1&layoutmenu=0')
+  assert.equal(viewQuery(), 'skin=twin&layoutmenu=0')
+  assert.equal(onlyViewChanged({ api: 1, layout: 'twin' }, { api: 1, layout: 'zeiss', float: true }), true)
+  assert.equal(onlyViewChanged({ api: 1, layout: 'twin' }, { api: 2, layout: 'zeiss' }), false)
 })
 
 test('ports are saved in the data folder and read back; a missing or broken file gives the defaults', async () => {

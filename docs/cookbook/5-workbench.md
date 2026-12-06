@@ -29,6 +29,11 @@ The Workbench runs any Python you give it, as you, without a login. That is why 
 - **Middle:** the selected function's description, a form built from its parameters, **Run** and **Stop**, and the
   **Output** of every run: tables, plots, images and log lines.
 - **Right:** the function's source. **Save** writes it and reloads the functions; **Revert** drops your changes.
+- **Expose to MCP** (under the function's name): the assistant gets this function as a tool of its own. See
+  [below](#let-the-assistant-run-your-function).
+
+**MCP tools** (next to **Alignments**) is where you change the tools the assistant gets: see
+[recipe 2](2-mcp.md#change-the-tools-the-assistant-gets).
 
 **Alignments** (next to **Functions**) is a separate view with one page per alignment step (for the SEM: focus,
 aperture alignment, stigmator centring, astigmatism, brightness/contrast; for the TEM: beam shift and C2 aperture
@@ -125,8 +130,20 @@ defocus. Tested at 58 kx with the beam spread (C2 0.55): the most contrast was a
 
 ## Let the assistant run your function
 
-The TEM MCP server can run every TEM Workbench function, yours included, through `list_workbench_functions` and
-`run_workbench_function`. So the assistant, or any MCP client, can call the defocus-contrast function above:
+Tick **Expose to MCP** under the function's name. The twin's MCP server then offers the function as a tool of its
+own, named `wb_` and the function's id (for the defocus-contrast function above:
+`wb_tem_defocus_contrast_defocus_contrast`), with the function's parameters, defaults and description. This works on
+both twins. The MCP server needs no restart: it reads the functions again whenever a client lists or calls tools, so
+**Try a tool** in the MCP tools tab has it at once. The assistant, though, reads the tools when it starts: restart it
+(control panel, **Restart**) and the new tool is there in chat (control panel → MCP servers → Check connections counts
+one more tool). The same goes for an edit to an exposed function, such as a new parameter, and for an untick.
+
+The ticks are kept in `mcp_tools.json` in your functions folder. In code, `@function(..., mcp=True)` does the same;
+the box is then ticked and cannot be unticked in the Workbench. The **MCP tools** tab lists the tools, with
+**Workbench** next to these, and **Try a tool** runs one as the assistant would.
+
+The TEM MCP server can also run every TEM Workbench function, exposed or not, through `list_workbench_functions` and
+`run_workbench_function`:
 
 ```python
 await tem.call_tool("run_workbench_function",

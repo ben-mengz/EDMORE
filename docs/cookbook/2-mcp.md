@@ -8,7 +8,7 @@ token and listen on `127.0.0.1` only.
 
 | Server | URL | Tools |
 |---|---|---|
-| `tem_twin` | `http://127.0.0.1:8000/mcp` | 17: `microscope_status`, `acquire_image`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `run_auto_function` (autofocus only; no auto alignment), `run_workbench_function`, ... (asyncroscopy's 14 `AutoScriptMicroscope_*` tools are off; [recipe 6](6-tango.md#the-tem-twins-asyncroscopy-tools)) |
+| `tem_twin` | `http://127.0.0.1:8000/mcp` | 22: `microscope_status`, `acquire_image`, `stem_mode`, `acquire_stem`, `eds_spectrum`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `run_auto_function` (autofocus only; no auto alignment), `run_workbench_function`, ... (asyncroscopy's 19 `AutoScriptMicroscope_*` tools are off; [recipe 6](6-tango.md#the-tem-twins-asyncroscopy-tools)) |
 | `sem_twin` | `http://127.0.0.1:8001/mcp` | 15: `microscope_status`, `acquire_image`, `set_imaging`, `set_beam`, `move_stage`, `auto_function`, `align`, `list_parameters`, ... |
 
 Both use streamable HTTP. Tools return JSON text, and pictures as PNG images. Every tool of both servers, with all
@@ -81,7 +81,7 @@ async with Client("http://127.0.0.1:8001/mcp") as sem:
 Output:
 
 ```text
-TEM MCP server: 18 tools: microscope_status, list_magnifications, acquire_image, measure_beam, ...
+TEM MCP server: 22 tools: microscope_status, list_magnifications, acquire_image, stem_mode, ...
 SEM MCP server: 15 tools: microscope_status, smartsem_get, list_parameters, acquire_image, ...
 
 TEM: SA 58000 x | beam blanked: False | column valves: Opened
@@ -118,12 +118,17 @@ await tem.call_tool("run_workbench_function",
 
 ## Change the tools the assistant gets
 
-The tools are plain Python in each twin's `mcp_server.py`. Control panel → **Tool editor** opens that code:
+There are two ways, both in the twin's [Python Workbench](5-workbench.md):
 
-1. Choose **TEM digital twin** or **SEM digital twin**.
-2. Add or change a function decorated with `@mcp.tool`. Its docstring is what the model reads.
-3. **Save & restart MCP** (`Ctrl+S`, on macOS `Cmd+S`). The syntax is checked first; the twin keeps running.
-4. Pick the tool under **Run a tool on the twin**, edit the arguments, and **Run**. The call goes through the MCP
+- **A Workbench function as a tool, without touching the MCP code:** tick **Expose to MCP** on the function. See
+  [recipe 5](5-workbench.md#let-the-assistant-run-your-function).
+- **Change the MCP tool code itself.** The tools are plain Python in each twin's `mcp_server.py`. **Edit MCP tools** on
+  the twin's card opens the Workbench's **MCP tools** tab with that code:
+
+1. Add or change a function decorated with `@mcp.tool`. Its docstring is what the model reads.
+2. **Save** (`Ctrl+S`, on macOS `Cmd+S`). The syntax is checked first; then the app restarts that twin's MCP server
+   and the message above the code says whether it started. The twin keeps running.
+3. On the right, under **Try a tool**, pick the tool, edit the arguments, and **Run**. The call goes through the MCP
    server, so the twin really does it. `print()` output appears under **MCP server output**.
 
 A tested example, a new TEM tool that moves the stage:
@@ -140,14 +145,10 @@ def nudge_stage(dx_um: float = 1.0) -> dict:
         return {"x_um_before": before * 1e6, "x_um_after": m.specimen.stage.position.x * 1e6}
 ```
 
-Running it with `{"dx_um": 2.5}` returned `{"x_um_before": 0.346, "x_um_after": 2.846}`. The same tool run with
-`{"dx_um": 5}` on Windows:
+Running it with `{"dx_um": 2.5}` returned `{"x_um_before": 0.346, "x_um_after": 2.846}`.
 
-![Tool editor: Run a tool on the twin, nudge_stage moved the stage by 5 µm](images/tool-editor-run.png)
-
- Your copy is saved in the
-data folder (`tools/tem_mcp_server.py`); **Back to the original** removes it. See
-[the tool editor](../twins-ports-and-tools.md#tool-editor) for details.
+Your copy is saved in the data folder (`tools/tem_mcp_server.py`); **Use the twin's code** removes it. See
+[Edit the MCP tools](../twins-ports-and-tools.md#edit-the-mcp-tools) for details.
 
 ## Next
 

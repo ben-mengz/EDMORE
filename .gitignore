@@ -22,3 +22,5 @@ dist/
 # Private deployment configuration and records
 edmore.deploy.env
 deployment/private/
+vendor/talos-twin/engine_check/freelens-shots/
+.ipynb_checkpoints/

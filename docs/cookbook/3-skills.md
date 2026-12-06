@@ -74,7 +74,14 @@ the whole folder, the way Claude Code does: the assistant loads `SKILL.md` first
   A link to the repository, a folder (`…/tree/…`) or a `SKILL.md` (`…/blob/…`) all work. The assistant calls
   `install_skill`; the conversation shows the skill's name, description and every file it brings, with **Install** and
   **Don't install**. Nothing is installed until you press **Install**. If the repository holds several skills, the
-  assistant asks which one.
+  assistant asks which one. For example, `Install this skill:
+  https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design` shows this card:
+
+  ![The install card for codebase-design](images/skill-install-card.png)
+
+  After **Install**, the assistant says where the skill went and which files it brought:
+
+  ![codebase-design installed under dsh/edmore/skills](images/skill-installed.png)
 - **In the control panel**: **Skills** → **Import folder / zip** (on Windows: **Import folder** or **Import zip**),
   choose the folder or the `.zip` (a GitHub *Download ZIP* works), and confirm.
 
@@ -90,9 +97,7 @@ is a whole folder: `SKILL.md`, a `references/` folder the instructions read step
    `Install this skill: https://github.com/Linwei-Chen/paper-deep-reader-skill/blob/main/SKILL.md`
 2. The assistant calls `install_skill`. A card shows **paper-deep-reader**, its own description (this skill's is in
    Chinese), its source, the files it brings (20 files, 201.7 KB, folded) and the scripts it may run, with
-   **Install** and **Don't install**. Press **Install**.
-
-   ![The install card for paper-deep-reader](images/skill-install-card.png)
+   **Install** and **Don't install**, like the card above. Press **Install**.
 
 3. Workspace **Settings → Skills** now lists `paper-deep-reader`.
 4. Check that the assistant can run the skill's script. Ask:
@@ -138,7 +143,7 @@ the autofocus brought the WD back from 5.447 mm to 5.409 mm (the true focus is a
 
 ## Tips
 
-- Try the steps yourself first, with the [tool editor's Run](2-mcp.md#change-the-tools-the-assistant-gets) or a
+- Try the steps yourself first, with the [Try a tool](2-mcp.md#change-the-tools-the-assistant-gets) in the Workbench's MCP tools tab or a
   short script, so you know each call works with those arguments.
 - If the assistant does not pick your skill, make the description closer to how people ask.
 - A skill can only use tools that exist. To add a tool, change the MCP code ([recipe 2](2-mcp.md#change-the-tools-the-assistant-gets)),

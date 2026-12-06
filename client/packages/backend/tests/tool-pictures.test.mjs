@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { listDataItems, listPictures, pictureInfo, readPicture, savePictures, safeCallId } from '../src/tool-pictures.ts'
+import { listDataItems, listPictures, pictureInfo, readPicture, savePictures, safeCallId, toolPictures } from '../src/tool-pictures.ts'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJ0lEQVR42u3NsQkAAAjAsP7/tF7hIASyp6lTCQQCgUAgEAgEgi/BAjLD/C5w/SM9AAAAAElFTkSuQmCC', 'base64')
 
@@ -46,5 +46,34 @@ test('the Data panel lists kept calls newest first, with their numbers', async (
     assert.deepEqual(items[0].files, ['new-0.png'])
     assert.deepEqual(items[1].arguments, { store: 1 })
     assert.deepEqual(pictureInfo({ structuredContent: { result: [{ width: 4 }] } }).info, { width: 4 })
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+test('pictures from any MCP server reach the Data panel, however the server returned them', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pictures-'))
+  try {
+    const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
+    const other = Buffer.concat([png, Buffer.from('x')])
+    const onDisk = join(root, 'written by the server.png')
+    await writeFile(onDisk, Buffer.concat([png, Buffer.from('disk')]))
+    const value = {
+      content: [
+        { type: 'resource', resource: { uri: 'file:///a.png', mimeType: 'image/png', blob: png.toString('base64') } },
+        { type: 'text', text: `data:image/gif;base64,${gif.toString('base64')}` },
+        { type: 'text', text: JSON.stringify({ mean: 3, image_b64: other.toString('base64'), saved: onDisk, again: png.toString('base64') }) },
+        { type: 'text', text: 'A'.repeat(400) },
+        { type: 'text', text: '/no/such/file.png' },
+      ],
+      structuredContent: { result: { plot: `data:image/png;base64,${png.toString('base64')}` } },
+    }
+    const pictures = await toolPictures(value)
+    assert.deepEqual(pictures.map(picture => picture.ext), ['png', 'gif', 'png', 'png'])
+    assert.deepEqual(pictures[2].data, other)
+    assert.deepEqual(await savePictures(root, 'any', value, { tool: 'mcp__someone_else__plot' }),
+      ['any-0.png', 'any-1.gif', 'any-2.png', 'any-3.png'])
+    const [item] = await listDataItems(root)
+    assert.equal(item.info.image_b64, '[picture]')
+    assert.equal(item.info.mean, 3)
+    assert.deepEqual(await toolPictures({ content: [{ type: 'text', text: Buffer.from('not a picture'.repeat(10)).toString('base64') }] }), [])
   } finally { await rm(root, { recursive: true, force: true }) }
 })

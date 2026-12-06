@@ -15,6 +15,7 @@ Units at the tool boundary are the ones an operator uses: nm, µm, mrad, kV, deg
 """
 
 import argparse
+import base64
 import contextlib
 import io
 import json
@@ -24,6 +25,7 @@ import sys
 import threading
 import time
 import warnings
+import zlib
 from typing import Annotated, Literal, Optional
 
 import numpy as np
@@ -47,8 +49,9 @@ CONFIG = {
 _twin_proc = {"p": None}
 
 INSTRUCTIONS = """\
-Tools to operate a 200 kV TEM through Thermo Fisher AutoScript. By default the target is the TEM Alignment Twin,
-a simulated column with hidden misalignments; the same tools would act on a real microscope if the server is
+Tools to operate a TEM through Thermo Fisher AutoScript. By default the target is the TEM Alignment Twin,
+a simulated Titan 300 (300 kV) or Talos F200X (up to 200 kV), whichever the app selected; microscope_status gives
+the high tension. It is a simulated column with hidden misalignments; the same tools would act on a real microscope if the server is
 pointed at one, so change the column deliberately and in small steps.
 
 Typical workflow: microscope_status -> (insert C2 aperture, beam on) -> acquire_image to look -> align with
@@ -239,6 +242,32 @@ def _to_png(a, lo_pct=0.5, hi_pct=99.5):
     return buf.tobytes()
 
 
+def _spectrum_png(counts, kev_per_ch, marks):
+    """EDS spectrum as a PNG plot (0-12 keV), identified lines labelled."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import io
+    e = np.arange(counts.size) * kev_per_ch
+    k = e <= 12
+    fig, ax = plt.subplots(figsize=(8, 3.6), dpi=100)
+    ax.fill_between(e[k], counts[k], step="mid", color="#3a6ea5", alpha=0.85, lw=0)
+    top = counts[k][int(0.2 / kev_per_ch):].max() if k.sum() > 20 else counts.max()
+    ax.set_ylim(0, max(top, 1) * 1.25)
+    for el, en in marks.items():
+        ax.axvline(en, color="#c0392b", lw=0.8, ls="--")
+        ax.text(en, ax.get_ylim()[1] * 0.97, el, rotation=90, va="top", ha="right", fontsize=9, color="#c0392b")
+    ax.set_xlim(0, 12)
+    ax.set_xlabel("Energy (keV)")
+    ax.set_ylabel("Counts")
+    ax.set_title("EDS spectrum (Super-X)", fontsize=10)
+    fig.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    plt.close(fig)
+    return buf.getvalue()
+
+
 def _fft_png(a):
     n = a.shape[0]
     w = np.hanning(n)
@@ -287,6 +316,169 @@ def acquire_image(
     if fft:
         out.append(Image(data=_fft_png(a), format="png"))
     return out
+
+
+@mcp.tool
+def stem_mode(
+    stem: Annotated[bool, Field(description="true: STEM (nanoprobe, scanned probe); false: TEM")] = True,
+    scan_field_nm: Annotated[Optional[float], Field(ge=1, le=2e5, description="scan field of view in nm")] = None,
+    camera_length_mm: Annotated[Optional[float], Field(description="camera length (sets every detector's collection angles): 27..1050 mm")] = None,
+    scan_rotation_deg: Annotated[Optional[float], Field(ge=-180, le=180)] = None,
+) -> dict:
+    """Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
+    (convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles."""
+    with _lock, _quiet():
+        from autoscript_tem_microscope_client.enumerations import OpticalMode
+        m = _scope()
+        o = m.optics
+        o.optical_mode = OpticalMode.STEM if stem else OpticalMode.TEM
+        if not stem:
+            return {"optical_mode": str(o.optical_mode)}
+        if scan_field_nm:
+            o.scan_field_of_view = scan_field_nm * 1e-9
+        if camera_length_mm:
+            cl = o.camera_length
+            cl.value = min(cl.available_values, key=lambda v: abs(v.nominal - camera_length_mm * 1e-3))
+        if scan_rotation_deg is not None:
+            o.scan_rotation = math.radians(scan_rotation_deg)
+        dets = []
+        for name in m.detectors.scanning_detectors:
+            d = m.detectors.get_scanning_detector(name)
+            lim = d.collection_angle_limits
+            dets.append({"name": name, "inserted": str(d.insertion_state) == "Inserted", "segments": [x.name for x in d.get_segments()],
+                         "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)], "gain_dB": _r(d.gain, 1), "offset_pct": _r(d.offset, 1)})
+        out = {"optical_mode": str(o.optical_mode), "scan_field_nm": _r(o.scan_field_of_view * 1e9, 2),
+               "magnification": o.magnification.value.label, "camera_length": o.camera_length.value.label,
+               "scan_rotation_deg": _r(math.degrees(o.scan_rotation), 2), "convergence_mrad": _r(o.convergence_angle * 1e3, 2)}
+        try:
+            out["probe_fwhm_nm"] = _r(o.beam_diameter * 1e9, 4)
+        except Exception:                       # two-condenser server (the Talos, and the app's twin): no BeamDiameter
+            pass
+        out["detectors"] = dets
+        return out
+
+
+@mcp.tool
+def stem_detector(
+    detector: Literal["HAADF", "BF", "DF2", "DF4", "BF-S", "DF-S"],
+    inserted: Optional[bool] = None,
+    gain_dB: Annotated[Optional[float], Field(ge=0, le=80)] = None,
+    offset_pct: Annotated[Optional[float], Field(ge=-100, le=100)] = None,
+    auto_contrast: Annotated[bool, Field(description="set gain/offset from a test scan so the signal fills the 16-bit range")] = False,
+) -> dict:
+    """Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent
+    screen; HAADF above it)."""
+    with _lock, _quiet():
+        from tem_twin3 import stem as stm
+        m = _scope()
+        d = m.detectors.get_scanning_detector(detector)
+        if inserted is not None:
+            (d.insert if inserted else d.retract)()
+        if gain_dB is not None:
+            d.gain = gain_dB
+        if offset_pct is not None:
+            d.offset = offset_pct
+        if auto_contrast:
+            for _ in range(6):
+                im = m.acquisition.acquire_stem_image(detector, 256, 2e-6).data
+                if (im >= 65535).mean() > 0.3:
+                    d.gain = max(0.0, d.gain - 20)
+                    continue
+                pA = stm.to_current_pA(im, d.gain, d.offset)
+                lo, hi = np.percentile(pA, [0.1, 99.9])
+                if hi <= lo:
+                    d.gain = min(80.0, d.gain + 20)
+                    continue
+                d.gain, d.offset = stm.auto_gain_offset(lo, hi)
+                break
+        lim = d.collection_angle_limits
+        return {"detector": detector, "position": str(d.insertion_state), "gain_dB": _r(d.gain, 2), "offset_pct": _r(d.offset, 2),
+                "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)]}
+
+
+@mcp.tool(annotations={"readOnlyHint": True}, timeout=600)
+def acquire_stem(
+    detectors: Annotated[list[Literal["HAADF", "BF", "DF2", "DF4", "BF-S", "DF-S"]], Field(description="detectors scanned simultaneously")] = ["HAADF"],
+    size: Annotated[Literal[256, 512, 1024, 2048], Field(description="scan size in pixels")] = 512,
+    dwell_us: Annotated[float, Field(ge=0.05, le=1000, description="dwell time per pixel in µs")] = 4.0,
+    dpc: Annotated[bool, Field(description="also acquire the four DF4 segments and return the iDPC image")] = False,
+    dpc_rotation_deg: float = 0.0,
+) -> list:
+    """Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size,
+    collection angles, dwell, probe current, counts). With dpc=true: DF4 segments -> integrated DPC (phase) image."""
+    with _lock, _quiet():
+        from tem_twin3 import stem as stm
+        m = _scope()
+        imgs = m.acquisition.acquire_stem_images(list(detectors), int(size), dwell_us * 1e-6)
+        out, info = [], []
+        for img in imgs:
+            md = img.metadata
+            lim = md.scanning_detectors[0].collection_angle_range
+            a = img.data.astype(np.float64)
+            info.append({"detector": md.binary_result.detector, "pixel_size_nm": _r(md.binary_result.pixel_size.x * 1e9, 4),
+                         "collection_mrad": [_r(lim.min * 1e3, 1), _r(lim.max * 1e3, 1)], "mean": _r(a.mean(), 1), "std": _r(a.std(), 1),
+                         "saturated_fraction": _r(((a >= 65535) | (a <= 0)).mean(), 4)})
+            out.append(Image(data=_to_png(a), format="png"))
+        if dpc:
+            df4 = m.detectors.get_scanning_detector("DF4")
+            df4.insert()
+            segs = df4.get_segments()
+            si = m.acquisition.acquire_stem_segment_images(segs, int(size), dwell_us * 1e-6)
+            cur = [stm.to_current_pA(i.data, s.gain, s.offset) for i, s in zip(si, segs)]
+            vx, vy = stm.dpc(cur, dpc_rotation_deg)
+            out.append(Image(data=_to_png(stm.idpc(vx, vy)), format="png"))
+            info.append({"detector": "iDPC (DF4 segments A-D)", "dpc_rotation_deg": dpc_rotation_deg})
+        md = imgs[0].metadata
+        head = {"scan": "%d px, %g us dwell, frame %.2f s" % (size, dwell_us, md.scan_settings.frame_time),
+                "field_nm": _r(md.optics.scan_field_of_view.x * 1e9, 2), "camera_length_mm": _r(md.optics.camera_length * 1e3, 0),
+                "convergence_mrad": _r(md.optics.beam_convergence * 1e3, 2), "probe_current_pA": _r(md.optics.beam_current * 1e12, 3),
+                "images": info}
+    return [json.dumps(head)] + out
+
+
+@mcp.tool(annotations={"readOnlyHint": True}, timeout=300)
+def eds_spectrum(
+    live_time_s: Annotated[float, Field(ge=0.1, le=600)] = 10.0,
+    beam_x: Annotated[Optional[float], Field(ge=0, le=1, description="park the probe at this fraction of the scan field (STEM)")] = None,
+    beam_y: Annotated[Optional[float], Field(ge=0, le=1)] = None,
+) -> list:
+    """Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
+    the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time, and a
+    plot of the spectrum."""
+    with _lock, _quiet():
+        from autoscript_tem_microscope_client.enumerations import EdsDetectorType, ExposureTimeType
+        from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings, Point
+        m = _scope()
+        if beam_x is not None and beam_y is not None:
+            m.optics.paused_scan_beam_position = Point(beam_x, beam_y)
+        sp = m.analysis.eds.acquire_spectrum(EdsAcquisitionSettings(eds_detector=EdsDetectorType.SUPER_X, dispersion=10.0, shaping_time=1e-6,
+                                                                    exposure_time=live_time_s, exposure_time_type=ExposureTimeType.LIVE_TIME))
+        d = sp.data.astype(np.float64)
+        lines = {"C": 0.277, "O": 0.525, "Si": 1.740, "Cu": 8.048, "Au M": 2.123, "Au L": 9.713, "Ag": 2.984, "Pt": 2.048,
+                 "Fe": 6.404, "Ni": 7.478, "Ti": 4.511, "Al": 1.487, "Mg": 1.254, "Ce": 4.840, "Zr": 2.042, "Mo": 2.293}
+        cand = {}
+        for el, e in lines.items():
+            b = int(e * 100)
+            peak = d[b - 8:b + 9].sum()
+            bg = 0.5 * (d[b - 24:b - 8].mean() + d[b + 9:b + 25].mean()) * 17
+            if peak - bg > 5 * math.sqrt(max(bg, 1)):
+                cand[el] = int(peak - bg)
+        # Lines closer than the window (Pt M, Zr L, Au M near 2.1 keV) count the same peak: keep the strongest.
+        found, overlaps = {}, {}
+        for el in sorted(cand, key=cand.get, reverse=True):
+            near = next((k for k in found if abs(lines[k] - lines[el]) < 0.17), None)
+            if near:
+                overlaps[el] = near
+            else:
+                found[el] = cand[el]
+        a = sp.metadata.analytical_detectors[0]
+        out = {"lines_net_counts": found}
+        if overlaps:
+            out["overlapping_lines_not_counted"] = {k: f"same peak as {v}" for k, v in overlaps.items()}
+        res = {**out, "total_counts": int(d.sum()), "input_count_rate_cps": _r(a.input_count_rate, 1),
+               "live_time_s": _r(a.live_time, 2), "real_time_s": _r(a.real_time, 2)}
+        png = _spectrum_png(d, 0.01, {k: lines[k] for k in found})
+    return [json.dumps(res), Image(data=png, format="png")]
 
 
 @mcp.tool(annotations={"readOnlyHint": True})
@@ -537,10 +729,12 @@ def free_lens_control(
                                               '"specimen": true, "ht_offset": volts}; {"call": "elements"|"nominal"|'
                                               '"state"|"acquire"|"hidden_parameters"|"truth"|"reset", "args": {...}}; '
                                               '{"stop": true}')] = None,
-) -> dict:
+):                                                   # a dict, or [info, picture] for an acquisition
     """Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
     are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
-    images (acquire_image) come from this column; {"call": "acquire"} returns the image as an .npy path."""
+    images (acquire_image) come from this column; {"call": "acquire"} returns the image as a picture (it goes to the
+    Data panel) and as an .npy path with the raw counts. One call per step: start, set lenses, {"call": "acquire"},
+    then {"stop": true} (the twin stays locked until stop)."""
     if request and any(k in request for k in ("start", "lens", "deflector", "specimen", "ht_offset", "stop")) or \
             (request or {}).get("call") in ("acquire", "reset"):
         _writable()
@@ -548,11 +742,22 @@ def free_lens_control(
         m = _scope()
         if not _is_twin(m):
             raise RuntimeError("Not available: the connected server is not the TEM Alignment Twin.")
+        acquire = (request or {}).get("call") == "acquire"
+        if acquire:                                  # the image itself too, for the picture
+            request = dict(request, inline=True)
         key = "twin.column" + ("=" + json.dumps(request) if request else "")
-        return json.loads(m.service.autoscript.server.configuration.get_value(key))
+        out = json.loads(m.service.autoscript.server.configuration.get_value(key))
+    if not acquire or "image_b64" not in out:
+        return out
+    a = np.frombuffer(zlib.decompress(base64.b64decode(out.pop("image_b64"))), "<u4").reshape(out["shape"]).astype(np.float64)
+    out.update(free_lens_control=True, size_px=int(a.shape[0]), camera_pixel_size_um=_r(out.get("pixel_size_m", 0) * 1e6, 4),
+               counts={"mean": _r(a.mean(), 1), "std": _r(a.std(), 1), "min": int(a.min()), "max": int(a.max())})
+    return [json.dumps(out), Image(data=_to_png(a), format="png")]
 
 
 # ----------------------------------------------------------------------------- workbench functions (plugins)
+from .workbench import mcp_tools  # noqa: E402
+
 _wb = {"registry": None}
 
 
@@ -583,44 +788,34 @@ def list_workbench_functions(category: Annotated[Optional[str], Field(descriptio
 def run_workbench_function(
     id: Annotated[str, Field(description="function id from list_workbench_functions, e.g. 85_analysis.lattice_spacings")],
     params: Annotated[Optional[dict], Field(description="parameter values by name; omitted ones use their defaults")] = None,
-) -> dict:
-    """Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries
-    (images are returned as statistics, not pixels)."""
-    from .workbench.context import Context
-    from .workbench.server import Job, _coerce
+):                                                   # a dict, or [JSON, images...]
+    """Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries, and
+    its images as pictures (they go to the Data panel)."""
     reg = _registry()
     info = reg.functions.get(id)
     if info is None:
         raise ValueError("no workbench function %s; call list_workbench_functions" % id)
-    if info.category not in ("Analysis", "Detectors") or info.danger:     # acquisitions and analysis only in read-only mode
-        _writable()
+    return mcp_tools.as_mcp(mcp_tools.run(reg, info, params, _McpScope(), _lock, _quiet, _writable))
 
-    class _Scope:
-        def client(self):
-            return _scope()
 
-        def is_twin(self):
-            return _is_twin(_scope())
-    kw = {p["name"]: _coerce(p, (params or {})[p["name"]]) for p in info.params if p["name"] in (params or {})}
-    job = Job(id, kw)
-    with _lock, _quiet():
-        ctx = Context(job, _Scope(), reg)
-        if info.twin_only and not _is_twin(_scope()):
-            raise RuntimeError("This function needs the digital twin.")
-        ctx.emit_result(info.fn(ctx, **kw))
-    out = {"function": info.name, "log": [], "tables": [], "text": [], "images": [], "plots": []}
-    for it in job.items:
-        if it["type"] == "log":
-            out["log"].append(it["text"])
-        elif it["type"] == "table":
-            out["tables"].append({"title": it["title"], "rows": it["rows"]})
-        elif it["type"] == "text":
-            out["text"].append(it["text"])
-        elif it["type"] == "image":
-            out["images"].append({"title": it["title"], **it["info"]})
-        elif it["type"] == "plot":
-            out["plots"].append({"title": it["title"], "x": it["x"][:200], "series": [{"label": s["label"], "y": s["y"][:200]} for s in it["series"]]})
-    return out
+class _McpScope:
+    def client(self):
+        return _scope()
+
+    def is_twin(self):
+        return _is_twin(_scope())
+
+
+def _run_exposed(fid, params):
+    reg = _registry()
+    info = reg.functions.get(fid)
+    if info is None:
+        raise ValueError("The Workbench function %s is gone; list the tools again." % fid)
+    return mcp_tools.run(reg, info, params, _McpScope(), _lock, _quiet, _writable)
+
+
+# Workbench functions ticked "Expose to MCP" (or @function(..., mcp=True)) become their own wb_* tools
+mcp.add_middleware(mcp_tools.Exposer(mcp, _registry, _run_exposed).middleware())
 
 
 # ----------------------------------------------------------------------------- asyncroscopy-style tools

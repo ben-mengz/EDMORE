@@ -4,19 +4,21 @@
 // The app carries the twin only (vendor/sem-twin/PROVENANCE.md): nothing here reaches a real microscope.
 // Ports (ports.mjs): EM API `api` (default 8300), twin page `page` (8310), Workbench `workbench` (8320), MCP `mcp` (8001).
 import { spawn } from 'node:child_process'
-import { defaultPorts, requireFree } from './ports.mjs'
+import { defaultPorts, requireFree, viewQuery } from './ports.mjs'
 import { TwinBase } from './twin.mjs'
 
-export const semTwinPageUrl = pagePort => `http://127.0.0.1:${pagePort}/`
+export const semTwinPageUrl = (pagePort, view) => `http://127.0.0.1:${pagePort}/?${viewQuery(view)}`
 
 export class SemTwinController extends TwinBase {
   constructor({ python, root, createWindow, mcp, ports = () => defaultPorts.sem, free, launch = spawn, startupMs = 120000, stopMs = 8000, env = process.env }) {
     super({ python, root, createWindow, mcp, ports, free, launch, startupMs, stopMs, env, label: 'SEM digital twin' })
   }
 
+  pageUrl() { return semTwinPageUrl(this.state.ports.page, this.ports()) }
+
   async open() {
     await this.start()
-    if (!this.window || this.window.isDestroyed()) this.window = this.createWindow(semTwinPageUrl(this.state.ports.page))
+    if (!this.window || this.window.isDestroyed()) this.window = this.createWindow(this.pageUrl())
     this.window.show()
     this.window.focus()
   }
