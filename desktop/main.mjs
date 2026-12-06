@@ -14,7 +14,7 @@ import { trayTemplate } from './menus.mjs'
 import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
-import { isLayoutChange, TwinController } from './twin.mjs'
+import { isLayoutChange, isWorkbenchLink, TwinController } from './twin.mjs'
 import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
 import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
@@ -72,7 +72,10 @@ async function applyModelDefault(dshHome) {
 function twinWindow(url) {
   const window = new BrowserWindow({ width: 1440, height: 1000, show: false, title: t('temTwin'),
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true } })
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (isWorkbenchLink(target, ports.tem.workbench)) workbenchWindow('tem', target)
+    return { action: 'deny' }
+  })
   // Only the page's own UI layout menu may reload it (a new skin); nothing else leaves the engine page.
   window.webContents.on('will-navigate', (event, target) => { if (!isLayoutChange(window.webContents.getURL(), target)) event.preventDefault() })
   window.on('page-title-updated', event => event.preventDefault())
@@ -90,7 +93,10 @@ function twinWindow(url) {
 function semTwinWindow(url) {
   const window = new BrowserWindow({ width: 1440, height: 1000, show: false, title: t('semTwin'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } })
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (isWorkbenchLink(target, ports.sem.workbench)) workbenchWindow('sem', target)
+    return { action: 'deny' }
+  })
   window.webContents.on('will-navigate', (event, target) => { if (new URL(target).origin !== new URL(url).origin) event.preventDefault() })
   window.on('page-title-updated', event => event.preventDefault())
   window.once('closed', () => semTwin.windowLost(window))
