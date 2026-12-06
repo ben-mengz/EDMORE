@@ -128,6 +128,9 @@ elif [ ! -u "$sandbox" ] || [ "$(stat -c %u "$sandbox")" != 0 ]; then
   fi
 fi
 
+# The assistant runs skill scripts in a sandboxed shell: bubblewrap, or a Landlock kernel. Without either it refuses.
+command -v bwrap >/dev/null || echo "   Note: install bubblewrap (sudo apt install bubblewrap) so the assistant can run skill scripts."
+
 say "Starting Microscopy Hackathon 3 (the first start installs the app's Python, a few minutes)"
 export EDMORE_DESKTOP_PAYLOAD_ROOT=$desktop
 exec node_modules/.bin/electron . "${flags[@]}" "$@"

@@ -44,6 +44,31 @@ Then open the app normally.
 If your browser blocks the download, keep it: in Edge open **Downloads**, then **…** next to the file → **Keep** →
 **Show more** → **Keep anyway**. On a computer your institute manages, an administrator may have to allow the app.
 
+### Linux
+
+On Linux there is no installer, and you do not need one, whatever your distribution. In a terminal of your desktop
+session run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
+```
+
+The first run downloads the source, a pinned Node.js and Electron into
+`~/.local/share/microscopy-hackathon-3`, prepares the app and starts it; on its first start the app installs its own Python. Plan for about 3 GB of disk.
+Nothing goes outside your home folder and no
+`sudo` is needed. Run the same command again to start the app later: it pulls the newest version first, so it also is
+the update. From a clone of the repository, `./run-linux.sh` uses that clone instead.
+
+What your computer needs: x86_64 or arm64, `git`, `curl`, a desktop session (X11 or Wayland), and the libraries
+Electron uses. The script names any that are missing and the package to install. For skill scripts the assistant uses
+a sandboxed shell, which needs `bubblewrap` (`sudo apt install bubblewrap`, `sudo dnf install bubblewrap`) unless the
+kernel enforces Landlock. Where the kernel does not let Electron use its own sandbox (Ubuntu 23.10 and newer, or when
+run as root), the script starts it with `--no-sandbox`.
+
+Settings are environment variables in front of `bash`, e.g. `curl … | EDMORE_UPDATE=0 bash`: `EDMORE_HOME` (install
+folder), `EDMORE_BRANCH`, `EDMORE_UPDATE=0` (start without pulling) and `EDMORE_NO_SANDBOX=1`. To remove everything:
+`rm -rf ~/.local/share/microscopy-hackathon-3 "$HOME/.config/Microscopy Hackathon 3"` (the second folder is your data).
+
 ### First launch
 
 The first launch downloads the assistant and Python packages, so it needs internet access and can take a few minutes.
@@ -146,7 +171,7 @@ Plugins and skills are kept when you install a new version of the app.
 The app does not update itself. When the organisers share a new version:
 
 1. Quit the app completely: menu bar (Windows: system tray) icon → **Quit Completely**.
-2. Install the new version the same way as above. On a Mac, replace the old app in **Applications**; on Windows, run
+2. Install the new version the same way as above (Linux: run the command again, it updates itself). On a Mac, replace the old app in **Applications**; on Windows, run
    the new installer over the old one.
 3. Allow it again ([macOS](#macos-apple-silicon) or [Windows](#windows)), because each version is a new download.
 

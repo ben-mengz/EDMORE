@@ -77,6 +77,16 @@ Your own things live in the app's data folder and are kept when you install a ne
 
 ## Start here
 
+**Linux (any distribution):** you do not need an installer. Run one command in a terminal of your desktop session:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
+```
+
+It downloads the source, Node.js and Electron into `~/.local/share/microscopy-hackathon-3` and starts the app; run the
+same command again to update and start it. Details: [Getting started on Linux](docs/getting-started.md#linux).
+macOS and Windows: download the installer from the [latest release](https://github.com/ben-mengz/EDMORE/releases/latest).
+
 | I want to | Read |
 |---|---|
 | Install the app and try it | [Getting started](docs/getting-started.md) |
@@ -122,7 +132,7 @@ Your own things live in the app's data folder and are kept when you install a ne
 
 ## Status
 
-Built for macOS on Apple Silicon and Windows; Linux is configured but not tested. The app reaches only the two digital
+Built for macOS on Apple Silicon and Windows; on Linux the app runs from source with one command (tested on Ubuntu 24.04, x64). The app reaches only the two digital
 twins, never a real microscope. The installers are unsigned, so macOS and Windows warn on first open:
 [Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app does not update itself. See [what is not done yet](docs/desktop-app.md#not-yet-done).
 
