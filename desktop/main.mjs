@@ -14,7 +14,7 @@ import { trayTemplate } from './menus.mjs'
 import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
-import { TwinController } from './twin.mjs'
+import { isLayoutChange, TwinController } from './twin.mjs'
 import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
 import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
@@ -73,7 +73,8 @@ function twinWindow(url) {
   const window = new BrowserWindow({ width: 1440, height: 1000, show: false, title: t('temTwin'),
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true } })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  window.webContents.on('will-navigate', event => event.preventDefault())
+  // Only the page's own UI layout menu may reload it (a new skin); nothing else leaves the engine page.
+  window.webContents.on('will-navigate', (event, target) => { if (!isLayoutChange(window.webContents.getURL(), target)) event.preventDefault() })
   window.on('page-title-updated', event => event.preventDefault())
   // Reloading would start a new simulation, so closing only hides the engine.
   window.on('close', event => { if (quitting) return; event.preventDefault(); window.hide() })

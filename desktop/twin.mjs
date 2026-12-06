@@ -26,6 +26,18 @@ export function twinPageUrl(root, linkPort) {
   return `${pathToFileURL(join(root, 'tem_twin3', 'web', 'tem-alignment-twin.html')).href}?link=${linkPort}&link-host=127.0.0.1`
 }
 
+// The page's UI layout menu (tem_twin3/web/uikit.js) reloads the page with another ?skin= (also float, seed, minsize).
+// That is the only navigation the engine window allows: same page, same link, only those parameters changed. It starts
+// a new simulation, as it does in a browser.
+const LAYOUT_PARAMS = new Set(['skin', 'float', 'seed', 'minsize'])
+export function isLayoutChange(from, to) {
+  let a, b
+  try { a = new URL(from); b = new URL(to) } catch { return false }
+  if (a.protocol !== b.protocol || a.host !== b.host || a.pathname !== b.pathname || a.hash !== b.hash) return false
+  const rest = url => [...url.searchParams].filter(([key]) => !LAYOUT_PARAMS.has(key)).map(pair => pair.join('=')).sort().join('&')
+  return rest(a) === rest(b)
+}
+
 // The last lines of a twin's console output, for an error message (the panel shows it; the app log keeps it).
 export function logTail(log, lines = 20) {
   return String(log || '').trim().split(/\r?\n/).slice(-lines).join('\n')

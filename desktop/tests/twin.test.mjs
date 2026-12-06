@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { TwinController, twinPageUrl } from '../twin.mjs'
+import { isLayoutChange, TwinController, twinPageUrl } from '../twin.mjs'
 
 function fakeProcess() {
   const child = new EventEmitter()
@@ -199,4 +199,15 @@ test('output of a twin being stopped opens no window, so the next start gets its
   child.stderr.emit('data', 'Twin ready\n')
   await pending
   assert.equal(context.controller.state.phase, 'running')
+})
+
+test('the engine window follows the page\'s UI layout menu and nothing else', () => {
+  const page = 'file:///runtime/twin/tem_twin3/web/tem-alignment-twin.html?link=5001&link-host=127.0.0.1'
+  assert.equal(isLayoutChange(page, `${page}&skin=zeiss`), true, 'a new skin')
+  assert.equal(isLayoutChange(`${page}&skin=zeiss`, `${page}&skin=jeol&float=1&seed=3`), true, 'another skin, floating, fixed seed')
+  assert.equal(isLayoutChange(page, page.replace('link=5001', 'link=5002')), false, 'another link port')
+  assert.equal(isLayoutChange(page, page.replace('tem-alignment-twin.html', 'other.html')), false, 'another page')
+  assert.equal(isLayoutChange(page, 'https://example.com/?skin=zeiss'), false, 'another site')
+  assert.equal(isLayoutChange(page, `${page}&skin=zeiss#x`), false, 'another hash')
+  assert.equal(isLayoutChange(page, 'not a url'), false)
 })
