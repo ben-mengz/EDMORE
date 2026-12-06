@@ -9,7 +9,6 @@
 <nav role="tablist">
 <button role="tab" data-tab="overview" aria-selected="true" data-i18n="overview">Overview</button>
 <button role="tab" data-tab="twins" aria-selected="false" data-i18n="twins">Twins &amp; ports</button>
-<button role="tab" data-tab="tools" aria-selected="false" data-i18n="tools">Tool editor</button>
 <button role="tab" data-tab="mcp" aria-selected="false" data-i18n="mcp">MCP servers</button>
 <button role="tab" data-tab="plugins" aria-selected="false" data-i18n="plugins">Plugins</button>
 <button role="tab" data-tab="skills" aria-selected="false" data-i18n="skillsTab">Skills</button>
@@ -25,9 +24,11 @@
 <div class="twin-cards">
 <section class="twin-card" data-twin="tem"><div class="twin-head"><span class="twin-dot"></span><h2 data-i18n="temTwin">TEM digital twin</h2></div><p class="hint" data-i18n="temTwinBody"></p><p class="twin-status"></p>
 <table class="endpoints"><tbody></tbody></table><p class="twin-contributors"></p><p class="twin-error" role="alert" hidden></p>
+<div class="twin-view"></div>
 <div class="actions"><button data-twin-op="open" class="primary" data-i18n="openTwin">Open twin</button><button data-twin-op="workbench" data-i18n="workbench">Python Workbench</button><button data-twin-op="edit" data-i18n="editTools">Edit MCP tools</button><button data-twin-op="toggle"></button></div></section>
 <section class="twin-card" data-twin="sem"><div class="twin-head"><span class="twin-dot"></span><h2 data-i18n="semTwin">SEM digital twin</h2></div><p class="hint" data-i18n="semTwinBody"></p><p class="twin-status"></p>
 <table class="endpoints"><tbody></tbody></table><p class="twin-contributors"></p><p class="twin-error" role="alert" hidden></p>
+<div class="twin-view"></div>
 <div class="actions"><button data-twin-op="open" class="primary" data-i18n="openTwin">Open twin</button><button data-twin-op="workbench" data-i18n="workbench">Python Workbench</button><button data-twin-op="edit" data-i18n="editTools">Edit MCP tools</button><button data-twin-op="toggle"></button></div></section>
 </div>
 <h2 class="section-gap" data-i18n="extend">Extend the assistant</h2>
@@ -36,7 +37,7 @@
 <button class="entry" data-go="skills"><strong data-i18n="entrySkill">Install a skill</strong><span data-i18n="entrySkillBody"></span></button>
 <button class="entry" data-go="mcp"><strong data-i18n="entryMcp">Connect an MCP server</strong><span data-i18n="entryMcpBody"></span></button>
 <button class="entry" data-go="models"><strong data-i18n="entryModel">Use your own model</strong><span data-i18n="entryModelBody"></span></button>
-<button class="entry" data-go="tools"><strong data-i18n="entryTools">Edit the twins' MCP tools</strong><span data-i18n="entryToolsBody"></span></button>
+<button class="entry" data-workbench-mcp="tem"><strong data-i18n="entryTools">Edit the twins' MCP tools</strong><span data-i18n="entryToolsBody"></span></button>
 </div>
 <details><summary data-i18n="logs">Process Logs</summary><pre id="logs"></pre></details>
 </div>
@@ -45,21 +46,6 @@
 <form id="ports" class="ports-form"></form>
 <h2 class="section-gap" data-i18n="connectTitle">Use the twins from another harness</h2><p class="hint" data-i18n="connectIntro"></p>
 <div id="connect-snippets"></div></div>
-
-<div id="view-tools" role="tabpanel" hidden><h1 data-i18n="tools">Tool editor</h1><p class="hint" data-i18n="toolsIntro"></p>
-<div class="tool-bar"><label><span data-i18n="toolsTwin">Twin</span><select id="tool-twin"><option value="tem"></option><option value="sem"></option></select></label>
-<span id="tool-file" class="tool-file"></span>
-<div class="actions"><button id="tool-save" class="primary" data-i18n="toolsSave">Save &amp; restart MCP</button><button id="tool-reset" data-i18n="toolsReset">Back to the original</button><button id="tool-reload" data-i18n="toolsReload">Reload</button></div></div>
-<p id="tool-status" role="status"></p>
-<div id="tool-code" class="tool-code"></div>
-<div class="tool-run"><div class="tool-run-form"><h2 data-i18n="toolsRun">Run a tool on the twin</h2>
-<label><span data-i18n="toolsTool">Tool</span><select id="tool-name"></select></label>
-<p id="tool-description" class="hint"></p>
-<label><span data-i18n="toolsArgs">Arguments (JSON)</span><textarea id="tool-args" rows="5" spellcheck="false">{}</textarea></label>
-<div class="actions"><button id="tool-run" class="primary" data-i18n="toolsRunButton">Run</button><button id="tool-list" data-i18n="toolsRefresh">Refresh tools</button></div></div>
-<div class="tool-output"><h2 data-i18n="toolsOutput">Result</h2><div id="tool-result" class="tool-result"></div>
-<details open><summary data-i18n="toolsLog">MCP server output (print, errors)</summary><pre id="tool-log"></pre></details></div></div>
-</div>
 
 <div id="view-mcp" role="tabpanel" hidden><section id="mcp-settings"></section>
 <section><div class="section-title"><h2 data-i18n="mcpSeen">Seen by the assistant</h2><button data-action="probeMcp" id="probe" data-i18n="probe">Check Connections</button></div>

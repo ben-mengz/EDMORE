@@ -24,15 +24,18 @@ import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlencode, parse_qs, urlparse
 
 import numpy as np
 
 from .context import Context, Stopped, to_png, _jsonable
+from . import mcp_tools
 from .registry import Registry, new_plugin, plugin_dirs, user_dir
 
 log = logging.getLogger("tem_twin.workbench")
 PAGE = Path(__file__).resolve().parent / "web" / "workbench.html"
+MCP_ORIGINAL = Path(__file__).resolve().parent.parent / "mcp_server.py"   # the twin's own MCP tools
+MCP_EDIT_ENV, MCP_URL_ENV = "TEM_TWIN_MCP_EDIT", "TEM_TWIN_MCP_URL"    # set by the app: the edited copy and the MCP server's URL
 TWIN_WEB = Path(__file__).resolve().parent.parent / "web"
 TWIN_ASSETS = {"controls.js": "text/javascript", "controls.css": "text/css", "skins.js": "text/javascript",
                "uikit.js": "text/javascript", "uikit.css": "text/css"}
@@ -140,8 +143,13 @@ class Workbench:
                 ctx = None
             finally:
                 self.scope.lock.release()
-        return {"tree": self.registry.tree(ctx), "errors": self.registry.errors, "dirs": [str(d) for d in plugin_dirs()],
-                "user_dir": str(user_dir())}
+        tree, ids = self.registry.tree(ctx), mcp_tools.read_exposed()
+        for c in tree:                                   # "Expose to MCP": ticked here or @function(..., mcp=True)
+            for fn in c["functions"]:
+                fn["exposed"] = bool(fn.get("mcp")) or fn["id"] in ids
+                fn["tool"] = mcp_tools.tool_name(fn["id"])
+        return {"tree": tree, "errors": self.registry.errors, "dirs": [str(d) for d in plugin_dirs()],
+                "user_dir": str(user_dir()), "mcp_url": mcp_tools.mcp_url(MCP_URL_ENV)}
 
     def run(self, fid, params):
         info = self.registry.functions.get(fid)
@@ -342,9 +350,10 @@ def make_handler(wb):
                     return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
                 if u.path in ("/twin", "/twin/"):          # the twin page itself, for browsers that cannot open file://
                     mode, lport = os.environ.get("TEM_TWIN_MODE"), os.environ.get("TEM_TWIN_LINK")
-                    if mode and lport and "mode" not in q:   # an application server: its own mode and WebSocket port
+                    if lport and "link" not in q:      # this server's page link: a page opened here shows its microscope
+                        q2 = dict(q, link=lport, **({"mode": mode} if mode and "mode" not in q else {}))
                         self.send_response(302)
-                        self.send_header("Location", "/twin?mode=%s&link=%s" % (mode, lport))
+                        self.send_header("Location", "/twin?" + urlencode(q2))
                         self.send_header("Content-Length", "0")
                         self.end_headers()
                         return
@@ -363,6 +372,12 @@ def make_handler(wb):
                         ctype = TWIN_ASSET_TYPES.get(asset.suffix)
                 if ctype and asset.is_file():
                     return self._send(200, asset.read_bytes(), ctype + "; charset=utf-8")
+                if u.path == "/api/mcp/source":           # the MCP tools tab: the code the MCP server runs
+                    return self._send(200, mcp_tools.source(MCP_ORIGINAL, MCP_EDIT_ENV))
+                if u.path == "/api/mcp/log":
+                    return self._send(200, mcp_tools.server_log(MCP_EDIT_ENV))
+                if u.path == "/api/mcp/tools":
+                    return self._send(200, mcp_tools.list_tools(MCP_URL_ENV))
                 if u.path == "/api/functions":
                     if q.get("reload"):
                         wb.registry.load()
@@ -434,6 +449,17 @@ def make_handler(wb):
                         return self._send(200, {"error": "%s: %s" % (type(ex).__name__, ex)})
                     return self._send(200, {"n": n, "labels": base64.b64encode(lab.astype(np.uint8).tobytes()).decode(),
                                             "ms": (time.perf_counter() - t0) * 1e3, "fractions": seg.fractions(lab)})
+                if u.path == "/api/mcp/expose":
+                    if b.get("id") not in wb.registry.functions:
+                        return self._send(400, {"error": "no such function"})
+                    mcp_tools.set_exposed(b["id"], bool(b.get("on")))
+                    return self._send(200, {"ok": True, "tool": mcp_tools.tool_name(b["id"])})
+                if u.path == "/api/mcp/source":
+                    return self._send(200, mcp_tools.save(b.get("source"), MCP_EDIT_ENV))
+                if u.path == "/api/mcp/reset":
+                    return self._send(200, mcp_tools.reset(MCP_EDIT_ENV))
+                if u.path == "/api/mcp/call":
+                    return self._send(200, mcp_tools.call_tool(MCP_URL_ENV, b.get("tool"), b.get("args", {})))
                 if u.path == "/api/run":
                     job = wb.run(b["id"], b.get("params", {}))
                     return self._send(200, {"job": job.id})

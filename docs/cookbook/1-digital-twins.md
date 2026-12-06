@@ -7,7 +7,7 @@ different address. No assistant and no model are involved.
 
 | Twin | API | Port | Client |
 |---|---|---|---|
-| TEM (Titan 300 by default; Talos F200X in **Twins & ports**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
+| TEM (Titan 300 by default; Talos F200X on the TEM card of **Overview**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
 The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
@@ -22,6 +22,19 @@ Manish Kumar and Meng Zhao. Who contributed to each twin:
 Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
 member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md) (methods, every `AP_*`, `DP_*` and
 `CMD_*` name with its unit, and the return codes).
+
+## One microscope per twin, any number of pages
+
+Both twins compute their microscope in a Python process; every twin page is a view of it. For the TEM twin that is
+`tem_twin3/engine`, a Python port of the physics that used to run in the page (checked against the page in
+`vendor/talos-twin/engine_check`). AutoScript (`7524`), the MCP tools, the Workbench, the TEM window of the app and any
+TEM page you open in a browser (`http://127.0.0.1:8780/twin`) all show and steer that one microscope:
+
+- a change in one page (or a script) shows in every other page within a fraction of a second;
+- closing a page, reloading it or choosing another UI layout loses nothing;
+- the alignment buttons of a page work on the shared microscope, as a script would.
+
+The SEM twin works the same way: every SEM page (`http://127.0.0.1:8310/`) is a view of its Python process.
 
 Run the examples with [the app's Python](README.md#two-things-every-recipe-uses), from a folder where you want the
 pictures saved.
@@ -97,6 +110,57 @@ config = m.service.autoscript.server.configuration
 config.get_value("twin.randomize=42")   # a new, reproducible misaligned column
 config.get_value("twin.metrics")        # the true errors, as JSON
 ```
+
+## TEM: STEM and EDS
+
+The TEM twin also scans: STEM with HAADF, BF, DF2, DF4 and the Panther BF-S / DF-S segmented detectors (DPC, iDPC,
+dDPC), and Super-X EDS spectra and spectrum images. It works with both microscopes (Titan 300 and Talos F200X), from
+AutoScript, the MCP tools (`stem_mode`, `stem_detector`, `acquire_stem`, `eds_spectrum`), the Workbench and the twin
+window (the **STEM** tab, or the STEM panels of a vendor-like layout, [recipe 10](10-ui-layouts.md)).
+
+[`examples/tem_stem_first_image.py`](examples/tem_stem_first_image.py) switches to STEM, scans a HAADF image of a 1 µm
+field, takes an EDS spectrum and goes back to TEM:
+
+```python
+from autoscript_tem_microscope_client.enumerations import OpticalMode
+from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+
+m.optics.optical_mode = OpticalMode.STEM
+m.optics.scan_field_of_view = 1e-6
+m.detectors.get_scanning_detector("HAADF").insert()
+img = m.acquisition.acquire_stem_image("HAADF", 512, 4e-6)        # 512 px, 4 µs dwell
+spectrum = m.analysis.eds.acquire_spectrum(EdsAcquisitionSettings(eds_detector="SuperX", dispersion=10.0,
+                                                                  shaping_time=1e-6, exposure_time=5.0))
+m.optics.optical_mode = OpticalMode.TEM
+```
+
+Output:
+
+```text
+Mode: Stem | probe: NanoProbe | convergence 22.5 mrad | camera length 98 mm
+Scanning detectors: HAADF, BF, DF2, DF4, BF-S, DF-S
+HAADF: Inserted, collects 58.2-200.0 mrad
+HAADF image: 512 px, 1.953 nm/px, mean 30172, saturated 0.0 %
+Saved tem_stem_haadf.png
+EDS (SuperX): 4096 channels of 10 eV, 11505 counts. Counts within 100 eV of a line:
+  C K    0.277 keV    1541
+  Au M   2.123 keV    2329
+  Cu K   8.040 keV      27
+  Au L   9.713 keV    1653
+Back to Tem
+```
+
+![HAADF STEM image of the twin's gold particles on carbon, 1 µm field](images/tem-stem-haadf.png)
+
+**Not calibrated.** The STEM and EDS numbers are the Talos F200X profile's (STEM magnifications, camera lengths,
+detector collection angles, convergence per C2 aperture, Super-X) and the twin's own model; the Titan borrows them
+too. Nothing in STEM has been measured against either real microscope: the twin's calibration (the alignment
+level the column starts in) covers TEM only, and the Titan has no STEM column file. So STEM behaves plausibly and
+consistently, and scripts and agents can use every call, but probe size, current, counts and the image scale are not
+those of the real instruments. Do not copy STEM settings from the twin to a microscope.
+
+At their start-up gain the BF and DF detectors often saturate (the image is flat white). Set `detector.gain` and
+`detector.offset`, use `stem_detector(..., auto_contrast=true)` in MCP, or press **Auto C/B** in the twin window.
 
 ## SEM: first frame and a focus sweep
 

@@ -1,15 +1,15 @@
-// Owns the TEM Digital Twin (Talos F200X): the Python AutoScript server with its Workbench, one engine window, and the
+// Owns the TEM Digital Twin (Talos F200X): the Python AutoScript server with its Workbench, the twin window, and the
 // twin's own MCP server (twin-mcp.mjs).
-// Twin 3 keeps its simulation in the page, and a second page would be a new simulation, so the same window
-// lives for the whole run: opening shows it and closing only hides it.
-// Ports (ports.mjs): AutoScript `api` (default 7524), Workbench `workbench` (8780) and MCP `mcp` (8000). The link
-// port between the server and the page is internal.
+// The microscope is computed by the Python engine in the server (--engine python, tem_twin3/engine); the twin page is a
+// view of it, like the SEM twin's page. Closing or losing the window loses nothing: the next open shows a new view.
+// Ports (ports.mjs): AutoScript `api` (default 7524), twin page `page` (8770, as the SEM twin's), Workbench `workbench`
+// (8780) and MCP `mcp` (8000). The link port between the server and the page is internal.
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { defaultPorts, requireFree } from './ports.mjs'
+import { defaultPorts, requireFree, viewQuery } from './ports.mjs'
 
 export function freePort() {
   return new Promise((resolve, reject) => {
@@ -22,13 +22,15 @@ export function freePort() {
   })
 }
 
-export function twinPageUrl(root, linkPort) {
-  return `${pathToFileURL(join(root, 'tem_twin3', 'web', 'tem-alignment-twin.html')).href}?link=${linkPort}&link-host=127.0.0.1`
+export function twinPageUrl(root, linkPort, view) {
+  // wb: the page's Python functions and Workbench link go to this twin's Workbench port (not a fixed 8780)
+  const wb = view?.workbench ? `&wb=${view.workbench}` : ''
+  return `${pathToFileURL(join(root, 'tem_twin3', 'web', 'tem-alignment-twin.html')).href}?link=${linkPort}&link-host=127.0.0.1${wb}&${viewQuery(view)}`
 }
 
 // The page's UI layout menu (tem_twin3/web/uikit.js) reloads the page with another ?skin= (also float, seed, minsize).
-// That is the only navigation the engine window allows: same page, same link, only those parameters changed. It starts
-// a new simulation, as it does in a browser.
+// That is the only navigation the twin window allows: same page, same link, only those parameters changed. The page
+// shows the same engine again.
 const LAYOUT_PARAMS = new Set(['skin', 'float', 'seed', 'minsize'])
 export function isLayoutChange(from, to) {
   let a, b
@@ -94,6 +96,13 @@ export class TwinBase extends EventEmitter {
     throw error
   }
 
+  // A new layout from Twins & ports: the open window loads its page again in it (the next window opens in it anyway).
+  // For the TEM twin that is a new simulation, as a reload in a browser is.
+  setView() {
+    const window = this.window
+    if (window && !window.isDestroyed() && this.state.phase === 'running') window.loadURL(this.pageUrl())
+  }
+
   closeWindow() {
     const window = this.window
     this.window = undefined
@@ -127,9 +136,11 @@ export class TwinController extends TwinBase {
     super({ python, root, createWindow, mcp, ports, free, launch, port, startupMs, stopMs, revealMs, env, label: 'TEM digital twin' })
   }
 
+  pageUrl() { return twinPageUrl(this.root, this.linkPort, this.ports()) }
+
   async open() {
-    if (this.window?.isDestroyed()) await this.stop()
     await this.start()
+    if (!this.window || this.window.isDestroyed?.()) this.window = this.createWindow(this.pageUrl())   // a new view
     this.window.show()
     this.window.focus()
   }
@@ -139,10 +150,10 @@ export class TwinController extends TwinBase {
     const ports = { ...this.ports() }
     let child, linkPort
     try {
-      await requireFree([ports.api, ports.workbench, ...(this.mcp ? [ports.mcp] : [])], this.free)
-      linkPort = await this.port()
-      child = this.launch(this.python, ['-m', 'tem_twin3', '--no-browser', '--port', String(ports.api), '--link-port', String(linkPort),
-        '--workbench-port', String(ports.workbench), ...(ports.instrument ? ['--instrument', ports.instrument] : [])], {
+      await requireFree([ports.api, ports.page, ports.workbench, ...(this.mcp ? [ports.mcp] : [])], this.free)
+      linkPort = this.linkPort = await this.port()
+      child = this.launch(this.python, ['-m', 'tem_twin3', '--engine', 'python', '--no-browser', '--port', String(ports.api), '--link-port', String(linkPort),
+        '--workbench-port', String(ports.workbench), '--page-port', String(ports.page), ...(ports.instrument ? ['--instrument', ports.instrument] : [])], {
         cwd: this.root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
         env: { ...this.env, PYTHONPATH: this.root, PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '' } })
     } catch (error) { this.publish({ phase: 'error', error: error.message }); throw error }
@@ -156,9 +167,9 @@ export class TwinController extends TwinBase {
     }
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(withLog('The digital twin took too long to start.')), this.startupMs)
-      // The twin's page does the simulation. A page in a window that was never shown can be held back by the system
-      // (macOS stopped it after a microscope change in Twins & ports until the window was opened), so a page that is
-      // not ready after revealMs is shown without taking the focus.
+      // The server is ready without its page (the Python engine computes the microscope); a page in a window that was
+      // never shown can still be held back by the system, so a twin that is not ready after revealMs shows its window
+      // without taking the focus.
       const reveal = setTimeout(() => {
         const window = this.window
         if (window && !window.isDestroyed?.() && !window.isVisible?.()) {
@@ -175,9 +186,9 @@ export class TwinController extends TwinBase {
         // window would take the next start's place, whose page then never connects (Stop, Start: "took too long").
         if (this.child !== child) return
         log = (log + chunk).slice(-6000)
-        // The page may only connect once the link port is open.
-        if (!this.window && log.includes('Waiting for the twin page')) {
-          try { this.window = this.createWindow(twinPageUrl(this.root, linkPort)) }
+        // The page may only connect once the link port is open (page views of the engine: "Twin pages can view").
+        if (!this.window && /Waiting for the twin page|Twin pages can view the engine/.test(log)) {
+          try { this.window = this.createWindow(this.pageUrl()) }
           catch (error) { failed(error) }
         }
         if (log.includes('Twin ready')) ready()
@@ -196,10 +207,10 @@ export class TwinController extends TwinBase {
     this.publish({ phase: 'running', error: '', ports })
   }
 
-  // The simulation lives in the page, so a lost window means a lost simulation and a server with nothing to answer.
-  async engineLost(window) {
+  // The microscope lives in the server, so a lost window is only a lost view: the next open makes a new one.
+  windowLost(window) {
     if (this.window !== window) return
-    await this.stop()
-    this.publish({ phase: 'error', error: 'The digital twin window closed unexpectedly. Open it again to start a new simulation.' })
+    this.window = undefined
+    if (!window.isDestroyed?.()) window.destroy?.()
   }
 }

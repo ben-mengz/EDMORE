@@ -69,7 +69,7 @@ Hackathon change (2026-12-04): emtwin column model.
   `web/skins.js`: this page's panels; served by `server.py`), chosen with the pull-down "UI layout" or `?skin=`:
   `twin` (its own), `zeiss` and `tescan` (vendor-like looks after the vendors' user manuals: menu bar, toolbar,
   docking panel and status bar, or a dark panel stack with an image toolbar and info panel), `random` (their panels
-  mixed, `&seed=N`); `?float=1` adds floating control windows. No instrument model is named in these layouts. The
+  mixed, `&seed=N`); `?float=1` makes every control group a floating window (none docked). No instrument model is named in these layouts. The
   inline `?minsize=` / `?title=` script moved into `uikit.js`.
 - A fourth stub at x = 105 mm: handmade silk paper (`sem_twin/paper.py`, the same file as `mlm3/sem/paper.py` in
   MLM3_Challenges), a 3-D network of silk filaments and fibrils with striations down to about 10 nm; material 6 (silk)

@@ -325,14 +325,14 @@ result) and set policies. See [Developing Cordis plugins](../cordis-plugins.md),
 You do not need Tango to use [asyncroscopy](https://github.com/pycroscopy/asyncroscopy)'s tool vocabulary: the
 TEM MCP server can offer the commands of asyncroscopy's AutoScript microscope device under the same names,
 `AutoScriptMicroscope_get_parameters`, `_acquire_camera_image`, `_set_defocus`, `_auto_focus`, `_get_stage`,
-`_move_stage` and the rest (14 tools), with the same SI units. The twin has no STEM mode, so asyncroscopy's scanning
-commands (`_set_scan_settings`, `_set_fov`, `_acquire_scanned_image`, `_place_beam`) are not there. A prompt or skill
-written for asyncroscopy's TEM commands works with the server name changed. Tested on the twin:
+`_move_stage` and the rest, with the same SI units, and its STEM commands `_set_scan_settings`, `_set_fov`, `_get_fov`,
+`_acquire_scanned_image` and `_place_beam` (19 tools). A prompt or skill written for asyncroscopy's TEM commands works
+with the server name changed. Tested on the twin:
 
-They are **off in the app's built-in server**: with them and the SEM twin's tools (about 50 in all), the default
+They are **off in the app's built-in server**: with them and the SEM twin's tools (about 55 in all), the default
 model (HU llm3) wrote broken tool calls and answered without using any tool. Turn them on in either way:
 
-- **Tool editor** → TEM: in your copy of `mcp_server.py`, set `"asyncroscopy": True` in `CONFIG` (near the top) and
+- **Edit MCP tools** on the TEM card (the Workbench's MCP tools tab): in your copy of `mcp_server.py`, set `"asyncroscopy": True` in `CONFIG` (near the top) and
   save. The assistant then sees them too, so prefer this with a model that handles many tools.
 - Your own server, for another client: `"<the app's python>" -m tem_twin3.mcp_server --asyncroscopy --transport http
   --http-port 8010 --start-twin no` (run it in the twin's folder, see **Twins & ports**), and connect
@@ -342,6 +342,8 @@ model (HU llm3) wrote broken tool calls and answered without using any tool. Tur
 AutoScriptMicroscope_set_defocus {"defocus": -5e-08}   -> {"defocus": -5e-8}
 AutoScriptMicroscope_auto_focus {}                      -> {"defocus_before": -5e-8, "defocus_after": 1.8e-6}
 AutoScriptMicroscope_acquire_camera_image {"imsize": 1024, "exposure_time": 0.2} -> metadata + 1 picture
+AutoScriptMicroscope_set_fov {"fov": 2e-07}             -> {"fov": 2e-7}            (in STEM, after stem_mode)
+AutoScriptMicroscope_acquire_scanned_image {}           -> {"detectors": ["HAADF"], "imsize": 512, ...} + 1 picture
 ```
 
 ## Tips

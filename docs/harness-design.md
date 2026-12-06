@@ -97,7 +97,7 @@ EDMORE uses these directly; role allowlists use `restrict`.
 twins' own MCP servers are built in as servers `tem_twin` and `sem_twin`: the desktop app adds one `dsh-mcp-client`
 entry for each (streamable HTTP, `http://127.0.0.1:<port>/mcp`) to the profile patch, unless you switch it off under
 **MCP servers**. Servers you connect there are added the same way. See
-[Ports, MCP servers and the tool editor](twins-ports-and-tools.md).
+[Ports, MCP servers and the MCP tools](twins-ports-and-tools.md).
 
 ## Skills
 
@@ -167,7 +167,7 @@ implementation; it is not loaded in this app.
 |---|---|---|
 | Teach the assistant a procedure | [Skill](../client/skills) | No |
 | Connect an existing tool server | Control panel → **MCP servers** → **+ Connect an MCP server** | No |
-| Change or add a twin tool | Control panel → **Tool editor** | Python |
+| Change or add a twin tool | Twin card → **Edit MCP tools** (the Workbench's MCP tools tab), or **Expose to MCP** on a Workbench function | Python |
 | Add a tool, event listener or policy | [Cordis plugin](cordis-plugins.md) | JavaScript |
 | Add a model provider or desktop feature | [Feature package](../client/docs/feature-plugins.md) | Built into the app |
 

@@ -9,7 +9,7 @@ html.ux-on:not(.ux-expert) .app > aside.side, html.ux-on:not(.ux-expert) .top > 
 html.ux-on:not(.ux-expert) #stepsPanel { display: none !important }
 html.ux-on:not(.ux-expert) .app { grid-template-columns: 1fr !important; display: block }
 
-.ux-menubar { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 40; display: flex; align-items: stretch;
+.ux-menubar { position: fixed; top: 0; left: 0; right: 0; height: 26px; z-index: 100000; display: flex; align-items: stretch;
   font: 13px "Segoe UI", Tahoma, Arial, sans-serif; background: #f0f0f0; color: #111; border-bottom: 1px solid #a0a0a0 }
 .ux-menu { position: relative }
 .ux-mtop { height: 100%; padding: 0 12px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer }
@@ -18,6 +18,9 @@ html.ux-on:not(.ux-expert) .app { grid-template-columns: 1fr !important; display
   box-shadow: 2px 3px 8px rgba(0,0,0,.35); z-index: 41; padding: 2px 0 }
 .ux-mlist button { display: block; width: 100%; text-align: left; padding: 4px 22px; background: none; border: 0; font: inherit; color: #111; cursor: pointer }
 .ux-mlist button:hover { background: #91c9f7 }
+.ux-mlist hr { margin: 2px 0; border: 0; border-top: 1px solid #bbb }
+@keyframes uxflash { from { outline: 3px solid #ffb000 } to { outline: 3px solid transparent } }
+.ux.ux-flash { animation: uxflash 1.2s ease-out }
 
 .ux-col { position: fixed; top: 26px; bottom: 0; width: 300px; overflow-y: auto; z-index: 20; padding: 8px }
 .ux-col.ux-left { left: 0 } .ux-col.ux-right { right: 0 }
@@ -32,12 +35,23 @@ html.ux-bar-on .ux-col { bottom: 40px }
 .ux .ctl { display: grid; grid-template-columns: 34px 1fr 34px; gap: 3px }
 .ux .pad3 { display: grid; grid-template-columns: repeat(3, 30px); gap: 2px; justify-content: center; margin: 4px 0 }
 .ux .pad3 button { height: 26px }
+.ux [hidden] { display: none !important }
+/* selector buttons (what the X / Y knobs act on) and the drag knob of an X / Y control */
+.ux .sel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin: 4px 0 }
+.ux .sel.list { grid-template-columns: 1fr 1fr } .ux .sel.list button { text-align: left }
+.ux .pad3 .knob { border-radius: 50%; cursor: grab; touch-action: none; padding: 0 }
+.ux .pad3 .knob:active { cursor: grabbing }
+.v-zeiss .sel, .v-tfs .sel, .v-tescan .sel { padding: 0 6px }
+.v-jeol .v.box + .v.box { margin-top: 2px }
 
 .ux-float { position: fixed; z-index: 60; width: 290px; box-shadow: 3px 5px 18px rgba(0,0,0,.55); border: 1px solid #555; background: #ececec }
 .ux-ftitle { height: 24px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 8px; cursor: move;
   background: linear-gradient(#4a6fa5, #2d4f80); color: #fff; font: bold 12px "Segoe UI", Tahoma, Arial, sans-serif; user-select: none }
 .ux-fclose { width: 20px; height: 18px; padding: 0; border: 1px solid #ccd; background: #c94a4a; color: #fff; font-size: 11px; cursor: pointer }
 .ux-float .ux-fbody { margin: 0 !important; border: 0 !important; max-height: 70vh; overflow: auto }
+.ux-float.ux-page { width: 560px; background: var(--panel, #1b1f24); border-color: #444 }
+.ux-float.ux-page .ux-ftitle { background: linear-gradient(#3a3f46, #23272d); color: #eee }
+.ux-float.ux-page .ux-fbody { max-height: 80vh }
 .ux-about .ux-fbody { padding: 12px; font: 13px "Segoe UI", Arial, sans-serif; color: #111 }
 
 /* ---- JEOL-like: dark, blue arrow buttons, green active */
@@ -94,7 +108,10 @@ html.skin-jeol { --console:#141414; --panel:#232323; --panel-2:#2d2d2d; --line:#
 .ux-col.v-tfs { background: #d4d0c8; border-right: 2px solid #808080; padding: 0 4px 4px }
 .ux-col.v-tfs .ux-worksets { display: flex; gap: 1px; margin: 4px 0 6px }
 .ux-col.v-tfs .ux-worksets span { flex: 1; text-align: center; padding: 4px 0; background: #b8c4d6; border: 1px solid #7a869a; font: 12px Tahoma, Arial, sans-serif; color: #102040 }
-.ux-col.v-tfs .ux-worksets span:first-child { background: #f3f3f3; font-weight: bold }
+.ux-col.v-tfs .ux-worksets span { cursor: pointer }
+.ux-col.v-tfs .ux-worksets span[aria-selected="true"] { background: #f3f3f3; font-weight: bold }
+.ux-col > .ux[hidden] { display: none }
+.v-tfs .row .v { white-space: nowrap }
 .v-tfs.ux, .ux-float.v-tfs .ux { color: #000; font: 12px Tahoma, "MS Sans Serif", Arial, sans-serif; background: #d4d0c8; border: 2px outset #f0f0f0; margin: 0 0 4px; padding: 0 0 5px }
 .ux-float.v-tfs .ux-ftitle { background: linear-gradient(90deg, #0a246a, #a6caf0) }
 .v-tfs .ttl { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; padding: 2px 6px; font-weight: bold; margin: 0 0 5px }
@@ -133,3 +150,49 @@ html.ux-side-left .ux-extra.v-tescan { right: 6px } html.ux-side-right .ux-extra
 .ux-col.ux-mixed { background: #3a3f46 }
 .ux-col.ux-mixed > .ux { margin-bottom: 6px }
 #uiLayout { width: auto }
+/* Random: a flap-out arrow on every docked panel */
+.ux.ux-flappable { position: relative }
+.ux .ux-flap-any { position: absolute; top: 2px; right: 2px; z-index: 2; border: 0; background: none; padding: 0 3px; font-size: 12px; line-height: 1; opacity: .75 }
+.ux .ux-flap-any:hover { opacity: 1 }
+.ux-col > .ux.ux-out { display: none !important }
+
+/* every layout: the live view and the image list side by side (uikit.js liveSizer). The grip under the live view
+   sets its height, the bar between them the width of the list, the arrows in the list's header swap the sides. */
+.screen-col > .lv-row { display: flex; align-items: stretch; gap: 0; min-width: 0 }
+.lv-row > .screen-frame { position: relative; flex: 1 1 auto; min-width: 0 }
+.lv-row.lv-swapped { flex-direction: row-reverse }
+.lv-split { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; cursor: row-resize; touch-action: none; z-index: 3;
+  display: flex; align-items: center; justify-content: center }
+.lv-split::before { content: ""; width: 48px; height: 4px; border-radius: 2px; background: #5a6270; opacity: .8 }
+.lv-split:hover::before, .lv-split.dragging::before, .lv-split:focus-visible::before { background: var(--accent, #3b82f6); opacity: 1; width: 96px }
+.lv-vsplit { flex: none; width: 10px; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center }
+.lv-vsplit::before { content: ""; width: 4px; height: 48px; border-radius: 2px; background: #5a6270; opacity: .8 }
+.lv-vsplit:hover::before, .lv-vsplit.dragging::before, .lv-vsplit:focus-visible::before { background: var(--accent, #3b82f6); opacity: 1; height: 96px }
+.lv-split:focus, .lv-vsplit:focus { outline: none }
+body.lv-dragging { user-select: none } body.lv-rows { cursor: row-resize } body.lv-cols { cursor: col-resize }
+body.lv-dragging canvas, body.lv-dragging img, body.lv-dragging iframe { pointer-events: none }
+/* the image list: a vertical list of the acquired images, its own scroll bar, as tall as the live view */
+.lv-acq { position: relative; flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--panel, #1b1f24);
+  border: 1px solid var(--line, #333); border-radius: 6px; overflow: hidden }
+.lv-acq[hidden], .lv-vsplit[hidden] { display: none }
+.lv-row > .lv-acq { max-height: none }
+.lv-acqhead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 4px 10px;
+  font: 600 11px/1.6 "Segoe UI", Tahoma, Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #aaa);
+  border-bottom: 1px solid var(--line, #333) }
+.lv-acqhead[hidden] { display: none }
+.lv-acqbtns { display: flex; gap: 3px }
+.lv-acqbtns button { width: 24px; height: 20px; padding: 0; font: 13px/1 Arial, sans-serif; cursor: pointer; color: inherit;
+  background: transparent; border: 1px solid var(--line, #444); border-radius: 3px }
+.lv-acqbtns button:hover { color: #fff; border-color: var(--accent, #3b82f6) }
+.lv-acqbody { position: relative; flex: 1 1 0; min-height: 0 }
+.lv-acqbody > .panel { position: absolute; inset: 0; margin: 0 !important; overflow-y: auto; border: 0 !important; border-radius: 0 !important;
+  padding: 8px !important; background: transparent !important }
+.lv-acqbody > .panel > h2 { display: none }
+.lv-acqbody .gallery { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important; padding: 0 !important; gap: 8px }
+.lv-acqbody .gallery .empty { margin: 4px; white-space: normal }
+.lv-row > .lv-acq { align-self: stretch }
+/* floating panels: the image list is a floating window (title bar as the maker's floating panels), resizable at its corner */
+.ux-float.lv-acqwin { display: flex; flex-direction: column; resize: both; overflow: hidden; min-width: 180px; min-height: 160px; background: var(--panel, #1b1f24) }
+.ux-float.lv-acqwin[hidden] { display: none }
+.ux-float.lv-acqwin > .lv-acq { flex: 1 1 0; border: 0; border-radius: 0; width: auto !important }
+.lv-acqtoggle[aria-pressed="true"] { border-color: var(--accent, #3b82f6) }

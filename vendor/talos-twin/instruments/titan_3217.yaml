@@ -3,11 +3,11 @@ instrument:
   name: Titan 300 (3217)
   vendor: Thermo Fisher Scientific
   model: Titan
-  description: 300 kV uncorrected TEM (AutoScript behaviour and calibration from the Talos F200X)
+  description: 300 kV uncorrected TEM (AutoScript behaviour, calibration, STEM and EDS from the Talos F200X)
   high_tension_kv: [300]
-  # Hackathon app (2026-12-03, Meng): no STEM mode (and so no EDS) in the app's twin. The Talos STEM values below
-  # (scanning detectors, STEM camera lengths) stay for when STEM is offered again: add stem, eds here.
-  operation_modes: [tem_imaging, tem_diffraction]
+  # Hackathon app: STEM and EDS use the Talos F200X values (detectors, STEM camera lengths, probe) and are not
+  # calibrated on the Titan (2026-12-06, Meng: STEM back in the app's twin).
+  operation_modes: [tem_imaging, tem_diffraction, stem, eds]
   detectors:
     cameras: [BM-Ceta, Flucam]
     scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]

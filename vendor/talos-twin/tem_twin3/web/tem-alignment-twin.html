@@ -222,6 +222,15 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
 .vacg{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .vacg b{font-weight:600;color:var(--fg, inherit)}.vacg .bad{color:#e6ad48}.vacg .ok{color:#5cc87a}
 .vacstate.ok{color:#5cc87a}.vacstate.bad{color:#e6ad48}
+/* free lens control (column_mode.py): banner, the lock over the twin's controls */
+#flBanner { position: fixed; left: 0; right: 0; z-index: 100003; background: #7a4a00; color: #fff; font: 12px/1.35 system-ui, sans-serif;
+  padding: 4px 10px; box-shadow: 0 2px 6px rgba(0,0,0,.4) }
+#flBanner b.t { font-size: 13px } #flBanner .v { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-variant-numeric: tabular-nums }
+#flBanner .v span.ch { color: #ffd27a; font-weight: 600 }
+#flShield { position: fixed; inset: 0; z-index: 100002; cursor: not-allowed; background: transparent }
+body.fl-lock :is(button, input, select, textarea, .padwrap, .knob, [role=slider], .tab) { opacity: .45 }
+/* the twin's own readouts on the screen are not those of the hidden column */
+body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility: hidden }
 </style>
 <link rel="stylesheet" href="controls.css">
 <script src="skins.js"></script><script src="uikit.js"></script>
@@ -239,11 +248,11 @@ pre.api{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--
       <button class="btn" id="coarseBtn" aria-pressed="false">Coarse</button>
     </div>
     <button class="btn" id="rayDockBtn" aria-pressed="false" title="Show the live ray diagram beside the controls while you align">Ray view</button>
-    <button class="btn" id="guideBtn" aria-pressed="true">Guide cues</button>
+    <button class="btn" id="guideBtn" aria-pressed="false">Guide cues</button>
     <button class="btn" id="driftBtn" title="Add a small random drift to the column without touching the controls">Simulate drift</button>
     <button class="btn" id="randBtn">New misalignment</button>
-    <select id="misLevel" aria-label="Alignment level" style="width:auto"
-       title="How well the column is aligned (misalignment and drift): perfect, slightly off, realistic (as the real Talos), poor, very poor. The controls stay where they are; the column under them changes."><option value="">Alignment: as started (calibrated)</option><option value="perfect">Alignment: perfect</option><option value="slight">Alignment: slightly off</option><option value="realistic">Alignment: realistic (real Talos)</option><option value="poor">Alignment: poor</option><option value="severe">Alignment: very poor</option></select>
+    <select id="misLevel" aria-label="Column stability" style="width:auto"
+       title="How much the column drifts: specimen and stage drift, thermal relaxation after a magnification change, lens hysteresis, HT and gun drift. Perfect (no drift), slightly off, realistic (as the real Talos), poor, very poor. The column's misalignment and the controls stay as they are. To put the gun and condenser controls on this column, recall the FEG register 'Perfect align' ('Almost perfect' leaves each a little off)."><option value="">Column stability: as started</option><option value="perfect">Column stability: perfect (no drift)</option><option value="slight">Column stability: slightly off</option><option value="realistic">Column stability: realistic (real Talos)</option><option value="poor">Column stability: poor</option><option value="severe">Column stability: very poor</option></select>
     <span class="seg" role="group" aria-label="Segmentation"><button class="btn" id="segOn" aria-pressed="false"
        title="Overlay the region classes on the live image: blue hole, green carbon film, red particle">Segmentation off</button><select id="segMethod" aria-label="Segmentation model" style="width:auto"
        title="Model: Otsu (no training), pixel classifier / U-Net (train them in the Python workbench, Segmentation), or the twin's ground truth"><option value="otsu">Otsu</option><option value="pixel">Pixel classifier</option><option value="unet">U-Net</option><option value="truth">Ground truth</option></select></span>
@@ -704,6 +713,8 @@ const magIndex = (v, sub) => MAGS.reduce((b, m, i) => {
 //   zCouple {x, y}             lateral specimen walk per nm of stage Z off the eucentric height (nm / nm)
 //   beamOffset {label mag: [x, y] nm}  beam position error of a step (scenarios only: talos_10 replay)
 //   isGain, isRot              picture shift (nm at the specimen) per nm of image shift, and its turn (deg, screen frame)
+// view of the Python engine (see engStart): on while the twin server computes the microscope
+const ENG = {on: false, applying: false, send: null, seq: 0, id: 0, base: null, clean: null, waiters: [], calls: {}, vac: null, eds: null, sampleKey: ""};
 const CAL = {halfField: null, rot: null, imageShift: false, isGain: 1, isRot: 0, zCouple: {x: 0, y: 0}, beamOffset: null};
 const MI = {}, lastInRange = {};
 function applyCalibration(a){
@@ -809,6 +820,7 @@ let SAMPLE = null, SAMPLE_VER = 0;
 let D_AU = [], I_AU = [];                        // ring d-spacings (nm) and intensities of the current particles
 let SAMPLE_SPEC = null;                       // the spec of the current specimen (restored after an auto alignment)
 function setSample(spec){
+  if (ENG.on && !ENG.applying){ engCmd("sample", {spec: spec || "default"}); return; }   // view of the Python engine
   SAMPLE_SPEC = spec ? JSON.parse(JSON.stringify(spec)) : null;
   const d = SAMPLE_DEFAULT, sp = spec || {};
   const film = Object.assign({}, d.film, sp.film || {});
@@ -853,12 +865,13 @@ const S = {
        model:{counts_per_e:30, full_well:8000, read_noise:0.5, bias:200, dqe0:0.55, mtf_f0:0.515, gain_sigma:0.03}},
   drift:true, projector:true,          // realism switches: specimen drift + lens hysteresis, projector rotation + distortion
 };
-const UI = {apSel:"c2", stig:"c2", dir:"gun", coarse:false, guide:true, truth:false};
+const UI = {apSel:"c2", stig:"c2", dir:"gun", coarse:false, guide:false, truth:false};
 let H = null, seed = 0;
 
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 function polar(r, lo, hi){const m = lo+(hi-lo)*r(), a = r()*Math.PI*2; return {x:m*Math.cos(a), y:m*Math.sin(a)};}
 function randomize(s){
+  if (ENG.on && !ENG.applying){ engCmd("randomize", s === undefined ? {} : {seed: s}); return; }
   seed = (s ?? Math.floor(Math.random()*1e9))>>>0;
   const r = rng(seed);
   H = {
@@ -898,6 +911,7 @@ function apCentre(k, size){
 const AP_MECH = {};
 let apInsertN = 0;
 function apMechanisms(){                                                 // called from sync(): hole changes, insertions
+  if (ENG.on) return;                                     // the engine moves the apertures
   for (const k of ["c2", "obj", "sa"]){
     const a = S[k], w = AP_MECH[k];
     if (w && a.size !== w.size){
@@ -933,7 +947,7 @@ const smooth = (a,b,x) => {const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 let ZOOM = null, roiFrame = -1, frameNo = 0;          // 1:1 camera view (see cameraRoi)
 const DRIFT = {x:0, y:0, vx:0, vy:0, settle:0, t:0, last:{x:0, y:0}, rnd: Math.random, ht: 0, gun: {x: 0, y: 0}};
 const HYST = {obj:0, c2:{x:0,y:0}, mag:{x:0,y:0}, last:{dfc:0, bright:75, mag:0}};
-function resetHyst(){ HYST.obj = 0; HYST.c2 = {x:0,y:0}; HYST.mag = {x:0,y:0}; }
+function resetHyst(){ if (ENG.on && !ENG.applying){ engCmd("normalize"); return; } HYST.obj = 0; HYST.c2 = {x:0,y:0}; HYST.mag = {x:0,y:0}; }
 // Thermal relaxation: after a lens or magnification change the column warms or cools to a new state; the picture
 // follows A·(1 − e^(−t/τ)) towards it (THERM.g is where it goes, THERM.x/y where it is).
 const THERM = {x: 0, y: 0, gx: 0, gy: 0};
@@ -970,14 +984,19 @@ const MIS_LEVELS = {
 const MIS_PAIRS = {bs: "bs", gun: "gun", gs: "gshift", cs: "c2stig", os: "objstig", tau: "btilt", ppx: "ppx", ppy: "ppy",
                    proj: "proj", ds: "dstig"};    // H key: control key
 const unit = v => { const l = hyp(v) || 1; return {x: v.x/l, y: v.y/l}; };
-// level: a name of MIS_LEVELS (or "custom": only params); params override any of its numbers, e.g. {cax: 3, f: 0.5}
+// level: a name of MIS_LEVELS (or "custom": only params); params override any of its numbers, e.g. {cax: 3, f: 0.5}.
+// params.keep: only the drift numbers (drift, settling, walk, thermal, hysteresis, HT and gun drift) change; the hidden
+// misalignment H and S.ishift stay as they are (the Column stability menu, Meng 2026-12-06).
 function applyLevel(level, params = {}){
+  if (ENG.on && !ENG.applying){ engCmd("misalign", {level, params}); return; }
   if (!H || !MIS.H0) throw new Error("no column yet");
   const keys = ["creep", "settleV", "settleTau", "walk", "therm", "hyst", "htDrift", "gunDrift"];
   if (!MIS.start) MIS.start = {H: JSON.parse(JSON.stringify(H)), ishift: S.ishift,   // the column as started, for "start"
                                p: JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k => [k, MIS[k]]))))};
+  const keep = !!(params && params.keep);
   if (level === "start" || level === ""){
-    H = JSON.parse(JSON.stringify(MIS.start.H)); S.ishift = MIS.start.ishift; Object.assign(MIS, JSON.parse(JSON.stringify(MIS.start.p)));
+    if (!keep){ H = JSON.parse(JSON.stringify(MIS.start.H)); S.ishift = MIS.start.ishift; }
+    Object.assign(MIS, JSON.parse(JSON.stringify(MIS.start.p)));
     MIS.level = ""; resetHyst(); resetTherm(); DRIFT.ht = 0; DRIFT.gun = {x: 0, y: 0};
     specCache.clear(); optCache.clear(); waveCache.clear(); if (typeof msCache !== "undefined") msCache.clear();
     const sel = document.getElementById("misLevel"); if (sel) sel.value = "";
@@ -985,7 +1004,8 @@ function applyLevel(level, params = {}){
   }
   if (level !== "custom" && !MIS_LEVELS[level]) throw new Error(`unknown level ${level}: ${Object.keys(MIS_LEVELS).join(", ")}, custom`);
   const L = JSON.parse(JSON.stringify(Object.assign({}, MIS_LEVELS[level] || MIS_LEVELS.realistic)));
-  for (const [k, v] of Object.entries(params || {})) if (k === "therm" && v && typeof v === "object") Object.assign(L.therm, v); else L[k] = v;
+  for (const [k, v] of Object.entries(params || {})) if (k === "keep") continue; else if (k === "therm" && v && typeof v === "object") Object.assign(L.therm, v); else L[k] = v;
+  if (!keep){
   const H0 = MIS.H0, f = +L.f, fr = h => L[h] != null ? +L[h] : f;   // per error: its own fraction (tau, bs, z0, ap, ...) or f
   for (const [h, c] of Object.entries(MIS_PAIRS)) if (H0[h]){ const q = fr(h); H[h] = {x: S[c].x + q*H0[h].x, y: S[c].y + q*H0[h].y}; }
   H.vc = {x: H.tau.x + f*(H0.vc.x - H0.tau.x), y: H.tau.y + f*(H0.vc.y - H0.tau.y)};
@@ -996,15 +1016,16 @@ function applyLevel(level, params = {}){
   }
   const u = unit(H0.cax), gs = {x: (S.gshift.x - H.gs.x)*LENS.gsC2, y: (S.gshift.y - H.gs.y)*LENS.gsC2};
   H.cax = {x: S.calign.x + L.cax*u.x - gs.x, y: S.calign.y + L.cax*u.y - gs.y};   // off axis by cax µm in all
+  }
   for (const k of ["creep", "settleV", "settleTau", "walk", "hyst", "htDrift", "gunDrift"]) if (L[k] != null) MIS[k] = +L[k];
   MIS.therm = {amp: +L.therm.amp, tau: Math.max(1, +L.therm.tau)};
-  if (!("ishift" in (params || {}))) S.ishift = null;   // the beam walk comes from the misalignment
-  else S.ishift = params.ishift;
+  if ("ishift" in (params || {})) S.ishift = params.ishift;
+  else if (!keep) S.ishift = null;   // the beam walk comes from the misalignment
   MIS.level = level; resetHyst(); resetTherm(); DRIFT.ht = 0; DRIFT.gun = {x: 0, y: 0}; DRIFT.settle = 0;
   specCache.clear(); optCache.clear(); waveCache.clear(); if (typeof msCache !== "undefined") msCache.clear();
   const sel = document.getElementById("misLevel"); if (sel) sel.value = MIS_LEVELS[level] ? level : "";
   sync();
-  if (typeof log === "function") log(`Alignment level: ${level} (rotation centre ${hyp(sub(S.btilt, H.tau)).toFixed(2)} mrad off, beam ${intensityWalk(model()).toFixed(0)} nm per unit of intensity)`);
+  if (typeof log === "function") log(keep ? `Column stability: ${level} (drift, thermal relaxation, hysteresis, HT and gun drift; the column's misalignment is kept)` : `Alignment level: ${level} (rotation centre ${hyp(sub(S.btilt, H.tau)).toFixed(2)} mrad off, beam ${intensityWalk(model()).toFixed(0)} nm per unit of intensity)`);
   return misState();
 }
 function misState(){
@@ -1862,6 +1883,7 @@ const DA_WOBBLE = {ppx: {x:4, y:0}, ppy: {x:0, y:4}, cfx: {x:5, y:0}, cfy: {x:0,
 // px, py in 1/40 of the screen radius, py < 0 towards the rod's mount.
 const stopHit = (px, py) => (Math.abs(px) < 1.3 && py < 0) || Math.hypot(px, py) < 2.6;
 function render(t){
+  if (ENG.on) return renderView(t);                          // a view of the Python engine: no physics here
   updateRealism(t); frameNo++;
   const phase = (Math.floor(t/333) % 2) ? 1 : -1;
   const w = DA_WOBBLE[UI.dir];
@@ -2037,6 +2059,9 @@ const onScreen = () => S.screen === "in";
 function toDisplay(on, src){
   const raw = src, d = imgData.data, mode = S.display;   // src: the live frame or the 1:1 region of interest
   if (onScreen()){ smartCam(raw, on, d); return; }
+  if (!S.cam.in){                                         // screen lifted, camera retracted: no detector sees the beam
+    for (let p=0; p<N*N*4; p+=4){ d[p] = d[p+1] = d[p+2] = 0; d[p+3] = 255; }   // (it was drawn as if the Ceta were in)
+    dispRange = [0, 1]; return; }
   let n = 0, hi = 0;
   for (let idx=0; idx<N*N; idx+=3){ sample[n++] = raw[idx]; }
   for (let idx=0; idx<N*N; idx++) if (raw[idx] > hi) hi = raw[idx];
@@ -2129,6 +2154,7 @@ const FFT_PX = 0.0977;    // nm: pixel of the FFT region of interest, as on a 4k
 const pixelView = m => S.mode === "img" && !onScreen() && S.spec && MAGS[S.mag].hr && 2*MAGS[S.mag].R/N > FFT_PX*1.2 &&
                        (S.view === "pixel" || (S.view === "auto" && MAGS[S.mag].sub === "Mh"));
 function cameraRoi(m){
+  if (ENG.on) return null;                                  // the 1:1 view needs the specimen: not in a view
   if (roiFrame === frameNo) return roi;                     // once per frame (display and FFT share it)
   roiFrame = frameNo;
   const RR = SAMPLE.server ? msRoi(m) : null;               // multiscale: computed 1:1 camera view, once ready
@@ -2148,18 +2174,26 @@ function updateFFT(on, m){
   const lab = document.getElementById("fftLab");
   fftCv.hidden = lab.hidden = !S.fft;
   if (!S.fft) return;
-  if (!on || S.mode !== "img"){
-    fftCtx.fillStyle = "#000"; fftCtx.fillRect(0, 0, FN, FN);
-    lab.textContent = !on ? "FFT · no beam" : "FFT · switch to Imaging";
-    return;
+  const blank = text => { fftCtx.fillStyle = "#000"; fftCtx.fillRect(0, 0, FN, FN); lab.textContent = text; };
+  // STEM (the projector is in diffraction): the FFT of the live scan image (the signal shown); none of the Ronchigram
+  let src = raw, px;
+  if (S.stem.on){
+    if (!on) return blank("FFT · no beam");
+    if (S.stem.view !== "scan") return blank("FFT · STEM: show the scan image");
+    const which = S.stem.live === "DPC" ? "iDPC" : S.stem.live;
+    const img = COMPOSITES.includes(which) ? compositeImage(which, SL.img, N) : SL.img[which];
+    if (!img || img.length !== N*N) return blank("FFT · STEM: no scan image yet");
+    src = img; px = stemFov()/N;
+  } else {
+    if (!on || S.mode !== "img") return blank(!on ? "FFT · no beam" : "FFT · switch to Imaging");
+    const mg = MAGS[S.mag], framePx = 2*mg.R/N;
+    // In the high-resolution range the FFT is taken from a 25 nm region of interest at the full camera resolution
+    // (the twin's screen is only 256 px, too coarse to show Thon rings below ~1 Mx); elsewhere from the whole frame.
+    px = framePx;
+    if (mg.hr && framePx > FFT_PX*1.2 && m && S.spec){ const r = cameraRoi(m); if (r){ src = r; px = FFT_PX; } }   // none in a view of the engine: the live frame
   }
-  const mg = MAGS[S.mag], framePx = 2*mg.R/N;
-  // In the high-resolution range the FFT is taken from a 25 nm region of interest at the full camera resolution
-  // (the twin's screen is only 256 px, too coarse to show Thon rings below ~1 Mx); elsewhere from the whole frame.
-  let src = raw, px = framePx;
-  if (mg.hr && framePx > FFT_PX*1.2 && m && S.spec){ src = cameraRoi(m); px = FFT_PX; }
   const nyq = 1/(2*px);
-  lab.textContent = (src === roi ? `FFT · ${(N*px).toFixed(0)} nm ROI at camera resolution` : "FFT of live frame") +
+  lab.textContent = (src === roi ? `FFT · ${(N*px).toFixed(0)} nm ROI at camera resolution` : S.stem.on ? `FFT of STEM ${S.stem.live}` : "FFT of live frame") +
     ` · Nyquist ${nyq >= 1 ? nyq.toFixed(1) : nyq.toFixed(2)} nm⁻¹`;
   let mean = 0;
   for (let q=0;q<N*N;q++) mean += src[q];
@@ -2298,6 +2332,7 @@ function classMapArray(n){
 const VAC = {gun: 4e-7, col: 1.2e-5, prj: 2.4e-4, ready: 5e-5, pre: 0.8, spikeIn: 4e-3, spikeOut: 1.5e-3, tau: 0.22,
              t: 0, kind: null, lastSpec: null, airlock: null};
 function vacuum(now = Date.now()){
+  if (ENG.on && ENG.vac) return ENG.vac;                    // the engine's vacuum
   let col = VAC.col;
   if (VAC.t){ const dt = (now - VAC.t)/1000; if (dt >= 0) col += (VAC.kind === "in" ? VAC.spikeIn : VAC.spikeOut)*Math.exp(-dt/VAC.tau); }
   const airlock = VAC.airlock !== null, ready = col < VAC.ready && !airlock;
@@ -2307,12 +2342,14 @@ function vacuum(now = Date.now()){
           valves: S.valves ? "Opened" : (ready ? "Closed" : "NotAllowed"), holder: S.spec ? "in" : (airlock ? "airlock" : "out")};
 }
 function vacWatch(){
+  if (ENG.on) return;                                       // the engine runs the airlock and the interlock
   // a holder move from any path (button, AutoScript, script) starts a pump-down; the interlock closes the valves
   if (VAC.lastSpec === null) VAC.lastSpec = S.spec;
   if (S.spec !== VAC.lastSpec){ VAC.lastSpec = S.spec; VAC.t = Date.now(); VAC.kind = S.spec ? "in" : "out"; }
   if (S.valves && !vacuum().ready){ S.valves = false; log("Vacuum: column pressure too high, column valves closed (interlock)"); }
 }
 function holderToggle(){
+  if (ENG.on){ engCmd("holder", {in: !S.spec}); return; }
   if (S.spec){
     if (S.valves){ S.valves = false; log("Column valves closed before the holder is pulled"); }
     S.spec = false; log("Specimen holder removed"); sync(); return;
@@ -2338,24 +2375,38 @@ function vacUI(){
 const FEG_KEYS = ["ht", "spot", "bright", "gun", "gshift", "c2", "c2stig", "bs"];
 const fegSnap = () => JSON.parse(JSON.stringify(Object.fromEntries(FEG_KEYS.map(k => [k, S[k]]))));
 const FEG = {list: null};
+// Two registers every column has, made for its own misalignment when recalled (Meng 2026-12-06): the gun and condenser
+// aligned, and the same a little off (about twice the tolerance of each step), so the FEG panels of every layout have
+// something to recall before the user saves a register. HT, spot and intensity stay as they are.
+const FEG_PRESETS = [{id: "preset:aligned", name: "Perfect align", off: 0}, {id: "preset:slight", name: "Almost perfect", off: 1}];
+function fegPreset(id){
+  const p = FEG_PRESETS.find(q => q.id === id);
+  if (!p || !H) return null;
+  const r = rng((seed ^ 0x5eed0ff) >>> 0), o = (lo, hi) => p.off ? polar(r, lo, hi) : {x: 0, y: 0};
+  const add = (a, b) => ({x: a.x + b.x, y: a.y + b.y});
+  const gd = S.drift && DRIFT.gun ? DRIFT.gun : {x: 0, y: 0};
+  const c2 = add(apCentre("c2"), o(0.06, 0.09));
+  return {name: p.name, state: {gun: add({x: H.gun.x - gd.x, y: H.gun.y - gd.y}, o(0.15, 0.25)), gshift: add(H.gs, o(0.06, 0.1)),
+          c2: {in: true, x: c2.x, y: c2.y}, c2stig: add(H.cs, o(0.1, 0.15)), bs: add(H.bs, o(0.06, 0.09))}, aligned: !p.off};
+}
 async function fegApi(body){
   const r = await fetch(WB + "/api/feg", body ? {method: "POST", headers: {"Content-Type": "text/plain"}, body: JSON.stringify(body)} : {});
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
 function fegFill(j){
   const sel = $("fegSel"), cur = sel.value, esc1 = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-  sel.innerHTML = j.registers.length ? j.registers.map(r => `<option value="${esc1(r.name)}">${esc1(r.name)}${r.name === j.startup ? " · start-up" : ""}</option>`).join("")
-                                     : `<option value="">no register saved</option>`;
+  sel.innerHTML = FEG_PRESETS.map(p => `<option value="${p.id}">${p.name}</option>`).join("")
+    + j.registers.map(r => `<option value="${esc1(r.name)}">${esc1(r.name)}${r.name === j.startup ? " · start-up" : ""}</option>`).join("");
   if (j.registers.some(r => r.name === cur)) sel.value = cur; else if (j.startup) sel.value = j.startup;
   $("fegStart").checked = !!j.startup && sel.value === j.startup;
   FEG.list = j;
 }
-async function fegRefresh(){ try { fegFill(await fegApi()); } catch(e){ $("fegInfo").textContent = "needs the twin server"; } }
+async function fegRefresh(){ try { fegFill(await fegApi()); } catch(e){ fegFill({registers: [], startup: ""}); $("fegInfo").textContent = "saved registers need the twin server"; } }
 const FEG_STEPS = ["Centre the beam with beam shift", "Peak the gun tilt", "Insert the condenser aperture", "Centre the condenser aperture",
                    "Align the gun shift", "Correct condenser astigmatism"];
-function fegApply(state, name){
+function fegApply(state, name, aligned = true){
   deepMerge(S, state); log(`FEG register "${name}" recalled`);
-  if (typeof steps !== "undefined"){ steps.forEach(st => { if (FEG_STEPS.includes(st.t)) st.done = true; }); try { refreshSteps(); } catch(e){} }
+  if (aligned && typeof steps !== "undefined"){ steps.forEach(st => { if (FEG_STEPS.includes(st.t)) st.done = true; }); try { refreshSteps(); } catch(e){} }
   sync();
 }
 function bindFeg(){
@@ -2367,13 +2418,18 @@ function bindFeg(){
   };
   $("fegRecall").onclick = async () => {
     const name = $("fegSel").value; if (!name) return;
+    const preset = fegPreset(name);
+    if (preset){ fegApply(preset.state, preset.name, preset.aligned); $("fegInfo").textContent = `recalled "${preset.name}"`; return; }
+    if (name.startsWith("preset:")){ $("fegInfo").textContent = "recall failed: the column is not ready yet"; return; }
     try { const j = await fegApi({action: "get", name}); fegApply(j.state, name);
           $("fegInfo").textContent = j.seed !== undefined && j.seed !== seed ? "recalled; saved for another misalignment (New misalignment)" : `recalled "${name}"`; }
     catch(e){ $("fegInfo").textContent = "recall failed: " + e.message; }
   };
   $("fegDel").onclick = async () => { const name = $("fegSel").value; if (!name) return;
+    if (name.startsWith("preset:")){ $("fegInfo").textContent = "a built-in register cannot be deleted"; return; }
     try { fegFill(await fegApi({action: "delete", name})); $("fegInfo").textContent = `deleted "${name}"`; } catch(e){ $("fegInfo").textContent = e.message; } };
   $("fegStart").onchange = async () => { const name = $("fegSel").value;
+    if (name.startsWith("preset:")){ $("fegStart").checked = false; $("fegInfo").textContent = "save a register to recall it at start-up"; return; }
     try { fegFill(await fegApi({action: "startup", name: $("fegStart").checked ? name : ""})); $("fegInfo").textContent = $("fegStart").checked ? `"${name}" is recalled at start-up` : "no register at start-up"; }
     catch(e){ $("fegInfo").textContent = e.message; } };
   $("fegSel").onchange = () => { if (FEG.list) $("fegStart").checked = $("fegSel").value === FEG.list.startup; };
@@ -2381,7 +2437,9 @@ function bindFeg(){
 }
 
 // ---------------- live segmentation overlay and the segmentation automation (Segmentation tab) ----------------
-const WB = /^https?:$/.test(location.protocol) ? location.origin : "http://127.0.0.1:8780";
+// the Workbench: ?wb=<port> (the desktop app, the twin page port), else this origin (served by the Workbench at /twin)
+const WB = APP_Q.get("wb") ? `http://${/^https?:$/.test(location.protocol) ? location.hostname : "127.0.0.1"}:${APP_Q.get("wb")}`
+         : /^https?:$/.test(location.protocol) ? location.origin : "http://127.0.0.1:8780";
 const SEG_RGB = [[0, 0, 0], [70, 150, 255], [60, 200, 90], [255, 70, 50]];
 const SEG = {on: false, busy: false, lab: null, cvs: null, info: ""};
 function segLabelsTruth(){ const l = classMapArray(N); for (let i=0;i<l.length;i++) if (l[i] === 4) l[i] = 0; return l; }
@@ -2701,7 +2759,7 @@ $("fineBtn").onclick = () => { UI.coarse = false; sync(); };
 $("coarseBtn").onclick = () => { UI.coarse = true; sync(); };
 $("guideBtn").onclick = () => { UI.guide = !UI.guide; press($("guideBtn"), UI.guide); refreshSteps(); };
 $("truthBtn").onclick = () => { UI.truth = !UI.truth; press($("truthBtn"), UI.truth); $("truthBtn").textContent = UI.truth ? "Hide" : "Show"; $("truthWrap").hidden = !UI.truth; };
-$("misLevel").onchange = e => applyLevel(e.target.value || "start");
+$("misLevel").onchange = e => applyLevel(e.target.value || "start", {keep: true});   // drift only, the misalignment stays
 $("randBtn").onclick = () => { randomize(); steps.forEach(s => s.done = false); stepIdx = 0; acqOK = false; resetControls(); sync(); refreshSteps(); };
 
 function findSite(){
@@ -2791,6 +2849,7 @@ function sync(){
   press($("fftBtn"), S.fft); press($("stopBtn"), S.stop); $("stopBtn").textContent = S.stop ? "Retract" : "Insert";
   press($("fineBtn"), !UI.coarse); press($("coarseBtn"), UI.coarse);
   dirty = true;
+  engPush();                                       // a view of the Python engine: the change goes to the engine
 }
 
 // ---------------- acquisition ----------------
@@ -2823,7 +2882,48 @@ function addToGallery(prefix){
 function renderGallery(){
   $("gallery").innerHTML = acquired.map((a, i) => `<figure${a.cam ? ` data-i="${i}" style="cursor:pointer" title="Open in the image viewer"` : ""}><img src="${a.url}" alt="${a.cap}"><figcaption>${a.cap}</figcaption></figure>`).join("");
   $("gallery").querySelectorAll("figure[data-i]").forEach(f => f.onclick = () => openViewer(acquired[+f.dataset.i].cam));
+  acqKeep.save();
 }
+// The acquired images outlive a reload of this window: a new UI layout (the page's own menu, or Twins & ports in the
+// app) loads the page again. The list is kept in IndexedDB under an id this window keeps in sessionStorage, which a
+// reload keeps and a new window does not: a new window starts with an empty list (records older than a day go).
+const acqKeep = (() => {
+  const DB = "tem-twin-acquired", DAY = 864e5;
+  let id = null, fresh = false, db = null, restored = false;
+  try { id = sessionStorage.getItem("twinAcqId");
+    if (!id){ id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sessionStorage.setItem("twinAcqId", id); fresh = true; }
+  } catch (e) { id = null; }
+  const open = () => db || (db = new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("lists");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const store = async mode => (await open()).transaction("lists", mode).objectStore("lists");
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  async function put(list){
+    const os = await store("readwrite");
+    try { os.put({ts: Date.now(), list}, id); }
+    catch (e) { (await store("readwrite")).put({ts: Date.now(), list: list.map(a => ({url: a.url, cap: a.cap}))}, id); }   // not cloneable: the tiles only
+  }
+  return {
+    save(){ if (id && restored && window.indexedDB) put(acquired.slice()).catch(e => console.warn("acquired list not kept:", e)); },
+    async restore(){
+      if (!id || !window.indexedDB){ restored = true; return; }
+      try {
+        const os = await store("readwrite");
+        if (fresh){                                   // a new window: drop the lists of windows closed long ago
+          const keys = await req(os.getAllKeys()), vals = await req(os.getAll());
+          keys.forEach((k, i) => { if (!vals[i] || Date.now() - (vals[i].ts || 0) > DAY) os.delete(k); });
+        } else {
+          const v = await req(os.get(id));
+          if (v && Array.isArray(v.list) && v.list.length){ acquired.push(...v.list.slice(0, Math.max(0, 12 - acquired.length))); }
+        }
+      } catch (e) { console.warn("acquired list not restored:", e); }
+      restored = true; if (acquired.length) renderGallery();
+    }
+  };
+})();
+acqKeep.restore();
 $("acqBtn").onclick = () => {
   const on = S.ht && S.beam && S.valves;
   if (!on) return;
@@ -2884,6 +2984,7 @@ function loop(t){
 // A window that is visible but covered by other windows (Safari, macOS occlusion) also stops requestAnimationFrame while
 // document.hidden stays false, so a frame that does not arrive within 150 ms is rendered directly.
 const frame = () => new Promise(r => {
+  if (ENG.on){ engPush(); ENG.waiters.push({r, seq: ENG.seq}); ENG.send({type: "tick"}); return; }   // the engine's next frame
   if (document.hidden){ render(performance.now()); dirty = false; r(); return; }
   let done = false;
   const go = () => { if (!done){ done = true; r(); } };
@@ -3657,6 +3758,7 @@ async function autoAlign(fix, plan){
 }
 // Small random drift of the hidden misalignments on top of the current state (controls are not touched)
 function simulateDrift(){
+  if (ENG.on){ engCmd("drift").then(() => log("Drift applied to the column; controls unchanged. Correct it in the alignment tabs.")); return; }
   const r = Math.random, d = (a) => (r() - 0.5)*2*a;
   H.bs.x += d(0.15); H.bs.y += d(0.15);
   H.c2.x += d(0.06); H.c2.y += d(0.06);
@@ -3720,6 +3822,7 @@ function truthClass(cls){
   return 1;
 }
 async function truthMap(kind, n, f = 1){
+  if (ENG.on) return await engCmd("truth", {kind, n, frac: f});
   const cls = new Uint8Array(n*n), inst = new Int32Array(n*n);
   TRUTH_P = new Map();
   let px, at;
@@ -3761,6 +3864,7 @@ async function truthMap(kind, n, f = 1){
 // HRTEM tiles (exit wave + CTF) in the high-resolution range, mass-thickness transmission elsewhere. null when there
 // is nothing finer than the live frame to add (diffraction, no specimen, n too small).
 async function cameraDetail(n, f, progress){
+  if (ENG.on){ const r = await engCmd("camera_detail", {n, frac: f}); return r && r.n ? engF32(r.data) : null; }
   const mg = MAGS[S.mag];
   if (S.mode !== "img" || !S.spec || !(S.ht && S.beam && S.valves) || n < 2*N*f || n % NH) return null;
   const m = model(), out = new Float32Array(n*n), px = 2*mg.R*f/n, VO = viewOrigin(), P = projParams(), tiles = n/NH;
@@ -4391,6 +4495,7 @@ function onLinkEvent(msg){
   else if (msg.type === "instrument"){ applyInstrument(msg.profile); }
   else if (msg.type === "exitwave"){ setExitWave(msg); }
   else if (msg.type === "exitwave_tilt"){ ewStoreTilt(msg); }
+  else if (msg.type === "eds_show"){ edsShowEvent(msg); }
   else if (msg.type === "done"){
     remoteAligning = false;
     sync();
@@ -4439,6 +4544,229 @@ function showCode(){
   $("codeFoot").innerHTML = `To add an alignment or change one, edit <code>${uf ? esc(uf.path) : "tem_twin3/user_alignments.py"}</code>: decorate a function with <code>@alignment_step(id, name, tolerance, after=…)</code>; using a built-in id replaces that step. The file is reloaded before every run (press Reload to refresh this view). The step then appears in Auto align with the AutoScript engine and in the MCP <code>auto_align</code> tool.`;
 }
 
+// ---------------- view of the Python engine (python -m tem_twin3 --engine python) ----------------
+// The server says {type: "view"} when it computes the microscope itself (tem_twin3/engine/views.py). This page then
+// computes no physics: render() draws the engine's frames (renderView), every control change goes to the engine as a
+// diff of S (engPush, from sync()), and actions that change the column's hidden state (holder, normalize, misalignment,
+// specimen, drift, STEM on/off) and the page's own physics requests (camera detail, truth map, STEM and EDS
+// acquisitions) are engine commands (engCmd). Every page and AutoScript share that one microscope. window.TWIN_UI
+// (nudge, sync, S, apertures) works unchanged: it changes S and calls sync(), which sends the change.
+const engClone = o => JSON.parse(JSON.stringify(o));
+function engF32(b64){
+  const b = atob(b64), u = new Uint8Array(b.length);
+  for (let i=0;i<b.length;i++) u[i] = b.charCodeAt(i);
+  return new Float32Array(u.buffer);
+}
+function engDiff(base, cur){
+  const out = {};
+  for (const k of Object.keys(cur)){
+    const a = base ? base[k] : undefined, b = cur[k];
+    if (b && typeof b === "object" && !Array.isArray(b) && a && typeof a === "object" && !Array.isArray(a)){
+      const d = engDiff(a, b); if (Object.keys(d).length) out[k] = d;
+    } else if (JSON.stringify(a) !== JSON.stringify(b)) out[k] = b === undefined ? null : engClone(b);
+  }
+  return out;
+}
+function engAssign(dst, src){
+  for (const [k, v] of Object.entries(src)){
+    if (v && typeof v === "object" && !Array.isArray(v) && dst[k] && typeof dst[k] === "object" && !Array.isArray(dst[k])) engAssign(dst[k], v);
+    else dst[k] = (v && typeof v === "object") ? engClone(v) : v;
+  }
+}
+function engStart(send){
+  Object.assign(ENG, {on: true, send, seq: 0, ack: 0, base: null, clean: null, waiters: [], calls: {}, vac: null, eds: null, sampleKey: ""});
+  log("Python engine: this page shows the twin server's microscope (AutoScript and every other page share it)");
+  const chip = $("linkChip"); chip.textContent = "Engine view"; chip.title = "The microscope is computed by the twin server (Python engine); this page shows it.";
+}
+function engStop(){
+  if (!ENG.on) return;
+  ENG.on = false; ENG.base = null;
+  for (const c of Object.values(ENG.calls)) c.rej(new Error("the twin server disconnected"));
+  ENG.calls = {};
+  ENG.waiters.forEach(w => w.r()); ENG.waiters = [];
+  if (FL.on) flEvent({active: false});
+  log("Python engine disconnected: this page computes its own microscope again");
+}
+function engPush(){                                  // control changes since the engine's last state -> the engine
+  if (!ENG.on || ENG.applying || !ENG.base || FL.on) return;
+  const cur = engClone(S), patch = engDiff(ENG.base, cur);
+  if (!Object.keys(patch).length) return;
+  ENG.base = cur; ENG.seq++;
+  ENG.send({type: "set", seq: ENG.seq, patch});
+}
+function engCmd(cmd, args = {}){
+  if (!ENG.on) return Promise.reject(new Error("not a view of the engine"));
+  engPush();
+  const id = ++ENG.id;
+  const p = new Promise((res, rej) => { ENG.calls[id] = {res, rej}; ENG.send({type: "cmd", id, cmd, args}); });
+  p.catch(e => log(`${cmd}: ${e.message}`));
+  return p;
+}
+function engApply(fn){ ENG.applying = true; try { fn(); } finally { ENG.applying = false; } }
+// events from the engine; false: an ordinary link event (log, CIF, exit waves ...), handled by onLinkEvent
+function engEvent(msg){
+  if (msg.type === "frame"){ engFrame(msg); return true; }
+  if (msg.type === "reply"){
+    const c = ENG.calls[msg.id]; delete ENG.calls[msg.id];
+    if (c){ if (msg.ok) c.res(msg.result); else c.rej(new Error(msg.error)); }
+    return true;
+  }
+  if (msg.type === "calib"){ engApply(() => { try { applyCalibration(msg.patch); } catch(e){ console.error(e); } }); return true; }
+  if (msg.type === "instrument"){ engApply(() => applyInstrument(msg.profile)); return true; }
+  if (msg.type === "freelens"){ flEvent(msg); return true; }
+  return false;
+}
+function engFrame(msg){
+  ENG.clean = engF32(msg.clean); ENG.current = msg.current; ENG.vac = msg.vacuum;
+  if (!H) H = engClone(msg.H); else engAssign(H, msg.H);
+  seed = msg.seed; engAssign(DRIFT, msg.drift); engAssign(HYST, msg.hyst); engAssign(THERM, msg.therm);
+  MIS.level = msg.mis.level; VAC.airlock = msg.airlock;
+  { const sel = document.getElementById("misLevel"); if (sel && document.activeElement !== sel) sel.value = MIS_LEVELS[MIS.level] ? MIS.level : ""; }   // Column stability set on another page
+  const sk = JSON.stringify(msg.sample);
+  if (sk !== ENG.sampleKey){ ENG.sampleKey = sk; SAMPLE = msg.sample; SAMPLE_VER++; optCache.clear();
+    // a new multiscale specimen: the engine drew this frame from its first map (msmap answers go to the engine, never to
+    // a view), so the "Preparing the specimen" overlay ends here; before, it counted up for ever on a ready microscope
+    if (SAMPLE && SAMPLE.server && typeof MSV !== "undefined" && MSV.loading){
+      log(`Multiscale specimen ready (${((performance.now() - MSV.loading.t0)/1000).toFixed(1)} s)`);
+      MSV.loading = null; if ($("msInfo")) $("msInfo").textContent = (SAMPLE.name || "").replace(/^multiscale: /, ""); }
+    if (typeof syncSpec === "function") syncSpec(); }
+  if (msg.ms && typeof MSV !== "undefined"){          // the engine's multiscale state for the badge (the page asks for nothing)
+    MSV.state = msg.ms.state; MSV.viewInfo = {lod: msg.ms.lod, seconds: msg.ms.seconds};
+    MSV.tiltNear = msg.ms.tilt ? {a: msg.ms.tilt[0], b: msg.ms.tilt[1]} : null; }
+  if (msg.stem){                                     // STEM live scan: the signals of the field (the page scans them out)
+    if (SL.chans.join() !== msg.stem.chans.join()){ SL.img = {}; for (const ch of msg.stem.chans) SL.img[ch] = new Float32Array(N*N); SL.chans = msg.stem.chans; }
+    SL.E = Object.fromEntries(Object.entries(msg.stem.E).map(([k, v]) => [k, engF32(v)])); SL.P = {I: msg.stem.I}; SL.key = msg.stem.key;
+  }
+  if (msg.ack >= ENG.seq){                           // no change of this page is still on its way: take the engine's controls
+    engApply(() => { engAssign(S, msg.S); sync(); });
+    ENG.base = engClone(msg.S);
+  }
+  render(performance.now()); dirty = false;
+  const ready = ENG.waiters.filter(w => w.seq <= msg.ack);
+  ENG.waiters = ENG.waiters.filter(w => w.seq > msg.ack);
+  ready.forEach(w => w.r());
+}
+// ---------------- free lens control (column_mode.py): the hidden column's camera image in the live view ----------------
+// While it is on, the engine sends {"type": "freelens"} with the lens excitations and deflector values the user set and
+// each new BM-Ceta image of the hidden column (cropped to the spot, 8 bit, binned to <= 512 px). The live view shows that image, a banner
+// names the level and seed, and the page's controls are locked (the engine refuses changes too) until it is stopped.
+// The hidden column's geometry never reaches the page.
+const FL = {on: false, st: null, img: null, cv: null};
+const FL_LENS_NOMINAL = 1.0;
+function flEvent(msg){
+  const was = FL.on;
+  FL.on = !!msg.active; FL.st = FL.on ? msg : null;
+  if (!FL.on || !was) FL.img = null;
+  if (FL.on && msg.image){
+    const im = msg.image, bin = atob(im.b64), n = im.w*im.h;
+    const c = FL.cv || (FL.cv = document.createElement("canvas")); c.width = im.w; c.height = im.h;
+    const cx = c.getContext("2d"), id = cx.createImageData(im.w, im.h), d = id.data;
+    for (let i=0; i<n; i++){ const v = bin.charCodeAt(i); d[4*i] = d[4*i+1] = d[4*i+2] = v; d[4*i+3] = 255; }
+    cx.putImageData(id, 0, 0); FL.img = im;
+  }
+  if (FL.on && !was) log(`Free lens control on (${msg.level}, seed ${msg.seed}): the live view shows the hidden column's camera images; the twin's controls are locked`);
+  if (!FL.on && was) log("Free lens control off: the twin is yours again");
+  flShow();
+  if (typeof render === "function") render(performance.now());
+}
+function flKeys(e){ if (FL.on && !(e.target && e.target.closest && e.target.closest("#flBanner"))){ e.stopImmediatePropagation(); e.preventDefault(); } }
+function flShow(){
+  let b = $("flBanner"), sh = $("flShield");
+  document.body.classList.toggle("fl-lock", FL.on);
+  if (!FL.on){ if (b) b.remove(); if (sh) sh.remove(); window.removeEventListener("keydown", flKeys, true); return; }
+  if (!sh){ sh = document.createElement("div"); sh.id = "flShield"; sh.title = "Free lens control is on: stop it to use the twin";
+    document.body.appendChild(sh); window.addEventListener("keydown", flKeys, true); }
+  if (!b){ b = document.createElement("div"); b.id = "flBanner"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+  const bar = document.querySelector(".ux-menubar");
+  b.style.top = bar && bar.offsetParent !== null ? bar.getBoundingClientRect().bottom + "px" : "0px";
+  const st = FL.st, f3 = v => (+v).toFixed(3), f2 = v => (+v).toFixed(2);
+  const lens = Object.entries(st.lens || {}).map(([k, v]) =>
+    `<span class="${Math.abs(v - FL_LENS_NOMINAL) > 1e-9 ? "ch" : ""}">${k} ${f3(v)}</span>`).join("");
+  const defl = Object.entries(st.deflector || {}).map(([k, v]) =>
+    `<span class="${(v[0] || v[1]) ? "ch" : ""}">${k} (${f2(v[0])}, ${f2(v[1])})</span>`).join("");
+  const extra = (st.specimen_in === false ? " · specimen out" : "") + (st.ht_offset_V ? ` · HT ${st.ht_offset_V > 0 ? "+" : ""}${st.ht_offset_V} V` : "");
+  b.innerHTML = `<b class="t">Free lens control on (${st.level}, seed ${st.seed})</b> · stop it to use the twin · ${st.acquisitions} image${st.acquisitions === 1 ? "" : "s"}${extra}` +
+    `<div class="v">${lens}</div><div class="v">${defl}</div>`;
+}
+function flDraw(){
+  const W = cv.width;
+  ctx.fillStyle = "#0b0d10"; ctx.fillRect(0, 0, W, W);
+  ctx.font = `${Math.round(W/40)}px system-ui, sans-serif`; ctx.textBaseline = "alphabetic";
+  if (FL.cv && FL.img){
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(FL.cv, 0, 0, W, W);
+    const im = FL.img, c = im.crop || {x: 0, y: 0, size: im.size};
+    const whole = c.size >= im.size;
+    const txt = `Hidden column · BM-Ceta ${im.size} px` + (whole ? "" : ` · spot: ${c.size} px crop`) +
+                ` · ${im.exposure_s} s · image ${FL.st.acquisitions} · ${im.t}`;
+    if (!whole){                                     // where the crop is on the camera
+      const m = Math.round(W/6), mx = W - m - 10, my = 10, k = m/im.size;
+      ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(mx, my, m, m);
+      ctx.strokeStyle = "#aaa"; ctx.lineWidth = 1; ctx.strokeRect(mx + .5, my + .5, m - 1, m - 1);
+      ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 2;
+      ctx.strokeRect(mx + c.x*k, my + c.y*k, Math.max(3, c.size*k), Math.max(3, c.size*k));
+    }
+    const tw = ctx.measureText(txt).width;
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(6, W - W/40 - 14, tw + 12, W/40 + 10);
+    ctx.fillStyle = "#ffd27a"; ctx.fillText(txt, 12, W - 10);
+  } else {
+    ctx.fillStyle = "#ffd27a"; ctx.textAlign = "center";
+    ctx.fillText("Free lens control on: waiting for a camera image", W/2, W/2 - W/40);
+    ctx.fillStyle = "#aaa"; ctx.fillText("(BM-Ceta acquisition from AutoScript or the MCP tool)", W/2, W/2 + W/40);
+    ctx.textAlign = "start";
+  }
+}
+// render() of a view: the engine's noise-free frame, this page's shot noise and display (SmartCam, Ceta, overlays)
+function renderView(t){
+  frameNo++;
+  const phase = (Math.floor(t/333) % 2) ? 1 : -1;
+  const w = DA_WOBBLE[UI.dir];
+  DW = w ? {x: phase*w.x, y: phase*w.y} : {x:0, y:0};
+  const m = model();
+  if (FL.on){ flDraw(); const fw = frameWaiters; frameWaiters = []; fw.forEach(f => f()); return m; }
+  const on = S.ht > 0 && S.beam && S.valves;
+  const screen = onScreen(), src = ENG.clean;
+  const pa = pixArea(), ePer = pa*liveExposure()*E_PER_NA;
+  noiseSeed = (noiseSeed*1103515245 + 12345) >>> 0;
+  let ns = noiseSeed;
+  for (let idx=0; idx<N*N; idx++){
+    if (screen && !inCircle[idx]){ raw[idx] = 0; clean[idx] = 0; continue; }
+    let I = on && src ? src[idx] : 0;
+    clean[idx] = I;
+    if (I > 0){
+      ns = (ns*1664525 + 1013904223) >>> 0;
+      I *= 1 + ((ns/4294967296) - 0.5)*3.4641/Math.sqrt(I*ePer + 1);
+      if (I < 0) I = 0;
+    }
+    raw[idx] = I;
+  }
+  screenCurrent = on ? (ENG.current || 0) : 0;
+  const scanView = S.stem.on && S.stem.view === "scan";
+  ZOOM = null;
+  const shown = liveCrop(raw);
+  toDisplay(on, shown);
+  if (on && !scanView) camOverlay(shown, pa, true);
+  offCtx.putImageData(imgData, 0, 0);
+  if (S.stem.on){ stemLive(t, m, on); paintScan(scanData, S.stem.live); scanCtx.putImageData(scanData, 0, 0); }
+  const W = cv.width;
+  ctx.imageSmoothingEnabled = !scanView;
+  ctx.fillStyle = "#0b0d10"; ctx.fillRect(0,0,W,W);
+  ctx.drawImage(scanView ? offScan : off, 0, 0, W, W);
+  if (scanView) stemOverlays(W); else { overlays(m, on, W); segDraw(W); }
+  if (SAMPLE.server) msBadge(W, on);
+  if (S.stem.on) stemInset(m, on, scanView);
+  updateFFT(on, m);
+  hud(m, on);
+  lastObs = null;
+  const ws = frameWaiters; frameWaiters = []; ws.forEach(f => f());
+  return m;
+}
+
+// view of the Python engine: state for scripts and checks (engine_check/view_check.js)
+window.TWIN_VIEW = {get on(){ return ENG.on; }, get ready(){ return ENG.on && !!ENG.base; }, get seq(){ return ENG.seq; }, cmd: (c, a) => engCmd(c, a), frame: () => frame(),
+                    observe: () => observe(), holderToggle: () => holderToggle(), render: () => render(performance.now()), hrFftMag: () => MAGS.findIndex(g => g.hr && 2*g.R/N > FFT_PX*1.2), metrics: () => metrics(),
+                    get clean(){ return clean; }, get screenCurrent(){ return screenCurrent; },
+                    get freelens(){ return FL.on ? {level: FL.st.level, seed: FL.st.seed, acquisitions: FL.st.acquisitions, image: FL.img ? FL.img.size : 0, crop: FL.img ? FL.img.crop : null} : null; }};
+
 (function bridge(){
   const chip = $("linkChip");
   const supported = location.protocol === "file:" || /^https?:$/.test(location.protocol);
@@ -4456,7 +4784,7 @@ function showCode(){
       linkSend({type: "sources"}); linkSend({type: "cifstate"}); linkSend({type: "instrument"}); linkSend({type: "exitwave"}); syncSpec(); };
     ws.onclose = () => { chip.className = "link"; chip.textContent = "Offline"; setTimeout(connect, backoff); backoff = Math.min(backoff*1.5, 5000);
       linkUp = false; linkSend = null; PY_STEPS = null; $("wbLink").hidden = true;
-      if (remoteAligning) onLinkEvent({type: "done"}); SPEC.busy = false; syncSpec(); };
+      if (remoteAligning) onLinkEvent({type: "done"}); SPEC.busy = false; engStop(); syncSpec(); };
     ws.onmessage = async ev => {
       let msg; try { msg = JSON.parse(ev.data); } catch(e){ return; }
       if (msg.type === "standby"){ chip.className = "link wait"; chip.textContent = "Standby: another twin tab is in use";
@@ -4464,6 +4792,8 @@ function showCode(){
         log("Another twin tab connected: AutoScript scripts now drive that tab, not this one"); return; }
       if (msg.type === "active"){ chip.className = "link on"; chip.textContent = "Connected"; chip.title = "";
         log("This twin tab answers AutoScript again"); return; }
+      if (msg.type === "view"){ engStart(o => ws.send(JSON.stringify(o))); return; }
+      if (ENG.on && msg.type && engEvent(msg)) return;
       if (msg.type){ onLinkEvent(msg); return; }
       let reply;
       try { reply = {id: msg.id, ok: true, result: await bridgeCommand(msg.cmd, msg.args || {})}; }
@@ -4932,7 +5262,7 @@ function stemLive(t, m, on){
   if (!scanning){ SL.t = t; return; }
   const key = stemKey(m, chans), kNP = stemKey(m, chans, false);
   // settings changed: recompute now; only the field moved (drift, stage): at most twice a second
-  if (key !== SL.key && !SL.busy && (kNP !== SL.kNP || t - (SL.tc || 0) > 450)){
+  if (!ENG.on && key !== SL.key && !SL.busy && (kNP !== SL.kNP || t - (SL.tc || 0) > 450)){
     SL.kNP = kNP; SL.tc = t;
     SL.busy = true;
     try {
@@ -5117,6 +5447,7 @@ const edsFwhm = eV => Math.sqrt(69*69 + 2.355*2.355*0.115*3.64*eV);   // eV (136
 const edsEff = keV => (1 - Math.exp(-Math.pow(keV/0.18, 3)))*(1 - Math.exp(-Math.pow(18/keV, 2.7)));
 // expected counts per channel per electron for 1 atom/nm² of each element (lines + continuum, detector response)
 function edsProfiles(disp = S.stem.eds.disp, bins = S.stem.eds.bins, E0 = S.ht || 200){
+  if (ENG.on && ENG.eds) return ENG.eds.profiles;                   // computed by the engine (edsAcquireUI)
   const out = {};
   for (const el of Object.keys(EDS_LINES)){
     const p = new Float32Array(bins), Z = ZNUM[el] || 6;
@@ -5142,6 +5473,7 @@ function arealAt(wx, wy, px = 1){
   return o;
 }
 function edsAreal(){                                     // under the parked probe, or averaged over the scanned field
+  if (ENG.on && ENG.eds) return ENG.eds.areal;
   const m = model(), scanning = !!S.stem.presets[S.stem.scan] && S.stem.on;
   if (!scanning){ const p = S.stem.on ? beamPosition(m) : viewOrigin(); return arealAt(p.x, p.y, 0.2); }
   const c = stemCentre(m), f = stemFov(), r = S.stem.rot*Math.PI/180, acc = {}, n = 24;
@@ -5164,6 +5496,7 @@ const fmtAng = a => a >= 100 ? a.toFixed(0) : a.toPrecision(3);
 let stemBusy = false, EDS_LAST = null;
 function stemSetOn(on){
   if (S.stem.on === on) return;
+  if (ENG.on){ engCmd("stem_set", {on}); return; }
   if (APP_MODE === "tem" && on) throw new Error("This is the TEM application: STEM runs in the STEM application");
   if (APP_MODE === "stem" && !on) throw new Error("This is the STEM application: TEM imaging runs in the TEM application");
   if (on && !instrHas("stem")) throw new Error(`STEM is not available on ${INSTR.name}`);
@@ -5291,6 +5624,14 @@ function stemAutoCB(which = S.stem.live){
   sync();
 }
 async function stemAcquire(preset = S.stem.presets.acquire, chans = null, progress = () => {}, region = null){
+  if (ENG.on){                                     // the engine computes the signals
+    const nc = Math.min(preset.size, 2048);
+    chans = chans || stemLiveChans().filter(c => !c.includes("/") || COMPOSITES.includes(S.stem.live));
+    const r = await engCmd("stem_signals", {size: nc, dwell: preset.dwell, chans, region, gallery: false});
+    return {E: Object.fromEntries(Object.entries(r.E).map(([k, v]) => [k, engF32(v)])), n: r.n, nOut: preset.size,
+            P: Object.assign({}, r.probe || {}, {I: r.I_nA, alpha: r.alpha_mrad, df: r.defocus_nm}), fov: r.fov_nm, cl: r.cl_mm,
+            rot: r.rot_deg, chans: Object.keys(r.E), angles: r.angles, blocked: r.blocked};
+  }
   const m = model(), n = preset.size, nc = Math.min(n, 2048), fov = stemFov(), rot = S.stem.rot*Math.PI/180;
   chans = chans || stemLiveChans().filter(c => !c.includes("/") || COMPOSITES.includes(S.stem.live));
   let c = stemCentre(m), f = fov;
@@ -5378,10 +5719,33 @@ function drawEds(sp){
 async function edsAcquireUI(){
   if (!S.stem.eds.in){ log("EDS: insert the Super-X detector"); return; }
   if (!(S.ht && S.beam && S.valves)){ log("EDS: HT, valves and beam must be on"); return; }
-  const sp = edsSpectrum(S.stem.eds.live); EDS_LAST = sp; drawEds(sp);
-  const top = Object.entries(sp.areal).filter(([e, v]) => v > 0.5).map(([e, v]) => `${e} ${v.toPrecision(3)}`).join(", ");
-  $("edsInfo").textContent = `live ${sp.live_s} s · real ${sp.real_s.toFixed(2)} s · ICR ${(sp.icr/1000).toPrecision(3)} kcps · dead time ${(sp.dead*100).toFixed(1)} % · atoms/nm²: ${top}`;
-  log(`EDS: ${sp.live_s} s live · ${(sp.icr/1000).toPrecision(3)} kcps`);
+  if (ENG.on){                                     // spectra and areal densities from the engine
+    const r = await engCmd("stem_eds", {});
+    ENG.eds = {areal: r.areal, profiles: Object.fromEntries(Object.entries(r.profiles).map(([k, v]) => [k, engF32(v)]))};
+  }
+  edsShow(edsSpectrum(S.stem.eds.live), "");
+}
+// a spectrum on the EDS panel and, as a picture of the plot, in the acquired-images list beside the live view
+// (src: "" for the page's own Acquire, "AutoScript" for one taken over AutoScript / MCP / the Workbench)
+function edsShow(sp, src){
+  EDS_LAST = sp; drawEds(sp);
+  const c = $("edsPlot"), t = document.createElement("canvas"); t.width = t.height = c.width;
+  const tx = t.getContext("2d"); tx.fillStyle = "#0b0d10"; tx.fillRect(0, 0, t.width, t.height);
+  tx.drawImage(c, 0, (t.height - c.height)/2);
+  acquired.unshift({url: t.toDataURL("image/png"), cap: `EDS Super-X · ${+(+sp.live_s).toPrecision(3)} s live${src ? " · " + src : ""}`});
+  while (acquired.length > 12) acquired.pop();
+  renderGallery();
+  const top = Object.entries(sp.areal || {}).filter(([e, v]) => v > 0.5).map(([e, v]) => `${e} ${v.toPrecision(3)}`).join(", ");
+  $("edsInfo").textContent = `live ${(+sp.live_s).toPrecision(3)} s · real ${sp.real_s.toFixed(2)} s · ICR ${(sp.icr/1000).toPrecision(3)} kcps · dead time ${(sp.dead*100).toFixed(1)} % · atoms/nm²: ${top}`;
+  log(`EDS${src ? " (" + src + ")" : ""}: ${(+sp.live_s).toPrecision(3)} s live · ${(sp.icr/1000).toPrecision(3)} kcps`);
+}
+// a spectrum the server took (AutoScript acquire_spectrum): counts as uint32, base64
+function edsShowEvent(msg){
+  const b = atob(msg.counts), u = new Uint8Array(b.length);
+  for (let i=0;i<b.length;i++) u[i] = b.charCodeAt(i);
+  const counts = new Uint32Array(u.buffer);
+  edsShow({counts, areal: msg.areal || {}, live_s: +msg.live_s, real_s: +msg.real_s, icr: +msg.icr, ocr: +msg.ocr, dead: +msg.dead,
+           disp: +msg.disp, bins: counts.length}, "AutoScript");
 }
 // detector layout drawn over the screen view (Velox "Detector layout"): collection angles at this camera length
 function drawDetLayout(cx2, W){
@@ -5692,7 +6056,8 @@ function bindStemStage(){
   renderStemAlign();
 }
 function stemInset(m, on, scanView){
-  const c = $("stemScr"); if (!c || $("tab-stem").hidden) return;
+  // also drawn in the vendor-like layouts (skins.js), whose STEM detector panel shows a copy of it
+  const c = $("stemScr"); if (!c || ($("tab-stem").hidden && !document.documentElement.classList.contains("ux-on"))) return;
   const x = c.getContext("2d"), W = c.width;
   x.imageSmoothingEnabled = true; x.fillStyle = "#0b0d10"; x.fillRect(0, 0, W, W);
   x.drawImage(scanView ? off : offScan, 0, 0, W, W);
@@ -6282,7 +6647,7 @@ function msBadge(W, on){
   msLoadingOverlay(W);
   if (!on) return;
   const col = {computed: "#3fd17a", computing: "#e0b040", coarse: "#8a8f98", tilt: "#4aa8ff"}[MSV.state] || "#8a8f98";
-  const info = MSV.state === "computed" ? (ZOOM ? MSV.roi : MSV.img) : null, tn = MSV.tiltNear;
+  const info = MSV.state === "computed" ? (ENG.on ? MSV.viewInfo : ZOOM ? MSV.roi : MSV.img) : null, tn = MSV.tiltNear;
   const txt = MSV.state === "computed" ? `computed (${info ? info.lod : ""}${info && info.seconds != null ? ", " + info.seconds + " s" : ""})`
             : MSV.state === "tilt" && tn ? `precomputed tilt α ${tn.a.toFixed(2)}°, β ${tn.b.toFixed(2)}°`
             : MSV.state === "computing" ? "computing…" : "coarse model";
@@ -6423,7 +6788,10 @@ function syncSpec(){
   $("msEdit").disabled = !up; $("msOff").disabled = !up || !SAMPLE.server;
   if (up && linkSend && MX.spec !== undefined && !MX.examples && !MX.asked){ MX.asked = true; linkSend({type: "msstate"}); }
   $("simGo").disabled = !up || SPEC.busy;
-  if (!up) $("cifStatus").textContent = "needs the twin server";
+  // written while the page waits for the twin server; cleared once it is connected (it was left on the screen before)
+  const NEEDS = "needs the twin server";
+  if (!up) $("cifStatus").textContent = NEEDS;
+  else if ($("cifStatus").textContent === NEEDS) $("cifStatus").textContent = "";
 }
 function bindSpec(){
   $("cifFile").onchange = e => {
@@ -6803,7 +7171,7 @@ window.TwinControls.mount($("tab-controls"), {
 });
 requestAnimationFrame(loop);
 // for the UI layouts (skins.js): stage moves and the beam-size knob, the same functions as the page's own controls
-window.TWIN_UI = {nudge, sync, stepIntensity, brightToKnob, get S(){ return S; }};
+window.TWIN_UI = {nudge, sync, stepIntensity, brightToKnob, get S(){ return S; }, apertures: {c2: C2S, obj: OBJS, sa: SAS}};
 })();
 </script>
 

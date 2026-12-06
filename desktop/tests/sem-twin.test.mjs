@@ -11,18 +11,19 @@ function fakeProcess() {
 }
 
 function fixture(options = {}) {
+  const view = { layout: 'twin', float: false }
   const launches = [], windows = []
   const controller = new TwinController({ python: '/venv/python', root: '/runtime/sem', port: (() => { let next = 5000; return async () => next++ })(),
     createWindow: url => {
-      const window = { url, shown: 0, focused: 0, destroyed: false, show() { this.shown++ }, focus() { this.focused++ },
+      const window = { url, shown: 0, focused: 0, destroyed: false, show() { this.shown++ }, focus() { this.focused++ }, loadURL(next) { this.url = next },
         isDestroyed() { return this.destroyed }, destroy() { this.destroyed = true } }
       windows.push(window)
       return window
     },
     launch: (command, args, spawnOptions) => { const child = fakeProcess(); launches.push({ command, args, options: spawnOptions, child }); return child },
-    ports: () => ({ api: 5000, page: 5001, workbench: 5002, mcp: 5003 }), free: async () => true,
+    ports: () => ({ api: 5000, page: 5001, workbench: 5002, mcp: 5003, ...view }), free: async () => true,
     env: { HOME: '/home/a' }, ...options })
-  return { controller, launches, windows }
+  return { controller, launches, windows, view }
 }
 
 const tick = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)) }
@@ -63,7 +64,7 @@ test('open shows the page the twin serves', async () => {
   await boot(context, 'open')
   assert.equal(context.windows.length, 1)
   assert.equal(context.windows[0].url, twinPageUrl(5001))
-  assert.equal(context.windows[0].url, 'http://127.0.0.1:5001/')
+  assert.equal(context.windows[0].url, 'http://127.0.0.1:5001/?skin=twin&layoutmenu=0')
   assert.equal(context.windows[0].shown, 1)
   assert.equal(context.windows[0].focused, 1)
 })
@@ -198,4 +199,15 @@ test('the MCP server starts after the twin is ready and stops with it; a lost se
   assert.equal(context.controller.state.mcpError, '')
   await context.controller.stop()
   assert.deepEqual(mcp.calls.at(-1), ['stop'])
+})
+
+test('a layout chosen in Twins & ports reloads the open window in it; the twin keeps running', async () => {
+  const context = fixture()
+  await boot(context, 'open')
+  Object.assign(context.view, { layout: 'zeiss', float: true })
+  context.controller.setView()
+  assert.equal(context.windows.length, 1)
+  assert.equal(context.windows[0].url, 'http://127.0.0.1:5001/?skin=zeiss&float=1&layoutmenu=0')
+  assert.equal(context.launches.length, 1)
+  assert.equal(context.controller.state.phase, 'running')
 })

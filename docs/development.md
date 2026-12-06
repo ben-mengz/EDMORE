@@ -9,7 +9,7 @@ How to work on this repository from source.
 | Path | Contents |
 |---|---|
 | `client/` | The Harness application: packages, skills, launcher |
-| `desktop/` | Electron app, runtime installer, twins, their MCP servers and the tool editor |
+| `desktop/` | Electron app, runtime installer, twins, and their MCP servers |
 | `src/edmore_mcp/` | Python MCP server for tool registration and event forwarding |
 | `vendor/talos-twin/` | TEM digital twin (calibrated Talos F200X), its MCP server, and the AutoScript client wheels |
 | `vendor/sem-twin/` | SEM digital twin (GeminiSEM 500), its MCP server and Workbench |

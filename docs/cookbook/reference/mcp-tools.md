@@ -4,11 +4,11 @@
 
 [Cookbook](../README.md) · [Reference](README.md)
 
-Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 18 tools (plus 14 optional ones) and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in the **Tool editor**, your copy may differ; **Run a tool on the twin** in the editor lists the tools your copy has.
+Every tool of the two built-in MCP servers, with its arguments, as the model sees them. `tem_twin` has 22 tools (plus 14 optional ones) and `sem_twin` has 15. How to connect a client: [recipe 2](../2-mcp.md). If you changed a server in a Workbench's **MCP tools** tab, or exposed Workbench functions to MCP, your server differs; that tab lists the tools it has.
 
 Tools that do not change the microscope are marked *read-only* for MCP clients. Results are JSON text; tools that take a picture also return it as a PNG image.
 
-## `tem_twin`: 18 tools
+## `tem_twin`: 22 tools
 
 URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm (negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.
 
@@ -17,6 +17,10 @@ URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM t
 | [`microscope_status`](#tem-twin-microscope-status) | no | Current state of the column: high tension, beam, mode, magnification, intensity, focus, stage, apertures, deflectors, stigmators and screen current. |
 | [`list_magnifications`](#tem-twin-list-magnifications) | no | Available magnification steps, in order: LM (objective lens nearly off), Mi, SA, Mh (Talos ranges). |
 | [`acquire_image`](#tem-twin-acquire-image) | no | Acquire a BM-Ceta camera image (acquire_camera_image_advanced) and return it as a picture with its metadata (pixel size, binning, readout area, magnification, defocus, intensity statistics). |
+| [`stem_mode`](#tem-twin-stem-mode) | yes | Switch between TEM and STEM and set the scan field, camera length and scan rotation. |
+| [`stem_detector`](#tem-twin-stem-detector) | yes | Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent screen; HAADF above it). |
+| [`acquire_stem`](#tem-twin-acquire-stem) | no | Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size, collection angles, dwell, probe current, counts). |
+| [`eds_spectrum`](#tem-twin-eds-spectrum) | no | Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. |
 | [`measure_beam`](#tem-twin-measure-beam) | no | Measure the illumination from one camera frame at the current settings: lit-area centroid (in field half-widths, x right, y up; 0,0 = centre), radius, ellipticity, and the screen current. |
 | [`set_magnification`](#tem-twin-set-magnification) | yes | Set the magnification to the nearest available step, or step up/down by a number of clicks. |
 | [`set_optics`](#tem-twin-set-optics) | yes | Change illumination and imaging settings. |
@@ -31,7 +35,7 @@ URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM t
 | [`twin_randomize`](#tem-twin-twin-randomize) | yes | Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed). |
 | [`free_lens_control`](#tem-twin-free-lens-control) | yes | Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). |
 | [`list_workbench_functions`](#tem-twin-list-workbench-functions) | no | List the TEM Workbench functions (built-in scripts and the user's plugins: analysis, machine learning, samples, alignments ...): id, category, name, description and parameters with defaults. |
-| [`run_workbench_function`](#tem-twin-run-workbench-function) | yes | Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries (images are returned as statistics, not pixels). |
+| [`run_workbench_function`](#tem-twin-run-workbench-function) | yes | Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries, and its images as pictures (they go to the Data panel). |
 
 <a id="tem-twin-microscope-status"></a>
 
@@ -68,6 +72,63 @@ specimen or the beam.
 | `frames_summed` | `1` \| `4` \| `18` | `1` | frame_combining: 1 low dose, 4 medium, 18 high dose (avoids saturation) |
 | `fft` | boolean | `false` | also return the power spectrum (log scale) |
 | `save_tiff` | string or null | `null` | optional path on the server computer to save the TIFF (raw counts) |
+
+<a id="tem-twin-stem-mode"></a>
+
+### tem_twin · stem_mode
+
+Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
+(convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `stem` | boolean | `true` | true: STEM (nanoprobe, scanned probe); false: TEM |
+| `scan_field_nm` | number (≥ 1, ≤ 200000.0) or null | `null` | scan field of view in nm |
+| `camera_length_mm` | number or null | `null` | camera length (sets every detector's collection angles): 27..1050 mm |
+| `scan_rotation_deg` | number (≥ -180, ≤ 180) or null | `null` |  |
+
+<a id="tem-twin-stem-detector"></a>
+
+### tem_twin · stem_detector
+
+Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent
+screen; HAADF above it).
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `detector` | `"HAADF"` \| `"BF"` \| `"DF2"` \| `"DF4"` \| `"BF-S"` \| `"DF-S"` | required |  |
+| `inserted` | boolean or null | `null` |  |
+| `gain_dB` | number (≥ 0, ≤ 80) or null | `null` |  |
+| `offset_pct` | number (≥ -100, ≤ 100) or null | `null` |  |
+| `auto_contrast` | boolean | `false` | set gain/offset from a test scan so the signal fills the 16-bit range |
+
+<a id="tem-twin-acquire-stem"></a>
+
+### tem_twin · acquire_stem
+
+Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size,
+collection angles, dwell, probe current, counts). With dpc=true: DF4 segments -> integrated DPC (phase) image.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `detectors` | list of `"HAADF"` \| `"BF"` \| `"DF2"` \| `"DF4"` \| `"BF-S"` \| `"DF-S"` | `["HAADF"]` | detectors scanned simultaneously |
+| `size` | `256` \| `512` \| `1024` \| `2048` | `512` | scan size in pixels |
+| `dwell_us` | number (≥ 0.05, ≤ 1000) | `4.0` | dwell time per pixel in µs |
+| `dpc` | boolean | `false` | also acquire the four DF4 segments and return the iDPC image |
+| `dpc_rotation_deg` | number | `0.0` |  |
+
+<a id="tem-twin-eds-spectrum"></a>
+
+### tem_twin · eds_spectrum
+
+Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
+the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `live_time_s` | number (≥ 0.1, ≤ 600) | `10.0` |  |
+| `beam_x` | number (≥ 0, ≤ 1) or null | `null` | park the probe at this fraction of the scan field (STEM) |
+| `beam_y` | number (≥ 0, ≤ 1) or null | `null` |  |
 
 <a id="tem-twin-measure-beam"></a>
 
@@ -220,7 +281,9 @@ Twin only: draw a new, randomly misaligned column (optionally reproducible with 
 
 Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
 are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
-images (acquire_image) come from this column; {"call": "acquire"} returns the image as an .npy path.
+images (acquire_image) come from this column; {"call": "acquire"} returns the image as a picture (it goes to the
+Data panel) and as an .npy path with the raw counts. One call per step: start, set lenses, {"call": "acquire"},
+then {"stop": true} (the twin stays locked until stop).
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -241,27 +304,32 @@ samples, alignments ...): id, category, name, description and parameters with de
 
 ### tem_twin · run_workbench_function
 
-Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries
-(images are returned as statistics, not pixels).
+Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries, and
+its images as pictures (they go to the Data panel).
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
 | `id` | string | required | function id from list_workbench_functions, e.g. 85_analysis.lattice_spacings |
 | `params` | object or null | `null` | parameter values by name; omitted ones use their defaults |
 
-## `tem_twin`, optional: 14 asyncroscopy tools
+## `tem_twin`, optional: 19 asyncroscopy tools
 
 URL `http://127.0.0.1:8000/mcp`. **Off by default.** asyncroscopy's AutoScript commands under its names, in SI units; turn them on with `--asyncroscopy`, `TEM_MCP_ASYNCROSCOPY=1` or `"asyncroscopy": True` in the server's `CONFIG` ([recipe 6](../6-tango.md#the-tem-twins-asyncroscopy-tools)).
 
 | Tool | Changes the microscope | What it does |
 |---|---|---|
-| [`AutoScriptMicroscope_get_parameters`](#tem-twin-autoscriptmicroscope-get-parameters) | no | Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking, defocus (m) and stage [x, y, z (m), alpha, beta (deg)]. |
+| [`AutoScriptMicroscope_get_parameters`](#tem-twin-autoscriptmicroscope-get-parameters) | no | Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking, defocus (m), field of view (m, STEM), stage [x, y, z (m), alpha, beta (deg)] and the scan settings. |
+| [`AutoScriptMicroscope_set_scan_settings`](#tem-twin-autoscriptmicroscope-set-scan-settings) | yes | Set the scan used by acquire_scanned_image (asyncroscopy's SCAN device: imsize, dwell_time, scan_region). |
+| [`AutoScriptMicroscope_acquire_scanned_image`](#tem-twin-autoscriptmicroscope-acquire-scanned-image) | no | Acquire a STEM image with the scanning detectors, using the scan settings (switches to STEM if needed). |
 | [`AutoScriptMicroscope_acquire_camera_image`](#tem-twin-autoscriptmicroscope-acquire-camera-image) | no | Acquire a camera image (TEM mode). |
+| [`AutoScriptMicroscope_place_beam`](#tem-twin-autoscriptmicroscope-place-beam) | yes | Set the resting (paused-scan) beam position, [0:1]. |
 | [`AutoScriptMicroscope_set_column_valves`](#tem-twin-autoscriptmicroscope-set-column-valves) | yes | Open or close the column valves. |
 | [`AutoScriptMicroscope_blank_beam`](#tem-twin-autoscriptmicroscope-blank-beam) | yes | Blank the beam. |
 | [`AutoScriptMicroscope_unblank_beam`](#tem-twin-autoscriptmicroscope-unblank-beam) | yes | Unblank the beam. |
 | [`AutoScriptMicroscope_set_defocus`](#tem-twin-autoscriptmicroscope-set-defocus) | yes | Set the defocus in metres. |
 | [`AutoScriptMicroscope_get_defocus`](#tem-twin-autoscriptmicroscope-get-defocus) | no | Read the defocus in metres. |
+| [`AutoScriptMicroscope_set_fov`](#tem-twin-autoscriptmicroscope-set-fov) | yes | Set the STEM field of view for the next acquisition, in metres (switches to STEM if needed). |
+| [`AutoScriptMicroscope_get_fov`](#tem-twin-autoscriptmicroscope-get-fov) | no | Read the STEM field of view in metres (null in TEM mode). |
 | [`AutoScriptMicroscope_set_image_shift`](#tem-twin-autoscriptmicroscope-set-image-shift) | yes | Set the image shift to [x, y] in metres. |
 | [`AutoScriptMicroscope_get_image_shift`](#tem-twin-autoscriptmicroscope-get-image-shift) | no | Get the image shift as [x, y] in metres. |
 | [`AutoScriptMicroscope_set_beam_tilt`](#tem-twin-autoscriptmicroscope-set-beam-tilt) | yes | Set the beam tilt to [x, y] in radians. |
@@ -275,9 +343,32 @@ URL `http://127.0.0.1:8000/mcp`. **Off by default.** asyncroscopy's AutoScript c
 ### tem_twin · AutoScriptMicroscope_get_parameters
 
 Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking,
-defocus (m) and stage [x, y, z (m), alpha, beta (deg)].
+defocus (m), field of view (m, STEM), stage [x, y, z (m), alpha, beta (deg)] and the scan settings.
 
 No arguments.
+
+<a id="tem-twin-autoscriptmicroscope-set-scan-settings"></a>
+
+### tem_twin · AutoScriptMicroscope_set_scan_settings
+
+Set the scan used by acquire_scanned_image (asyncroscopy's SCAN device: imsize, dwell_time, scan_region).
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `imsize` | integer (≥ 16, ≤ 4096) or null | `null` | scan size in pixels |
+| `dwell_time` | number (≤ 0.001) or null | `null` | dwell time per pixel in s |
+| `scan_region` | list of number or null | `null` | [left, top, width, height], fractions of the field 0..1 |
+
+<a id="tem-twin-autoscriptmicroscope-acquire-scanned-image"></a>
+
+### tem_twin · AutoScriptMicroscope_acquire_scanned_image
+
+Acquire a STEM image with the scanning detectors, using the scan settings (switches to STEM if needed).
+Returns its metadata and one picture per detector.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `detector_list` | list of `"HAADF"` \| `"BF"` \| `"DF2"` \| `"DF4"` \| `"haadf"` \| `"bf"` \| `"df2"` \| `"df4"` | `["haadf"]` | scanning detectors; an empty list uses ['haadf'] |
 
 <a id="tem-twin-autoscriptmicroscope-acquire-camera-image"></a>
 
@@ -290,6 +381,16 @@ Acquire a camera image (TEM mode). Returns its metadata and the picture.
 | `imsize` | `512` \| `1024` \| `2048` \| `4096` | `1024` | image size in pixels |
 | `exposure_time` | number (≤ 60) | `0.2` | exposure in s |
 | `camera_detector` | `"BM-Ceta"` \| `"Flucam"` | `"BM-Ceta"` |  |
+
+<a id="tem-twin-autoscriptmicroscope-place-beam"></a>
+
+### tem_twin · AutoScriptMicroscope_place_beam
+
+Set the resting (paused-scan) beam position, [0:1].
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `position` | list of number | required | [x, y], fractions of the scan field 0..1 |
 
 <a id="tem-twin-autoscriptmicroscope-set-column-valves"></a>
 
@@ -332,6 +433,24 @@ Set the defocus in metres.
 ### tem_twin · AutoScriptMicroscope_get_defocus
 
 Read the defocus in metres.
+
+No arguments.
+
+<a id="tem-twin-autoscriptmicroscope-set-fov"></a>
+
+### tem_twin · AutoScriptMicroscope_set_fov
+
+Set the STEM field of view for the next acquisition, in metres (switches to STEM if needed).
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `fov` | number (≤ 0.0002) | required | field of view in m |
+
+<a id="tem-twin-autoscriptmicroscope-get-fov"></a>
+
+### tem_twin · AutoScriptMicroscope_get_fov
+
+Read the STEM field of view in metres (null in TEM mode).
 
 No arguments.
 

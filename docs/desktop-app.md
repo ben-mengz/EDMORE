@@ -37,7 +37,7 @@ Any content change gives a new runtime, so opening a new version repeats the dow
 
 | Window | Role |
 |---|---|
-| Control panel | The app's home, opened at launch: twins and ports, tool editor, MCP servers, plugins, skills, models, settings; `Cmd+,` or the menu bar icon |
+| Control panel | The app's home, opened at launch: twins and ports, MCP servers, plugins, skills, models, settings; `Cmd+,` or the menu bar icon |
 | Workspace | Conversation, opened at launch |
 | TEM digital twin | Its page holds the simulation; hidden, shown with **Open twin** |
 | SEM digital twin | A view of the simulation; shown with **Open twin** |

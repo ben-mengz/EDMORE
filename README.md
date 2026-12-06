@@ -24,7 +24,7 @@ Read the [architecture](docs/architecture.md) for the full picture.
 
 ## Cookbook
 
-Eight recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Ten recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
@@ -37,6 +37,8 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Reach the twins from Tango, and give the assistant Tango devices | [6. Control the twins through Tango](docs/cookbook/6-tango.md) | Python, and JavaScript for a plugin |
 | Give my plugin a settings page in the app | [7. Give a plugin its own page](docs/cookbook/7-plugin-page.md) | JavaScript and HTML |
 | Build a plugin for my own instrument or code, with Python behind it | [8. Build your own plugin, step by step](docs/cookbook/8-build-a-plugin.md) | JavaScript and Python |
+| Set single TEM lenses and deflectors myself (challenge 2.4: column reverse engineering) | [9. Free lens control of the TEM twin](docs/cookbook/9-free-lens-control.md) | Python |
+| Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI | [10. Vendor-like UI layouts of the twins](docs/cookbook/10-ui-layouts.md) | nothing |
 
 All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters) and [`docs/plugin-examples/tango-twins`](docs/plugin-examples/tango-twins).
 
@@ -90,7 +92,7 @@ macOS and Windows: download the installer from the [latest release](https://gith
 | I want to | Read |
 |---|---|
 | Install the app and try it | [Getting started](docs/getting-started.md) |
-| Connect another harness, or edit the twins' tools | [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md) |
+| Connect another harness, or edit the twins' tools | [Ports, MCP servers and the MCP tools](docs/twins-ports-and-tools.md) |
 | Understand the system | [Architecture](docs/architecture.md) |
 | Extend the assistant | [Developing Cordis plugins](docs/cordis-plugins.md) |
 | Work on the code | [Development](docs/development.md) |
@@ -105,7 +107,7 @@ macOS and Windows: download the installer from the [latest release](https://gith
 - [Cookbook](docs/cookbook/README.md): seven recipes with tested examples: drive the twins from Python, use the MCP
   servers, import a skill, install a plugin, the Python Workbench, control the twins through Tango, give a plugin its
   own page
-- [Ports, MCP servers and the tool editor](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
+- [Ports, MCP servers and the MCP tools](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
   switching MCP servers on and off, editing and running the twins' MCP tools
 
 ### How it works
@@ -137,7 +139,7 @@ twins, never a real microscope. The installers are unsigned, so macOS and Window
 [Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app does not update itself. See [what is not done yet](docs/desktop-app.md#not-yet-done).
 
 **Safety:** the twins' MCP servers and Workbenches listen on this computer only and need no token, and the Workbenches
-and the tool editor run any Python you give them. See [trust boundaries](docs/architecture.md#trust-boundaries).
+(with their MCP tools tab) run any Python you give them. See [trust boundaries](docs/architecture.md#trust-boundaries).
 
 ## Licence
 

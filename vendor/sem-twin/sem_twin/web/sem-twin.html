@@ -44,7 +44,7 @@ a{color:var(--info)}
 .tab.cue::after{content:"";position:absolute;top:7px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
 .tabarea{border-top-left-radius:0;min-height:150px;display:flex;flex-direction:column}
 .tabpanel[data-title]:not([hidden])::before{content:attr(data-title);grid-column:1 / -1;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:5px}
-#tab-stig,#tab-ext{order:-1}                           /* Align: focus and stigmation first; Scan: external scan first */
+#tab-stig,#tab-ext{order:-1}                           /* Align: focus and stigmation first; Scan: magnification first */
 .tabarea .sec{border-top:0;padding:14px 16px 16px}
 .tabarea .ctl:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px 22px;align-items:start}
 .tabarea .ctl .wide{grid-column:1 / -1}
@@ -223,8 +223,8 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
       <div class="padwrap" data-cue="apal" id="apPad"><div class="padinfo"><span class="name">Aperture alignment</span><span class="val" id="apVal"></span>
         <span class="note">AP_APERTURE_ALIGN_X / _Y, stored per aperture</span></div></div>
       <div class="cell"><label>Focus wobbler</label>
-        <div class="row"><button class="btn" id="wobF" aria-pressed="false">Wobble</button><button class="btn" id="wobFast" aria-pressed="true" title="SmartSEM: Wobble Fast">Fast</button><button class="btn" id="wobBox" aria-pressed="false" title="Scan only the box on the image; the rest keeps the last full frame">Scan box</button></div>
-        <p class="note" id="wobNote">Wobble switches the scan box on: only the box is scanned, so it refreshes quickly, and the rest of the picture stays as it was. Drag the box on the image to move it, drag its corner to resize it.</p>
+        <div class="row"><button class="btn" id="wobF" aria-pressed="false">Wobble</button><button class="btn" id="wobFast" aria-pressed="true" title="SmartSEM: Wobble Fast">Fast</button></div>
+        <p class="note" id="wobNote">Wobble: the working distance swings about its value; Fast swings it faster.</p>
         <p class="note">With the wobbler on, the image pulses in and out of focus. A misaligned aperture makes it also <b>move sideways</b>. Centre it until the image only breathes about the screen centre. Use a high magnification (10–50 kx) on a small feature.</p></div>
       <div class="cell"><label>Aperture <span class="val" id="apName"></span></label>
         <select id="aperture2"></select></div>
@@ -245,7 +245,7 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
 
     <!-- DETECTORS -->
     <div class="sec ctl tabpanel" id="tab-det" data-title="Detector, brightness and contrast" hidden>
-      <div class="cell"><label for="det">Detector (external scan)</label><select id="det"></select><p class="note" id="detNote"></p></div>
+      <div class="cell"><label for="det">Detector</label><select id="det"></select><p class="note" id="detNote"></p></div>
       <div class="cell"><label for="bri">Brightness <span class="val" id="briVal"></span></label><input type="range" id="bri" min="0" max="100" step="0.5"></div>
       <div class="cell"><label for="con">Contrast <span class="val" id="conVal"></span></label><input type="range" id="con" min="0" max="100" step="0.5"></div>
       <div class="cell"><label>Auto</label><button class="btn" id="abcBtn">Auto brightness / contrast</button>
@@ -254,9 +254,6 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
 
     <!-- SCAN -->
     <div class="sec ctl tabpanel" id="tab-scan" data-title="Field of view" hidden>
-      <div class="cell wide" id="scanExtNote" hidden><p class="note" style="color:var(--accent)">External scan is on: SmartSEM is not scanning, so these controls act on the external scan. Scan speed sets its dwell time, store resolution its number of points, freeze pauses it, Acquire saves its images. Magnification, beam shift and scan rotation act on the beam as always, so they apply to the external scan too.</p></div>
-      <div class="cell wide"><label>Scan mode <span class="val" id="scanModeVal"></span></label>
-        <div class="row"><button class="btn" id="toInternal">Back to internal scan</button><button class="btn" id="snapBtn" hidden title="A Grab freezes SmartSEM and blanks the beam for a moment; it is set live again afterwards.">New snapshot from SmartSEM</button>          <span class="note" id="toInternalMsg">Stops any external scan, switches SmartSEM's external scan control off, opens both blankers and unfreezes.</span></div></div>
       <div class="cell"><label for="rate">Scan speed</label><select id="rate"></select></div>
       <div class="cell"><label for="store">Store resolution</label><select id="store"></select></div>
       <div class="cell"><label>Freeze</label>
@@ -265,31 +262,13 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
         <span class="note">±100 % = ±10 µm at the specimen</span></div></div>
     </div>
 
-    <!-- EXTERNAL SCAN -->
-    <div class="sec ctl tabpanel" id="tab-ext" data-title="External scan" hidden>
+    <!-- MAGNIFICATION -->
+    <div class="sec ctl tabpanel" id="tab-ext" data-title="Magnification and scan rotation" hidden>
       <div class="cell wide"><label for="mag">Magnification <span class="val" id="magVal"></span></label>
         <div class="row"><div class="seg"><button class="btn" data-mag="0.5">÷2</button><button class="btn" data-mag="0.8">÷1.25</button><button class="btn" data-mag="1.25">×1.25</button><button class="btn" data-mag="2">×2</button></div>
           <input type="number" id="mag" style="width:120px"><button class="btn" id="magSet">Set</button></div></div>
       <div class="cell wide"><label for="srot">Scan rotation <span class="val" id="srotVal"></span></label>
         <div class="row"><button class="btn" id="srotBtn" aria-pressed="false">On</button><input type="range" id="srot" min="0" max="360" step="0.5"></div></div>
-      <div class="cell wide"><label>Scan hardware <span class="val" id="extBackendVal"></span></label>
-        <div class="row"><div class="seg"><button class="btn" id="extTwin" aria-pressed="true">Digital twin</button><button class="btn" id="extSem" aria-pressed="false">Real microscope</button></div></div>
-        <p class="note" id="extRealNote" hidden style="color:#e5534b"><b>Real microscope.</b> Start drives the NI card (Dev1: ao0/ao1 beam, ai0/ai1 detectors, ctr2 → PFI14 fast blanker) and switches SmartSEM to external scan; the image below is then the real external scan. This switch is the same as the one at the top of the page. Close the GUI and notebooks that use the NI card first.</p></div>
-      <div class="cell"><label>Live view <span class="val" id="extState"></span></label>
-        <div class="row"><button class="btn primary" id="extStart">Start live view</button><button class="btn" id="extStop">Stop</button></div>
-        <p class="note">Start: fast blanker closed, DP_EXT_SCAN_CONTROL = On, DP_EXT_SCAN_SELECT = Ext 1, CMD_UNFREEZE_ALL, DP_BEAM_BLANKED = No, then frame after frame. InLens (ai0) and SE2 (ai1) are read together. Stop: blankers closed, beam parked, external scan off (SmartSEM is not frozen).</p>
-        <p class="note" id="extErr" style="color:#e5534b"></p></div>
-      <div class="cell"><label for="extNx">Points X × Y</label>
-        <div class="row"><input type="number" id="extNx" min="8" max="2048" step="8" style="width:84px"><span>×</span><input type="number" id="extNy" min="8" max="2048" step="8" style="width:84px"></div></div>
-      <div class="cell"><label for="extDwell">Dwell per pixel <span class="val">µs</span></label><input type="number" id="extDwell" min="1" max="10000" step="1"></div>
-      <div class="cell"><label for="extSpp">Samples per pixel · discarded</label>
-        <div class="row"><input type="number" id="extSpp" min="1" max="16" step="1" style="width:70px"><span>·</span><input type="number" id="extDisc" min="0" max="15" step="1" style="width:70px"></div>
-        <p class="note">Each position is held for this many samples; the first ones are dropped (beam and detector still settling).</p></div>
-      <div class="cell"><label for="extFov">Scanned area <span class="val" id="extFovVal"></span></label><input type="range" id="extFov" min="1" max="100" step="1">
-        <p class="note">Side of the scanned square as a fraction of the image height, centred. Smaller = zoom without changing the magnification.</p></div>
-      <div class="cell"><label for="extFly">Flyback points per line</label><input type="number" id="extFly" min="0" max="64" step="1"></div>
-      <div class="cell wide"><p class="note" id="extNotice" style="color:var(--accent)"></p></div>
-      <div class="cell wide"><label>External scan now</label><table class="kv" id="extTab"></table></div>
     </div>
 
     <!-- STAGE -->
@@ -347,13 +326,13 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
       <div class="cell wide"><label>Status <span class="val" id="autoVal"></span></label>
         <div class="row"><div class="big" id="autoBig">Idle</div><span style="flex:1"></span><button class="btn ghost" data-auto="abort" id="autoAbort">Abort</button></div>
         <p class="note" id="autoResult"></p>
-        <p class="note">These routines run on the external scan (they start it if needed) and use the detector chosen above. On abort or error the values they changed are put back.</p></div>
+        <p class="note">These routines take their own frames of the current field. On abort or error the values they changed are put back.</p></div>
       <div class="cell wide"><label>Focus and stigmation · MAPFoSt <span class="val" id="autoCal"></span></label>
         <div class="row"><button class="btn primary" data-auto="focus">Auto focus + stigmation</button><button class="btn" data-auto="focus_only">Focus only</button><button class="btn" data-auto="focus_coarse">Coarse search</button><button class="btn" data-auto="focus_calibrate">Calibrate</button></div>
         <p class="note">Focuses with two images at working distance −T and +T (the focus is where both are equally sharp) and corrects the stigmators from the same pair. Coarse search: one image at each of a row of working distances, then to the sharpest; for a start far from focus. Calibrate once at a state focused and stigmated by hand; recalibrate after a large change of magnification, EHT or aperture. Limits: WD ±100 µm or ±12 T (whichever is more), stigmators ±10 % from the start. Scripts and agents can pass options (range, coarse search, steps, tolerances): see the status entry <i>focus_options</i>.</p></div>
       <div class="cell wide"><label>Brightness and contrast</label>
         <div class="row"><button class="btn primary" data-auto="bc">Auto brightness / contrast</button></div>
-        <p class="note">Brings the histogram inside 0…255 grey with 10 % margin on both sides. The external signal is converted to SEM grey values with the map <span class="val" id="autoMap"></span>. Limits: ±40 % from the start.</p></div>
+        <p class="note">Brings the histogram inside 0…255 grey with 10 % margin on both sides. Grey values are mapped with <span class="val" id="autoMap"></span>. Limits: ±40 % from the start.</p></div>
       <div class="cell wide"><label>Aperture alignment · wobble</label>
         <div class="row"><button class="btn primary" data-auto="aperture">Align aperture</button></div>
         <p class="note">Measures the image shift between focus −δ and +δ, scans aperture X then Y and sets each to the zero crossing. Limits: aperture ±10 from the start, WD ±100 µm. Takes a few minutes.</p></div>
@@ -554,7 +533,6 @@ function realOnlyHidden() {
     $("ipSet"), $("ipSlider"), $("ipRange"),                   // probe current: read only here
     cell("#probeVal"),                                         // probe size comes from the twin's optics model
     cell("#rate"), cell("#store"), cell("#unfreeze"),          // SmartSEM's own scan: experiments use the external scan
-    cell("#extTwin"),                                          // scan hardware follows the connection
     cell("#abcBtn"),                                           // the Auto functions panel has the one for the external scan
     ...tabs.filter(t => SIM_TABS.includes(t.dataset.tab))];
 }
@@ -607,14 +585,9 @@ $("ipSet").onclick = () => set("AP_IPROBE", +$("ip").value * 1e-12);
 $("ipSlider").onchange = e => { const o = S.optics, lo = 3, hi = o.i_max_pA;
   set("AP_IPROBE", lo * Math.pow(hi / lo, +e.target.value / 1000) * 1e-12); };
 $("hcBtn").onclick = async () => { const on = S.high_current; if (await sure("Switch high current " + (on ? "OFF" : "ON") + "?")) set("DP_HIGH_CURRENT", on ? 0 : 1); };
-// Detector list: only the detector signals read by the external scan (NI card). SmartSEM's own detectors with its
-// internal scan are not offered: experiments use the external scan only.
+// Detector list: the twin's detectors (DP_DETECTOR_TYPE). The external scan is not part of this app's page.
 const EXT_VIEWS = [["both", "InLens + SE2"], ["InLens", "InLens (ai0)"], ["SE2", "SE2 (ai1)"]];
-$("det").onchange = async e => {
-  const view = EXT_VIEWS[+e.target.value][0], x = S.ext;
-  if (!x.running && x.real && !(await ask("Start the external scan on the REAL microscope?\n\nThe NI card will drive the beam and SmartSEM is switched to external scan."))) return;
-  await extCall(x.running ? "view" : "start", {view});   // start it, or just change the image shown
-};
+$("det").onchange = e => set("DP_DETECTOR_TYPE", e.target.options[e.target.selectedIndex].text);
 $("bri").oninput = e => $("briVal").textContent = (+e.target.value).toFixed(1) + " %";
 $("bri").onchange = e => set("AP_BRIGHTNESS", +e.target.value);
 $("con").oninput = e => $("conVal").textContent = (+e.target.value).toFixed(1) + " %";
@@ -632,37 +605,13 @@ $("srotBtn").onclick = () => set("DP_SCAN_ROT", S.scanrot[0] ? 0 : 1);      // S
 // external scan: the page is a client of the twin's scan generator (TwinExtScan)
 async function extCall(action, params) {
   const r = await api("TwinExtScan", action, params || null);
-  $("extErr").textContent = r && r.refused ? "Refused: " + r.refused : "";
+  if ($("extErr")) $("extErr").textContent = r && r.refused ? "Refused: " + r.refused : "";
   return r;
 }
-$("toInternal").onclick = async () => {
-  const b = $("toInternal"), msg = $("toInternalMsg");
-  b.disabled = true; msg.textContent = "Handing the scan back to SmartSEM…";
-  try {
-    const r = await extCall("internal");
-    msg.textContent = r && r.refused ? "Problem: " + r.refused : "Internal scan, live.";
-  } finally { b.disabled = false; }
-};
-$("snapBtn").onclick = async () => {
-  const b = $("snapBtn"); b.disabled = true;
-  try { const r = await api("TwinSnapshot"); if (r && r.error) $("toInternalMsg").textContent = "Snapshot: " + r.error; }
-  finally { b.disabled = false; }
-};
-$("extStart").onclick = async () => {
-  if (S.ext.real && !(await ask("Start the external scan on the REAL microscope?\n\nThe NI card will drive the beam and SmartSEM is switched to external scan."))) return;
-  extCall("start");
-};
-$("extTwin").onclick = () => S.real && setMode("twin");
-$("extSem").onclick = () => !S.real && setMode("sem");
-$("extStop").onclick = () => extCall("stop");
-const EXT_FIELDS = {extNx: ["nx", 1], extNy: ["ny", 1], extDwell: ["dwell_s", 1e-6], extSpp: ["samples_per_pixel", 1],
-                    extDisc: ["discard_samples", 1], extFly: ["flyback_nx", 1], extFov: ["fov_fraction", 0.01]};
 // what the Scan tab's controls mean while the external scan is on
 const EXT_DWELLS_US = [2, 5, 10, 15, 20, 50, 100, 200, 500, 1000];
 const EXT_POINTS = [128, 256, 384, 512, 768, 1024];
 const extMode = () => S && (S.ext.on || S.ext.running);
-for (const [id, [key, f]] of Object.entries(EXT_FIELDS)) $(id).onchange = e => extCall("set", {[key]: +e.target.value * f});
-$("extFov").oninput = e => $("extFovVal").textContent = e.target.value + " %";
 $("srot").onchange = e => set("AP_SCANROTATION", +e.target.value);
 $("go").onclick = () => moveStage(+$("sx").value, +$("sy").value, +$("sz").value, +$("st").value, +$("sr").value);
 $("stop").onclick = () => exec("CMD_STAGE_ABORT");
@@ -679,11 +628,9 @@ async function wobble(on, fast, box) {
 }
 $("wobF").onclick = async () => {
   const on = !S.wobbler.on;
-  if (on && !S.ext.running) await extCall("start");     // the wobbler is watched on the external scan
-  wobble(on, null, null);
+  wobble(on, null, false);                             // on the image itself (no scan box: no external scan here)
 };
 $("wobFast").onclick = () => wobble(null, !S.wobbler.fast, null);
-$("wobBox").onclick = () => wobble(null, null, !S.wobbler.box);
 
 // The scan box on the image: drag to move, drag the corner to resize (fractions of the scanned area)
 const roiEls = [0, 1].map(k => { const d = document.createElement("div"); d.className = "roi" + (k ? " passive" : ""); d.hidden = true;
@@ -898,7 +845,7 @@ $("acqBtn").onclick = async () => {
     if (extMode()) {                                   // external scan: save what it recorded (PNG as shown + volts as .npy)
       const r = await extCall("save");
       (r.saved || []).forEach(name => gallery.unshift({name, label: `${name.split("_").pop().replace(".png", "")} · external scan · ${S.ext.params.nx} × ${S.ext.params.ny}`}));
-      if (r.saved && r.saved.length) renderGallery(); else $("extErr").textContent = "Nothing to save yet: no external frame was taken.";
+      if (r.saved && r.saved.length) renderGallery();
       return;
     }
     await set("DP_FREEZE_ON", 2); await exec("CMD_UNFREEZE_ALL"); await exec("CMD_FREEZE_ALL");
@@ -975,7 +922,10 @@ async function refresh() {
   $("agentBtn").classList.toggle("primary", !!s.agent_access);
   $("connVal").textContent = real ? "connected · " + s.name : hub ? "not connected" : s.real_page ? "simulation only (the real microscope is the SEM device)" : "not connected (digital twin)";
   $("connBtn").textContent = s.real_page ? "Open the real microscope's page" : "Connect to the real microscope";
-  $("title").textContent = hub ? (real ? s.name : "SEM device") + " · real microscope" : s.real ? s.name : s.name + " Twin";
+  // The vendor-like UI layouts (uikit.js) show a neutral "SEM twin" and keep it so; setting the instrument name here as
+  // well made the heading flip between the two on every poll.
+  if (!window.UIKIT || window.UIKIT.skin === "twin")
+    $("title").textContent = hub ? (real ? s.name : "SEM device") + " · real microscope" : s.real ? s.name : s.name + " Twin";
   $("linkChip").className = "link " + (s.runup === "Beam On" ? "on" : "wait");
   $("linkChip").textContent = "API :" + (s.api_port || 8300) + " · " + s.clients + " client" + (s.clients === 1 ? "" : "s");
   if (s.workbench_url) { $("wbLink").href = s.workbench_url; $("wbAlign").href = s.workbench_url + "#al"; }
@@ -1009,14 +959,11 @@ async function refresh() {
   $("wdVal").textContent = s.wd_mm.toFixed(4) + " mm"; $("stigVal").textContent = `X ${s.stig[0].toFixed(2)} %   Y ${s.stig[1].toFixed(2)} %`;
   $("stalVal").textContent = `X ${s.stig_align[0].toFixed(2)} %   Y ${s.stig_align[1].toFixed(2)} %`;
   if (!s.wobbler) s.wobbler = {on: s.wobble === "focus", fast: true, box: false};   // a twin server from before the wobbler
-  press($("wobF"), s.wobbler.on); press($("wobFast"), s.wobbler.fast); press($("wobBox"), s.wobbler.box); drawRoi();
+  press($("wobF"), s.wobbler.on); press($("wobFast"), s.wobbler.fast); drawRoi();
   document.querySelectorAll("[data-wob]").forEach(b => press(b, b.dataset.wob === s.wobble));
   // detectors / scan
-  const extShown = s.ext.running || s.ext.on;
-  fill($("det"), EXT_VIEWS.map(v => v[1]), Math.max(0, EXT_VIEWS.findIndex(v => v[0] === s.ext.view)));
-  $("detNote").textContent = extShown
-    ? "External scan: the NI card positions the beam and reads the detector signals directly. Points, dwell and scanned area are on the Scan tab."
-    : "The external scan is not running: choose a detector here or press Start live view on the Scan tab.";
+  fill($("det"), s.detectors || [s.detector], Math.max(0, (s.detectors || [s.detector]).indexOf(s.detector)));
+  $("detNote").textContent = DET_NOTE[s.detector] || "";
   setIdle($("bri"), s.brightness); setIdle($("con"), s.contrast);
   $("briVal").textContent = s.brightness.toFixed(1) + " %"; $("conVal").textContent = s.contrast.toFixed(1) + " %";
   $("magVal").textContent = Math.round(s.mag).toLocaleString() + " ×  ·  field " + fmtLen(s.field_um * 1e-6);
@@ -1031,35 +978,10 @@ async function refresh() {
     fillData($("store"), pts.map(k => [k.replace("x", " × ") + " points", "points", k]), pts.indexOf(key));
   } else {
     fill($("rate"), Array.from({length: 16}, (_, i) => i === s.scan_rate ? `${i} · ${(s.dwell_s * 1e6).toPrecision(3)} µs/px · frame ${s.frame_time_s.toPrecision(3)} s` : String(i)), s.scan_rate);
-    fill($("store"), s.stores, s.stores.indexOf(s.store));
+    fill($("store"), s.stores, s.stores.findIndex(v => v.replace(/\s/g, "") === String(s.store).replace(/\s/g, "")));   // "1024 * 768" vs "1024*768"
   }
   $("bsVal").textContent = `X ${s.beamshift[0].toFixed(1)} %   Y ${s.beamshift[1].toFixed(1)} %`;
   const x = s.ext, xp = x.params, extOn = x.on;
-  $("scanExtNote").hidden = !extOn || !!s.real;
-  $("snapBtn").hidden = !s.real || x.running;
-  $("scanModeVal").textContent = (x.running ? "external scan running" : extOn ? "external scan on" : "internal") + (s.frozen ? " · frozen" : "");
-  $("extNotice").textContent = x.notice || "";
-  $("extStart").disabled = x.running; $("extStop").disabled = !x.running && !extOn;
-  press($("extTwin"), !x.real); press($("extSem"), x.real); $("extTwin").disabled = $("extSem").disabled = x.running;
-  $("extRealNote").hidden = !x.real; $("extBackendVal").textContent = x.real ? "REAL MICROSCOPE" : "digital twin";
-  $("extStart").textContent = x.real ? "Start live view (real SEM)" : "Start live view";
-  $("extState").textContent = x.running && x.paused ? "frozen · frame " + x.frames : x.running ? "running · frame " + x.frames : extOn ? "external scan on, no scan running" : "off";
-  if (x.error) $("extErr").textContent = "Stopped: " + x.error;
-  for (const [id, [key, f]] of Object.entries(EXT_FIELDS)) setIdle($(id), +(xp[key] / f).toPrecision(6));
-  if (document.activeElement !== $("extFov")) $("extFovVal").textContent = Math.round(xp.fov_fraction * 100) + " %";
-  const overRate = x.aggregate_rate > x.ai_max_aggregate * 1.0001;
-  const pixTxt = x.real && !x.hw_field_known ? "read from SmartSEM (AP_WIDTH) when the scan runs" : x.pixel_nm.toPrecision(3) + " nm · " + fmtLen(x.field_um * 1e-6);
-  const lastV = x.real && x.last && x.last.volts ? x.last.volts.map((v, i) => Object.values(x.channels)[i] + " " + v[0].toFixed(3) + " … " + v[1].toFixed(3) + " V").join(" · ") : null;
-  $("extTab").innerHTML = (x.real
-    ? [["Hardware", "REAL microscope: NI card Dev1 + SmartSEM (states are set by Start / Stop, not read back here)"]]
-    : [["DP_EXT_SCAN_CONTROL / SELECT", (extOn ? "On" : "Off") + " / " + x.select],
-       ["Slow blanker (DP_BEAM_BLANKED) / fast blanker", (x.beam_blanked ? "Yes" : "No") + " / " + (x.fast_blanked ? "closed" : "open")]]).concat(lastV ? [["Signal of the last frame", lastV]] : []).concat([
-    ["Pixel size · field", pixTxt],
-    ["Frame time", x.frame_time_s.toPrecision(3) + " s  (" + x.samples.toLocaleString() + " samples)"],
-    ["Sample rate", (x.ai_rate / 1e3).toFixed(0) + " kS/s per input, " + (x.aggregate_rate / 1e6).toFixed(2) + " MS/s in total" + (overRate ? "  — above the card's 1 MS/s" : "")],
-    ["Scan voltages", `X ${x.volts_x[0].toFixed(2)} … ${x.volts_x[1].toFixed(2)} V · Y ${x.volts_y[0].toFixed(2)} … ${x.volts_y[1].toFixed(2)} V`],
-    ["Inputs", Object.entries(x.channels).map(([a, d]) => a + " = " + d).join(", ")]])
-    .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
   press($("srotBtn"), s.scanrot[0]); setIdle($("srot"), s.scanrot[1]); $("srotVal").textContent = s.scanrot[0] ? s.scanrot[1].toFixed(1) + "°" : "off";
   // stage / specimen
   const p = s.stage;

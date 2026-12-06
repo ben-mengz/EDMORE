@@ -22,5 +22,5 @@ python docs/cookbook/reference/generate.py           # rewrite the pages
 python docs/cookbook/reference/generate.py --check   # only check: exit 1 if a page is out of date
 ```
 
-Tools you add in the app's **Tool editor** live in your data folder, not in the repository, so they are not on these
+Tools you add in a Workbench's **MCP tools** tab, or with **Expose to MCP**, live in your data folder, not in the repository, so they are not on these
 pages.

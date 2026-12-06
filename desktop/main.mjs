@@ -20,7 +20,8 @@ import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
-import { defaultPorts, mcpUrl, readPorts, savePorts } from './ports.mjs'
+import { watchEditedTools } from './mcp-tools-watch.mjs'
+import { defaultPorts, mcpUrl, onlyViewChanged, readPorts, savePorts } from './ports.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const appName = 'Microscopy Hackathon 3'
@@ -76,13 +77,13 @@ function twinWindow(url) {
     if (isWorkbenchLink(target, ports.tem.workbench)) workbenchWindow('tem', target)
     return { action: 'deny' }
   })
-  // Only the page's own UI layout menu may reload it (a new skin); nothing else leaves the engine page.
+  // Only the page's own UI layout menu may reload it (a new skin); nothing else leaves the twin page.
   window.webContents.on('will-navigate', (event, target) => { if (!isLayoutChange(window.webContents.getURL(), target)) event.preventDefault() })
   window.on('page-title-updated', event => event.preventDefault())
-  // Reloading would start a new simulation, so closing only hides the engine.
+  // The page is a view of the Python engine: closing hides it (opening again is instant); a crashed page is replaced.
   window.on('close', event => { if (quitting) return; event.preventDefault(); window.hide() })
-  window.once('closed', () => void twin.engineLost(window))
-  window.webContents.once('render-process-gone', () => void twin.engineLost(window))
+  window.once('closed', () => twin.windowLost(window))
+  window.webContents.once('render-process-gone', () => twin.windowLost(window))
   // Controls on the left, the screen on the right, as on main-dev (plugin-talos/desktop/split-layout.mjs).
   useSplitLayout(window)
   void window.loadURL(url)
@@ -114,12 +115,15 @@ function workbenchWindow(key, url) { pageWindow(`workbench-${key}`, `${t(key ===
 // A web page in a window of its own (a twin's Workbench, a plugin's page), kept on that page's own address.
 function pageWindow(key, title, url) {
   let window = workbenches[key]
-  if (!window || window.isDestroyed() || !window.webContents.getURL().startsWith(url)) {
+  const page = url.split('#')[0]
+  if (window && !window.isDestroyed() && window.webContents.getURL().startsWith(page) && url !== page && window.webContents.getURL() !== url)
+    void window.webContents.loadURL(url)                // same page, another tab (#mcp): no reload, the page follows the hash
+  if (!window || window.isDestroyed() || !window.webContents.getURL().startsWith(page)) {
     if (window && !window.isDestroyed()) window.destroy()
     window = workbenches[key] = new BrowserWindow({ width: 1400, height: 950, title,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } })
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    window.webContents.on('will-navigate', (event, target) => { if (new URL(target).origin !== new URL(url).origin) event.preventDefault() })
+    window.webContents.on('will-navigate', (event, target) => { if (new URL(target).origin !== new URL(page).origin) event.preventDefault() })
     window.on('page-title-updated', event => event.preventDefault())
     void window.loadURL(url)
   }
@@ -352,7 +356,11 @@ async function main() {
     process.env[pathKey] = [dirname(python), process.env[pathKey]].filter(Boolean).join(delimiter)
     process.env.EDMORE_DATA_SCRIPT = join(runtime.paths.mcp, 'edmore_data.py')
     // New Workbench functions are saved in the data folder, so they survive an app update (the runtime is replaced).
-    const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem') }
+    const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem'),
+      // The Workbench's MCP tools tab: the copy of the MCP tool code it edits, and the MCP server it lists and tries
+      TEM_TWIN_MCP_EDIT: editedTools('tem'), SEM_TWIN_MCP_EDIT: editedTools('sem') }
+    for (const key of ['tem', 'sem'])         // read when a twin starts, so a changed MCP port is used
+      Object.defineProperty(workbenchEnv, `${key.toUpperCase()}_TWIN_MCP_URL`, { enumerable: true, get: () => mcpUrl(ports[key].mcp) })
     // Each twin's own MCP server, on its MCP port, reaching the twin through its direct API port.
     const temMcp = new TwinMcp({ python, root: runtime.paths.twin, package: 'tem_twin3', launcher, edited: () => editedTools('tem'), env: workbenchEnv,
       args: port => ['--transport', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--autoscript-host', '127.0.0.1',
@@ -360,13 +368,18 @@ async function main() {
     const semMcp = new TwinMcp({ python, root: runtime.paths.sem, package: 'sem_twin', launcher, edited: () => editedTools('sem'), env: workbenchEnv,
       args: port => ['--transport', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--host', '127.0.0.1',
         '--port', String(ports.sem.api), '--start-twin', 'no'] })
+    const logTimers = {}
     for (const [key, server] of [['tem', temMcp], ['sem', semMcp]]) server.on('log', text => {
       if (panel && !panel.isDestroyed()) panel.webContents.send('edmore:tool-log', { twin: key, text })
+      // the Workbench's MCP tools tab shows this output (print(), errors): <copy>.log, at most every half second
+      clearTimeout(logTimers[key])
+      logTimers[key] = setTimeout(() => void mkdir(join(dataDir, 'tools'), { recursive: true })
+        .then(() => writeFile(`${editedTools(key)}.log`, server.log)).catch(() => {}), 500)
     })
     twin = new TwinController({ python, root: runtime.paths.twin, createWindow: twinWindow, mcp: temMcp, ports: () => ports.tem, env: workbenchEnv })
     twin.on('state', publish)
-    // macOS App Nap slows a hidden window's page, and the TEM simulation runs in that page: keep the app awake while
-    // the TEM twin starts or runs.
+    // macOS App Nap slows a hidden window's page (a view of the TEM twin's engine): keep the app awake while the TEM
+    // twin starts or runs, so its window stays live.
     let napBlock = null
     twin.on('state', state => {
       const on = ['starting', 'running'].includes(state.phase)
@@ -378,6 +391,9 @@ async function main() {
       twins: { tem: { controller: twin, server: temMcp, original: join(runtime.paths.twin, 'tem_twin3', 'mcp_server.py'), url: () => mcpUrl(ports.tem.mcp) },
         sem: { controller: semTwin, server: semMcp, original: join(runtime.paths.sem, 'sem_twin', 'mcp_server.py'), url: () => mcpUrl(ports.sem.mcp) } } })
     semTwin.on('state', publish)
+    // A save in a Workbench's MCP tools tab writes tools/<twin>_mcp_server.py: restart that MCP server
+    void watchEditedTools({ directory: join(dataDir, 'tools'), keys: ['tem', 'sem'], path: editedTools,
+      restart: key => toolEditor.restart(key) }).catch(error => console.error('MCP tool code watcher:', error.message))
     ipcMain.handle('edmore:twin-open', event => {
       if (event.sender !== workspace?.webContents || !event.senderFrame.url.startsWith(`${supervisor.endpoint}/edmore`)) throw new Error('Untrusted twin request')
       // The workspace's Digital twin button asks which twin to open.
@@ -404,18 +420,22 @@ async function main() {
       mutationBusy = true
       try {
         const next = await savePorts(dataDir, value)
-        const changed = Object.keys(controllers).filter(key => JSON.stringify(next[key]) !== JSON.stringify(ports[key]))
+        const differs = key => JSON.stringify(next[key]) !== JSON.stringify(ports[key])
+        // Only the layout changed: the twin keeps running and its open window loads the page in the new layout.
+        const viewOnly = Object.keys(controllers).filter(key => differs(key) && onlyViewChanged(next[key], ports[key]))
+        const changed = Object.keys(controllers).filter(key => differs(key) && !viewOnly.includes(key))
         const running = changed.filter(key => ['running', 'starting'].includes(controllers[key]()?.state.phase))
         for (const key of running) await controllers[key]().stop()
         ports = next
         publish()
+        for (const key of viewOnly) controllers[key]()?.setView()
         // Let the old twin's window and its AutoScript clients go before the new one starts (a restart right after the
         // stop left the TEM twin "Starting…" after a microscope change).
         if (running.length) await new Promise(resolve => setTimeout(resolve, 1500))
         for (const key of running) await controllers[key]().start().catch(error => console.error(`${key} twin restart: ${error.message}`))
         // The assistant reads the MCP addresses when it starts.
         if (changed.length) await restartAssistant().catch(error => supervisor.publish({ error: error.message }))
-        return { ports }
+        return { ports, restarted: changed.length > 0 }
       } catch (error) { throw new Error(explain(error.message, language)) }
       finally { mutationBusy = false }
     }
@@ -431,7 +451,7 @@ async function main() {
     if (operation === 'workbench') {
       await controller.start()
       void connectTwinTools(value.twin).catch(error => supervisor.publish({ error: error.message }))
-      workbenchWindow(value.twin, `http://127.0.0.1:${controller.state.ports.workbench}/`)
+      workbenchWindow(value.twin, `http://127.0.0.1:${controller.state.ports.workbench}/${value.view === 'mcp' ? '#mcp' : ''}`)
       return { ok: true }
     }
     throw new Error('Unknown twin operation')

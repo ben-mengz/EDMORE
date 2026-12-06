@@ -36,6 +36,11 @@ button.copy { padding: 2px 8px; font-size: 12px; }
 .ports-form legend { padding: 0 6px; font-weight: 500; }
 .ports-form label { display: grid; gap: 4px; }
 .ports-form label small { color: var(--muted); font-size: 11.5px; }
+.twin-view { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0 10px; }
+.twin-view .twin-layout { display: flex; align-items: center; gap: 8px; }
+.twin-view label.check { display: flex; align-items: center; gap: 6px; }
+.twin-view small { flex-basis: 100%; color: var(--muted); font-size: 11.5px; }
+.twin-view small:empty { display: none; }
 .ports-form .actions { display: flex; align-items: center; gap: 10px; }
 .snippet { margin: 12px 0; }
 .snippet .section-title { display: flex; justify-content: space-between; align-items: center; }

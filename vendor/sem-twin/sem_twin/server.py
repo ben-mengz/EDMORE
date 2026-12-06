@@ -150,8 +150,10 @@ class _Http(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
-            if u.path in ("/", "/index.html"):
+            if u.path in ("/", "/index.html", "/sem-twin.html"):
                 self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif u.path == "/layout-table.html":                        # every control in each layout (cookbook 10)
+                self._send((PAGE.parent / "layout-table.html").read_bytes(), "text/html; charset=utf-8")
             elif u.path in ("/skins.js", "/uikit.js", "/uikit.css"):     # UI layouts of the page (uikit.js)
                 self._send((PAGE.parent / u.path[1:]).read_bytes(),
                            "text/css" if u.path.endswith(".css") else "text/javascript")

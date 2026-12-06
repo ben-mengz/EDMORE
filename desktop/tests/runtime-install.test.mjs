@@ -53,7 +53,7 @@ test('a fresh install runs npm, then uv, and only then marks the runtime ready',
   assert.ok(existsSync(paths.sem), 'the SEM twin is installed')
   assert.ok(existsSync(join(paths.root, 'emtwin', 'edmore_emtwin.py')), 'emtwin sits next to both twins, where they load it')
   assert.deepEqual((await readFile(join(paths.venv, 'lib', 'python3.12', 'site-packages', 'edmore-twins.pth'), 'utf8')).trim().split('\n'),
-    [join(paths.root, 'twin'), join(paths.root, 'sem')], 'scripts on the runtime Python can import both twins')
+    [join(paths.root, 'twin'), join(paths.root, 'sem'), join(paths.root, 'emtwin')], 'scripts on the runtime Python can import both twins and emtwin')
 })
 
 test('a ready runtime is not installed again', async t => {

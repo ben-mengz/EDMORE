@@ -842,6 +842,11 @@ def _(t, s):
     counts = np.random.default_rng().poisson(lam * live).astype(np.uint32)
     real = live / (1 - dead) if dead < 1 else live
     t.last_eds = {"icr": icr, "ocr": icr * (1 - dead), "dead": dead, "live": live, "real": real, "areal": r["areal"]}
+    try:                                       # show it on the page too (EDS panel and the acquired-images list)
+        t.link.send_event(type="eds_show", counts=base64.b64encode(counts.astype("<u4").tobytes()).decode("ascii"),
+                          disp=disp, live_s=live, real_s=real, icr=icr, ocr=icr * (1 - dead), dead=dead, areal=r["areal"])
+    except Exception as ex:                    # no page: the spectrum still goes back to the caller
+        log.debug("eds_show: %s", ex)
     meta = st.AdornedImageMetadata()
     meta.analytical_detectors = [md_mod.AdornedImageMetadataAnalyticalDetector(
         detector_name=stm.EDS_NAME, detector_type="EDS", enabled=True, inserted=True, dispersion=disp, offset_energy=0.0,

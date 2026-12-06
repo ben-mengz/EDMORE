@@ -1,12 +1,12 @@
 # Digital twins
 
-[Documentation home](../README.md) · [Architecture](architecture.md) · Next: [Ports, MCP servers and the tool editor](twins-ports-and-tools.md)
+[Documentation home](../README.md) · [Architecture](architecture.md) · Next: [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md)
 
-The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this page's first part; a Talos F200X under Twins & ports) and a simulated
+The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this page's first part; a Talos F200X, chosen on the TEM card of Overview) and a simulated
 ZEISS GeminiSEM 500 ([SEM digital twin](#sem-digital-twin), below). Both are simulations only.
 
-The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen under **Twins &
-ports**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
+The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen on the TEM card of
+**Overview**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
 for the twin runs on the microscope with a different host and port. It is `tem-alignment-twin` (tem_twin3), by Manish
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
@@ -32,9 +32,14 @@ the twin answers AutoScript the way that microscope does:
 - **Field of view, image rotation and image-shift response** per magnification step, stage backlash and Z walk, screen
   current per spot size, and the objective stigmator response, as measured.
 - **Camera frames are at least 512 px**, and the stage reports `b = None` (single-tilt holder).
-- **Misalignment levels:** the selector at the top of the twin page (or `twin.state={"level": ...}`) sets how well the
-  column is aligned, from `perfect` through `slight`, `realistic`, `poor` to `severe`; drift and beam walk grow with
-  the level. The twin starts aligned, as the calibration measured it.
+- **Column stability and misalignment levels:** the **Column stability** selector at the top of the twin page sets
+  only how much the column drifts (specimen and stage drift, thermal relaxation, lens hysteresis, HT and gun drift),
+  from `perfect` (no drift) through `slight`, `realistic`, `poor` to `severe`; the column's hidden misalignment and the
+  controls stay as they are. `twin.state={"level": ...}` sets the misalignment and the drift of a level together
+  (add `"mis": {"keep": true}` for drift only). The twin starts aligned, as the calibration measured it.
+- **Built-in FEG registers:** every FEG panel offers **Perfect align** (gun tilt, gun shift, C2 aperture, C2
+  stigmator and beam shift put on this column's misalignment) and **Almost perfect** (each a little off). Recall one
+  after a new misalignment or a column stability change to practise from an aligned gun and condenser.
 - Calls that need a Thermo Fisher development licence on the real microscope are open in the twin.
 
 The twin's MCP tools handle the two-condenser column: `set_optics` sets the C2 intensity directly, and `measure_beam`
@@ -44,7 +49,8 @@ reports the beam size it gives.
 
 - Hidden, random column misalignments: gun, beam, apertures, condenser and objective astigmatism, eucentric height,
   rotation centre, plus lens hysteresis and drift
-- TEM imaging and diffraction (no STEM mode in this app)
+- TEM imaging and diffraction, STEM (HAADF, BF, DF, Panther segments, DPC) and Super-X EDS. STEM and EDS use the
+  Talos F200X values and are not calibrated against a real microscope ([cookbook 1](cookbook/1-digital-twins.md#tem-stem-and-eds))
 - A BM-Ceta camera model with noise, dose and detector response
 - Specimens from built-in samples, CIF files, and precomputed exit waves
 
@@ -58,22 +64,18 @@ column valves, and switch the beam on.
 
 ## How the app hosts it
 
-Twin 3 keeps its simulation inside its web page, not in the Python server. Two facts follow:
-
-- A second page would be a separate simulation, not a second view of this one.
-- Closing the page would end the simulation.
-
-So the app owns one window for the whole run:
-
-[![Twin 3 server with its WebSocket link port and AutoScript port](diagrams/twin-links.png)](diagrams/twin-links.png)
+The app starts the twin with its Python engine (`python -m tem_twin3 --engine python`): the microscope is computed in
+the Python process, and every twin page (the app window, a browser at `http://127.0.0.1:8770/`, the Workbench's
+`/twin`) is a view of it, as with the SEM twin.
 
 | Action | What happens |
 |---|---|
-| Close the window | It hides. The simulation keeps running, with background throttling off. |
-| Open it again | The same window and the same simulation |
-| **Stop twin** | The server, its MCP server and the window end, and the simulation state is lost |
+| Close the window | Nothing is lost: the microscope keeps running in the twin's process |
+| Open it again | A new view of the same microscope |
+| **Stop twin** | The server, its MCP server and its views end, and the microscope state is lost |
 | Quit the app | Same as stop |
-| The page crashes or is destroyed | The server stops, an error shows on the TEM card, and the next start begins a new simulation |
+
+How to use every part of the page: [cookbook 11, user manual of the digital twins](cookbook/11-twin-manual.md).
 
 The controller is [`desktop/twin.mjs`](../desktop/twin.mjs), with behaviour pinned by
 [`desktop/tests/twin.test.mjs`](../desktop/tests/twin.test.mjs).
@@ -81,7 +83,7 @@ The controller is [`desktop/twin.mjs`](../desktop/twin.mjs), with behaviour pinn
 ## Using it
 
 - **The assistant** uses the twin's built-in MCP server `tem_twin` (port 8000). Its tools are the functions in
-  `vendor/talos-twin/tem_twin3/mcp_server.py`, which you can change in the [tool editor](twins-ports-and-tools.md#tool-editor).
+  `vendor/talos-twin/tem_twin3/mcp_server.py`, which you can change in the Workbench's [MCP tools tab](twins-ports-and-tools.md#edit-the-mcp-tools).
 - **Another harness** connects to the same MCP server; see [Use the twins from another harness](twins-ports-and-tools.md#use-the-twins-from-another-harness).
 - **Python** connects to the AutoScript port directly (7524 by default; change it under **Twins & ports**):
 
@@ -154,7 +156,7 @@ nothing, and opening it again shows the same microscope. **Stop twin**, or quitt
 
 - **The assistant** uses the built-in MCP server `sem_twin` (port 8001), with tools such as `microscope_status`,
   `acquire_image`, `set_beam`, `set_imaging`, `move_stage`, `auto_function` and `align`. They are the functions in
-  `vendor/sem-twin/sem_twin/mcp_server.py`, which you can change in the [tool editor](twins-ports-and-tools.md#tool-editor).
+  `vendor/sem-twin/sem_twin/mcp_server.py`, which you can change in the Workbench's [MCP tools tab](twins-ports-and-tools.md#edit-the-mcp-tools).
 - **Another harness** connects to the same MCP server.
 - **Python Workbench** on the SEM card (port 8320) runs every twin function as an editable script.
 - **Python** connects to the EM API port directly (8300 by default):

@@ -241,10 +241,15 @@ def main(argv=None):
                     "0.0.0.0 exposes the workbench, including Python execution, to the network)")
     ap.add_argument("--port", type=int, help="AutoScript server port (default 7524 for twin 3; the first twin and the microscope PC use 7521)")
     ap.add_argument("--link-port", type=int, help="WebSocket port the twin page connects to (default 8777)")
+    ap.add_argument("--engine", choices=["page", "python"], help="where the microscope is computed: page (the twin "
+                    "page in a browser, default) or python (tem_twin3.engine in this process: no page needed, every "
+                    "client shares the one microscope; TEM, STEM and EDS)")
     ap.add_argument("--no-browser", action="store_true", default=None, help="do not open the twin page automatically")
     ap.add_argument("--headless", action="store_true", default=None, help="run the twin page in headless Chromium (pip install playwright; playwright install chromium)")
     ap.add_argument("--no-workbench", action="store_true", default=None, help="do not start the Python workbench (http://127.0.0.1:8780)")
     ap.add_argument("--workbench-port", type=int, help="port of the workbench page (default 8780)")
+    ap.add_argument("--page-port", type=int, help="serve the twin page on its own port too (http://127.0.0.1:PORT/), as "
+                    "the SEM twin does; off by default (the workbench serves it at /twin)")
     ap.add_argument("--as-is", action="store_true", help="do not switch on HT or apply the startup settings when the page connects")
     ap.add_argument("--mode", choices=["tem", "stem"], help="application mode: TEM only or STEM only (the desktop apps); "
                     "default both, switched with optics.optical_mode")
@@ -310,9 +315,14 @@ def main(argv=None):
     if a.mode == "stem" and not instr.has("stem"):
         log.warning("STEM application started, but %s has no STEM", prof["name"])
 
-    ports = [("twin page link", a.link_port)]
+    engine = (a.engine or str(srv.get("engine", "page"))).lower() == "python"
+    if engine:                                   # the workbench's /twin page connects to the engine's views
+        os.environ["TEM_TWIN_LINK"] = str(a.link_port)
+    ports = [("twin page views" if engine else "twin page link", a.link_port)]
     if not a.no_workbench:
         ports.append(("workbench", a.workbench_port))
+    if a.page_port:
+        ports.append(("twin page", a.page_port))
     busy = _busy_ports(a.host, [("AutoScript", a.port)]) + _busy_ports(a.web_host, ports)
     if busy:                                     # a second twin on the same ports would be unreachable: stop here
         who = _who_is_on(a.port, scope_host) if any(n == "AutoScript" for n, _ in busy) else None
@@ -323,7 +333,15 @@ def main(argv=None):
                   " - port %d is %s" % (a.port, ("a twin of the " + who) if who else "another program") if any(
                       n == "AutoScript" for n, _ in busy) else "", a.port + 10, a.link_port + 10, a.workbench_port + 10)
         raise SystemExit(1)
-    link = TwinLink(host=a.web_host, port=a.link_port)
+    if engine:                                     # the microscope runs here; there is no page to wait for
+        from .engine.link import EngineLink
+        from .engine.views import ViewHub
+        link = EngineLink()
+        views = ViewHub(link, host=a.web_host, port=a.link_port)   # twin pages show this engine; none computes
+        a.headless = False                         # a headless page would only be another view
+        log.info("Microscope computed by the Python engine; twin pages are views of it")
+    else:
+        link = TwinLink(host=a.web_host, port=a.link_port)
     if not link.wait_serving(5.0):                 # the page link could not open its port: nothing would reach the page
         log.error("Not started: the twin page link could not open port %d (%s). Another program holds it, often a twin "
                   "that did not close completely: close all twin windows (Task Manager: end python.exe), or set "
@@ -416,6 +434,11 @@ def main(argv=None):
             return
 
     link.on_event = on_event
+    if engine:
+        views.on_event = on_event
+        if not views.wait_serving(5.0):
+            log.error("Not started: the twin page views could not open port %d (%s)", a.link_port, views.error)
+            raise SystemExit(1)
 
     if not a.no_workbench:
         try:
@@ -425,6 +448,15 @@ def main(argv=None):
         except Exception as ex:
             log.warning("Workbench not started: %s", ex)
             a.no_workbench = True
+
+    if a.page_port:                                # the twin page on its own port (the desktop app's "Twin page")
+        try:
+            from .page_server import serve as serve_page
+            serve_page(a.web_host, a.page_port, a.link_port, None if a.no_workbench else a.workbench_port,
+                       {"mode": a.mode} if a.mode else None)
+        except Exception as ex:
+            log.error("Not started: the twin page could not open port %d (%s)", a.page_port, ex)
+            raise SystemExit(1)
 
     # served over http by the workbench (browsers keep http tabs alive; file:// also works without the workbench)
     url = (("http://%s:%d/twin" % (web_host, a.workbench_port)) if not a.no_workbench else PAGE.as_uri())
@@ -452,7 +484,7 @@ def main(argv=None):
         webbrowser.open(url)
         log.info("Opened the twin page in your browser: %s", url)
     else:
-        log.info("Open the twin page in a browser: %s", url)
+        log.info("Open the twin page in a browser: %s%s", url, " (any number of pages: each shows the one engine)" if engine else "")
 
     was = False
     try:

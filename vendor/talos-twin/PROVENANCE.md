@@ -42,6 +42,14 @@ imaging and diffraction (the twin then refuses STEM and EDS calls and hides them
 The MCP server drops `stem_mode`, `stem_detector`, `acquire_stem`, `eds_spectrum` and the asyncroscopy scanning tools
 (`set_scan_settings`, `acquire_scanned_image`, `place_beam`, `set_fov`, `get_fov`): 32 tools remain.
 
+Hackathon change (2026-12-06, Meng): STEM is back. Both profiles list `stem` and `eds` again (the Talos F200X STEM and
+EDS values, also for the Titan; not calibrated against either microscope). The MCP server has `stem_mode`,
+`stem_detector`, `acquire_stem`, `eds_spectrum` and the asyncroscopy scanning tools again (22 tools, 41 with
+asyncroscopy's); `stem_mode` no longer reads `optics.beam_diameter`, which a two-condenser server refuses. The
+vendor-like layouts (`web/skins.js`) have STEM scan, STEM detector and EDS panels. The engine's STEM scan of more than
+256 pixels keeps the probe's tails inside each tile's overlap (`engine/stem.py`, `Stem.compute`), so the tiles no longer
+show.
+
 ## From main-dev
 
 - Source: `ManishKumarDhillon/tem-alignment-twin` (TEM Alignment Twin, Manish Kumar and Zhao Meng, HU Berlin).
@@ -121,8 +129,8 @@ Hackathon change (2026-12-04): emtwin in EDMORE and free lens control.
   `--skin`: `twin` (its own), `jeol`, `hitachi`, `zeiss`, `tfs` (vendor-like looks after the vendors' user manuals:
   the same controls in different styles and places, with a classic menu bar), `random` (their panels mixed,
   `&seed=N`). In the vendor-like layouts the page's own tabs are hidden (Window > Expert tabs). `?float=1` /
-  `--floating`: some control groups are floating windows (moved by the title bar, opened from View or a pop-up
-  list), some open over other controls. No instrument model is named. Also `?minsize=WxH` and `?title=`.
+  `--floating`: every control group is a floating window, none is docked (moved by the title bar, closed with x,
+  reopened from View or a pop-up list); they open where the layout docks its panels, stacked from its side (Window > Arrange floating panels puts them back). No instrument model is named. Also `?minsize=WxH` and `?title=`.
 - `twin.holdertype=DoubleTilt|SingleTilt` (or `TEM_TWIN_HOLDER`): the loaded holder; the Titan profile's default is single tilt (no beta).
 - Licence: everything here, `tem_twin3/fullsim.py` included, is under Apache-2.0 (see `vendor/emtwin/NOTICE`).
 - Multiscale specimens: optional `size_max_nm` per particle population (no particle larger), and a new example

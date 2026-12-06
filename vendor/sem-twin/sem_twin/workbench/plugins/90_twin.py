@@ -1,9 +1,10 @@
 """Sample and twin-only tools: ground truth, misalignments, specimen, benchmarks."""
 import numpy as np
 
+from sem_twin.specimen import STUBS as _STUBS
 from sem_twin.workbench import function, Param
 
-STUBS = {"calibration_grid": 45e-3, "tin_balls": 65e-3, "gold_on_carbon": 85e-3}
+STUBS = {name: x_mm * 1e-3 for name, x_mm, _y, _r in _STUBS}      # every stub of the holder, paper included
 
 
 @function("Sample", "Go to stub", twin_only=True, stub=Param("tin_balls", choices=list(STUBS)),
