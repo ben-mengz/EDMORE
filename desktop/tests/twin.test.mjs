@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { isLayoutChange, TwinController, twinPageUrl } from '../twin.mjs'
+import { isLayoutChange, isWorkbenchLink, TwinController, twinPageUrl } from '../twin.mjs'
 
 function fakeProcess() {
   const child = new EventEmitter()
@@ -210,4 +210,14 @@ test('the engine window follows the page\'s UI layout menu and nothing else', ()
   assert.equal(isLayoutChange(page, 'https://example.com/?skin=zeiss'), false, 'another site')
   assert.equal(isLayoutChange(page, `${page}&skin=zeiss#x`), false, 'another hash')
   assert.equal(isLayoutChange(page, 'not a url'), false)
+})
+
+test('the twin pages\' Python workbench link goes to the app\'s Workbench window, other new windows do not', () => {
+  assert.equal(isWorkbenchLink('http://127.0.0.1:8780/', 8780), true)
+  assert.equal(isWorkbenchLink('http://127.0.0.1:8780/#al', 8780), true, 'the alignment section of the Workbench')
+  assert.equal(isWorkbenchLink('http://localhost:8320/', 8320), true)
+  assert.equal(isWorkbenchLink('http://127.0.0.1:8781/', 8780), false, 'another port')
+  assert.equal(isWorkbenchLink('https://nomad-lab.eu/gui', 8780), false, 'another site')
+  assert.equal(isWorkbenchLink('file:///etc/passwd', 8780), false)
+  assert.equal(isWorkbenchLink('#', 8780), false)
 })

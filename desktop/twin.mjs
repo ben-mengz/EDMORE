@@ -38,6 +38,14 @@ export function isLayoutChange(from, to) {
   return rest(a) === rest(b)
 }
 
+// The twin pages' "Python workbench" link opens a new window on the twin's Workbench server. The engine windows send
+// exactly those links to the app's Workbench window; any other new window stays refused.
+export function isWorkbenchLink(target, workbenchPort) {
+  let url
+  try { url = new URL(target) } catch { return false }
+  return url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname) && Number(url.port) === Number(workbenchPort)
+}
+
 // The last lines of a twin's console output, for an error message (the panel shows it; the app log keeps it).
 export function logTail(log, lines = 20) {
   return String(log || '').trim().split(/\r?\n/).slice(-lines).join('\n')
