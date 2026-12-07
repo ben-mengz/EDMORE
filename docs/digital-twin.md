@@ -115,8 +115,8 @@ image = microscope.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.0
 config.get_value('twin.column={"stop": true}')   # back to the normal twin
 ```
 
-The full simulation (`twin.fullsim`) and free lens control both use EDMORE's own copy of emtwin, so nothing has to be
-installed apart from numba (and abTEM for the full simulation).
+The full simulation (`twin.fullsim`) and free lens control both use EDMORE's own copy of emtwin. Its only extra
+packages, numba and abTEM, are part of the app's Python (abTEM needs macOS 14 or later on Apple Silicon).
 
 Measured on an Apple Silicon laptop, one step of changing a stigmator and acquiring an image takes about 0.13 s at
 512 px and 0.19 s at 1024 px. The simulated exposure time does not add real waiting.
