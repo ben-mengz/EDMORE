@@ -11,7 +11,7 @@
   --link: #2997ff; --btn: #0071e3; --btn-ink: #fff; --nav: rgba(22, 22, 23, .78); --code: #161618;
   --shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 50px rgba(0, 0, 0, .6);
   --grad: linear-gradient(90deg, #2997ff, #c58cff 55%, #ff6482);
-  --logo-filter: brightness(0) invert(1);
+  --logo-filter: invert(1) hue-rotate(180deg) brightness(1.15);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
