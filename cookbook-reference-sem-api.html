@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEM twin: SmartSEM EM API · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html" aria-current="page">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>SEM twin: SmartSEM EM API</h1><p>The SEM twin&#39;s server on port <code>8300</code> speaks the ZEISS SmartSEM Remote API (EM API). From Python: <code>sem_twin.client.EmApiCtrl(&quot;127.0.0.1&quot;, 8300)</code>; on a real GeminiSEM the same calls go to <code>win32com.client.Dispatch(&quot;CZ.EMApiCtrl.1&quot;)</code>. Generated from <code>sem_twin/client.py</code>, <code>sem_twin/instrument.py</code> and <code>sem_twin/catalog.py</code>. How to start: <a href="cookbook-1-digital-twins.html">recipe 1</a>.</p>
+<h2 id="methods-of-the-em-api">Methods of the EM API</h2>
+<p>Every call returns a code first; 0 means it worked. The codes are listed <a href="#return-codes">below</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>InitialiseRemoting()</code></td>
+<td>Open the remote session. Returns 0. Call it first.</td>
+</tr>
+<tr>
+<td><code>ClosingControl()</code></td>
+<td>End the session and close the connection.</td>
+</tr>
+<tr>
+<td><code>Get(name, value=0)</code></td>
+<td>Read a parameter (<code>AP_*</code>) or state (<code>DP_*</code>). Returns <code>(code, value)</code>; <code>code</code> 0 means it worked.</td>
+</tr>
+<tr>
+<td><code>Set(name, value)</code></td>
+<td>Change a parameter or state. Returns <code>(code, ...)</code>; a non-zero code says why it was refused.</td>
+</tr>
+<tr>
+<td><code>Execute(command)</code></td>
+<td>Run a command (<code>CMD_*</code>). Returns a code.</td>
+</tr>
+<tr>
+<td><code>Grab(x, y, width, height, reduction, filename)</code></td>
+<td>Save the current frame to a file (.tif, .png, .bmp, .jpg). x, y, width, height are in 1024 × 768 display coordinates, scaled to the store resolution, so <code>Grab(0, 0, 1024, 768, 0, f)</code> saves the whole frame; reduction n &gt; 0 saves at 1/2^n size.</td>
+</tr>
+<tr>
+<td><code>GetStagePosition()</code></td>
+<td>Returns <code>(code, x, y, z, t, r, m)</code>: x, y, z, m in metres, t and r in degrees.</td>
+</tr>
+<tr>
+<td><code>MoveStage(x, y, z, t, r, m=0.0)</code></td>
+<td>Move the stage to x, y, z, m (metres), tilt t and rotation r (degrees). Returns at once with a code; <code>DP_STAGE_IS</code> is <code>Busy</code> until the stage stops.</td>
+</tr>
+<tr>
+<td><code>GetLimits(name)</code></td>
+<td>The limits of a parameter. Returns <code>(code, low, high)</code>.</td>
+</tr>
+<tr>
+<td><code>GetState(name)</code></td>
+<td><code>Get</code> with the value as text (for <code>DP_*</code> states such as <code>DP_RUNUPSTATE</code>).</td>
+</tr>
+<tr>
+<td><code>SetState(name, value)</code></td>
+<td>Same as <code>Set</code>.</td>
+</tr>
+<tr>
+<td><code>GetValue(name)</code></td>
+<td>Same as <code>Get</code>, for scripts written against the other EM API name.</td>
+</tr>
+<tr>
+<td><code>SetValue(name, value)</code></td>
+<td>Same as <code>Set</code>.</td>
+</tr>
+</tbody></table>
+<h2 id="twin-only-methods">Twin-only methods</h2>
+<p>Not on the microscope. The ones with a method on <code>EmApiCtrl</code> are called directly (<code>sem.TwinStatus()</code>); the others through <code>sem._call(&quot;&lt;name&gt;&quot;, ...)</code>. The app has the twin only, so the methods for the real-microscope mode report and do nothing else.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>On <code>EmApiCtrl</code></th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TwinAcquire(width=512)</code></td>
+<td>yes</td>
+<td>The current view as a JPEG (base64) and its numbers, for the workbench and MCP (twin only).</td>
+</tr>
+<tr>
+<td><code>TwinAgentAccess(on=None)</code></td>
+<td>-</td>
+<td>Real-microscope mode: let the assistant&#39;s device service read and control the microscope (True / False). Without an argument: reports. Returns {&quot;agent_access&quot;: bool, &quot;real&quot;: bool}.</td>
+</tr>
+<tr>
+<td><code>TwinAuto(action=&#39;status&#39;, options=None)</code></td>
+<td>-</td>
+<td>Automatic routines on the external scan (see sem_twin.autotune): &quot;focus_calibrate&quot;, &quot;focus&quot; (focus and stigmation), &quot;focus_only&quot;, &quot;focus_coarse&quot; (one frame at each of a row of working distances, go to the sharpest), &quot;bc&quot; (brightness / contrast), &quot;aperture&quot;, &quot;abort&quot;, &quot;status&quot;. The focus routines take options, e.g. TwinAuto(&quot;focus&quot;, {&quot;coarse&quot;: True, &quot;range_um&quot;: 400}): the status entry &quot;focus_options&quot; lists every option with its limits; &quot;data&quot; holds the numbers of the last run (final working distance, converged or not, the coarse search&#39;s sharpness curve). A wrong option is refused (&quot;refused&quot;).</td>
+</tr>
+<tr>
+<td><code>TwinColumn(settings=None)</code></td>
+<td>yes</td>
+<td>Probe-forming column (emtwin): present state, or {&quot;kv&quot;, &quot;aperture&quot;, &quot;high_current&quot;, &quot;condenser&quot; | &quot;current_A&quot;, &quot;wd_mm&quot;, &quot;defocus_nm&quot;, &quot;astig_nm&quot;} without changing the twin.</td>
+</tr>
+<tr>
+<td><code>TwinDaqBlanker(blanked)</code></td>
+<td>yes</td>
+<td>Fast blanker line (PFI14): True = HIGH = beam blanked.</td>
+</tr>
+<tr>
+<td><code>TwinDaqPark(y_volt, x_volt)</code></td>
+<td>yes</td>
+<td>Leave the analog outputs at these voltages (beam parked).</td>
+</tr>
+<tr>
+<td><code>TwinDaqScan(volts, rate, inputs=(&#39;ai0&#39;, &#39;ai1&#39;))</code></td>
+<td>yes</td>
+<td>One frame: <code>volts</code> is an array (2, N) of y and x voltages, <code>rate</code> in samples per second. Returns a float32 array (len(inputs), N) of the analog-input samples in volts.</td>
+</tr>
+<tr>
+<td><code>TwinExtFrame(params=None, detector=None, save=True)</code></td>
+<td>-</td>
+<td>One external-scan frame with these scan settings (the current ones where not given; nx, ny, dwell_s, samples_per_pixel, discard_samples, flyback_nx, fov_fraction, rotation_deg), taken by the running scan generator between its own frames. Returns the image of <code>detector</code> (&quot;InLens&quot; or &quot;SE2&quot;; default: the one the page shows) as PNG (base64, 8 bit, stretched between the 0.5 and 99.5 percentiles), its numbers, and - with save - the files written to images/ (PNG as shown, .npy in volts).</td>
+</tr>
+<tr>
+<td><code>TwinExtScan(action=&#39;status&#39;, params=None)</code></td>
+<td>yes</td>
+<td>The scan generator inside the twin: action &quot;start&quot;, &quot;stop&quot; or &quot;set&quot; (params: nx, ny, dwell_s, samples_per_pixel, discard_samples, flyback_nx, fov_fraction). Returns its status. action &quot;backend&quot; with {&quot;backend&quot;: &quot;twin&quot;} or {&quot;backend&quot;: &quot;sem&quot;, &quot;confirm&quot;: &quot;real microscope&quot;} chooses between the simulated microscope and the REAL one (NI card Dev1 + SmartSEM on this PC).</td>
+</tr>
+<tr>
+<td><code>TwinMode(mode=None, confirm=None)</code></td>
+<td>-</td>
+<td>Which microscope the page drives. In the Microscopy Hackathon app this is always &quot;twin&quot;: the app carries no code that reaches a real microscope (vendor/sem-twin/PROVENANCE.md).</td>
+</tr>
+<tr>
+<td><code>TwinRandomize(seed=None)</code></td>
+<td>yes</td>
+<td>New hidden astigmatism, aperture and stigmator misalignment (reproducible with a seed).</td>
+</tr>
+<tr>
+<td><code>TwinSaveState()</code></td>
+<td>yes</td>
+<td>Every setting an operator can change (for saved alignments / restoring after a script).</td>
+</tr>
+<tr>
+<td><code>TwinSet(key, value)</code></td>
+<td>yes</td>
+<td>Twin switches: wobble (focus wobbler), drift, time_scale, specimen_seed.</td>
+</tr>
+<tr>
+<td><code>TwinSnapshot(auto=None)</code></td>
+<td>-</td>
+<td>Real-microscope mode: take one new frame from SmartSEM for the page (a Grab freezes SmartSEM, so it is set back to how it was afterwards). auto = True / False switches the page&#39;s live view of a live SmartSEM (a grab-and-restore about once per frame) on or off instead. Returns {&quot;error&quot;: text or None, &quot;auto&quot;: bool}.</td>
+</tr>
+<tr>
+<td><code>TwinStatus()</code></td>
+<td>yes</td>
+<td>Everything the twin page shows in its status bar.</td>
+</tr>
+<tr>
+<td><code>TwinTruth()</code></td>
+<td>yes</td>
+<td>Hidden misalignments and the physics of the last image (not on the microscope).</td>
+</tr>
+<tr>
+<td><code>TwinWobble(on=None, fast=None, box=None)</code></td>
+<td>-</td>
+<td>The focus wobbler, as SmartSEM&#39;s Aperture panel has it: on = True / False, fast = True / False. Switching it on also switches the external scan&#39;s scan box on (only that part of the picture is scanned, so it refreshes quickly; the rest keeps the last full frame), switching it off switches the box off; box = True / False sets the box by itself. On the real microscope this is SmartSEM&#39;s own wobbler (DP_WOBBLE and DP_WOBBLE_SPEED; its amplitude can only be set in SmartSEM). Returns {&quot;on&quot;, &quot;fast&quot;, &quot;box&quot;, &quot;error&quot;}.</td>
+</tr>
+</tbody></table>
+<h2 id="parameters-states-and-commands">Parameters, states and commands</h2>
+<p>Everything <code>Get</code>, <code>Set</code> and <code>Execute</code> accept on the twin (<code>python -m sem_twin.catalog</code> prints the same list). <strong>Verified</strong> means the name is used against real ZEISS microscopes in published open-source code (SBEMimage); the other names follow SmartSEM&#39;s scheme and should be checked in the SmartSEM API Test application before you use them on a microscope.</p>
+<h3 id="analogue-parameters-ap_">Analogue parameters (<code>AP_*</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Unit</th>
+<th>Access</th>
+<th>Verified</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AP_ACTUALKV</code></td>
+<td>V</td>
+<td>read</td>
+<td>-</td>
+<td>EHT read-back (ramps after CMD_BEAM_ON)</td>
+</tr>
+<tr>
+<td><code>AP_APERTURESIZE</code></td>
+<td>m</td>
+<td>read</td>
+<td>yes</td>
+<td>size of the selected aperture</td>
+</tr>
+<tr>
+<td><code>AP_APERTURE_ALIGN_X</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>aperture alignment X</td>
+</tr>
+<tr>
+<td><code>AP_APERTURE_ALIGN_Y</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>aperture alignment Y</td>
+</tr>
+<tr>
+<td><code>AP_BEAMSHIFT_X</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>beam shift X (+-100 % = +-10 um at the specimen)</td>
+</tr>
+<tr>
+<td><code>AP_BEAMSHIFT_Y</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>beam shift Y</td>
+</tr>
+<tr>
+<td><code>AP_BRIGHTNESS</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>detector brightness</td>
+</tr>
+<tr>
+<td><code>AP_CC_PRESSURE</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>yes</td>
+<td>focal charge compensation level</td>
+</tr>
+<tr>
+<td><code>AP_CHAMBER_PRESSURE</code></td>
+<td>mbar</td>
+<td>read</td>
+<td>yes</td>
+<td>chamber pressure</td>
+</tr>
+<tr>
+<td><code>AP_CONTRAST</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>detector contrast</td>
+</tr>
+<tr>
+<td><code>AP_FRAME_TIME</code></td>
+<td>s</td>
+<td>read</td>
+<td>-</td>
+<td>frame time at the current scan rate and store resolution</td>
+</tr>
+<tr>
+<td><code>AP_HP_TARGET</code></td>
+<td>Pa</td>
+<td>read / write</td>
+<td>yes</td>
+<td>variable-pressure target (NanoVP option)</td>
+</tr>
+<tr>
+<td><code>AP_IPROBE</code></td>
+<td>A</td>
+<td>read / write</td>
+<td>yes</td>
+<td>probe current</td>
+</tr>
+<tr>
+<td><code>AP_MAG</code></td>
+<td>x</td>
+<td>read / write</td>
+<td>yes</td>
+<td>magnification (Set takes a string or number)</td>
+</tr>
+<tr>
+<td><code>AP_MANUALKV</code></td>
+<td>V</td>
+<td>read / write</td>
+<td>yes</td>
+<td>EHT target</td>
+</tr>
+<tr>
+<td><code>AP_PIXEL_DWELL</code></td>
+<td>s</td>
+<td>read</td>
+<td>-</td>
+<td>pixel dwell time (twin name)</td>
+</tr>
+<tr>
+<td><code>AP_PIXEL_SIZE</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>pixel size of the current store resolution</td>
+</tr>
+<tr>
+<td><code>AP_PROBE_SIZE</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>probe diameter (twin model, not on SmartSEM)</td>
+</tr>
+<tr>
+<td><code>AP_SCANROTATION</code></td>
+<td>deg</td>
+<td>read / write</td>
+<td>yes</td>
+<td>scan rotation (active with DP_SCAN_ROT = 1)</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_M</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>stage M</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_R</code></td>
+<td>deg</td>
+<td>read</td>
+<td>-</td>
+<td>stage rotation</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_T</code></td>
+<td>deg</td>
+<td>read</td>
+<td>-</td>
+<td>stage tilt</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_X</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>stage X</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_Y</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>stage Y</td>
+</tr>
+<tr>
+<td><code>AP_STAGE_AT_Z</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>stage Z</td>
+</tr>
+<tr>
+<td><code>AP_STIG_ALIGN_X</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>stigmator centring X (image must not move when the stigmator changes)</td>
+</tr>
+<tr>
+<td><code>AP_STIG_ALIGN_Y</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>-</td>
+<td>stigmator centring Y</td>
+</tr>
+<tr>
+<td><code>AP_STIG_X</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>yes</td>
+<td>stigmator X</td>
+</tr>
+<tr>
+<td><code>AP_STIG_Y</code></td>
+<td>%</td>
+<td>read / write</td>
+<td>yes</td>
+<td>stigmator Y</td>
+</tr>
+<tr>
+<td><code>AP_TWIN_ALPHA</code></td>
+<td>rad</td>
+<td>read</td>
+<td>-</td>
+<td>convergence semi-angle at the specimen (emtwin)</td>
+</tr>
+<tr>
+<td><code>AP_TWIN_CC</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>chromatic aberration of the probe (emtwin)</td>
+</tr>
+<tr>
+<td><code>AP_TWIN_CONDENSER</code></td>
+<td></td>
+<td>read / write</td>
+<td>-</td>
+<td>condenser excitation (1.0 = 20 mT at 30 kV); Set fixes it, AP_IPROBE then reads the current it gives; Set AP_IPROBE to follow the current again</td>
+</tr>
+<tr>
+<td><code>AP_TWIN_CS</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>spherical aberration of the probe (emtwin)</td>
+</tr>
+<tr>
+<td><code>AP_TWIN_SOURCE_IMAGE</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>geometric source image (FWHM) at the specimen (emtwin)</td>
+</tr>
+<tr>
+<td><code>AP_WD</code></td>
+<td>m</td>
+<td>read / write</td>
+<td>yes</td>
+<td>working distance = focus</td>
+</tr>
+<tr>
+<td><code>AP_WIDTH</code></td>
+<td>m</td>
+<td>read</td>
+<td>-</td>
+<td>field width</td>
+</tr>
+</tbody></table>
+<h3 id="states-dp_">States (<code>DP_*</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Values</th>
+<th>Access</th>
+<th>Verified</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DP_APERTURE</code></td>
+<td>integer or text</td>
+<td>read / write</td>
+<td>yes</td>
+<td>aperture index (0..)</td>
+</tr>
+<tr>
+<td><code>DP_AUTO_FN_STATUS</code></td>
+<td>0 = Idle, 1 = Busy</td>
+<td>read</td>
+<td>yes</td>
+<td>auto function status</td>
+</tr>
+<tr>
+<td><code>DP_AUTO_FUNCTION</code></td>
+<td>0 = Off, 1 = Focus, 2 = Stig, 3 = Focus+Stig</td>
+<td>read</td>
+<td>yes</td>
+<td>running auto function</td>
+</tr>
+<tr>
+<td><code>DP_BEAM_BLANKED</code></td>
+<td>0 = No, 1 = Yes</td>
+<td>read / write</td>
+<td>yes</td>
+<td>slow beam blanker (CMD_UNFREEZE_ALL sets it to No)</td>
+</tr>
+<tr>
+<td><code>DP_BEAM_BLANKING</code></td>
+<td>0 = Off, 1 = On</td>
+<td>read / write</td>
+<td>yes</td>
+<td>beam blanked</td>
+</tr>
+<tr>
+<td><code>DP_CAPCC_FITTED</code></td>
+<td>0 = Yes, 1 = No</td>
+<td>read</td>
+<td>yes</td>
+<td>focal charge compensation fitted</td>
+</tr>
+<tr>
+<td><code>DP_CC_STATUS</code></td>
+<td>0 = Off, 1 = On</td>
+<td>read</td>
+<td>yes</td>
+<td>charge compensation needle</td>
+</tr>
+<tr>
+<td><code>DP_COLUMN_CHAMBER_VALVE</code></td>
+<td>0 = Closed, 1 = Open</td>
+<td>read / write</td>
+<td>-</td>
+<td>gun valve (column chamber valve) between gun/column and chamber; the beam reaches the specimen only when Open</td>
+</tr>
+<tr>
+<td><code>DP_DETECTOR_CHANNEL</code></td>
+<td>integer or text</td>
+<td>read</td>
+<td>-</td>
+<td>channel A</td>
+</tr>
+<tr>
+<td><code>DP_DETECTOR_TYPE</code></td>
+<td>integer or text</td>
+<td>read / write</td>
+<td>-</td>
+<td>detector of the image (InLens, SE2, ESB, AsB, STEM); Set a name or index</td>
+</tr>
+<tr>
+<td><code>DP_EXT_SCAN_CONTROL</code></td>
+<td>0 = Off, 1 = On</td>
+<td>read / write</td>
+<td>yes</td>
+<td>the scan comes from the external scan input</td>
+</tr>
+<tr>
+<td><code>DP_EXT_SCAN_SELECT</code></td>
+<td>0 = Ext 0, 1 = Ext 1, 2 = Ext 2, 3 = Ext 3</td>
+<td>read / write</td>
+<td>yes</td>
+<td>external scan input; the NI card is on Ext 1</td>
+</tr>
+<tr>
+<td><code>DP_FREEZE_ON</code></td>
+<td>0 = Command, 1 = End Line, 2 = End Frame</td>
+<td>read / write</td>
+<td>yes</td>
+<td>when CMD_FREEZE_ALL freezes (Set 0 = immediately, 2 = at end of frame)</td>
+</tr>
+<tr>
+<td><code>DP_FROZEN</code></td>
+<td>0 = Live, 1 = Frozen</td>
+<td>read</td>
+<td>yes</td>
+<td>scan frozen</td>
+</tr>
+<tr>
+<td><code>DP_HIGH_CURRENT</code></td>
+<td>0 = Off, 1 = On</td>
+<td>read / write</td>
+<td>yes</td>
+<td>high-current mode</td>
+</tr>
+<tr>
+<td><code>DP_IMAGE_STORE</code></td>
+<td>integer or text</td>
+<td>read / write</td>
+<td>yes</td>
+<td>store resolution: Set an index, Get returns &#39;W*H&#39;</td>
+</tr>
+<tr>
+<td><code>DP_RUNUPSTATE</code></td>
+<td>0 = EHT Off, 1 = Running Up, 2 = Beam On</td>
+<td>read</td>
+<td>yes</td>
+<td>gun / EHT state</td>
+</tr>
+<tr>
+<td><code>DP_SCANRATE</code></td>
+<td>integer or text</td>
+<td>read</td>
+<td>yes</td>
+<td>scan rate 0..15 (set with CMD_SCANRATEn)</td>
+</tr>
+<tr>
+<td><code>DP_SCAN_ROT</code></td>
+<td>0 = Off, 1 = On</td>
+<td>read / write</td>
+<td>yes</td>
+<td>scan rotation on</td>
+</tr>
+<tr>
+<td><code>DP_STAGE_IS</code></td>
+<td>0 = Idle, 1 = Busy</td>
+<td>read</td>
+<td>yes</td>
+<td>stage moving</td>
+</tr>
+<tr>
+<td><code>DP_TWIN_COLUMN_MODEL</code></td>
+<td>0 = emtwin, 1 = first-order</td>
+<td>read / write</td>
+<td>-</td>
+<td>column model of the twin (twin only); Set switches it</td>
+</tr>
+<tr>
+<td><code>DP_VACUUM</code></td>
+<td>0 = Vented, 1 = Pumping, 2 = Vac OK</td>
+<td>read</td>
+<td>-</td>
+<td>chamber vacuum</td>
+</tr>
+<tr>
+<td><code>DP_VAC_MODE</code></td>
+<td>0 = High vacuum, 1 = Variable pressure</td>
+<td>read</td>
+<td>yes</td>
+<td>vacuum mode</td>
+</tr>
+<tr>
+<td><code>DP_VP_SYSTEM</code></td>
+<td>0 = Yes, 1 = No</td>
+<td>read</td>
+<td>yes</td>
+<td>variable-pressure system fitted</td>
+</tr>
+</tbody></table>
+<h3 id="commands-cmd_">Commands (<code>CMD_*</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Verified</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CMD_ABORT_AUTO</code></td>
+<td>-</td>
+<td>abort the running auto function</td>
+</tr>
+<tr>
+<td><code>CMD_AUTO_FOCUS_COARSE</code></td>
+<td>-</td>
+<td>auto focus, coarse range</td>
+</tr>
+<tr>
+<td><code>CMD_AUTO_FOCUS_FINE</code></td>
+<td>yes</td>
+<td>auto focus, fine</td>
+</tr>
+<tr>
+<td><code>CMD_AUTO_STIG</code></td>
+<td>yes</td>
+<td>auto stigmation</td>
+</tr>
+<tr>
+<td><code>CMD_BEAM_ON</code></td>
+<td>yes</td>
+<td>EHT on (runs up to AP_MANUALKV)</td>
+</tr>
+<tr>
+<td><code>CMD_CC_IN</code></td>
+<td>yes</td>
+<td>charge compensation needle in</td>
+</tr>
+<tr>
+<td><code>CMD_CC_OUT</code></td>
+<td>yes</td>
+<td>charge compensation needle out</td>
+</tr>
+<tr>
+<td><code>CMD_EHT_OFF</code></td>
+<td>yes</td>
+<td>EHT off</td>
+</tr>
+<tr>
+<td><code>CMD_FOCUS_STIG</code></td>
+<td>yes</td>
+<td>auto focus and stigmation</td>
+</tr>
+<tr>
+<td><code>CMD_FREEZE_ALL</code></td>
+<td>yes</td>
+<td>freeze (now or at the end of frame, see DP_FREEZE_ON)</td>
+</tr>
+<tr>
+<td><code>CMD_GOTO_HV</code></td>
+<td>yes</td>
+<td>high vacuum mode</td>
+</tr>
+<tr>
+<td><code>CMD_GOTO_VP</code></td>
+<td>yes</td>
+<td>variable pressure mode (NanoVP)</td>
+</tr>
+<tr>
+<td><code>CMD_MODE_NORMAL</code></td>
+<td>yes</td>
+<td>normal scan mode</td>
+</tr>
+<tr>
+<td><code>CMD_PUMP</code></td>
+<td>-</td>
+<td>pump the chamber</td>
+</tr>
+<tr>
+<td><code>CMD_STAGE_ABORT</code></td>
+<td>-</td>
+<td>stop the stage</td>
+</tr>
+<tr>
+<td><code>CMD_UNFREEZE_ALL</code></td>
+<td>yes</td>
+<td>start scanning</td>
+</tr>
+<tr>
+<td><code>CMD_VENT</code></td>
+<td>-</td>
+<td>vent the chamber</td>
+</tr>
+<tr>
+<td><code>CMD_SCANRATE0</code> … <code>CMD_SCANRATE15</code></td>
+<td>yes</td>
+<td>scan rate 0 to 15 (the dwell time doubles per step)</td>
+</tr>
+</tbody></table>
+<h2 id="return-codes">Return codes</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td><code>OK</code></td>
+<td>OK</td>
+</tr>
+<tr>
+<td>1000</td>
+<td><code>API_E_GET_TRANSLATE_FAIL</code></td>
+<td>Get: parameter name not known</td>
+</tr>
+<tr>
+<td>1001</td>
+<td><code>API_E_GET_AP_FAIL</code></td>
+<td>Get: analogue parameter could not be read</td>
+</tr>
+<tr>
+<td>1002</td>
+<td><code>API_E_GET_DP_FAIL</code></td>
+<td>Get: digital parameter could not be read</td>
+</tr>
+<tr>
+<td>1004</td>
+<td><code>API_E_SET_TRANSLATE_FAIL</code></td>
+<td>Set: parameter name not known</td>
+</tr>
+<tr>
+<td>1005</td>
+<td><code>API_E_SET_STATE_FAIL</code></td>
+<td>Set: not possible in the current state</td>
+</tr>
+<tr>
+<td>1006</td>
+<td><code>API_E_SET_FLOAT_FAIL</code></td>
+<td>Set: value is not a number</td>
+</tr>
+<tr>
+<td>1007</td>
+<td><code>API_E_SET_FLOAT_LIMIT_LOW</code></td>
+<td>Set: value below the lower limit</td>
+</tr>
+<tr>
+<td>1008</td>
+<td><code>API_E_SET_FLOAT_LIMIT_HIGH</code></td>
+<td>Set: value above the upper limit</td>
+</tr>
+<tr>
+<td>1009</td>
+<td><code>API_E_SET_BAD_VALUE</code></td>
+<td>Set: value not allowed</td>
+</tr>
+<tr>
+<td>1010</td>
+<td><code>API_E_SET_BAD_PARAMETER</code></td>
+<td>Set: parameter is read-only</td>
+</tr>
+<tr>
+<td>1011</td>
+<td><code>API_E_EXEC_TRANSLATE_FAIL</code></td>
+<td>Execute: command not known</td>
+</tr>
+<tr>
+<td>1012</td>
+<td><code>API_E_EXEC_CMD_FAIL</code></td>
+<td>Execute: command failed</td>
+</tr>
+<tr>
+<td>1016</td>
+<td><code>API_E_GRAB_FAIL</code></td>
+<td>Grab failed</td>
+</tr>
+<tr>
+<td>1019</td>
+<td><code>API_E_NOT_INITIALISED</code></td>
+<td>InitialiseRemoting was not called</td>
+</tr>
+<tr>
+<td>1020</td>
+<td><code>API_E_ALREADY_INIT</code></td>
+<td>Already initialised</td>
+</tr>
+</tbody></table>
+<p>The non-zero numbers are the twin&#39;s; check them against your SmartSEM Remote API manual before a script relies on a specific number.</p>
+<a class="next" href="cookbook-reference-README.html"><span>Next</span>How the reference is made</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

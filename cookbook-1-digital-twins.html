@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Drive the twins from Python · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html" aria-current="page">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>1. Drive the twins from Python</h1><p>Each twin speaks the scripting API of the real microscope, so a script you write here runs on the instrument with a
+different address. No assistant and no model are involved.</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>API</th>
+<th>Port</th>
+<th>Client</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEM (Titan 300 by default; Talos F200X on the TEM card of <strong>Overview</strong>)</td>
+<td>Thermo Fisher AutoScript</td>
+<td><code>7524</code></td>
+<td><code>autoscript_tem_microscope_client.TemMicroscopeClient</code></td>
+</tr>
+<tr>
+<td>SEM (GeminiSEM 500)</td>
+<td>ZEISS SmartSEM Remote API (EM API)</td>
+<td><code>8300</code></td>
+<td><code>sem_twin.client.EmApiCtrl</code> (on a real GeminiSEM: <code>win32com.client.Dispatch(&quot;CZ.EMApiCtrl.1&quot;)</code>)</td>
+</tr>
+</tbody></table>
+<p>The TEM twin is the <a href="https://github.com/ManishKumarDhillon/tem-alignment-twin">TEM Alignment Twin</a> (<code>tem_twin3</code>) by
+Manish Kumar and Meng Zhao. Who contributed to each twin:</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>Contributors</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SEM (GeminiSEM 500)</td>
+<td>Manish Kumar, Meng Zhao, Christoph T. Koch</td>
+</tr>
+<tr>
+<td>TEM, Titan 300 profile</td>
+<td>Hüseyin Çelik, Tolga Wagner, Manish Kumar, Meng Zhao, Christoph T. Koch</td>
+</tr>
+<tr>
+<td>TEM, Talos F200X profile</td>
+<td>Manish Kumar, Meng Zhao, Jaqueline Leddin, Walid Hetaba, Christoph T. Koch</td>
+</tr>
+</tbody></table>
+<p>Every call of both APIs is listed in the reference: <a href="cookbook-reference-tem-api.html">TEM AutoScript API</a> (each object and
+member, and whether the twin simulates it) and <a href="cookbook-reference-sem-api.html">SEM EM API</a> (methods, every <code>AP_*</code>, <code>DP_*</code> and
+<code>CMD_*</code> name with its unit, and the return codes).</p>
+<h2 id="one-microscope-per-twin-any-number-of-pages">One microscope per twin, any number of pages</h2>
+<p>Both twins compute their microscope in a Python process; every twin page is a view of it. For the TEM twin that is
+<code>tem_twin3/engine</code>, a Python port of the physics that used to run in the page (checked against the page in
+<code>vendor/talos-twin/engine_check</code>). AutoScript (<code>7524</code>), the MCP tools, the Workbench, the TEM window of the app and any
+TEM page you open in a browser (<code>http://127.0.0.1:8780/twin</code>) all show and steer that one microscope:</p>
+<ul>
+<li>a change in one page (or a script) shows in every other page within a fraction of a second;</li>
+<li>closing a page, reloading it or choosing another UI layout loses nothing;</li>
+<li>the alignment buttons of a page work on the shared microscope, as a script would.</li>
+</ul>
+<p>The SEM twin works the same way: every SEM page (<code>http://127.0.0.1:8310/</code>) is a view of its Python process.</p>
+<p>Run the examples with <a href="cookbook-README.html#two-things-every-recipe-uses">the app&#39;s Python</a>, from a folder where you want the
+pictures saved.</p>
+<h2 id="tem-first-image-and-a-defocus-series">TEM: first image and a defocus series</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/tem_first_image.py"><code>examples/tem_first_image.py</code></a> prepares the column the way you would on the real microscope,
+takes one camera image, saves it, and records how the image contrast changes with defocus.</p>
+<p>The core of it:</p>
+<pre><code class="language-python">from autoscript_tem_microscope_client import TemMicroscopeClient
+from autoscript_tem_microscope_client.enumerations import CameraType
+from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+
+m = TemMicroscopeClient()
+m.connect(&quot;127.0.0.1&quot;, 7524)
+
+m.service.simulator.set_specimen_holder(&quot;SingleTilt&quot;)   # twin only: insert the holder
+# ... wait until m.vacuum.state is Ready (the airlock pumps first)
+m.vacuum.column_valves.open()
+m.optics.unblank()
+m.optics.intensity = 0.55                               # spread the beam over the camera
+
+image = m.acquisition.acquire_camera_image_advanced(CameraAcquisitionSettings(CameraType.BM_CETA, 512, 0.5))
+print(image.data.shape, image.metadata.binary_result.pixel_size.x)
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-sh">&quot;&lt;the app&#39;s python&gt;&quot; tem_first_image.py
+</code></pre>
+<p>In Windows PowerShell: <code>&amp; &quot;&lt;the app&#39;s python&gt;&quot; tem_first_image.py</code> (the <strong>Copy</strong> button adds the <code>&amp;</code>).</p>
+<p>Output (the twin&#39;s numbers vary a little from run to run):</p>
+<pre><code class="language-text">Connected to TEM Alignment Twin
+Vacuum: Ready
+Column valves: Opened | beam blanked: False
+Magnification: SA 58000 x
+Saved tem_first_image.png: 512 px, 2.004 nm/px, mean 22864 counts
+
+defocus (nm)  contrast
+       -2000  0.0442
+       -1000  0.0503
+        -500  0.0511
+           0  0.0511
+         500  0.0676
+Defocus restored.
+</code></pre>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-first-image.png" alt="The TEM twin's first image: gold particles on holey carbon at 58 kx"></p>
+<p>Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the AutoScript rules and calibration
+of the real Talos F200X. Things it does like the real Talos, which a script must handle:</p>
+<ul>
+<li>The column starts cold: holder out, column valves closed, beam blanked. Opening the valves before the vacuum is
+ready raises <code>ApiException: Column valves cannot be opened: the column vacuum is not ready</code>.</li>
+<li>It behaves as a two-condenser (Talos) system, so <code>optics.beam_diameter</code> is refused (&quot;only available on systems
+with three condenser lenses&quot;), also on the Titan profile; the beam size follows <code>optics.intensity</code>
+(C2), with the crossover near 0.48. Below it the beam is a small disc on the camera.</li>
+<li>Some calls print <code>DeprecationWarning</code> because the twin uses the AutoScript version of the real instrument. The
+example hides them.</li>
+</ul>
+<p>Twin-only extras (useful for benchmarks), through the server configuration:</p>
+<pre><code class="language-python">config = m.service.autoscript.server.configuration
+config.get_value(&quot;twin.randomize=42&quot;)   # a new, reproducible misaligned column
+config.get_value(&quot;twin.metrics&quot;)        # the true errors, as JSON
+</code></pre>
+<h2 id="tem-stem-and-eds">TEM: STEM and EDS</h2>
+<p>The TEM twin also scans: STEM with HAADF, BF, DF2, DF4 and the Panther BF-S / DF-S segmented detectors (DPC, iDPC,
+dDPC), and Super-X EDS spectra and spectrum images. It works with both microscopes (Titan 300 and Talos F200X), from
+AutoScript, the MCP tools (<code>stem_mode</code>, <code>stem_detector</code>, <code>acquire_stem</code>, <code>eds_spectrum</code>), the Workbench and the twin
+window (the <strong>STEM</strong> tab, or the STEM panels of a vendor-like layout, <a href="cookbook-10-ui-layouts.html">recipe 10</a>).</p>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/tem_stem_first_image.py"><code>examples/tem_stem_first_image.py</code></a> switches to STEM, scans a HAADF image of a 1 µm
+field, takes an EDS spectrum and goes back to TEM:</p>
+<pre><code class="language-python">from autoscript_tem_microscope_client.enumerations import OpticalMode
+from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+
+m.optics.optical_mode = OpticalMode.STEM
+m.optics.scan_field_of_view = 1e-6
+m.detectors.get_scanning_detector(&quot;HAADF&quot;).insert()
+img = m.acquisition.acquire_stem_image(&quot;HAADF&quot;, 512, 4e-6)        # 512 px, 4 µs dwell
+spectrum = m.analysis.eds.acquire_spectrum(EdsAcquisitionSettings(eds_detector=&quot;SuperX&quot;, dispersion=10.0,
+                                                                  shaping_time=1e-6, exposure_time=5.0))
+m.optics.optical_mode = OpticalMode.TEM
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">Mode: Stem | probe: NanoProbe | convergence 22.5 mrad | camera length 98 mm
+Scanning detectors: HAADF, BF, DF2, DF4, BF-S, DF-S
+HAADF: Inserted, collects 58.2-200.0 mrad
+HAADF image: 512 px, 1.953 nm/px, mean 30172, saturated 0.0 %
+Saved tem_stem_haadf.png
+EDS (SuperX): 4096 channels of 10 eV, 11505 counts. Counts within 100 eV of a line:
+  C K    0.277 keV    1541
+  Au M   2.123 keV    2329
+  Cu K   8.040 keV      27
+  Au L   9.713 keV    1653
+Back to Tem
+</code></pre>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-stem-haadf.png" alt="HAADF STEM image of the twin's gold particles on carbon, 1 µm field"></p>
+<p><strong>Not calibrated.</strong> The STEM and EDS numbers are the Talos F200X profile&#39;s (STEM magnifications, camera lengths,
+detector collection angles, convergence per C2 aperture, Super-X) and the twin&#39;s own model; the Titan borrows them
+too. Nothing in STEM has been measured against either real microscope: the twin&#39;s calibration (the alignment
+level the column starts in) covers TEM only, and the Titan has no STEM column file. So STEM behaves plausibly and
+consistently, and scripts and agents can use every call, but probe size, current, counts and the image scale are not
+those of the real instruments. Do not copy STEM settings from the twin to a microscope.</p>
+<p>At their start-up gain the BF and DF detectors often saturate (the image is flat white). Set <code>detector.gain</code> and
+<code>detector.offset</code>, use <code>stem_detector(..., auto_contrast=true)</code> in MCP, or press <strong>Auto C/B</strong> in the twin window.</p>
+<h2 id="sem-first-frame-and-a-focus-sweep">SEM: first frame and a focus sweep</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/sem_first_image.py"><code>examples/sem_first_image.py</code></a> reads the column, grabs a frame to a TIFF, then steps the
+working distance at 20 kx and scores each frame&#39;s sharpness.</p>
+<p>The core of it:</p>
+<pre><code class="language-python">from sem_twin.client import EmApiCtrl        # on the microscope PC: win32com.client.Dispatch(&quot;CZ.EMApiCtrl.1&quot;)
+
+sem = EmApiCtrl(&quot;127.0.0.1&quot;, 8300)
+sem.InitialiseRemoting()
+code, mag = sem.Get(&quot;AP_MAG&quot;, 0)             # every call returns a code first; 0 means it worked
+sem.Grab(0, 0, 1024, 768, 0, &quot;frame.tif&quot;)    # x, y, width, height, reduction, file
+sem.Set(&quot;AP_WD&quot;, 0.00542)                    # working distance in m
+</code></pre>
+<p>Output on a freshly started twin:</p>
+<pre><code class="language-text">Magnification: 1137.0 | EHT (V): 5000.0 | WD (m): 0.0054073
+Grab: ok -&gt; /path/to/sem_first_image.tif
+Frame 1024 x 768 px, mean 92.2
+
+At 20 kx:
+WD (mm)  sharpness
+  5.367  16.87
+  5.387  20.46
+  5.407  23.80
+  5.427  19.95
+  5.447  16.70
+Working distance and magnification restored.
+</code></pre>
+<p>The sharpness peaks at the twin&#39;s true focus (5.407 mm here). The sweep runs at 20 kx (a 50 µm field): at the lowest
+magnification, 1137 x, the field is almost 1 mm wide, as on the real GeminiSEM, and 40 µm of defocus barely shows.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/sem-first-image.png" alt="The SEM twin's first frame: tin balls at 1137 x"></p>
+<p>Every parameter and command the twin knows, with units and whether the name is verified on a real ZEISS, is in
+<a href="cookbook-reference-sem-api.html#parameters-states-and-commands">the SEM API reference</a>. The same list comes from
+<code>python -m sem_twin.catalog</code> with the app&#39;s Python, or from the <code>list_parameters</code> MCP tool (<a href="cookbook-2-mcp.html">recipe 2</a>).</p>
+<h2 id="from-the-twin-to-the-microscope">From the twin to the microscope</h2>
+<ul>
+<li><strong>TEM:</strong> connect to the microscope&#39;s AutoScript server instead (<code>m.connect(&quot;&lt;microscope PC&gt;&quot;, 7521)</code>), and remove
+the <code>service.simulator</code> and <code>twin.*</code> calls. Load the holder by hand.</li>
+<li><strong>SEM:</strong> on the GeminiSEM PC, replace the first two lines with <code>win32com.client.Dispatch(&quot;CZ.EMApiCtrl.1&quot;)</code>, or use
+<code>sem_twin.client.connect()</code>, which picks the real control when it is registered.</li>
+<li>A result on the twin is not a hardware result. Try every script on the microscope with someone who knows it.</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a>: let an assistant do the same through tools</li>
+<li><a href="cookbook-5-workbench.html">5. The Python Workbench</a>: every twin function as a script you can click</li>
+</ul>
+<a class="next" href="cookbook-2-mcp.html"><span>Next</span>2. Use the MCP servers</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

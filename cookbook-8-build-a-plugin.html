@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Build your own plugin · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html" aria-current="page">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>8. Build your own plugin</h1><p>This recipe takes apart the Tango plugin of <a href="cookbook-6-tango.html">recipe 6</a>,
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins"><code>docs/plugin-examples/tango-twins</code></a>, file by file, so you can build a plugin like
+it for your own instrument or code. By the end your plugin will:</p>
+<ul>
+<li>give the assistant a tool written in JavaScript that calls your Python code,</li>
+<li>install the Python packages it needs and run your Python in the background,</li>
+<li>optionally offer the same code as an MCP server,</li>
+<li>read its settings from the install configuration and from its own settings page.</li>
+</ul>
+<p><a href="cookbook-4-plugins.html">Recipe 4</a> is the smallest plugin (one tool, no Python). Start there if you have never installed one.
+Here you build up to the full Tango plugin one step at a time.</p>
+<h2 id="the-files">The files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Language</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/package.json"><code>package.json</code></a></td>
+<td>JSON</td>
+<td>Names the plugin, its main module, the files to install and its page</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/index.js"><code>index.js</code></a></td>
+<td>JavaScript</td>
+<td>The plugin: registers the tool, starts and stops the Python processes, serves the page</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/settings.js"><code>settings.js</code></a></td>
+<td>JavaScript</td>
+<td>Reads and checks the settings</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/twin_devices.py"><code>twin_devices.py</code></a></td>
+<td>Python</td>
+<td>Your code: the twins as Tango devices</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_server.py"><code>tango_server.py</code></a></td>
+<td>Python</td>
+<td>Runs <code>twin_devices.py</code> as a background server</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_call.py"><code>tango_call.py</code></a></td>
+<td>Python</td>
+<td>Makes one call for the tool: JSON in, JSON out</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_mcp.py"><code>tango_mcp.py</code></a></td>
+<td>Python</td>
+<td>The same devices as an MCP server, one tool per command</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/page"><code>page/</code></a></td>
+<td>HTML, JavaScript</td>
+<td>The settings page (<a href="cookbook-7-plugin-page.html">recipe 7</a>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/try.mjs"><code>try.mjs</code></a></td>
+<td>JavaScript</td>
+<td>Tries the tool without the app</td>
+</tr>
+</tbody></table>
+<pre><code class="language-mermaid">flowchart LR
+  model[Assistant] -- tango_twin --&gt; index[index.js]
+  index -- &quot;JSON on stdin&quot; --&gt; call[tango_call.py]
+  call --&gt; server[tango_server.py&lt;br/&gt;runs twin_devices.py]
+  index -- starts, stops --&gt; server
+  index -- &quot;starts (MCP way)&quot; --&gt; mcp[tango_mcp.py]
+  model -- &quot;mcp__tango__…&quot; --&gt; mcp --&gt; server
+  server --&gt; twins[TEM and SEM twins]
+</code></pre>
+<h2 id="step-1-write-the-python-code-you-want-to-call">Step 1. Write the Python code you want to call</h2>
+<p>Start with the code that does the work, and make it run on its own before any plugin exists. In the Tango plugin
+that is <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/twin_devices.py"><code>twin_devices.py</code></a>: two Tango devices, each a thin wrapper
+over a twin&#39;s own API. Every microscope action is one method:</p>
+<pre><code class="language-python">class SemTwin(Device):
+    @command(dtype_in=int, doc_in=&quot;frame width in pixels (height is 3/4 of it)&quot;, dtype_out=DevEncoded, doc_out=&quot;(&#39;png&#39;, image)&quot;)
+    def grab(self, width):
+        ...
+
+DEVICES = [(&quot;twin/tem/1&quot;, TemTwin), (&quot;twin/sem/1&quot;, SemTwin)]
+</code></pre>
+<p>Rules that make the next steps easy:</p>
+<ul>
+<li>One method per action, with SI units and a short <code>doc_in</code> that says what the argument is. The plugin shows these
+texts to the model.</li>
+<li>Return text (JSON) or a picture as <code>(&#39;png&#39;, bytes)</code>. The plugin turns a picture into a file and an image block.</li>
+<li>Read hosts and ports from environment variables (<code>TEM_PORT</code>, <code>SEM_PORT</code>), so the plugin can point it at the
+ports set under <strong>Twins &amp; ports</strong>.</li>
+</ul>
+<p>Check it by hand as in <a href="cookbook-6-tango.html#step-1-the-twins-as-tango-devices">recipe 6, step 1</a>.</p>
+<h2 id="step-2-a-small-python-script-for-one-call">Step 2. A small Python script for one call</h2>
+<p>Node cannot call PyTango, so the plugin runs <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_call.py"><code>tango_call.py</code></a> once per
+tool call. It reads one JSON request on stdin and prints one JSON answer:</p>
+<pre><code class="language-text">stdin:  {&quot;device&quot;: &quot;tango://127.0.0.1:10010/twin/sem/1#dbase=no&quot;, &quot;command&quot;: &quot;grab&quot;, &quot;value&quot;: 512}
+stdout: {&quot;result&quot;: {&quot;image&quot;: &quot;/tmp/tango-grab-1796293665616.png&quot;, &quot;bytes&quot;: 160452}}
+   or:  {&quot;error&quot;: &quot;grab needs a value: frame width in pixels (height is 3/4 of it)&quot;}
+</code></pre>
+<p>Make every failure an <code>{&quot;error&quot;: …}</code> line the model can act on. Models often call a command that does not exist,
+leave out a value or send <code>&quot;512&quot;</code> for <code>512</code>. So <code>tango_call.py</code> checks the call first: it lists the device&#39;s
+commands for an unknown one, says what value is missing, turns number strings into numbers, and returns the device&#39;s
+own error text instead of PyTango&#39;s long dump. Use the same pattern for any Python a plugin calls.</p>
+<h2 id="step-3-packagejson">Step 3. package.json</h2>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;hackathon-tango-twins&quot;,
+  &quot;version&quot;: &quot;0.3.0&quot;,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;main&quot;: &quot;index.js&quot;,
+  &quot;exports&quot;: { &quot;.&quot;: &quot;./index.js&quot; },
+  &quot;files&quot;: [&quot;index.js&quot;, &quot;page&quot;, &quot;settings.js&quot;, &quot;tango_call.py&quot;, &quot;tango_mcp.py&quot;, &quot;tango_server.py&quot;, &quot;twin_devices.py&quot;],
+  &quot;edmore&quot;: { &quot;page&quot;: { &quot;title&quot;: &quot;Tango&quot;, &quot;path&quot;: &quot;/plugins/tango-twins/&quot; } },
+  &quot;peerDependencies&quot;: {
+    &quot;@deepseek-ai/dsh-tools&quot;: &quot;0.2.1-rc.5&quot;,
+    &quot;@deepseek-ai/dsh-mcp-client&quot;: &quot;0.2.1-rc.5&quot;
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>type</code>, <code>main</code>, <code>exports</code></td>
+<td>The plugin is an ES module; the app imports <code>index.js</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>Only these are installed. <strong>List your Python files and the <code>page</code> folder here</strong>, or the installed plugin will not have them</td>
+</tr>
+<tr>
+<td><code>edmore.page</code></td>
+<td>Optional: the control panel shows <strong>Open page: Tango</strong> (<a href="cookbook-7-plugin-page.html">recipe 7</a>)</td>
+</tr>
+<tr>
+<td><code>peerDependencies</code></td>
+<td>The assistant provides <code>dsh-tools</code> (for <code>defineTool</code>) and <code>dsh-mcp-client</code> (only needed for the MCP way). Do not bundle them</td>
+</tr>
+</tbody></table>
+<h2 id="step-4-indexjs-the-tool">Step 4. index.js: the tool</h2>
+<p>The main module exports <code>name</code>, <code>inject</code> and <code>apply</code>:</p>
+<pre><code class="language-js">import { defineTool } from &#39;@deepseek-ai/dsh-tools&#39;
+
+export const name = &#39;tango-twins&#39;
+export const inject = [&#39;tools&#39;, &#39;webServer&#39;]     // webServer only for the page
+
+export function apply(ctx, config = {}) {
+  // called when the assistant starts; config is the JSON given at install
+  ctx.tools.register(tangoTool(settings.devices, call))
+}
+</code></pre>
+<p>The tool itself (<a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/index.js"><code>index.js</code></a>, <code>tangoTool</code>):</p>
+<pre><code class="language-js">defineTool({
+  name: &#39;tango_twin&#39;,
+  description: &#39;Drive the digital twins through their Tango devices (tem: TEM twin, sem: SEM twin). Without command &#39;
+    + &#39;or attribute: list what the device offers. With command: run it (value is its argument). ... Pictures: sem grab &#39;
+    + &#39;with value 512 (frame width), tem acquire_image with value 512 ...&#39;,
+  parameters: {
+    device: { type: &#39;string&#39;, enum: Object.keys(devices), description: &#39;which device&#39; },
+    command: { type: &#39;string&#39;, description: &#39;Tango command. sem: get_status, grab. tem: get_status, prepare_column, ...&#39; },
+    attribute: { type: &#39;string&#39;, description: &#39;Tango attribute, for example defocus, working_distance, magnification&#39; },
+    value: { type: &#39;json&#39;, description: &#39;argument of the command, or the value to write&#39; },
+  },
+  output: { schema: { type: &#39;json&#39; }, render: (_args, value) =&gt; [{ type: &#39;text&#39;, text: JSON.stringify(withoutPicture(value), null, 2) }] },
+  async execute(args) { return withPicture(await call(args), args) },
+})
+</code></pre>
+<ul>
+<li><p><strong>The description is all the model reads</strong> to decide when and how to call the tool. Name the devices, the
+commands and the values that work (<code>grab</code> with <code>512</code>). A short list of examples helps small models most.</p>
+</li>
+<li><p><strong>One tool with a <code>device</code> and a <code>command</code></strong> keeps the tool list short. Long tool lists make some models (HU llm3)
+stop calling tools at all; one flexible tool avoids that.</p>
+</li>
+<li><p><strong><code>execute</code> runs the Python</strong>: <code>call(args)</code> turns the device name into its Tango address and runs <code>tango_call.py</code>
+with the request on stdin (<code>tangoCall</code> in <code>index.js</code>). If the answer has an <code>error</code>, it throws, and the error text
+goes to the model.</p>
+</li>
+<li><p><strong>Pictures</strong>: <code>withPicture</code> reads the PNG the Python saved and adds it to the result as an MCP-style image block,
+<code>{ type: &#39;image&#39;, data: &lt;base64&gt;, mimeType: &#39;image/png&#39; }</code>, plus a text block with the call. The app then shows
+the picture on the tool&#39;s card and keeps it in the Data panel. <code>render</code> (with <code>withoutPicture</code>) gives the model the
+text only, so the picture does not fill its context; it can open the file with <code>read_image</code> if it needs to look.</p>
+<p>Any tool&#39;s pictures reach the Data panel, from a plugin or from any MCP server, without the tool doing anything
+special. The assistant keeps image blocks, embedded image resources, <code>data:image/...;base64,</code> strings and bare
+base64 PNG, JPEG, WebP or GIF anywhere in the text or JSON, and absolute paths of picture files the tool wrote
+(<code>client/packages/backend/src/tool-pictures.ts</code>, at most 8 pictures of 20 MB per call). They also show on the tool&#39;s card.
+An image block is still the best form: a model that reads images then sees the picture too.</p>
+</li>
+</ul>
+<h2 id="step-5-settings-install-configuration-and-your-own-checks">Step 5. Settings: install configuration and your own checks</h2>
+<p><code>apply</code> gets <code>config</code>, the JSON the user typed under <strong>Configuration (JSON)</strong> at install. The Tango plugin also reads
+a <code>settings.json</code> that its page saves. <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/settings.js"><code>settings.js</code></a> merges the two and
+checks every value, with a message a user can fix:</p>
+<pre><code class="language-js">export function settingsFrom(config = {}, saved = {}) {
+  const value = { ...config, ...saved }
+  // ports are whole numbers from 1024 to 65535, the two ports differ, mode is tool, mcp or both,
+  // device names are short lower-case words, addresses start with tango:// ...
+  return { mode, tangoPort, mcpPort, devices, python: value.python || &#39;&#39;, imageFolder: value.imageFolder || &#39;&#39; }
+}
+</code></pre>
+<p>Keep this in its own file without imports from the app, so the page&#39;s code and your tests can use it too. Give
+every setting a default, so the plugin works with an empty configuration (<code>{}</code>).</p>
+<h2 id="step-6-python-packages-and-background-processes">Step 6. Python packages and background processes</h2>
+<p>The app tells every plugin where things are through environment variables:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EDMORE_PYTHON</code></td>
+<td>The app&#39;s Python (numpy, Pillow, fastmcp, the AutoScript client, <code>sem_twin</code>)</td>
+</tr>
+<tr>
+<td><code>EDMORE_UV</code></td>
+<td>The app&#39;s <a href="https://docs.astral.sh/uv/">uv</a>, to install packages</td>
+</tr>
+<tr>
+<td><code>EDMORE_DATA_DIR</code></td>
+<td>The data folder; keep your plugin&#39;s files in <code>plugins/&lt;your plugin&gt;/</code> there</td>
+</tr>
+</tbody></table>
+<p><code>appSetup()</code> in <code>index.js</code> reads them. <code>TangoServer</code> then does what most plugins with Python need:</p>
+<ol>
+<li><p><strong>Install packages once</strong>, into the plugin&#39;s own folder, not into the app&#39;s Python:</p>
+<pre><code class="language-js">await run(uv, [&#39;pip&#39;, &#39;install&#39;, &#39;--python&#39;, python, &#39;--target&#39;, site, &#39;--no-deps&#39;, &#39;pytango==10.1.2&#39;, &#39;psutil==7.2.2&#39;])
+</code></pre>
+<p>and put that folder on <code>PYTHONPATH</code> for every Python it starts. A marker file (<code>installed.json</code>) records the
+Python it was installed for, so an app update (a new Python) installs again. Pin exact versions.</p>
+</li>
+<li><p><strong>Start the background process</strong> with <code>spawn(python, [&#39;-u&#39;, &#39;tango_server.py&#39;])</code>, passing ports as environment
+variables, and wait until its output says it is ready (<code>Tango devices ready</code>), with a timeout.</p>
+</li>
+<li><p><strong>Stop it when the plugin goes.</strong> Register the stop with <code>ctx.effect</code>, which runs it when the plugin is switched
+off, uninstalled or the assistant restarts:</p>
+<pre><code class="language-js">ctx.effect?.(() =&gt; () =&gt; { unregisterTool?.(); mcpClient?.dispose?.(); void server?.stop() }, &#39;tango-twins.server&#39;)
+</code></pre>
+<p>Also make the Python leave when its stdin closes (<a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_server.py"><code>tango_server.py</code></a>
+reads stdin in a thread and exits at the end), so it never outlives the assistant, even after a crash.</p>
+</li>
+<li><p><strong>Keep the output.</strong> The server&#39;s last lines go to <code>plugins/tango-twins/server.log</code> and to the page, so a user can
+see why it did not start.</p>
+</li>
+</ol>
+<p>Start the server in the background when the plugin loads, so the first tool call does not wait for it.</p>
+<h2 id="step-7-offer-the-same-code-as-an-mcp-server-optional">Step 7. Offer the same code as an MCP server (optional)</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/tango_mcp.py"><code>tango_mcp.py</code></a> turns every command and attribute of a Tango device
+into one MCP tool (<code>twin_sem_1_grab</code>, …) with <a href="https://gofastmcp.com/">FastMCP</a>. Other harnesses (Claude Code,
+Cursor) can use it directly (<a href="cookbook-6-tango.html#a-through-an-mcp-server">recipe 6, A</a>). The plugin can also connect the
+assistant to it, by loading the app&#39;s own MCP client as a child plugin:</p>
+<pre><code class="language-js">const client = await import(&#39;@deepseek-ai/dsh-mcp-client&#39;)
+mcpClient = ctx.plugin(client, { serverName: &#39;tango&#39;, transport: &#39;streamable-http&#39;, url: `http://127.0.0.1:${settings.mcpPort}/mcp` })
+// mcpClient.dispose() disconnects it and removes its tools
+</code></pre>
+<p>Its tools appear as <code>mcp__tango__twin_sem_1_grab</code> and so on. The <code>mode</code> setting chooses the tool, the MCP server or
+both; <code>use()</code> in <code>index.js</code> switches between them without restarting the assistant.</p>
+<h2 id="step-8-a-settings-page-optional">Step 8. A settings page (optional)</h2>
+<p>Add <code>&#39;webServer&#39;</code> to <code>inject</code>, register a route under <code>/plugins/&lt;your plugin&gt;</code>, serve an HTML page and a small JSON
+API from it, and name the page in <code>package.json</code>. <a href="cookbook-7-plugin-page.html">Recipe 7</a> explains each piece and how to keep
+the page safe from other web sites.</p>
+<h2 id="step-9-try-it-install-it-change-it">Step 9. Try it, install it, change it</h2>
+<ol>
+<li><p><strong>Without the app&#39;s assistant</strong>: <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/try.mjs"><code>try.mjs</code></a> gives <code>apply</code> a fake <code>ctx</code>
+that collects the registered tool, then calls <code>tool.execute</code> with a list of arguments:</p>
+<pre><code class="language-sh">cd docs/plugin-examples/tango-twins
+npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+PYTHON=~/tango-env/bin/python node try.mjs
+</code></pre>
+<p>Write one for your plugin: it finds most mistakes in seconds.</p>
+</li>
+<li><p><strong>Install</strong>: control panel → <strong>Plugins</strong> → <strong>Install Plugin</strong>, choose your folder, give the configuration JSON
+(or <code>{}</code>), <strong>Install Plugin</strong>. The assistant restarts. Workspace <strong>Settings → Tools</strong> lists your tool.</p>
+</li>
+<li><p><strong>Ask</strong> the assistant to use it, naming the tool the first time:
+<code>Use tango_twin to grab a 512 pixel frame from the SEM.</code></p>
+</li>
+<li><p><strong>Change it</strong>: the app copies the folder at install, so after editing, install it again from the same folder.</p>
+</li>
+</ol>
+<h2 id="make-it-your-own">Make it your own</h2>
+<p>To wrap your own instrument or code, copy <code>docs/plugin-examples/tango-twins</code> and change, in this order:</p>
+<ol>
+<li><code>twin_devices.py</code>: your devices (or replace it and <code>tango_server.py</code> with any Python server of yours).</li>
+<li><code>tango_call.py</code>: how one call reaches your code; keep the JSON in, JSON out and the readable errors.</li>
+<li><code>index.js</code>: <code>name</code>, the tool&#39;s <code>name</code>, <code>description</code> and <code>parameters</code>, and the <code>packages</code> list.</li>
+<li><code>settings.js</code>: your settings and their checks.</li>
+<li><code>package.json</code>: <code>name</code>, <code>files</code>, and <code>edmore.page</code> (or remove it, and <code>&#39;webServer&#39;</code> from <code>inject</code>).</li>
+</ol>
+<h2 id="tips">Tips</h2>
+<ul>
+<li>The tool does not appear: the plugin is switched off in <strong>Installed</strong>, or <code>apply</code> threw. Open <strong>Process Logs</strong> in the
+control panel to see the error, and run <code>try.mjs</code>.</li>
+<li>A Python file is missing after install: add it to <code>&quot;files&quot;</code> in <code>package.json</code>.</li>
+<li>The model calls the tool with wrong arguments: make the description say exactly which commands and values work,
+and make the errors list the right ones. Both are what the model reads.</li>
+<li>The model stops calling tools: too many tools are on. Turn off MCP servers you do not need in the workspace, or
+offer one tool with a <code>command</code> parameter as here.</li>
+<li>See also: <a href="cordis-plugins.html">Developing Cordis plugins</a> for events (<code>tools/pre-execute</code>, <code>tools/result</code>) and
+policies, and the smallest plugin, <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/hello-tool"><code>hello-tool</code></a>.</li>
+</ul>
+<a class="next" href="cookbook-9-free-lens-control.html"><span>Next</span>9. Free lens control of the TEM</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

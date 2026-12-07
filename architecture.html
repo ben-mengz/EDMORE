@@ -7,58 +7,64 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html" aria-current="page">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
-<main><h1>Architecture</h1><p>Microscopy Hackathon 3 is one desktop app with three layers: an <strong>assistant</strong> (the Harness), an <strong>instrument layer</strong>
-(Tango and the device service), and <strong>instruments</strong> (the Digital Twin or a real microscope). Everything talks through
-one interface on each boundary, so a microscope and the twin look the same from the assistant&#39;s side.</p>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html" aria-current="page">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Architecture</h1><p>Microscopy Hackathon 3 is one desktop app with two parts: an <strong>assistant</strong> (the Harness) and <strong>two digital twins</strong>, a
+simulated TEM and a simulated SEM. Each twin brings its own MCP server, and the assistant reaches the twins only through
+those servers. Other harnesses can use the same servers, and scripts can drive each twin through its own API.</p>
 <h2 id="system-overview">System overview</h2>
-<p><a href="diagrams/architecture-overview.png"><img src="diagrams/architecture-overview.png" alt="The whole system: app, assistant, instrument layer and instruments"></a></p>
+<pre><code class="language-mermaid">flowchart LR
+  subgraph app[Microscopy Hackathon 3]
+    panel[Control panel]
+    assistant[Assistant&lt;br/&gt;127.0.0.1:7480]
+    subgraph tem[TEM twin]
+      temmcp[MCP server :8000]
+      temapi[AutoScript :7524]
+      temwb[Workbench :8780]
+    end
+    subgraph sem[SEM twin]
+      semmcp[MCP server :8001]
+      semapi[EM API :8300]
+      sempage[Page :8310]
+      semwb[Workbench :8320]
+    end
+  end
+  assistant -- MCP --&gt; temmcp --&gt; temapi
+  assistant -- MCP --&gt; semmcp --&gt; semapi
+  other[Other harness&lt;br/&gt;Claude Code, Codex, ...] -- MCP --&gt; temmcp
+  other -- MCP --&gt; semmcp
+  script[Your Python script] --&gt; temapi
+  script --&gt; semapi
+</code></pre>
 <table>
 <thead>
 <tr>
 <th>Boundary</th>
 <th>Interface</th>
-<th>Why it is there</th>
+<th>Notes</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Assistant to instrument layer</td>
-<td>MCP over HTTP</td>
-<td>Tools appear as <code>mcp__tem_twin__&lt;tool&gt;</code>, the same contract as the cloud gateway</td>
+<td>Assistant to twin</td>
+<td>MCP over streamable HTTP</td>
+<td>Built-in servers <code>tem_twin</code> and <code>sem_twin</code>; tools appear as <code>mcp__tem_twin__&lt;tool&gt;</code></td>
 </tr>
 <tr>
-<td>Gateway to device</td>
-<td>Tango</td>
-<td>Reuses the existing gateway: device list, one operation at a time, no automatic retry</td>
+<td>Other harness to twin</td>
+<td>The same MCP servers</td>
+<td>No token; loopback only</td>
 </tr>
 <tr>
-<td>Proxy to device service</td>
-<td>HTTP with a per-device token</td>
-<td>The Tango device holds no instrument code</td>
-</tr>
-<tr>
-<td>Device service to instrument</td>
-<td>AutoScript</td>
-<td>The unmodified Thermo client; only the host and port differ</td>
+<td>MCP server to twin</td>
+<td>AutoScript (TEM), SmartSEM EM API (SEM)</td>
+<td>The twins&#39; own clients; a script uses the same API</td>
 </tr>
 </tbody></table>
-<p>The rule that makes this simple: <strong>an instrument is an AutoScript <code>host:port</code>.</strong> The twin is <code>127.0.0.1:&lt;port&gt;</code>.
-Nothing above the device service knows which one it is talking to, apart from the <code>kind</code> it reports
-(<code>simulation</code> or <code>hardware</code>).</p>
-<h2 id="what-happens-when-you-approve-a-microscope">What happens when you approve a microscope</h2>
-<p>Registration and approval both happen on this computer. No server is involved.</p>
-<p><a href="diagrams/approve-flow.png"><img src="diagrams/approve-flow.png" alt="Registering and approving a microscope, step by step"></a></p>
-<p>Ticking a device under <strong>Instruments</strong> is a separate, per-conversation step. A tool call whose <code>device</code> argument is
-not ticked in that conversation is refused before it reaches Tango.</p>
-<h2 id="what-happens-on-a-tool-call">What happens on a tool call</h2>
-<p><a href="diagrams/tool-call.png"><img src="diagrams/tool-call.png" alt="One tool call from the agent to the instrument"></a></p>
-<p>A failed or timed-out call is never retried automatically, because a timeout does not prove the instrument stopped.</p>
-<h2 id="knowledge">Knowledge</h2>
-<p>The assistant looks things up in a local <a href="wiki.html">Wiki</a>. The Wiki is reference only and never runs instrument tools.</p>
+<p>Every default port is listed in <a href="twins-ports-and-tools.html#ports">Ports, MCP servers and the MCP tools</a>, and all can be
+changed in the control panel.</p>
 <h2 id="processes">Processes</h2>
-<p>Started by the app. All listen on <code>127.0.0.1</code> only, and ports are chosen automatically.</p>
+<p>Started by the app. All listen on <code>127.0.0.1</code> only.</p>
 <table>
 <thead>
 <tr>
@@ -75,44 +81,40 @@ not ticked in that conversation is refused before it reaches Tango.</p>
 <td>none</td>
 </tr>
 <tr>
-<td>Harness client</td>
-<td>App launch, after setup</td>
+<td>TEM twin (<code>python -m tem_twin3</code>)</td>
+<td>App launch, or <strong>Start twin</strong></td>
+<td><strong>Stop twin</strong>, or app</td>
+<td>AutoScript 7524, Workbench 8780, page link chosen per run</td>
+</tr>
+<tr>
+<td>TEM MCP server (<code>twin_mcp.py tem_twin3</code>)</td>
+<td>With the TEM twin, and after a save in its Workbench&#39;s MCP tools tab</td>
+<td>With the twin</td>
+<td>8000</td>
+</tr>
+<tr>
+<td>SEM twin (<code>python -m sem_twin</code>)</td>
+<td>App launch, or <strong>Start twin</strong></td>
+<td><strong>Stop twin</strong>, or app</td>
+<td>EM API 8300, page 8310, Workbench 8320</td>
+</tr>
+<tr>
+<td>SEM MCP server (<code>twin_mcp.py sem_twin</code>)</td>
+<td>With the SEM twin, and after a save in its Workbench&#39;s MCP tools tab</td>
+<td>With the twin</td>
+<td>8001</td>
+</tr>
+<tr>
+<td>Harness client (the assistant)</td>
+<td>App launch, after both twins</td>
 <td>App</td>
-<td>7380</td>
-</tr>
-<tr>
-<td>Tango database</td>
-<td>App launch</td>
-<td>App</td>
-<td>Saved in <code>stack.json</code></td>
-</tr>
-<tr>
-<td>MCP gateway</td>
-<td>App launch</td>
-<td>App</td>
-<td>Saved in <code>stack.json</code></td>
-</tr>
-<tr>
-<td><code>TEMHTTPProxyDevice</code> server</td>
-<td>When a device is approved</td>
-<td>App</td>
-<td>Saved in <code>stack.json</code></td>
-</tr>
-<tr>
-<td>Twin 3 server</td>
-<td>First use of the twin</td>
-<td>Stop digital twin, or App</td>
-<td>Chosen per run</td>
-</tr>
-<tr>
-<td>Device service, one per device</td>
-<td>Register or Connect</td>
-<td>Disconnect, or App</td>
-<td>Saved per device</td>
+<td>7480</td>
 </tr>
 </tbody></table>
+<p>At launch both twins and their MCP servers start first, so the assistant finds both servers when it starts.</p>
 <h2 id="where-data-lives">Where data lives</h2>
-<p>Under <code>Application Support/Microscopy Hackathon 3</code> on macOS (the Electron user data folder on other systems):</p>
+<p>Under <code>Application Support/Microscopy Hackathon 3</code> on macOS (the Electron user data folder on other systems, for
+example <code>%APPDATA%\Microscopy Hackathon 3</code> on Windows):</p>
 <table>
 <thead>
 <tr>
@@ -123,7 +125,7 @@ not ticked in that conversation is refused before it reaches Tango.</p>
 </thead>
 <tbody><tr>
 <td><code>runtime/&lt;id&gt;/</code></td>
-<td>Installed client, twin, Python environment</td>
+<td>Installed client, twins, MCP launcher, Python environment</td>
 <td>No, replaced</td>
 </tr>
 <tr>
@@ -132,18 +134,23 @@ not ticked in that conversation is refused before it reaches Tango.</p>
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>devices/&lt;id&gt;/</code></td>
-<td>Device identity, token, service config</td>
+<td><code>ports.json</code></td>
+<td>Your ports</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td><code>devices/tango/</code></td>
-<td>Tango database, <code>stack.json</code>, <code>http-nodes.json</code>, <code>stack.log</code></td>
+<td><code>tools/</code></td>
+<td>Your edited MCP tool code (<code>tem_mcp_server.py</code>, <code>sem_mcp_server.py</code>)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>workbench/tem</code>, <code>workbench/sem</code></td>
+<td>Your Python Workbench functions</td>
 <td>Yes</td>
 </tr>
 <tr>
 <td><code>plugins/</code></td>
-<td>Your plugin selection and patch</td>
+<td>Your plugin selection, MCP servers and switches</td>
 <td>Yes</td>
 </tr>
 </tbody></table>
@@ -151,20 +158,17 @@ not ticked in that conversation is refused before it reaches Tango.</p>
 The app never reads or writes <code>~/.dsh</code>, which belongs to a source checkout of EDMORE.</p>
 <h2 id="trust-boundaries">Trust boundaries</h2>
 <ul>
-<li><strong>The gateway token</strong> stops other programs on this computer from driving an instrument over MCP. Other local
-processes running as you can still read the token file, so this is not protection against malware.</li>
-<li><strong>Device tokens</strong> protect each device service. They stay in private (<code>0600</code>) files and never reach a web page.</li>
-<li><strong>Approval and instrument selection</strong> decide what the assistant can reach.</li>
-<li><strong>There is no per-call confirmation.</strong> The package leaves out Plan Judge and Workflow, and no policy asks about
-instrument tools, so once a device is ticked the assistant runs them without asking. (The Harness approval plugin is
-set to <code>never</code>, which rejects anything that would ask, rather than prompting.) On a real instrument, stay with it
-and keep its own interlocks on.</li>
+<li><strong>Everything is local.</strong> Every port listens on <code>127.0.0.1</code>, and the MCP servers and Workbenches need no token. Any
+program on this computer running as you can drive the twins. That is the point of a playground, and the twins reach no
+hardware.</li>
+<li><strong>The Workbenches (with their MCP tools tab) run arbitrary Python</strong> on this computer, as you.</li>
+<li><strong>There is no per-call confirmation.</strong> The assistant runs twin tools without asking.</li>
 <li><strong>User plugins are trusted code.</strong> They run inside the assistant process. See
 <a href="cordis-plugins.html#security">security</a>.</li>
 </ul>
 <h2 id="what-this-package-leaves-out">What this package leaves out</h2>
-<p>The desktop package is Harness and Wiki with the instrument layer. These parts of EDMORE stay in the source tree but
-are forced off in <code>desktop/main.mjs</code> and cannot be turned on from settings:</p>
+<p>The desktop package is the Harness with the two twins. These parts of EDMORE stay in the source tree but are left out
+of the app (<code>desktop/main.mjs</code> forces them off or does not load them):</p>
 <table>
 <thead>
 <tr>
@@ -173,6 +177,14 @@ are forced off in <code>desktop/main.mjs</code> and cannot be turned on from set
 </tr>
 </thead>
 <tbody><tr>
+<td>Real microscopes, Tango and the device services</td>
+<td>The app reaches only the two twins</td>
+</tr>
+<tr>
+<td>Wiki, remote connection, login and multiple users</td>
+<td>One local user, no knowledge base</td>
+</tr>
+<tr>
 <td>Plan Judge, also called the Workflow Engine</td>
 <td>No plans, approvals of plans, or workflow UI</td>
 </tr>
@@ -186,13 +198,13 @@ are forced off in <code>desktop/main.mjs</code> and cannot be turned on from set
 </tr>
 <tr>
 <td>OpenAI provider</td>
-<td>Hidden from the model list</td>
+<td>Hidden from the model list; use an OpenAI-compatible model instead</td>
 </tr>
 </tbody></table>
 <h2 id="read-next">Read next</h2>
 <ul>
-<li><a href="digital-twin.html">Digital Twin</a>: what the twin simulates and how the app hosts it</li>
-<li><a href="devices-and-tango.html">Microscopes and Tango</a>: registering devices and the local Tango stack</li>
+<li><a href="digital-twin.html">Digital twins</a>: what the twins simulate and how the app hosts them</li>
+<li><a href="twins-ports-and-tools.html">Ports, MCP servers and the MCP tools</a></li>
 <li><a href="harness-design.html">Harness design</a>: how the assistant is composed</li>
 <li><a href="desktop-app.html">Desktop app</a>: packaging and first run</li>
 </ul>

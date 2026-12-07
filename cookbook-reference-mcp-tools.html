@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP tools of both twins · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html" aria-current="page">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>MCP tools of both twins</h1><p>Every tool of the two built-in MCP servers, with its arguments, as the model sees them. <code>tem_twin</code> has 22 tools (plus 14 optional ones) and <code>sem_twin</code> has 15. How to connect a client: <a href="cookbook-2-mcp.html">recipe 2</a>. If you changed a server in a Workbench&#39;s <strong>MCP tools</strong> tab, or exposed Workbench functions to MCP, your server differs; that tab lists the tools it has.</p>
+<p>Tools that do not change the microscope are marked <em>read-only</em> for MCP clients. Results are JSON text; tools that take a picture also return it as a PNG image.</p>
+<h2 id="tem_twin-22-tools"><code>tem_twin</code>: 22 tools</h2>
+<p>URL <code>http://127.0.0.1:8000/mcp</code>. Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm (negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Changes the microscope</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#tem-twin-microscope-status"><code>microscope_status</code></a></td>
+<td>no</td>
+<td>Current state of the column: high tension, beam, mode, magnification, intensity, focus, stage, apertures, deflectors, stigmators and screen current.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-list-magnifications"><code>list_magnifications</code></a></td>
+<td>no</td>
+<td>Available magnification steps, in order: LM (objective lens nearly off), Mi, SA, Mh (Talos ranges).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-acquire-image"><code>acquire_image</code></a></td>
+<td>no</td>
+<td>Acquire a BM-Ceta camera image (acquire_camera_image_advanced) and return it as a picture with its metadata (pixel size, binning, readout area, magnification, defocus, intensity statistics).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-stem-mode"><code>stem_mode</code></a></td>
+<td>yes</td>
+<td>Switch between TEM and STEM and set the scan field, camera length and scan rotation.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-stem-detector"><code>stem_detector</code></a></td>
+<td>yes</td>
+<td>Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent screen; HAADF above it).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-acquire-stem"><code>acquire_stem</code></a></td>
+<td>no</td>
+<td>Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size, collection angles, dwell, probe current, counts).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-eds-spectrum"><code>eds_spectrum</code></a></td>
+<td>no</td>
+<td>Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-measure-beam"><code>measure_beam</code></a></td>
+<td>no</td>
+<td>Measure the illumination from one camera frame at the current settings: lit-area centroid (in field half-widths, x right, y up; 0,0 = centre), radius, ellipticity, and the screen current.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-set-magnification"><code>set_magnification</code></a></td>
+<td>yes</td>
+<td>Set the magnification to the nearest available step, or step up/down by a number of clicks.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-set-optics"><code>set_optics</code></a></td>
+<td>yes</td>
+<td>Change illumination and imaging settings.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-move-stage"><code>move_stage</code></a></td>
+<td>yes</td>
+<td>Move the specimen stage (x, y, z in µm, alpha tilt in degrees).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-set-deflector"><code>set_deflector</code></a></td>
+<td>yes</td>
+<td>Change a deflector.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-set-stigmator"><code>set_stigmator</code></a></td>
+<td>yes</td>
+<td>Change a stigmator (logical units -1..1; on the twin 0.01 of the objective stigmator = 1 nm astigmatism).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-aperture"><code>aperture</code></a></td>
+<td>yes</td>
+<td>Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-beam-control"><code>beam_control</code></a></td>
+<td>yes</td>
+<td>Blank/unblank the beam and open/close the column valves.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-specimen-holder"><code>specimen_holder</code></a></td>
+<td>yes</td>
+<td>Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-run-auto-function"><code>run_auto_function</code></a></td>
+<td>yes</td>
+<td>Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-twin-ground-truth"><code>twin_ground_truth</code></a></td>
+<td>no</td>
+<td>Twin only: the hidden misalignments (what an alignment should drive to zero).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-twin-randomize"><code>twin_randomize</code></a></td>
+<td>yes</td>
+<td>Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-free-lens-control"><code>free_lens_control</code></a></td>
+<td>yes</td>
+<td>Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-list-workbench-functions"><code>list_workbench_functions</code></a></td>
+<td>no</td>
+<td>List the TEM Workbench functions (built-in scripts and the user&#39;s plugins: analysis, machine learning, samples, alignments ...): id, category, name, description and parameters with defaults.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-run-workbench-function"><code>run_workbench_function</code></a></td>
+<td>yes</td>
+<td>Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries, and its images as pictures (they go to the Data panel).</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-microscope-status"></a></p>
+<h3 id="tem_twin--microscope_status">tem_twin · microscope_status</h3>
+<p>Current state of the column: high tension, beam, mode, magnification, intensity, focus, stage,
+apertures, deflectors, stigmators and screen current.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-list-magnifications"></a></p>
+<h3 id="tem_twin--list_magnifications">tem_twin · list_magnifications</h3>
+<p>Available magnification steps, in order: LM (objective lens nearly off), Mi, SA, Mh (Talos ranges).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>range</code></td>
+<td><code>&quot;LM&quot;</code> | <code>&quot;Mi&quot;</code> | <code>&quot;SA&quot;</code> | <code>&quot;Mh&quot;</code> or null</td>
+<td><code>null</code></td>
+<td>only this range</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-acquire-image"></a></p>
+<h3 id="tem_twin--acquire_image">tem_twin · acquire_image</h3>
+<p>Acquire a BM-Ceta camera image (acquire_camera_image_advanced) and return it as a picture with its metadata
+(pixel size, binning, readout area, magnification, defocus, intensity statistics). Use this to look at the
+specimen or the beam.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>size</code></td>
+<td><code>256</code> | <code>512</code> | <code>1024</code> | <code>2048</code></td>
+<td><code>512</code></td>
+<td>image size in pixels (binning = readout area / size)</td>
+</tr>
+<tr>
+<td><code>exposure_s</code></td>
+<td>number (≥ 0.001, ≤ 10)</td>
+<td><code>0.5</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>readout_area</code></td>
+<td><code>&quot;Full&quot;</code> | <code>&quot;Half&quot;</code> | <code>&quot;Quarter&quot;</code></td>
+<td><code>&quot;Full&quot;</code></td>
+<td>centred part of the 4096² Ceta sensor</td>
+</tr>
+<tr>
+<td><code>frames_summed</code></td>
+<td><code>1</code> | <code>4</code> | <code>18</code></td>
+<td><code>1</code></td>
+<td>frame_combining: 1 low dose, 4 medium, 18 high dose (avoids saturation)</td>
+</tr>
+<tr>
+<td><code>fft</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>also return the power spectrum (log scale)</td>
+</tr>
+<tr>
+<td><code>save_tiff</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>optional path on the server computer to save the TIFF (raw counts)</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-stem-mode"></a></p>
+<h3 id="tem_twin--stem_mode">tem_twin · stem_mode</h3>
+<p>Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
+(convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stem</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td>true: STEM (nanoprobe, scanned probe); false: TEM</td>
+</tr>
+<tr>
+<td><code>scan_field_nm</code></td>
+<td>number (≥ 1, ≤ 200000.0) or null</td>
+<td><code>null</code></td>
+<td>scan field of view in nm</td>
+</tr>
+<tr>
+<td><code>camera_length_mm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>camera length (sets every detector&#39;s collection angles): 27..1050 mm</td>
+</tr>
+<tr>
+<td><code>scan_rotation_deg</code></td>
+<td>number (≥ -180, ≤ 180) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-stem-detector"></a></p>
+<h3 id="tem_twin--stem_detector">tem_twin · stem_detector</h3>
+<p>Insert/retract a scanning detector and set its gain and offset (BF/DF2/DF4/Panther sit below the fluorescent
+screen; HAADF above it).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>detector</code></td>
+<td><code>&quot;HAADF&quot;</code> | <code>&quot;BF&quot;</code> | <code>&quot;DF2&quot;</code> | <code>&quot;DF4&quot;</code> | <code>&quot;BF-S&quot;</code> | <code>&quot;DF-S&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>inserted</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>gain_dB</code></td>
+<td>number (≥ 0, ≤ 80) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>offset_pct</code></td>
+<td>number (≥ -100, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>auto_contrast</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>set gain/offset from a test scan so the signal fills the 16-bit range</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-acquire-stem"></a></p>
+<h3 id="tem_twin--acquire_stem">tem_twin · acquire_stem</h3>
+<p>Acquire STEM images (acquire_stem_images) and return each as a picture with its metadata (pixel size,
+collection angles, dwell, probe current, counts). With dpc=true: DF4 segments -&gt; integrated DPC (phase) image.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>detectors</code></td>
+<td>list of <code>&quot;HAADF&quot;</code> | <code>&quot;BF&quot;</code> | <code>&quot;DF2&quot;</code> | <code>&quot;DF4&quot;</code> | <code>&quot;BF-S&quot;</code> | <code>&quot;DF-S&quot;</code></td>
+<td><code>[&quot;HAADF&quot;]</code></td>
+<td>detectors scanned simultaneously</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><code>256</code> | <code>512</code> | <code>1024</code> | <code>2048</code></td>
+<td><code>512</code></td>
+<td>scan size in pixels</td>
+</tr>
+<tr>
+<td><code>dwell_us</code></td>
+<td>number (≥ 0.05, ≤ 1000)</td>
+<td><code>4.0</code></td>
+<td>dwell time per pixel in µs</td>
+</tr>
+<tr>
+<td><code>dpc</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>also acquire the four DF4 segments and return the iDPC image</td>
+</tr>
+<tr>
+<td><code>dpc_rotation_deg</code></td>
+<td>number</td>
+<td><code>0.0</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-eds-spectrum"></a></p>
+<h3 id="tem_twin--eds_spectrum">tem_twin · eds_spectrum</h3>
+<p>Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
+the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>live_time_s</code></td>
+<td>number (≥ 0.1, ≤ 600)</td>
+<td><code>10.0</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>beam_x</code></td>
+<td>number (≥ 0, ≤ 1) or null</td>
+<td><code>null</code></td>
+<td>park the probe at this fraction of the scan field (STEM)</td>
+</tr>
+<tr>
+<td><code>beam_y</code></td>
+<td>number (≥ 0, ≤ 1) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-measure-beam"></a></p>
+<h3 id="tem_twin--measure_beam">tem_twin · measure_beam</h3>
+<p>Measure the illumination from one camera frame at the current settings: lit-area centroid (in field
+half-widths, x right, y up; 0,0 = centre), radius, ellipticity, and the screen current.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-set-magnification"></a></p>
+<h3 id="tem_twin--set_magnification">tem_twin · set_magnification</h3>
+<p>Set the magnification to the nearest available step, or step up/down by a number of clicks.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nominal</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>target magnification, e.g. 20000 or 250000; nearest step is used</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>integer or null</td>
+<td><code>null</code></td>
+<td>relative change in knob clicks, e.g. +1 or -3</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-set-optics"></a></p>
+<h3 id="tem_twin--set_optics">tem_twin · set_optics</h3>
+<p>Change illumination and imaging settings. Only the given parameters change.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>intensity</code></td>
+<td>number (≥ 0, ≤ 1) or null</td>
+<td><code>null</code></td>
+<td>C2 intensity, 0.45 = crossover on the twin</td>
+</tr>
+<tr>
+<td><code>spot_size</code></td>
+<td>integer (≥ 1, ≤ 11) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>defocus_nm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>absolute defocus in nm, negative = underfocus</td>
+</tr>
+<tr>
+<td><code>change_defocus_nm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>relative focus change in nm</td>
+</tr>
+<tr>
+<td><code>eucentric_focus</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>set the objective to eucentric focus (focus = 0)</td>
+</tr>
+<tr>
+<td><code>reset_defocus</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>define the current focus as defocus 0</td>
+</tr>
+<tr>
+<td><code>projector_mode</code></td>
+<td><code>&quot;Imaging&quot;</code> | <code>&quot;Diffraction&quot;</code> or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-move-stage"></a></p>
+<h3 id="tem_twin--move_stage">tem_twin · move_stage</h3>
+<p>Move the specimen stage (x, y, z in µm, alpha tilt in degrees).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>x_um</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>y_um</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>z_um</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>alpha_deg</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>relative</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td>true: move by these amounts; false: move to these positions</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-set-deflector"></a></p>
+<h3 id="tem_twin--set_deflector">tem_twin · set_deflector</h3>
+<p>Change a deflector. Units: beam_shift and image_shift in nm, beam_tilt in mrad, gun_tilt and gun_shift logical
+(-1..1).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td><code>&quot;beam_shift&quot;</code> | <code>&quot;beam_tilt&quot;</code> | <code>&quot;gun_tilt&quot;</code> | <code>&quot;gun_shift&quot;</code> | <code>&quot;image_shift&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>number</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>y</code></td>
+<td>number</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>relative</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-set-stigmator"></a></p>
+<h3 id="tem_twin--set_stigmator">tem_twin · set_stigmator</h3>
+<p>Change a stigmator (logical units -1..1; on the twin 0.01 of the objective stigmator = 1 nm astigmatism).
+In LM the roles swap (Talos): the diffraction stigmator corrects the image, the objective stigmator the pattern.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td><code>&quot;condenser&quot;</code> | <code>&quot;objective&quot;</code> | <code>&quot;diffraction&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>number</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>y</code></td>
+<td>number</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>relative</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-aperture"></a></p>
+<h3 id="tem_twin--aperture">tem_twin · aperture</h3>
+<p>Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture.
+HM: objective aperture forms contrast, SA aperture selects the area for diffraction. LM: the roles swap.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td><code>&quot;C2&quot;</code> | <code>&quot;Objective&quot;</code> | <code>&quot;SA&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>action</code></td>
+<td><code>&quot;insert&quot;</code> | <code>&quot;retract&quot;</code> | <code>&quot;move&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dx_um</code></td>
+<td>number</td>
+<td><code>0.0</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>dy_um</code></td>
+<td>number</td>
+<td><code>0.0</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-beam-control"></a></p>
+<h3 id="tem_twin--beam_control">tem_twin · beam_control</h3>
+<p>Blank/unblank the beam and open/close the column valves.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>beam_on</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td>unblank (true) or blank (false) the beam</td>
+</tr>
+<tr>
+<td><code>column_valves_open</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-specimen-holder"></a></p>
+<h3 id="tem_twin--specimen_holder">tem_twin · specimen_holder</h3>
+<p>Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles).
+Uses AutoScript&#39;s simulator call; a real microscope&#39;s holder is loaded by hand.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>inserted</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td>true: insert the specimen holder, false: remove it</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-run-auto-function"></a></p>
+<h3 id="tem_twin--run_auto_function">tem_twin · run_auto_function</h3>
+<p>Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
+Needs imaging mode and a specimen in view.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td><code>&quot;beam_tilt_autofocus&quot;</code></td>
+<td><code>&quot;beam_tilt_autofocus&quot;</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>target_defocus_nm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>focus to this defocus (nm, negative = underfocus)</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-twin-ground-truth"></a></p>
+<h3 id="tem_twin--twin_ground_truth">tem_twin · twin_ground_truth</h3>
+<p>Twin only: the hidden misalignments (what an alignment should drive to zero). Use to check results,
+not to align - a real microscope has no such readout.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-twin-randomize"></a></p>
+<h3 id="tem_twin--twin_randomize">tem_twin · twin_randomize</h3>
+<p>Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>seed</code></td>
+<td>integer or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-free-lens-control"></a></p>
+<h3 id="tem_twin--free_lens_control">tem_twin · free_lens_control</h3>
+<p>Twin only: free lens control of a column whose as-built geometry is hidden (challenge 2.4). Lens excitations
+are relative to the nominal design (1.0 focuses it), deflectors in units of 0.1 mT. While it is on, BM-Ceta
+images (acquire_image) come from this column; {&quot;call&quot;: &quot;acquire&quot;} returns the image as a picture (it goes to the
+Data panel) and as an .npy path with the raw counts. One call per step: start, set lenses, {&quot;call&quot;: &quot;acquire&quot;},
+then {&quot;stop&quot;: true} (the twin stays locked until stop).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>request</code></td>
+<td>object</td>
+<td><code>null</code></td>
+<td>JSON for twin.column: {} status; {&quot;start&quot;: {&quot;level&quot;: &quot;L1&quot;|&quot;L2&quot;|&quot;L3&quot;, &quot;seed&quot;: 3}}; {&quot;lens&quot;: {name: excitation}, &quot;deflector&quot;: {name: [x, y]}, &quot;specimen&quot;: true, &quot;ht_offset&quot;: volts}; {&quot;call&quot;: &quot;elements&quot;|&quot;nominal&quot;|&quot;state&quot;|&quot;acquire&quot;|&quot;hidden_parameters&quot;|&quot;truth&quot;|&quot;reset&quot;, &quot;args&quot;: {...}}; {&quot;stop&quot;: true}</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-list-workbench-functions"></a></p>
+<h3 id="tem_twin--list_workbench_functions">tem_twin · list_workbench_functions</h3>
+<p>List the TEM Workbench functions (built-in scripts and the user&#39;s plugins: analysis, machine learning,
+samples, alignments ...): id, category, name, description and parameters with defaults.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>category</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>only this category</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-run-workbench-function"></a></p>
+<h3 id="tem_twin--run_workbench_function">tem_twin · run_workbench_function</h3>
+<p>Run one TEM Workbench function on the microscope and return its tables, text, log and image summaries, and
+its images as pictures (they go to the Data panel).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>required</td>
+<td>function id from list_workbench_functions, e.g. 85_analysis.lattice_spacings</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>object or null</td>
+<td><code>null</code></td>
+<td>parameter values by name; omitted ones use their defaults</td>
+</tr>
+</tbody></table>
+<h2 id="tem_twin-optional-19-asyncroscopy-tools"><code>tem_twin</code>, optional: 19 asyncroscopy tools</h2>
+<p>URL <code>http://127.0.0.1:8000/mcp</code>. <strong>Off by default.</strong> asyncroscopy&#39;s AutoScript commands under its names, in SI units; turn them on with <code>--asyncroscopy</code>, <code>TEM_MCP_ASYNCROSCOPY=1</code> or <code>&quot;asyncroscopy&quot;: True</code> in the server&#39;s <code>CONFIG</code> (<a href="cookbook-6-tango.html#the-tem-twins-asyncroscopy-tools">recipe 6</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Changes the microscope</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-parameters"><code>AutoScriptMicroscope_get_parameters</code></a></td>
+<td>no</td>
+<td>Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking, defocus (m), field of view (m, STEM), stage [x, y, z (m), alpha, beta (deg)] and the scan settings.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-scan-settings"><code>AutoScriptMicroscope_set_scan_settings</code></a></td>
+<td>yes</td>
+<td>Set the scan used by acquire_scanned_image (asyncroscopy&#39;s SCAN device: imsize, dwell_time, scan_region).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-acquire-scanned-image"><code>AutoScriptMicroscope_acquire_scanned_image</code></a></td>
+<td>no</td>
+<td>Acquire a STEM image with the scanning detectors, using the scan settings (switches to STEM if needed).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-acquire-camera-image"><code>AutoScriptMicroscope_acquire_camera_image</code></a></td>
+<td>no</td>
+<td>Acquire a camera image (TEM mode).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-place-beam"><code>AutoScriptMicroscope_place_beam</code></a></td>
+<td>yes</td>
+<td>Set the resting (paused-scan) beam position, [0:1].</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-column-valves"><code>AutoScriptMicroscope_set_column_valves</code></a></td>
+<td>yes</td>
+<td>Open or close the column valves.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-blank-beam"><code>AutoScriptMicroscope_blank_beam</code></a></td>
+<td>yes</td>
+<td>Blank the beam.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-unblank-beam"><code>AutoScriptMicroscope_unblank_beam</code></a></td>
+<td>yes</td>
+<td>Unblank the beam.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-defocus"><code>AutoScriptMicroscope_set_defocus</code></a></td>
+<td>yes</td>
+<td>Set the defocus in metres.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-defocus"><code>AutoScriptMicroscope_get_defocus</code></a></td>
+<td>no</td>
+<td>Read the defocus in metres.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-fov"><code>AutoScriptMicroscope_set_fov</code></a></td>
+<td>yes</td>
+<td>Set the STEM field of view for the next acquisition, in metres (switches to STEM if needed).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-fov"><code>AutoScriptMicroscope_get_fov</code></a></td>
+<td>no</td>
+<td>Read the STEM field of view in metres (null in TEM mode).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-image-shift"><code>AutoScriptMicroscope_set_image_shift</code></a></td>
+<td>yes</td>
+<td>Set the image shift to [x, y] in metres.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-image-shift"><code>AutoScriptMicroscope_get_image_shift</code></a></td>
+<td>no</td>
+<td>Get the image shift as [x, y] in metres.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-set-beam-tilt"><code>AutoScriptMicroscope_set_beam_tilt</code></a></td>
+<td>yes</td>
+<td>Set the beam tilt to [x, y] in radians.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-beam-tilt"><code>AutoScriptMicroscope_get_beam_tilt</code></a></td>
+<td>no</td>
+<td>Get the beam tilt as [x, y] in radians.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-get-stage"><code>AutoScriptMicroscope_get_stage</code></a></td>
+<td>no</td>
+<td>Get the stage position as [x, y, z, alpha, beta]: x, y, z in metres, tilts in degrees.</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-move-stage"><code>AutoScriptMicroscope_move_stage</code></a></td>
+<td>yes</td>
+<td>Move the stage to [x, y, z, alpha, beta], x/y/z in metres and tilts in degrees (absolute).</td>
+</tr>
+<tr>
+<td><a href="#tem-twin-autoscriptmicroscope-auto-focus"><code>AutoScriptMicroscope_auto_focus</code></a></td>
+<td>yes</td>
+<td>Run the microscope&#39;s autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode.</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-get-parameters"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_parameters">tem_twin · AutoScriptMicroscope_get_parameters</h3>
+<p>Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking,
+defocus (m), field of view (m, STEM), stage [x, y, z (m), alpha, beta (deg)] and the scan settings.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-set-scan-settings"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_scan_settings">tem_twin · AutoScriptMicroscope_set_scan_settings</h3>
+<p>Set the scan used by acquire_scanned_image (asyncroscopy&#39;s SCAN device: imsize, dwell_time, scan_region).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>imsize</code></td>
+<td>integer (≥ 16, ≤ 4096) or null</td>
+<td><code>null</code></td>
+<td>scan size in pixels</td>
+</tr>
+<tr>
+<td><code>dwell_time</code></td>
+<td>number (≤ 0.001) or null</td>
+<td><code>null</code></td>
+<td>dwell time per pixel in s</td>
+</tr>
+<tr>
+<td><code>scan_region</code></td>
+<td>list of number or null</td>
+<td><code>null</code></td>
+<td>[left, top, width, height], fractions of the field 0..1</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-acquire-scanned-image"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_acquire_scanned_image">tem_twin · AutoScriptMicroscope_acquire_scanned_image</h3>
+<p>Acquire a STEM image with the scanning detectors, using the scan settings (switches to STEM if needed).
+Returns its metadata and one picture per detector.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>detector_list</code></td>
+<td>list of <code>&quot;HAADF&quot;</code> | <code>&quot;BF&quot;</code> | <code>&quot;DF2&quot;</code> | <code>&quot;DF4&quot;</code> | <code>&quot;haadf&quot;</code> | <code>&quot;bf&quot;</code> | <code>&quot;df2&quot;</code> | <code>&quot;df4&quot;</code></td>
+<td><code>[&quot;haadf&quot;]</code></td>
+<td>scanning detectors; an empty list uses [&#39;haadf&#39;]</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-acquire-camera-image"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_acquire_camera_image">tem_twin · AutoScriptMicroscope_acquire_camera_image</h3>
+<p>Acquire a camera image (TEM mode). Returns its metadata and the picture.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>imsize</code></td>
+<td><code>512</code> | <code>1024</code> | <code>2048</code> | <code>4096</code></td>
+<td><code>1024</code></td>
+<td>image size in pixels</td>
+</tr>
+<tr>
+<td><code>exposure_time</code></td>
+<td>number (≤ 60)</td>
+<td><code>0.2</code></td>
+<td>exposure in s</td>
+</tr>
+<tr>
+<td><code>camera_detector</code></td>
+<td><code>&quot;BM-Ceta&quot;</code> | <code>&quot;Flucam&quot;</code></td>
+<td><code>&quot;BM-Ceta&quot;</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-place-beam"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_place_beam">tem_twin · AutoScriptMicroscope_place_beam</h3>
+<p>Set the resting (paused-scan) beam position, [0:1].</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>position</code></td>
+<td>list of number</td>
+<td>required</td>
+<td>[x, y], fractions of the scan field 0..1</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-set-column-valves"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_column_valves">tem_twin · AutoScriptMicroscope_set_column_valves</h3>
+<p>Open or close the column valves.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>state</code></td>
+<td><code>&quot;open&quot;</code> | <code>&quot;close&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-blank-beam"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_blank_beam">tem_twin · AutoScriptMicroscope_blank_beam</h3>
+<p>Blank the beam.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-unblank-beam"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_unblank_beam">tem_twin · AutoScriptMicroscope_unblank_beam</h3>
+<p>Unblank the beam.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-set-defocus"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_defocus">tem_twin · AutoScriptMicroscope_set_defocus</h3>
+<p>Set the defocus in metres.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>defocus</code></td>
+<td>number (≥ -0.0001, ≤ 0.0001)</td>
+<td>required</td>
+<td>defocus in m</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-get-defocus"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_defocus">tem_twin · AutoScriptMicroscope_get_defocus</h3>
+<p>Read the defocus in metres.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-set-fov"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_fov">tem_twin · AutoScriptMicroscope_set_fov</h3>
+<p>Set the STEM field of view for the next acquisition, in metres (switches to STEM if needed).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fov</code></td>
+<td>number (≤ 0.0002)</td>
+<td>required</td>
+<td>field of view in m</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-get-fov"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_fov">tem_twin · AutoScriptMicroscope_get_fov</h3>
+<p>Read the STEM field of view in metres (null in TEM mode).</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-set-image-shift"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_image_shift">tem_twin · AutoScriptMicroscope_set_image_shift</h3>
+<p>Set the image shift to [x, y] in metres.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shift</code></td>
+<td>list of number</td>
+<td>required</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-get-image-shift"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_image_shift">tem_twin · AutoScriptMicroscope_get_image_shift</h3>
+<p>Get the image shift as [x, y] in metres.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-set-beam-tilt"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_set_beam_tilt">tem_twin · AutoScriptMicroscope_set_beam_tilt</h3>
+<p>Set the beam tilt to [x, y] in radians.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tilt</code></td>
+<td>list of number</td>
+<td>required</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-get-beam-tilt"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_beam_tilt">tem_twin · AutoScriptMicroscope_get_beam_tilt</h3>
+<p>Get the beam tilt as [x, y] in radians.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-get-stage"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_get_stage">tem_twin · AutoScriptMicroscope_get_stage</h3>
+<p>Get the stage position as [x, y, z, alpha, beta]: x, y, z in metres, tilts in degrees.</p>
+<p>No arguments.</p>
+<p><a id="tem-twin-autoscriptmicroscope-move-stage"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_move_stage">tem_twin · AutoScriptMicroscope_move_stage</h3>
+<p>Move the stage to [x, y, z, alpha, beta], x/y/z in metres and tilts in degrees (absolute).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>position</code></td>
+<td>list of number</td>
+<td>required</td>
+<td>[x, y, z (m), alpha (deg), beta (deg)]</td>
+</tr>
+</tbody></table>
+<p><a id="tem-twin-autoscriptmicroscope-auto-focus"></a></p>
+<h3 id="tem_twin--autoscriptmicroscope_auto_focus">tem_twin · AutoScriptMicroscope_auto_focus</h3>
+<p>Run the microscope&#39;s autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode.</p>
+<p>No arguments.</p>
+<h2 id="sem_twin-15-tools"><code>sem_twin</code>: 15 tools</h2>
+<p>URL <code>http://127.0.0.1:8001/mcp</code>. Every tool goes through the SmartSEM EM API to the SEM twin (port 8300).</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Changes the microscope</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="#sem-twin-microscope-status"><code>microscope_status</code></a></td>
+<td>no</td>
+<td>Current state: vacuum, EHT, probe current, aperture, magnification, field width, WD, stigmators, aperture alignment, detector, brightness/contrast, scan speed, store resolution, stage and whether this is the twin.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-smartsem-get"><code>smartsem_get</code></a></td>
+<td>no</td>
+<td>Raw SmartSEM Get for any parameters: {name: value} (or an error code when the name is unknown).</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-list-parameters"><code>list_parameters</code></a></td>
+<td>no</td>
+<td>Every parameter and command the twin knows, with unit, access and whether the name is verified on real ZEISS SEMs (published code) - unverified names may differ on your SmartSEM version.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-acquire-image"><code>acquire_image</code></a></td>
+<td>no</td>
+<td>Acquire one frame the way SmartSEM scripts do (freeze at end of frame, Grab) and return it as a picture with its numbers (magnification, pixel size, detector, WD, EHT).</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-set-beam"><code>set_beam</code></a></td>
+<td>yes</td>
+<td>Change EHT, aperture, probe current, high-current mode, or switch the EHT on/off.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-set-imaging"><code>set_imaging</code></a></td>
+<td>yes</td>
+<td>Change magnification, focus, stigmators, aperture alignment, detector, brightness/contrast, scan speed or store resolution.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-move-stage"><code>move_stage</code></a></td>
+<td>yes</td>
+<td>Move the stage (absolute mm / degrees, or relative: x/y/z in µm, angles in degrees) and wait until it stops.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-auto-function"><code>auto_function</code></a></td>
+<td>yes</td>
+<td>Run a SmartSEM auto function and wait for it: CMD_AUTO_FOCUS_FINE / _COARSE, CMD_AUTO_STIG, CMD_FOCUS_STIG, or an image-based brightness/contrast.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-align"><code>align</code></a></td>
+<td>yes</td>
+<td>Image-based alignment with API calls only (sem_twin/autoalign.py): each step measures from scans (focus wobble for the aperture, stigmator wobble for the stigmator centring) and corrects only what is out of tolerance.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-smartsem-set"><code>smartsem_set</code></a></td>
+<td>yes</td>
+<td>Raw SmartSEM Set of a parameter listed by list_parameters (others are refused).</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-smartsem-execute"><code>smartsem_execute</code></a></td>
+<td>yes</td>
+<td>Raw SmartSEM Execute of a listed command (CMD_SCANRATE0..15, CMD_FREEZE_ALL, CMD_UNFREEZE_ALL, ...).</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-ground-truth"><code>ground_truth</code></a></td>
+<td>no</td>
+<td>Twin only: what an operator cannot see - true WD and defocus, hidden and residual astigmatism, aperture and stigmator misalignment, depth of field, drift, probe size and electrons per pixel of the last image.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-column-physics"><code>column_physics</code></a></td>
+<td>no</td>
+<td>Twin only: the column model now - convergence angle, probe-size contributions (source, diffraction, Cs, Cc), Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation.</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-new-misalignment"><code>new_misalignment</code></a></td>
+<td>yes</td>
+<td>Twin only: new hidden astigmatism, aperture and stigmator misalignment (a fresh exercise).</td>
+</tr>
+<tr>
+<td><a href="#sem-twin-go-to-stub"><code>go_to_stub</code></a></td>
+<td>yes</td>
+<td>Twin only: move to the centre of a specimen stub on the holder.</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-microscope-status"></a></p>
+<h3 id="sem_twin--microscope_status">sem_twin · microscope_status</h3>
+<p>Current state: vacuum, EHT, probe current, aperture, magnification, field width, WD, stigmators, aperture
+alignment, detector, brightness/contrast, scan speed, store resolution, stage and whether this is the twin.</p>
+<p>No arguments.</p>
+<p><a id="sem-twin-smartsem-get"></a></p>
+<h3 id="sem_twin--smartsem_get">sem_twin · smartsem_get</h3>
+<p>Raw SmartSEM Get for any parameters: {name: value} (or an error code when the name is unknown).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>names</code></td>
+<td>list of string</td>
+<td>required</td>
+<td>AP_* / DP_* parameter names, e.g. [&#39;AP_MAG&#39;,&#39;DP_FROZEN&#39;]</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-list-parameters"></a></p>
+<h3 id="sem_twin--list_parameters">sem_twin · list_parameters</h3>
+<p>Every parameter and command the twin knows, with unit, access and whether the name is verified on real ZEISS
+SEMs (published code) - unverified names may differ on your SmartSEM version.</p>
+<p>No arguments.</p>
+<p><a id="sem-twin-acquire-image"></a></p>
+<h3 id="sem_twin--acquire_image">sem_twin · acquire_image</h3>
+<p>Acquire one frame the way SmartSEM scripts do (freeze at end of frame, Grab) and return it as a picture with
+its numbers (magnification, pixel size, detector, WD, EHT). Use it to look at the specimen.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>scan_rate</code></td>
+<td>integer (≥ 0, ≤ 15) or null</td>
+<td><code>null</code></td>
+<td>SmartSEM scan speed (dwell doubles per step); default: current</td>
+</tr>
+<tr>
+<td><code>store</code></td>
+<td>integer (≥ 0, ≤ 6) or null</td>
+<td><code>1</code></td>
+<td>DP_IMAGE_STORE index: 0 1024x768, 1 512x384, 2 2048x1536; default 1</td>
+</tr>
+<tr>
+<td><code>fft</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>also return the power spectrum (log): reach of the signal and astigmatism</td>
+</tr>
+<tr>
+<td><code>save_path</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>optional file path on the server computer for the image (.tif/.png)</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-set-beam"></a></p>
+<h3 id="sem_twin--set_beam">sem_twin · set_beam</h3>
+<p>Change EHT, aperture, probe current, high-current mode, or switch the EHT on/off. Only given values change.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>eht_kv</code></td>
+<td>number (≥ 0.02, ≤ 30) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>aperture_index</code></td>
+<td>integer (≥ 0, ≤ 6) or null</td>
+<td><code>null</code></td>
+<td>GeminiSEM 500: 0 7.5, 1 10, 2 15, 3 20, 4 30, 5 60, 6 120 µm</td>
+</tr>
+<tr>
+<td><code>probe_current_pA</code></td>
+<td>number (≤ 20000) or null</td>
+<td><code>null</code></td>
+<td>limited by the aperture; read back</td>
+</tr>
+<tr>
+<td><code>high_current</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>eht_on</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td>true: CMD_BEAM_ON and wait for Beam On; false: EHT off</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-set-imaging"></a></p>
+<h3 id="sem_twin--set_imaging">sem_twin · set_imaging</h3>
+<p>Change magnification, focus, stigmators, aperture alignment, detector, brightness/contrast, scan speed or store
+resolution. Only given values change.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>magnification</code></td>
+<td>number (≥ 50, ≤ 2000000.0) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>wd_mm</code></td>
+<td>number (≥ 0, ≤ 50) or null</td>
+<td><code>null</code></td>
+<td>absolute focus (working distance)</td>
+</tr>
+<tr>
+<td><code>focus_change_um</code></td>
+<td>number (≥ -5000, ≤ 5000) or null</td>
+<td><code>null</code></td>
+<td>relative focus change</td>
+</tr>
+<tr>
+<td><code>stig_x</code></td>
+<td>number (≥ -100, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>stig_y</code></td>
+<td>number (≥ -100, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>aperture_align_x</code></td>
+<td>number (≥ -100, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>aperture_align_y</code></td>
+<td>number (≥ -100, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>detector</code></td>
+<td><code>&quot;InLens&quot;</code> | <code>&quot;SE2&quot;</code> | <code>&quot;ESB&quot;</code> | <code>&quot;AsB&quot;</code> | <code>&quot;STEM&quot;</code> or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>brightness</code></td>
+<td>number (≥ 0, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>contrast</code></td>
+<td>number (≥ 0, ≤ 100) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>scan_rate</code></td>
+<td>integer (≥ 0, ≤ 15) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>store</code></td>
+<td>integer (≥ 0, ≤ 6) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-move-stage"></a></p>
+<h3 id="sem_twin--move_stage">sem_twin · move_stage</h3>
+<p>Move the stage (absolute mm / degrees, or relative: x/y/z in µm, angles in degrees) and wait until it stops.
+Raising Z shortens the working distance; the twin refuses to come within 0.5 mm of the pole piece.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>x_mm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>y_mm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>z_mm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>tilt_deg</code></td>
+<td>number (≥ -4, ≤ 70) or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>rotation_deg</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>relative</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>true: values are changes (x/y/z in µm when relative)</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-auto-function"></a></p>
+<h3 id="sem_twin--auto_function">sem_twin · auto_function</h3>
+<p>Run a SmartSEM auto function and wait for it: CMD_AUTO_FOCUS_FINE / _COARSE, CMD_AUTO_STIG, CMD_FOCUS_STIG, or
+an image-based brightness/contrast. Needs structure in the centre of the field; astigmatism is only measurable
+at high magnification (&gt;= 20 kx).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>kind</code></td>
+<td><code>&quot;focus&quot;</code> | <code>&quot;focus_coarse&quot;</code> | <code>&quot;stig&quot;</code> | <code>&quot;focus_stig&quot;</code> | <code>&quot;brightness_contrast&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-align"></a></p>
+<h3 id="sem_twin--align">sem_twin · align</h3>
+<p>Image-based alignment with API calls only (sem_twin/autoalign.py): each step measures from scans (focus
+wobble for the aperture, stigmator wobble for the stigmator centring) and corrects only what is out of
+tolerance. Use 10-50 kx on a specimen with structure (tin balls).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>check_only</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>true: measure and report only</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>list of <code>&quot;focus&quot;</code> | <code>&quot;aperture&quot;</code> | <code>&quot;stig_centre&quot;</code> | <code>&quot;stig&quot;</code> | <code>&quot;bc&quot;</code> or null</td>
+<td><code>null</code></td>
+<td>default: focus, aperture, stig_centre, stig, focus, bc</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-smartsem-set"></a></p>
+<h3 id="sem_twin--smartsem_set">sem_twin · smartsem_set</h3>
+<p>Raw SmartSEM Set of a parameter listed by list_parameters (others are refused).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>string</td>
+<td>required</td>
+<td>number or text, as SmartSEM expects</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-smartsem-execute"></a></p>
+<h3 id="sem_twin--smartsem_execute">sem_twin · smartsem_execute</h3>
+<p>Raw SmartSEM Execute of a listed command (CMD_SCANRATE0..15, CMD_FREEZE_ALL, CMD_UNFREEZE_ALL, ...).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>command</code></td>
+<td>string</td>
+<td>required</td>
+<td></td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>required for CMD_VENT and CMD_EHT_OFF</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-ground-truth"></a></p>
+<h3 id="sem_twin--ground_truth">sem_twin · ground_truth</h3>
+<p>Twin only: what an operator cannot see - true WD and defocus, hidden and residual astigmatism, aperture and
+stigmator misalignment, depth of field, drift, probe size and electrons per pixel of the last image.</p>
+<p>No arguments.</p>
+<p><a id="sem-twin-column-physics"></a></p>
+<h3 id="sem_twin--column_physics">sem_twin · column_physics</h3>
+<p>Twin only: the column model now - convergence angle, probe-size contributions (source, diffraction, Cs, Cc),
+Cs/Cc at this WD, beam booster, current fraction through the aperture, astigmatism line-foci separation. With
+the emtwin column model also its ray-traced probe (condenser, angle, source image, current, Cs, Cc, d50), and
+with any argument the probe for those settings, computed without changing the twin.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>kv</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>high tension (kV) to evaluate; omit: the present one</td>
+</tr>
+<tr>
+<td><code>aperture</code></td>
+<td>integer or null</td>
+<td><code>null</code></td>
+<td>DP_APERTURE index to evaluate</td>
+</tr>
+<tr>
+<td><code>high_current</code></td>
+<td>boolean or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>probe_current_pA</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>probe current to evaluate (the condenser follows)</td>
+</tr>
+<tr>
+<td><code>condenser</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td>condenser excitation (AP_TWIN_CONDENSER units) instead</td>
+</tr>
+<tr>
+<td><code>wd_mm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>defocus_nm</code></td>
+<td>number or null</td>
+<td><code>null</code></td>
+<td></td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-new-misalignment"></a></p>
+<h3 id="sem_twin--new_misalignment">sem_twin · new_misalignment</h3>
+<p>Twin only: new hidden astigmatism, aperture and stigmator misalignment (a fresh exercise).</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>seed</code></td>
+<td>integer or null</td>
+<td><code>null</code></td>
+<td>omit for a random one</td>
+</tr>
+</tbody></table>
+<p><a id="sem-twin-go-to-stub"></a></p>
+<h3 id="sem_twin--go_to_stub">sem_twin · go_to_stub</h3>
+<p>Twin only: move to the centre of a specimen stub on the holder.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stub</code></td>
+<td><code>&quot;calibration_grid&quot;</code> | <code>&quot;tin_balls&quot;</code> | <code>&quot;gold_on_carbon&quot;</code> | <code>&quot;paper&quot;</code></td>
+<td>required</td>
+<td></td>
+</tr>
+</tbody></table>
+<a class="next" href="cookbook-reference-tem-api.html"><span>Next</span>TEM twin: AutoScript API</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

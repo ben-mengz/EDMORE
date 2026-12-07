@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ports, MCP and tool editor · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html" aria-current="page">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Ports, MCP and tool editor</h1><p>The app runs two digital twins, a TEM and an SEM. Each twin has its own MCP server, built into the app. The assistant
+uses both servers, and any other harness on this computer can use them too. Each twin can also be driven directly
+through its own API. This page lists every port, shows how to connect other programs, and explains how to edit the MCP tools.</p>
+<h2 id="ports">Ports</h2>
+<p>All ports listen on <code>127.0.0.1</code> only, so only programs on this computer can reach them. Change them in the control
+panel under <strong>Twins &amp; ports</strong>. Saving restarts the twins whose ports changed, and the assistant.</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>What</th>
+<th>Default</th>
+<th>Use it from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEM (Talos F200X)</td>
+<td>Direct API (AutoScript)</td>
+<td><code>7524</code></td>
+<td><code>TemMicroscopeClient().connect(&quot;127.0.0.1&quot;, 7524)</code></td>
+</tr>
+<tr>
+<td>TEM</td>
+<td>Python Workbench</td>
+<td><code>8780</code></td>
+<td>a browser: <code>http://127.0.0.1:8780/</code></td>
+</tr>
+<tr>
+<td>TEM</td>
+<td>MCP server</td>
+<td><code>8000</code></td>
+<td><code>http://127.0.0.1:8000/mcp</code> (streamable HTTP)</td>
+</tr>
+<tr>
+<td>SEM (GeminiSEM 500)</td>
+<td>Direct API (SmartSEM EM API)</td>
+<td><code>8300</code></td>
+<td><code>sem_twin.client.EmApiCtrl(&quot;127.0.0.1&quot;, 8300)</code></td>
+</tr>
+<tr>
+<td>SEM</td>
+<td>Twin page</td>
+<td><code>8310</code></td>
+<td>a browser: <code>http://127.0.0.1:8310/</code></td>
+</tr>
+<tr>
+<td>SEM</td>
+<td>Python Workbench</td>
+<td><code>8320</code></td>
+<td>a browser: <code>http://127.0.0.1:8320/</code></td>
+</tr>
+<tr>
+<td>SEM</td>
+<td>MCP server</td>
+<td><code>8001</code></td>
+<td><code>http://127.0.0.1:8001/mcp</code> (streamable HTTP)</td>
+</tr>
+<tr>
+<td></td>
+<td>Assistant (workspace)</td>
+<td><code>7480</code></td>
+<td>set under <strong>Settings</strong></td>
+</tr>
+</tbody></table>
+<p>The TEM twin&#39;s page is a view of the twin&#39;s Python engine: the app window (<strong>Open twin</strong>), and any browser at
+<code>http://127.0.0.1:8770/</code> (the TEM twin page port) or the Workbench&#39;s <code>/twin</code>, all show the same microscope.</p>
+<p>If a port is already taken by another program, the twin&#39;s card on <strong>Overview</strong> says so and names the port. Choose
+another one under <strong>Twins &amp; ports</strong>.</p>
+<h2 id="use-the-twins-from-another-harness">Use the twins from another harness</h2>
+<p>The MCP servers need no token. <strong>Twins &amp; ports</strong> shows these snippets with the ports you set, each with a <strong>Copy</strong>
+button.</p>
+<p>Claude Code:</p>
+<pre><code class="language-sh">claude mcp add --transport http tem_twin http://127.0.0.1:8000/mcp
+claude mcp add --transport http sem_twin http://127.0.0.1:8001/mcp
+</code></pre>
+<p>Cursor and other clients that take an <code>mcpServers</code> JSON config (Codex and Claude Desktop have their own ways to add an HTTP MCP server; give them the same two URLs):</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;tem_twin&quot;: { &quot;url&quot;: &quot;http://127.0.0.1:8000/mcp&quot; },
+    &quot;sem_twin&quot;: { &quot;url&quot;: &quot;http://127.0.0.1:8001/mcp&quot; }
+  }
+}
+</code></pre>
+<p>Python, with <a href="https://gofastmcp.com">fastmcp</a>:</p>
+<pre><code class="language-python">from fastmcp import Client
+async with Client(&quot;http://127.0.0.1:8000/mcp&quot;) as client:
+    print(await client.call_tool(&quot;microscope_status&quot;, {}))
+</code></pre>
+<p>The app must be running, with the twin started, for these to answer.</p>
+<h2 id="mcp-servers-in-the-assistant">MCP servers in the assistant</h2>
+<p>Control panel → <strong>MCP servers</strong> lists every server the assistant uses, each with its own on/off switch:</p>
+<ul>
+<li><code>tem_twin</code> and <code>sem_twin</code> are <strong>built in</strong>. They can be switched off, but their address follows the ports above.</li>
+<li><strong>+ Connect an MCP server</strong> adds your own: an HTTP URL, or a command the app starts (stdio) with its arguments.
+Your servers can be switched off or removed.</li>
+</ul>
+<p>Each change restarts the assistant. <strong>Check Connections</strong> shows what the assistant sees and how many tools each server
+offers. Tools appear to the model as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>, for example <code>mcp__tem_twin__acquire_image</code>.</p>
+<p>In the workspace, each conversation has its own <strong>MCP servers</strong> list in the left column, with a check box per server
+and its tool count. An unticked server is off for that conversation only: the assistant is told so, and a call to one
+of its tools is refused. New conversations start with every server on.</p>
+<p>The TEM server also offers asyncroscopy&#39;s tool names (<code>AutoScriptMicroscope_set_fov</code>, <code>_acquire_scanned_image</code>, ...);
+see <a href="cookbook-6-tango.html#the-tem-twins-asyncroscopy-tools">cookbook recipe 6</a>.</p>
+<h2 id="edit-the-mcp-tools">Edit the MCP tools</h2>
+<p>The tools each twin&#39;s MCP server gives the assistant (and other harnesses) are edited in that twin&#39;s Python Workbench,
+in its <strong>MCP tools</strong> tab. <strong>Edit MCP tools</strong> on a twin&#39;s card, or <strong>Edit the twins&#39; MCP tools</strong> on Overview, opens it.</p>
+<p><strong>Your Workbench functions as tools.</strong> In the Workbench&#39;s <strong>Functions</strong> view, tick <strong>Expose to MCP</strong> on a function.
+The MCP server offers it as a tool of its own, <code>wb_&lt;function id&gt;</code>, with the function&#39;s parameters and description,
+without a restart of the MCP server: it reads the Workbench functions again whenever a client lists or calls tools.
+The assistant reads a server&#39;s tools when it starts, so restart the assistant (control panel, <strong>Restart</strong>) to use a
+newly ticked function in chat; the Workbench says so under the tick. The ticks are kept
+in <code>mcp_tools.json</code> in the twin&#39;s functions folder (<code>workbench/tem</code>, <code>workbench/sem</code>); <code>@function(..., mcp=True)</code> in
+the code does the same.</p>
+<p><strong>The tool code.</strong> The <strong>MCP tools</strong> tab shows the Python code of the twin&#39;s MCP server, the twin&#39;s own
+<code>mcp_server.py</code>. Every function decorated with <code>@mcp.tool</code> is one tool, and its docstring is the description the
+model reads.</p>
+<ol>
+<li>Edit the code. <code>Ctrl+S</code> (<code>Cmd+S</code> on a Mac) or <strong>Save</strong> checks the syntax and saves your copy. The app then restarts
+that twin&#39;s MCP server, and the line above the code says whether it started (with the error when it did not). The
+twin and its simulation keep running.</li>
+<li>On the right, <strong>Tools the assistant gets</strong> lists the server&#39;s tools. Under <strong>Try a tool</strong>, pick one; the arguments
+box is filled from the tool&#39;s defaults. Change them and select <strong>Run</strong>. The call goes through the MCP server,
+exactly as the assistant would make it, so the twin really carries it out.</li>
+<li><strong>MCP server output</strong> shows the server&#39;s log, including your <code>print()</code> output.</li>
+</ol>
+<p>Your copy is saved in the app&#39;s data folder as <code>tools/tem_mcp_server.py</code> or <code>tools/sem_mcp_server.py</code>, and the MCP
+server uses it from then on, also after a restart or an app update. <strong>Use the twin&#39;s code</strong> deletes your copy.</p>
+<p>A new tool appears to the assistant after the restart that saving triggers, and to other harnesses the next time they
+list tools.</p>
+<p>An example, added above <code>microscope_status</code> in the TEM code:</p>
+<pre><code class="language-python">@mcp.tool
+def nudge_stage(dx_um: float = 1.0) -&gt; dict:
+    &quot;&quot;&quot;Move the stage in x by dx_um and report where it is.&quot;&quot;&quot;
+    from autoscript_tem_microscope_client.structures import StagePosition
+    with _lock, _quiet():
+        m = _scope()
+        before = m.specimen.stage.position.x
+        m.specimen.stage.relative_move(StagePosition(x=dx_um * 1e-6))
+        return {&quot;x_um_before&quot;: before * 1e6, &quot;x_um_after&quot;: m.specimen.stage.position.x * 1e6}
+</code></pre>
+<h2 id="your-own-python-scripts">Your own Python scripts</h2>
+<p><strong>Twins &amp; ports</strong> also shows <strong>Your own Python scripts</strong>: the full path of the app&#39;s Python, with a <strong>Copy</strong> button.
+That Python has the AutoScript TEM client, <code>sem_twin.client</code>, <code>fastmcp</code>, numpy, Pillow and OpenCV, so a script that
+drives either twin runs with it directly. On Windows, <strong>Copy</strong> adds
+PowerShell&#39;s <code>&amp;</code> in front of the quoted path, because PowerShell runs a quoted path only after it. See the
+<a href="cookbook-README.html">cookbook</a> for tested examples.</p>
+<h2 id="python-workbench">Python Workbench</h2>
+<p>Each twin also has a Python Workbench (<strong>Python Workbench</strong> on its card): every twin function as a Python script you
+can edit and run in the browser. Its <strong>MCP tools</strong> tab is where the MCP tools are edited (above), and <strong>Expose to MCP</strong>
+turns a Workbench function into a tool. The TEM MCP server can also run any Workbench function through its
+<code>list_workbench_functions</code> and <code>run_workbench_function</code> tools.</p>
+<p>Functions you make with <strong>New function</strong> are saved in the data folder (<code>workbench/tem</code>, <code>workbench/sem</code>) and kept
+across app updates. See the <a href="cookbook-5-workbench.html">Workbench recipe</a>.</p>
+<p>The Workbench runs any Python you give it, without a login, so keep its port on <code>127.0.0.1</code>.</p>
+<h2 id="how-it-is-built">How it is built</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ports, defaults and checks</td>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/ports.mjs"><code>desktop/ports.mjs</code></a></td>
+</tr>
+<tr>
+<td>One MCP server process per twin</td>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/twin-mcp.mjs"><code>desktop/twin-mcp.mjs</code></a>, launcher <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/runtime/twin_mcp.py"><code>desktop/runtime/twin_mcp.py</code></a></td>
+</tr>
+<tr>
+<td>MCP tools tab and Expose to MCP</td>
+<td><code>workbench/mcp_tools.py</code> in <a href="https://github.com/ben-mengz/EDMORE/blob/main/vendor/talos-twin/tem_twin3/workbench/mcp_tools.py"><code>tem_twin3</code></a> and <a href="https://github.com/ben-mengz/EDMORE/blob/main/vendor/sem-twin/sem_twin/workbench/mcp_tools.py"><code>sem_twin</code></a>; the app restarts the MCP server after a save (<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/mcp-tools-watch.mjs"><code>desktop/mcp-tools-watch.mjs</code></a>, <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/tool-editor.mjs"><code>desktop/tool-editor.mjs</code></a>)</td>
+</tr>
+<tr>
+<td>Built-in servers in the assistant</td>
+<td><code>builtinMcpRows</code> and <code>pluginPatch</code> in <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/plugins.mjs"><code>desktop/plugins.mjs</code></a></td>
+</tr>
+</tbody></table>
+<p><code>twin_mcp.py</code> loads your edited copy as <code>&lt;package&gt;.mcp_server</code>, so its relative imports work as in the original.</p>
+<a class="next" href="cookbook-README.html"><span>Next</span>Overview</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

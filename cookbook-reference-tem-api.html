@@ -1,0 +1,2863 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEM twin: AutoScript API · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html" aria-current="page">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>TEM twin: AutoScript API</h1><p>The TEM twin&#39;s server on port <code>7524</code> answers every call of the Thermo Fisher AutoScript TEM client 1.17, so any AutoScript script runs against it (<code>TemMicroscopeClient().connect(&quot;127.0.0.1&quot;, 7524)</code>). This page lists every object and member, generated from the client and from the twin&#39;s call table (<code>tem_twin3/catalog.py</code>, <code>tem_twin3/handlers.py</code>). How to start: <a href="cookbook-1-digital-twins.html">recipe 1</a>.</p>
+<p><strong>On the twin</strong> tells you what happens:</p>
+<ul>
+<li><strong>simulated</strong>: the twin models it. The column, the image and the other readings respond.</li>
+<li><strong>kept, no effect</strong>: the twin remembers the value you set and gives it back, with the right type, but nothing in the simulation changes (for example the energy filter, EDS or the cooler).</li>
+<li><strong>default value</strong>: a reading the twin does not model. It returns a value of the right type.</li>
+<li><strong>accepted, no effect</strong>: the call works and returns a value of the right type, and nothing happens.</li>
+</ul>
+<p>210 of 319 members are simulated. Members are listed by their Python names; <code>m</code> is the connected <code>TemMicroscopeClient</code>. <em>Objects</em> sections are the objects that calls return, for example <code>m.detectors.get_camera_detector(CameraType.BM_CETA)</code>.</p>
+<p>STEM and EDS (both microscopes) use the Talos F200X values and are not calibrated against a real microscope: the calls work and return simulated data, but probe size, current, counts and the image scale are not those of the real instruments.</p>
+<h2 id="refused-like-on-the-real-instrument">Refused like on the real instrument</h2>
+<p>The instrument profile (Control panel → <strong>Overview</strong>, TEM card → <strong>Microscope</strong>: Titan 300 by default, or Talos F200X) makes the server refuse what that microscope&#39;s server refuses, with the same <code>ApplicationServerException</code> text. From <code>tem_twin3/server_profile.py</code>:</p>
+<ul>
+<li>Two condenser lenses (Talos): <code>optics.beam_diameter</code> and <code>optics.illumination_mode</code> are refused; the beam size follows <code>optics.intensity</code>.</li>
+<li><code>optics.convergence_angle</code> is refused outside STEM where the profile says so.</li>
+<li>The licence profile <code>real_talos</code> refuses <code>optics.alignments.*</code>, <code>auto_functions.run_beam_centering</code> and <code>run_aperture_centering</code> (no JPD licence). The default profile <code>open</code> allows them, and they correct the simulated misalignment.</li>
+<li><code>configuration.get_value</code> accepts only the twin&#39;s own <code>twin.*</code> keys.</li>
+<li>Fixed (not retractable) apertures refuse <code>retract()</code>; a single-tilt holder has no beta axis.</li>
+</ul>
+<h2 id="twin-only-calls">Twin-only calls</h2>
+<p>Not on the microscope. Remove them before you run a script on the real instrument.</p>
+<p><code>m.service.simulator</code>: <code>set_accelerator_off</code>, <code>set_accelerator_on</code>, <code>set_specimen_holder</code>.</p>
+<p><code>m.service.autoscript.server.configuration.get_value(key)</code>: Twin extras through AutoScript&#39;s configuration call (for benchmarking and ML): &quot;twin.metrics&quot; -&gt; hidden misalignments as JSON; &quot;twin.randomize=<seed>&quot; -&gt; new misaligned column; &quot;twin.sample[=<json>|default]&quot; -&gt; read or replace the specimen; &quot;twin.column[=<json>]&quot; -&gt; free lens control of a hidden as-built column (column_mode.py).</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>twin.msample</code></td>
+<td>multiscale specimens</td>
+</tr>
+<tr>
+<td><code>twin.mexamples</code></td>
+<td>multiscale specimens</td>
+</tr>
+<tr>
+<td><code>twin.mtruth</code></td>
+<td>multiscale specimens</td>
+</tr>
+<tr>
+<td><code>twin.mdescribe</code></td>
+<td>multiscale specimens</td>
+</tr>
+<tr>
+<td><code>twin.classmap</code></td>
+<td>&quot;twin.classmap[=<n>]&quot;: ground-truth region labels of the view (base64 uint8, n×n)</td>
+</tr>
+<tr>
+<td><code>twin.metrics</code></td>
+<td>the hidden misalignments, as JSON (what an alignment should drive to zero)</td>
+</tr>
+<tr>
+<td><code>twin.column</code></td>
+<td>free lens control of a hidden as-built column (column_mode.py)</td>
+</tr>
+<tr>
+<td><code>twin.sample</code></td>
+<td>&quot;twin.sample&quot; -&gt; current sample; &quot;twin.sample=<json>|default&quot; -&gt; replace it</td>
+</tr>
+<tr>
+<td><code>twin.vacuum</code></td>
+<td>gauges (Pa), state, airlock, valves</td>
+</tr>
+<tr>
+<td><code>twin.holdertype</code></td>
+<td>&quot;twin.holdertype=DoubleTilt|SingleTilt&quot;: which holder is loaded</td>
+</tr>
+<tr>
+<td><code>twin.holder=</code></td>
+<td>&quot;twin.holder=in|out&quot;: specimen holder through the airlock</td>
+</tr>
+<tr>
+<td><code>twin.normalize</code></td>
+<td>lens normalisation: clears the hysteresis offsets</td>
+</tr>
+<tr>
+<td><code>twin.fullsim</code></td>
+<td>optional full simulation with emtwin (Runge-Kutta ray tracing, rays -&gt; wave, abTEM, NeXus file): &quot;twin.fullsim?&quot; -&gt; available or not; &quot;twin.fullsim[=tem|diffraction|stem][,<camera size>]&quot; -&gt; run on the current state (mode: the twin&#39;s own if omitted); returns file, image (.npy), seconds, applied state</td>
+</tr>
+<tr>
+<td><code>twin.fullsim?</code></td>
+<td>whether the optional full simulation (emtwin) is available</td>
+</tr>
+<tr>
+<td><code>twin.camera</code></td>
+<td>&quot;twin.camera&quot; -&gt; BM-Ceta model and settings; &quot;twin.camera=<json>&quot; -&gt; change the model (counts_per_e, full_well, read_noise, bias, dqe0, mtf_f0, gain_sigma, enabled) or the page settings (frames, correction)</td>
+</tr>
+<tr>
+<td><code>twin.exitwave</code></td>
+<td>exit-wave library: list / compute / import / use / image</td>
+</tr>
+<tr>
+<td><code>twin.calibration</code></td>
+<td>the calibration to the real instrument: every value with its source</td>
+</tr>
+<tr>
+<td><code>twin.scenario</code></td>
+<td>&quot;twin.scenario={&quot;beam_offset_nm&quot;: {&quot;<mag>&quot;: [x, y]}}&quot; (replays)</td>
+</tr>
+<tr>
+<td><code>twin.instrument</code></td>
+<td>instrument profile: name, operation modes, high tension, detectors</td>
+</tr>
+<tr>
+<td><code>twin.cif</code></td>
+<td>&quot;twin.cif={&quot;path&quot;|&quot;text&quot;: ..., &quot;form&quot;, &quot;zone&quot;, ...}&quot; -&gt; load a CIF crystal</td>
+</tr>
+<tr>
+<td><code>twin.simulate</code></td>
+<td>&quot;twin.simulate={&quot;mode&quot;, &quot;engine&quot;, &quot;thickness_nm&quot;, ...}&quot; -&gt; images (base64 float32)</td>
+</tr>
+<tr>
+<td><code>twin.truth</code></td>
+<td>ground-truth labels of the current view: {&quot;kind&quot;: &quot;tem&quot;|&quot;stem&quot;, &quot;n&quot;, &quot;frac&quot;}</td>
+</tr>
+<tr>
+<td><code>twin.state</code></td>
+<td>&quot;twin.state={...}&quot;: change twin-only settings, e.g. {&quot;drift&quot;: false}</td>
+</tr>
+<tr>
+<td><code>twin.randomize</code></td>
+<td>&quot;twin.randomize[=<seed>]&quot;: a new, randomly misaligned column (reproducible with a seed)</td>
+</tr>
+</tbody></table>
+<h2 id="every-object-and-member">Every object and member</h2>
+<h3 id="macquisition"><code>m.acquisition</code></h3>
+<p>Server object <code>Acquisition</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>acquire_stem_image(scanning_detector, size, dwell_time)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires an image using a scanning detector.</td>
+</tr>
+<tr>
+<td><code>acquire_stem_images(scanning_detectors, size, dwell_time)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires images using multiple scanning detectors.</td>
+</tr>
+<tr>
+<td><code>start_acquire_stem_images_advanced(settings, continuous_settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Starts non-blocking STEM acquisition with advanced settings using specified detectors or segments.</td>
+</tr>
+<tr>
+<td><code>acquire_stem_segment_images(detector_segments, size, dwell_time)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires images from scanning detector segments.</td>
+</tr>
+<tr>
+<td><code>acquire_stem_images_advanced(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires images with advanced settings using specified detectors or segments.</td>
+</tr>
+<tr>
+<td><code>acquire_stem_data(camera_detector, size, dwell_time)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Triggers a scan task with a given scan synchronizable camera without returning the data.</td>
+</tr>
+<tr>
+<td><code>acquire_stem_data_advanced(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Triggers a scan task without returning the data.</td>
+</tr>
+<tr>
+<td><code>acquire_camera_image(camera_detector, size, exposure_time)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires an image from a camera.</td>
+</tr>
+<tr>
+<td><code>acquire_camera_image_advanced(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires an image from a camera with advanced settings.</td>
+</tr>
+<tr>
+<td><code>acquire_camera_series(camera_detector, size, exposure_time, length)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires a series of images from a camera.</td>
+</tr>
+<tr>
+<td><code>acquire_camera_series_advanced(settings, length)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires a series of images from a camera with advanced settings.</td>
+</tr>
+<tr>
+<td><code>acquire_camera_dose_fractions(camera_detector, exposure_time)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Runs offloading dose fraction camera acquisition without returning the data.</td>
+</tr>
+<tr>
+<td><code>continuous_stem_acquisitions</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns a list of all started non-blocking STEM acquisitions.</td>
+</tr>
+</tbody></table>
+<h3 id="manalysis"><code>m.analysis</code></h3>
+<p>Server object <code>Analysis</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>spectrum_image_history</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns a list of previously acquired spectrum images.</td>
+</tr>
+</tbody></table>
+<h3 id="manalysiseds"><code>m.analysis.eds</code></h3>
+<p>Server object <code>Analysis.Eds</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>acquire_spectrum(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires a single EDS spectrum.</td>
+</tr>
+<tr>
+<td><code>acquire_spectrum_image(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires EDS spectrum image.</td>
+</tr>
+<tr>
+<td><code>acquire_spectrum_image_internal(settings, settings_internal)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires EDS spectrum image with internal only settings.</td>
+</tr>
+</tbody></table>
+<h3 id="manalysiseels"><code>m.analysis.eels</code></h3>
+<p>Server object <code>Analysis.Eels</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>acquire_spectra(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires single or multiple EELS spectra.</td>
+</tr>
+<tr>
+<td><code>acquire_spectrum_image(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Acquires EELS spectrum image.</td>
+</tr>
+</tbody></table>
+<h3 id="mauto_functions"><code>m.auto_functions</code></h3>
+<p>Server object <code>AutoFunctions</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>run_beam_tilt_auto_focus(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs a routine to automatically focus using the beam tilt method. Available only in TEM mode.</td>
+</tr>
+<tr>
+<td><code>run_stem_auto_focus(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs a routine to automatically focus in STEM optical mode.</td>
+</tr>
+<tr>
+<td><code>run_objective_auto_stigmator(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Performs automatic defocus and objective astigmatism correction. Available only in TEM mode.</td>
+</tr>
+<tr>
+<td><code>run_auto_coma_correction(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Performs automatic coma correction. Available only in TEM mode.</td>
+</tr>
+<tr>
+<td><code>run_opti_stem(settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs OptiStem corrections with the specified parameters. Only available in STEM mode.</td>
+</tr>
+<tr>
+<td><code>run_image_corrector_auto_tuning(settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Run image corrector tuning with the specified parameters.</td>
+</tr>
+<tr>
+<td><code>run_probe_corrector_auto_tuning(settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Run probe corrector tuning with the specified parameters.</td>
+</tr>
+<tr>
+<td><code>run_beam_centering(settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs the beam centering routine with the specified settings.</td>
+</tr>
+<tr>
+<td><code>run_aperture_centering(settings)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs the aperture centering routine with the specified parameters.</td>
+</tr>
+<tr>
+<td><code>run_rotation_center_alignment(settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Runs the rotation center alignment routine with the specified settings.</td>
+</tr>
+</tbody></table>
+<h3 id="mdetectors"><code>m.detectors</code></h3>
+<p>Server object <code>Detectors</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_scanning_detector(detector_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves a scanning detector by name.</td>
+</tr>
+<tr>
+<td><code>get_camera_detector(detector_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves a camera detector by name.</td>
+</tr>
+<tr>
+<td><code>get_eds_detector(detector_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves an EDS detector by name.</td>
+</tr>
+<tr>
+<td><code>get_eels_detector(detector_name)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retrieves an EELS detector by name.</td>
+</tr>
+<tr>
+<td><code>scanning_detectors</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the list of available scanning detectors on the microscope. Uses values from DetectorType.</td>
+</tr>
+<tr>
+<td><code>camera_detectors</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the list of available camera detectors on the microscope. Uses values from CameraType.</td>
+</tr>
+<tr>
+<td><code>eds_detectors</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the list of available EDS detectors on the microscope. Uses values from EdsDetectorType.</td>
+</tr>
+<tr>
+<td><code>eels_detectors</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the list of available EELS detectors on the microscope. Uses values from EelsDetectorType.</td>
+</tr>
+</tbody></table>
+<h3 id="mdetectorsscreen"><code>m.detectors.screen</code></h3>
+<p>Server object <code>Detectors.Screen</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts the main screen.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts the main screen.</td>
+</tr>
+<tr>
+<td><code>measure_current()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Measures the beam current detected on the main screen.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The position of the screen. Maps to ScreenPosition enumeration.</td>
+</tr>
+</tbody></table>
+<h3 id="moptics"><code>m.optics</code></h3>
+<p>Server object <code>Optics</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>set_projector(label)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Sets the projector to magnification or camera length using information encoded in a text label.</td>
+</tr>
+<tr>
+<td><code>blank()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Blanks the beam. When blanked, the sample is not exposed to the beam. [The method is deprecated and will be removed in version 1.21]</td>
+</tr>
+<tr>
+<td><code>unblank()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Unblanks the beam. When unblanked, the sample is exposed to the beam. [The method is deprecated and will be removed in version 1.21]</td>
+</tr>
+<tr>
+<td><code>reset_defocus()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>[The method is deprecated and will be removed in version 1.17]</td>
+</tr>
+<tr>
+<td><code>optical_mode</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The optical mode of the microscope. Maps to OpticalMode enumeration.</td>
+</tr>
+<tr>
+<td><code>is_eftem_on</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The EFTEM (Energy Filtered TEM) mode.</td>
+</tr>
+<tr>
+<td><code>projector_mode</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The mode of the projector. Maps to ProjectorMode enumeration.</td>
+</tr>
+<tr>
+<td><code>objective_lens_mode</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The objective lens mode. Maps to enumeration ObjectiveLensMode.</td>
+</tr>
+<tr>
+<td><code>is_xl_mode_on</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The X Lens mode.</td>
+</tr>
+<tr>
+<td><code>is_holography_mode_on</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The holography mode.</td>
+</tr>
+<tr>
+<td><code>scan_field_of_view</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The field of view of the scan in meters. Applicable only in STEM mode.</td>
+</tr>
+<tr>
+<td><code>scan_rotation</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The rotation of the scan in radians. Applicable only in STEM mode.</td>
+</tr>
+<tr>
+<td><code>is_accelerator_on</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true if the high voltage accelerator is on. [The property is deprecated and will be removed in version 1.21]</td>
+</tr>
+<tr>
+<td><code>is_beam_blanked</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true when the beam blanker is active. [The property is deprecated and will be removed in version 1.21]</td>
+</tr>
+<tr>
+<td><code>illumination_mode</code></td>
+<td>read / write</td>
+<td>simulated (read)</td>
+<td>The illumination mode of the condenser system. Maps to IlluminationMode enumeration. Only available on systems with three condenser lenses.</td>
+</tr>
+<tr>
+<td><code>convergence_angle</code></td>
+<td>read / write</td>
+<td>simulated (read)</td>
+<td>The beam convergence angle in radians. Setting the value is only available on systems with three condenser lenses.</td>
+</tr>
+<tr>
+<td><code>probe_mode</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The probe mode of the condenser system. Maps to ProbeMode enumeration.</td>
+</tr>
+<tr>
+<td><code>beam_diameter</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The beam diameter in meters. Only available on systems with three condenser lenses.</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Focus value of the main imaging lens (in meters). [The property is deprecated and will be removed in version 1.17]</td>
+</tr>
+<tr>
+<td><code>defocus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Defocus value is focus with an offset (in meters). [The property is deprecated and will be removed in version 1.17]</td>
+</tr>
+<tr>
+<td><code>paused_scan_beam_position</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The position of the beam in the full scan area when the scan is paused. Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>intensity</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Intensity value (not available in STEM mode).</td>
+</tr>
+<tr>
+<td><code>spot_size_index</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Index of currently selected spot size.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsacceleration_voltage"><code>m.optics.acceleration_voltage</code></h3>
+<p>Server object <code>Optics.AccelerationVoltage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Value of the acceleration voltage in volts. [The property is deprecated and will be removed in version 1.21]</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The limits of the acceleration_voltage in volts. [The property is deprecated and will be removed in version 1.21]</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsalignments"><code>m.optics.alignments</code></h3>
+<p>Server object <code>Optics.Alignments</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>read_parameter(parameter)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves the alignment parameter by its identifier for the current optical mode.</td>
+</tr>
+<tr>
+<td><code>read_parameter_list(parameter)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retrieves a collection of alignment parameters by their identifier for the current optical mode.</td>
+</tr>
+<tr>
+<td><code>write_parameter(parameter, value)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Writes the alignment parameter by its identifier for the current optical mode.</td>
+</tr>
+<tr>
+<td><code>write_parameter_list(parameter, values)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Writes a collection of alignment parameters by their identifier for the current optical mode.</td>
+</tr>
+<tr>
+<td><code>get_available_parameters()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves available alignment parameters.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsaperture_mechanisms"><code>m.optics.aperture_mechanisms</code></h3>
+<p>Server object <code>Optics.ApertureMechanisms</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_mechanism(mechanism_type)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves an aperture mechanism by its id.</td>
+</tr>
+<tr>
+<td><code>get_available()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves a list of IDs of currently available aperture mechanisms. Uses values from ApertureMechanismType.</td>
+</tr>
+<tr>
+<td><code>C1</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The Condenser 1 aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>C2</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The Condenser 2 aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>C3</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The Condenser 3 aperture mechanism (if present).</td>
+</tr>
+<tr>
+<td><code>objective</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The Objective aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>SA</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The Selected Area aperture mechanism.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsaperture_mechanismsbi_prisms"><code>m.optics.aperture_mechanisms.bi_prisms</code></h3>
+<p>Server object <code>Optics.ApertureMechanisms.BiPrisms</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_available_bi_prisms()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retrieves a list of names of currently available bi-prisms. Uses values from ApertureMechanismType.</td>
+</tr>
+<tr>
+<td><code>get_bi_prism(bi_prism_name)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retrieves a bi-prisms by its name. Uses values from ApertureMechanismType.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsbeam_stopper"><code>m.optics.beam_stopper</code></h3>
+<p>Server object <code>Optics.BeamStopper</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts the beam stopper.</td>
+</tr>
+<tr>
+<td><code>half_insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Partially inserts the beam stopper.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts the beam stopper.</td>
+</tr>
+<tr>
+<td><code>insertion_state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the insertion state of the beam stopper. Maps to BeamStopperInsertionState enumeration.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsblanker"><code>m.optics.blanker</code></h3>
+<p>Server object <code>Optics.Blanker</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>blank()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Blanks the beam. When blanked, the sample is not exposed to the beam.</td>
+</tr>
+<tr>
+<td><code>unblank()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Unblanks the beam. When unblanked, the sample is exposed to the beam.</td>
+</tr>
+<tr>
+<td><code>is_beam_blanked</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true when the beam blanker is active.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsblankerauto_beam_blankmode"><code>m.optics.blanker.auto_beam_blank.mode</code></h3>
+<p>Server object <code>Optics.Blanker.AutoBeamBlank.Mode</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>reset_to_default()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Resets the Auto Beam Blank mode to its default value. From TEM server version 7.28 onwards, this function is not doing anything. [The method is deprecated and will be removed in version 1.23]</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the current Auto Beam Blank mode. Maps to values of the AutoBeamBlankMode enumeration.</td>
+</tr>
+<tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns a list of supported Auto Beam Blank modes. Maps to values of the AutoBeamBlankMode enumeration.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsblankerbeam_modulator"><code>m.optics.blanker.beam_modulator</code></h3>
+<p>Server object <code>Optics.Blanker.BeamModulator</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>start_modulation(duty_cycle=None, frequency=None)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Starts the beam modulation.</td>
+</tr>
+<tr>
+<td><code>stop_modulation()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Aborts beam modulation.</td>
+</tr>
+<tr>
+<td><code>is_modulation_on</code></td>
+<td>read</td>
+<td>default value</td>
+<td>True when pulse width modulation is running.</td>
+</tr>
+<tr>
+<td><code>duty_cycle</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>A fraction of one period in which a signal is active. Ranges between values larger than 0 but less than 1.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsblankerbeam_modulatorfrequency"><code>m.optics.blanker.beam_modulator.frequency</code></h3>
+<p>Server object <code>Optics.Blanker.BeamModulator.Frequency</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The frequency of the modulation in Hz.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The permissible frequency range of the modulation in Hz.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticscamera_length"><code>m.optics.camera_length</code></h3>
+<p>Server object <code>Optics.CameraLength</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>increase(steps)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Increases the camera length by steps (may be negative, will be clipped if necessary).</td>
+</tr>
+<tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the full collection of camera lengths for the current optical state.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The current camera length. Accepts values from available_values property.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsdeflectors"><code>m.optics.deflectors</code></h3>
+<p>Server object <code>Optics.Deflectors</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_deflector_value(type)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves the excitation of a DeflectorType if it is supported. The value&#39;s unit is dependent on the deflector type.</td>
+</tr>
+<tr>
+<td><code>set_deflector_value(type, value)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Sets the excitation of a DeflectorType to a given value.</td>
+</tr>
+<tr>
+<td><code>get_available_deflectors()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Lists all available deflector types.</td>
+</tr>
+<tr>
+<td><code>gun_tilt</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The tilt beam in the gun as a unitless 2D vector (x, y). Ranges from -1 to +1 for both x and y.</td>
+</tr>
+<tr>
+<td><code>gun_shift</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The shift of the beam as a unitless 2D vector (x, y). Ranges from -1 to +1 for both x and y.</td>
+</tr>
+<tr>
+<td><code>beam_shift</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The shift of the beam as a 2D vector in meters (x, y).</td>
+</tr>
+<tr>
+<td><code>beam_tilt</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The tilt of the beam as a unitless 2D vector (x, y). Ranges from -1 to +1 for both x and y.</td>
+</tr>
+<tr>
+<td><code>image_tilt</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The tilt of the image as a 2D vector in radians (x, y), equivalent to diffraction shift.</td>
+</tr>
+<tr>
+<td><code>image_shift</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The shift of the image as a 2D vector in meters (x, y).</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsdeflectors_raw"><code>m.optics.deflectors_raw</code></h3>
+<p>Server object <code>Optics.DeflectorsRaw</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>beam_lower</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Lower beam deflector output value as a 2D vector in optical units (x, y). Range: -1 to +1 for both x and y.</td>
+</tr>
+<tr>
+<td><code>beam_upper</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Upper beam deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>gun_lower</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Lower gun deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>gun_upper</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Upper gun deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>image_lower</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Lower image deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>image_upper</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Upper image deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>x_lower</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Lower X deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+<tr>
+<td><code>x_upper</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Upper X deflector output as a 2D vector in optical units (x, y). Range: -1 to +1 for x and y.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filterapertures"><code>m.optics.energy_filter.apertures</code></h3>
+<p>Server object <code>Optics.EnergyFilter.Apertures</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns a list of supported apertures.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the selected aperture.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filterenergy_shift"><code>m.optics.energy_filter.energy_shift</code></h3>
+<p>Server object <code>Optics.EnergyFilter.EnergyShift</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the value in eV.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns range in eV.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filterhigh_tension_offset"><code>m.optics.energy_filter.high_tension_offset</code></h3>
+<p>Server object <code>Optics.EnergyFilter.HighTensionOffset</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the value in eV.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns range in eV.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filtermode"><code>m.optics.energy_filter.mode</code></h3>
+<p>Server object <code>Optics.EnergyFilter.Mode</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>prepare_mode(value)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Sets the current mode of the energy filter and prepares internal state for best quality data. Uses values from EnergyFilterMode enumeration.</td>
+</tr>
+<tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns a list of supported energy filter modes. Uses values from EnergyFilterMode enumeration.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the current mode of the energy filter. Uses values from EnergyFilterMode enumeration. Prefer using prepare_mode unless your use case requires skipping the internal state setup.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filterslit"><code>m.optics.energy_filter.slit</code></h3>
+<p>Server object <code>Optics.EnergyFilter.Slit</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Inserts the slit and enables the filtering.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retracts the slit and disables the filtering.</td>
+</tr>
+<tr>
+<td><code>is_inserted</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns true if the slit is inserted.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsenergy_filterslitwidth"><code>m.optics.energy_filter.slit.width</code></h3>
+<p>Server object <code>Optics.EnergyFilter.Slit.Width</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets/sets the value in eV.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns range in eV.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsfocusingstemintensity"><code>m.optics.focusing.stem.intensity</code></h3>
+<p>Server object <code>Optics.Focusing.Stem.Intensity</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>reset_defocus()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Resets condenser defocus to 0 (and does not change condenser focus).</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Focus value of the condenser lens (in meters).</td>
+</tr>
+<tr>
+<td><code>defocus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Defocus value - offset from the condenser focus value (in meters).</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsfocusingstemobjective"><code>m.optics.focusing.stem.objective</code></h3>
+<p>Server object <code>Optics.Focusing.Stem.Objective</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>reset_defocus()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Resets objective defocus to 0 (and does not change objective focus).</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Focus value of the objective lens (in meters).</td>
+</tr>
+<tr>
+<td><code>defocus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Defocus value - offset from the objective focus value (in meters).</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsfocusingtem"><code>m.optics.focusing.tem</code></h3>
+<p>Server object <code>Optics.Focusing.Tem</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>reset_defocus()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Resets defocus to 0 (and does not change focus).</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Focus value of the main imaging lens (in meters).</td>
+</tr>
+<tr>
+<td><code>defocus</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Defocus value - focus with an offset (in meters).</td>
+</tr>
+</tbody></table>
+<h3 id="mopticslenses"><code>m.optics.lenses</code></h3>
+<p>Server object <code>Optics.Lenses</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_available()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns the list of available lenses on the microscope. Uses values from LensType.</td>
+</tr>
+<tr>
+<td><code>get_lens(lens_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retrieves a lens by name.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticslensesalignments"><code>m.optics.lenses.alignments</code></h3>
+<p>Server object <code>Optics.Lenses.Alignments</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>x</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The X lens alignment.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsmagnification"><code>m.optics.magnification</code></h3>
+<p>Server object <code>Optics.Magnification</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>increase(steps)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Increases the magnification by steps (may be negative, will be clipped if necessary).</td>
+</tr>
+<tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the full collection of magnifications for the current optical state.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The current magnification. Accepts values from available_values property.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsmonochromator"><code>m.optics.monochromator</code></h3>
+<p>Server object <code>Optics.Monochromator</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shift</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The shift of the monochromator as a 2D vector in scaled units (x, y).</td>
+</tr>
+<tr>
+<td><code>focus</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The focus of the monochromator in volts.</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsstigmators"><code>m.optics.stigmators</code></h3>
+<p>Server object <code>Optics.Stigmators</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>objective_stigmator</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The objective stigmator value as a 2D vector in optical units (x, y). The maximum value range for both x and y is influenced by optical conditions and approaches (-1, +1).</td>
+</tr>
+<tr>
+<td><code>diffraction_stigmator</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The diffraction stigmator value as a 2D vector in optical units (x, y). The maximum value range for both x and y is influenced by optical conditions and approaches (-1, +1).</td>
+</tr>
+<tr>
+<td><code>condenser_stigmator</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The condenser stigmator value as a 2D vector in optical units (x, y). The maximum value range for both x and y is influenced by optical conditions and approaches (-1, +1).</td>
+</tr>
+<tr>
+<td><code>gun_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The gun stigmator value as a 2D vector in optical units (x, y). The maximum value range for both x and y is influenced by optical conditions and approaches (-1, +1).</td>
+</tr>
+</tbody></table>
+<h3 id="mopticsstigmators_raw"><code>m.optics.stigmators_raw</code></h3>
+<p>Server object <code>Optics.StigmatorsRaw</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>objective_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The objective stigmator as a 2D vector in optical units (x, y). Value ranges from -1 to +1 for both x and y, but may vary on some systems.</td>
+</tr>
+<tr>
+<td><code>condenser_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The condenser stigmator value as a 2D vector in optical units (x, y). Value ranges from -1 to +1 for both x and y, but may vary on some systems.</td>
+</tr>
+<tr>
+<td><code>diffraction_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The diffraction stigmator value as a 2D vector in optical units (x, y). Value ranges from -1 to +1 for both x and y, but may vary on some systems.</td>
+</tr>
+<tr>
+<td><code>gun_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The gun stigmator value as a 2D vector in optical units (x, y). Value ranges from -1 to +1 for both x and y, but may vary on some systems.</td>
+</tr>
+<tr>
+<td><code>x_stigmator</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The x stigmator value as a 2D vector in optical units (x, y). Value ranges from -1 to +1 for both x and y, but may vary on some systems.</td>
+</tr>
+</tbody></table>
+<h3 id="mserviceautoscriptserver"><code>m.service.autoscript.server</code></h3>
+<p>Server object <code>Service.AutoScript.Server</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>version</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the AutoScript server version.</td>
+</tr>
+<tr>
+<td><code>is_offline</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Tells whether the AutoScript server is running in the simulation (offline) mode.</td>
+</tr>
+</tbody></table>
+<h3 id="mserviceautoscriptserverconfiguration"><code>m.service.autoscript.server.configuration</code></h3>
+<p>Server object <code>Service.AutoScript.Server.Configuration</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>get_value(key)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Gets AutoScript server configuration value.</td>
+</tr>
+</tbody></table>
+<h3 id="mserviceinternal"><code>m.service.internal</code></h3>
+<p>Server object <code>Service.Internal</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>enable_scanning_detector(detector_name)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Enables a scanning detector by name.</td>
+</tr>
+<tr>
+<td><code>disable_scanning_detector(detector_name)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Disables a scanning detector by name.</td>
+</tr>
+<tr>
+<td><code>wait_until_cmos_protector_is_not_blanked()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Waits until the CMOS dose protector is not blanked.</td>
+</tr>
+</tbody></table>
+<h3 id="mserviceoffline"><code>m.service.offline</code></h3>
+<p>Server object <code>Service.Offline</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>set_image(image)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Uploads an image into the offline simulator. AutoScript will return this image in all subsequent image acquisitions.</td>
+</tr>
+<tr>
+<td><code>reset_image()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Resets the image source in the offline simulator back to the default image.</td>
+</tr>
+</tbody></table>
+<h3 id="mservicesimulator"><code>m.service.simulator</code></h3>
+<p>Server object <code>Service.Simulator</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>set_all_vacuum()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Brings the simulated vacuum system to &#39;AllVacuum&#39; state.</td>
+</tr>
+<tr>
+<td><code>start_feg()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Starts FEG on a simulated microscope.</td>
+</tr>
+<tr>
+<td><code>set_specimen_holder(holder_type)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Forces the holder type used in simulation.</td>
+</tr>
+<tr>
+<td><code>set_accelerator_on()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Turns on high voltage accelerator.</td>
+</tr>
+<tr>
+<td><code>set_accelerator_off()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Turns off high voltage accelerator.</td>
+</tr>
+<tr>
+<td><code>retract_beam_mask_aperture()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Retracts the beam mask aperture if it is not already retracted.</td>
+</tr>
+<tr>
+<td><code>enable_stage()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Enables the stage.</td>
+</tr>
+<tr>
+<td><code>is_stage_in_select_holder_state</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Checks if the stage is in select holder state.</td>
+</tr>
+</tbody></table>
+<h3 id="mservicesystem"><code>m.service.system</code></h3>
+<p>Server object <code>Service.System</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the microscope system name.</td>
+</tr>
+<tr>
+<td><code>serial_number</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the microscope serial number.</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the TEM server software version.</td>
+</tr>
+</tbody></table>
+<h3 id="mservicetoolkit"><code>m.service.toolkit</code></h3>
+<p>Server object <code>Service.Toolkit</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>match_template(image, template_image)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Tries to locate a feature from the given template image in the given searched image.</td>
+</tr>
+</tbody></table>
+<h3 id="msource"><code>m.source</code></h3>
+<p>Server object <code>Source</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>type</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns type of source. Values from enumeration SourceType are used.</td>
+</tr>
+<tr>
+<td><code>is_accelerator_on</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true if the high voltage accelerator is on.</td>
+</tr>
+</tbody></table>
+<h3 id="msourceacceleration_voltage"><code>m.source.acceleration_voltage</code></h3>
+<p>Server object <code>Source.AccelerationVoltage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Value of the acceleration voltage in volts.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The limits of the acceleration_voltage in volts.</td>
+</tr>
+</tbody></table>
+<h3 id="msourcefield_emission_gun"><code>m.source.field_emission_gun</code></h3>
+<p>Server object <code>Source.FieldEmissionGun</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>flash(post_action=None)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Performs low temperature flashing unless high temperature is advised and sets flashing post action.</td>
+</tr>
+<tr>
+<td><code>is_flashing_advised</code></td>
+<td>read</td>
+<td>default value</td>
+<td></td>
+</tr>
+<tr>
+<td><code>gun_lens_value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Provides access to gun lens settings. Accepts values in a range of [1, 8].</td>
+</tr>
+</tbody></table>
+<h3 id="msourcefield_emission_gunextractor_voltage"><code>m.source.field_emission_gun.extractor_voltage</code></h3>
+<p>Server object <code>Source.FieldEmissionGun.ExtractorVoltage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>set_voltage_and_wait(voltage)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Sets extractor voltage to target value.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Value of the extractor votlage in volts.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The limits of the extractor_voltage in volts.</td>
+</tr>
+</tbody></table>
+<h3 id="mspecimenpiezo_stage"><code>m.specimen.piezo_stage</code></h3>
+<p>Server object <code>Specimen.PiezoStage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>enable()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Switches the piezo stage on.</td>
+</tr>
+<tr>
+<td><code>disable()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Switches the piezo stage off.</td>
+</tr>
+<tr>
+<td><code>start_jogging(jogging_velocity)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Starts jogging at a given velocity. This function is asynchronous and returns immediately.</td>
+</tr>
+<tr>
+<td><code>stop()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Stops all movement on all axes.</td>
+</tr>
+<tr>
+<td><code>relative_move(relative_position, max_velocity=None)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Moves the piezo stage relatively to the current position.</td>
+</tr>
+<tr>
+<td><code>reset_position(reset_position=None, max_velocity=None)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Resets the piezo stage to the specified position while compensating the stage position at the same time.</td>
+</tr>
+<tr>
+<td><code>get_axis_limits(axis)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Returns limits of a piezo stage axis in meters or radians.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns true if the piezo stage is enabled, false otherwise.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns the piezo stage position X, Y, Z in meters, A and B in radians.</td>
+</tr>
+<tr>
+<td><code>jogging_velocity</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns the current jogging velocity X, Y, Z in meters per second, A and B in radians per second.</td>
+</tr>
+<tr>
+<td><code>is_moving</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns true if the piezo stage is currently moving (jogging velocity is non-zero), false otherwise.</td>
+</tr>
+</tbody></table>
+<h3 id="mspecimenstage"><code>m.specimen.stage</code></h3>
+<p>Server object <code>Specimen.Stage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>absolute_move(position)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Moves the stage to a new position.</td>
+</tr>
+<tr>
+<td><code>absolute_move_safe(position)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Moves the stage to a new position. To avoid pole touches the tilt is first set to zero.</td>
+</tr>
+<tr>
+<td><code>relative_move(relative_position)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Moves the stage relatively to the current stage position.</td>
+</tr>
+<tr>
+<td><code>relative_move_safe(relative_position)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Moves the stage relatively to the current stage position. To avoid pole touches the tilt is first set to zero.</td>
+</tr>
+<tr>
+<td><code>get_holder_type()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns the type of holder that is inserted.</td>
+</tr>
+<tr>
+<td><code>get_axis_limits(axis)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns limits of a stage axis in meters or radians.</td>
+</tr>
+<tr>
+<td><code>start_jogging(jogging_velocity)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Starts jogging at a given velocity. This function is asynchronous and returns immediately.</td>
+</tr>
+<tr>
+<td><code>stop_jogging()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Stops jogging on all axes.</td>
+</tr>
+<tr>
+<td><code>move_to_pixel(image_point, detector, settings=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Centers the specified image point in the field of view.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true if the stage is ready, false otherwise.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the stage position (X, Y, Z) in meters, A and B in radians.</td>
+</tr>
+<tr>
+<td><code>is_moving</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns true if the stage is currently moving, jogging, or wobbling. False otherwise.</td>
+</tr>
+</tbody></table>
+<h3 id="mspecimentemperature_controlsolid_state_cooler"><code>m.specimen.temperature_control.solid_state_cooler</code></h3>
+<p>Server object <code>Specimen.TemperatureControl.SolidStateCooler</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>start_cooling(target_specimen_temperature)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Initiates the process of battery conditioning to the given target temperature. This function is asynchronous and returns immediately.</td>
+</tr>
+<tr>
+<td><code>stop_cooling()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Aborts the battery conditioning process.</td>
+</tr>
+<tr>
+<td><code>start_temperature_hold()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Decouples the cryo-cooler from the solid state battery and initiates a temperature hold. The target temperature is maintained for as long as the remaining battery capacity allows it to be. This function is asynchronous and returns immediately.</td>
+</tr>
+<tr>
+<td><code>stop_temperature_hold()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Aborts the temperature hold process.</td>
+</tr>
+<tr>
+<td><code>specimen_temperature</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Gets the actual temperature of the specimen in Kelvin.</td>
+</tr>
+<tr>
+<td><code>remaining_capacity</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The Remaining capacity of the cooler as a percentage.</td>
+</tr>
+<tr>
+<td><code>charging_state</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The current battery charging state. Returns values from enumeration CoolerChargingState.</td>
+</tr>
+</tbody></table>
+<h3 id="mstateapt_experiment"><code>m.state.apt_experiment</code></h3>
+<p>Server object <code>State.AptExperiment</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Gets or sets the APT state. Uses values from AptExperimentState.</td>
+</tr>
+<tr>
+<td><code>available_values</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns a list of all available APT states.</td>
+</tr>
+</tbody></table>
+<h3 id="mvacuum"><code>m.vacuum</code></h3>
+<p>Server object <code>Vacuum</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>A string describing the vacuum state. Values from enumeration VacuumState are used.</td>
+</tr>
+</tbody></table>
+<h3 id="mvacuumcolumn_valves"><code>m.vacuum.column_valves</code></h3>
+<p>Server object <code>Vacuum.ColumnValves</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>open()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Attempts to open the column valves.</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Closes the column valves.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The state of column valves. Values from enumeration ColumnValvesState are used.</td>
+</tr>
+</tbody></table>
+<h3 id="adornedspectrumimage-objects"><code>AdornedSpectrumImage</code> objects</h3>
+<p>Server object <code>DynamicObjects.AdornedSpectrumImage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>_get_number_of_file_parts()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns the number of spectrum image file parts.</td>
+</tr>
+<tr>
+<td><code>_get_file_part(part_index)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Get a single part of the spectrum image file.</td>
+</tr>
+<tr>
+<td><code>acquisition_start_date_time</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Date and time of the start of acquisition in ISO 8601 format (YYYY-MM-DDThh:mm:ss).</td>
+</tr>
+</tbody></table>
+<h3 id="aperturemechanism-objects"><code>ApertureMechanism</code> objects</h3>
+<p>Server object <code>DynamicObjects.ApertureMechanism</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts this aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts this aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>enable()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Enables this aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>disable()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Disables this aperture mechanism.</td>
+</tr>
+<tr>
+<td><code>reset_positions()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Resets positions of all apertures on this mechanism to default values from microscope alignment.</td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Gets or sets the X and Y position of the selected aperture. 2D vector in meters (x, y).</td>
+</tr>
+<tr>
+<td><code>aperture</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Gets or sets the selected aperture on this mechanism.</td>
+</tr>
+<tr>
+<td><code>apertures</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns available apertures on this mechanism.</td>
+</tr>
+<tr>
+<td><code>is_retractable</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether this aperture mechanism is a retractable device.</td>
+</tr>
+<tr>
+<td><code>insertion_state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The insertion state of the aperture mechanism. Maps to ApertureMechanismInsertionState enumeration.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether this aperture mechanism is currently enabled.</td>
+</tr>
+</tbody></table>
+<h3 id="biprism-objects"><code>BiPrism</code> objects</h3>
+<p>Server object <code>DynamicObjects.BiPrism</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>recover()</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Recover the bi-prism from error state.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The name of the bi-prism.</td>
+</tr>
+<tr>
+<td><code>voltage</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The voltage control of the bi-prism.</td>
+</tr>
+<tr>
+<td><code>rotation</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The rotation control of the bi-prism.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Whether the bi-prism is currently enabled.</td>
+</tr>
+</tbody></table>
+<h3 id="biprismrotation-objects"><code>BiPrismRotation</code> objects</h3>
+<p>Server object <code>DynamicObjects.BiPrismRotation</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rotate(angle)</code></td>
+<td>method</td>
+<td>accepted, no effect</td>
+<td>Rotates the bi-prism to a given angle in radians.</td>
+</tr>
+<tr>
+<td><code>is_available</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Whether the bi-prism is motorized and can be rotated.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The rotation of the bi-prism in radians.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The range of valid rotation values.</td>
+</tr>
+</tbody></table>
+<h3 id="biprismvoltage-objects"><code>BiPrismVoltage</code> objects</h3>
+<p>Server object <code>DynamicObjects.BiPrismVoltage</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The voltage of the bi-prism in volts.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The range of valid voltage values.</td>
+</tr>
+</tbody></table>
+<h3 id="cameradetector-objects"><code>CameraDetector</code> objects</h3>
+<p>Server object <code>DynamicObjects.CameraDetector</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts the detector.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts the detector.</td>
+</tr>
+<tr>
+<td><code>get_supported_image_sizes()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns the list of supported image sizes.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The identifier of the detector.</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The commercial name of the detector.</td>
+</tr>
+<tr>
+<td><code>insertion_state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The insertion state of the detector. Maps to DetectorInsertionState enumeration.</td>
+</tr>
+<tr>
+<td><code>is_insertable</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether the detector can be inserted/retracted.</td>
+</tr>
+<tr>
+<td><code>is_dose_sensitive</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether the camera is dose sensitive.</td>
+</tr>
+<tr>
+<td><code>is_operational</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether the camera is operational.</td>
+</tr>
+<tr>
+<td><code>pixel_size</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Pixel size as a 2D vector in meters (x, y).</td>
+</tr>
+<tr>
+<td><code>exposure_time_limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Minimum and maximum exposure times in seconds. Flucam only.</td>
+</tr>
+</tbody></table>
+<h3 id="continuousstemacquisition-objects"><code>ContinuousStemAcquisition</code> objects</h3>
+<p>Server object <code>DynamicObjects.ContinuousStemAcquisition</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>stop_acquisition()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Stops and removes the acquisition from the currently running list.</td>
+</tr>
+<tr>
+<td><code>continue_acquisition()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Continues the acquisition if it is waiting.</td>
+</tr>
+<tr>
+<td><code>get_image(detector_type=None, segment=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns acquired frame, order depends on the buffer type. Raises an error if no frames are available.</td>
+</tr>
+<tr>
+<td><code>wait_for_next_frame(detector_type=None, segment=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Waits for the next frame to be available and returns it.</td>
+</tr>
+<tr>
+<td><code>get_all_images()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns all frames from the acquisition buffer.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Returns the state of the acquisition. Maps to ScanState enumeration.</td>
+</tr>
+</tbody></table>
+<h3 id="detectorsegment-objects"><code>DetectorSegment</code> objects</h3>
+<p>Server object <code>DynamicObjects.DetectorSegment</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Name of the segment. Uses values from DetectorSegmentType.</td>
+</tr>
+<tr>
+<td><code>detector_name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Name of the detector containing this segment. Uses values from DetectorType.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Whether this segment is currently enabled.</td>
+</tr>
+<tr>
+<td><code>gain</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The gain of the segment. The unit depends on the detector type.</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The offset of the segment. The unit depends on the detector type.</td>
+</tr>
+</tbody></table>
+<h3 id="edsdetector-objects"><code>EdsDetector</code> objects</h3>
+<p>Server object <code>DynamicObjects.EdsDetector</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts the detector.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts the detector.</td>
+</tr>
+<tr>
+<td><code>reset_segments()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Disables all segments.</td>
+</tr>
+<tr>
+<td><code>get_segment(segment_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns an object representing one detector segment. Enumeration EdsDetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>get_segments(segment_names=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Provides a list of segments by their names. By default returns all available segments. Enumeration EdsDetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>get_enabled_segments()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Provides a list of enabled segments.</td>
+</tr>
+<tr>
+<td><code>set_enabled_segments(segment_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Enables a given segment and disables all others. Accepts a single segment name or a list of segment names. Enumeration EdsDetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The identifier of the detector.</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The commercial name of the detector.</td>
+</tr>
+<tr>
+<td><code>insertion_state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The insertion state of the detector. Maps to DetectorInsertionState enumeration.</td>
+</tr>
+<tr>
+<td><code>is_insertable</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether the detector can be inserted/retracted.</td>
+</tr>
+<tr>
+<td><code>bin_counts</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>List of all supported energy bin counts.</td>
+</tr>
+<tr>
+<td><code>dispersions</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>List of all supported dispersions in eV.</td>
+</tr>
+<tr>
+<td><code>shaping_times</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>List of all supported shaping times in seconds.</td>
+</tr>
+</tbody></table>
+<h3 id="edsdetectorsegment-objects"><code>EdsDetectorSegment</code> objects</h3>
+<p>Server object <code>DynamicObjects.EdsDetectorSegment</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Name of the segment. Uses values from EdsDetectorSegmentType.</td>
+</tr>
+<tr>
+<td><code>detector_name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Name of the detector containing this segment. Uses values from EdsDetectorType.</td>
+</tr>
+<tr>
+<td><code>is_enabled</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Whether this segment is currently enabled.</td>
+</tr>
+<tr>
+<td><code>dead_time_fraction</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Current dead time fraction.</td>
+</tr>
+<tr>
+<td><code>input_count_rate</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Current input count rate in counts/second.</td>
+</tr>
+<tr>
+<td><code>output_count_rate</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Current output count rate in counts/second.</td>
+</tr>
+</tbody></table>
+<h3 id="eelsdetector-objects"><code>EelsDetector</code> objects</h3>
+<p>Server object <code>DynamicObjects.EelsDetector</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The identifier of the detector.</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The commercial name of the detector.</td>
+</tr>
+<tr>
+<td><code>maximum_bin_count</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Returns the maximum number of bins supported by the detector.</td>
+</tr>
+</tbody></table>
+<h3 id="lens-objects"><code>Lens</code> objects</h3>
+<p>Server object <code>DynamicObjects.Lens</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Name of the Lens. Uses values from LensType.</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Output value as a ratio of the raw output and the limit value.</td>
+</tr>
+<tr>
+<td><code>value_raw</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>Raw output as a 2D vector in optical units (x, y).</td>
+</tr>
+<tr>
+<td><code>limits_raw</code></td>
+<td>read</td>
+<td>default value</td>
+<td>Minimum and maximum raw output value.</td>
+</tr>
+</tbody></table>
+<h3 id="presetraw-objects"><code>PresetRaw</code> objects</h3>
+<p>Server object <code>DynamicObjects.PresetRaw</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>value</code></td>
+<td>read / write</td>
+<td>kept, no effect</td>
+<td>The raw value of the preset.</td>
+</tr>
+<tr>
+<td><code>limits</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The range of the preset.</td>
+</tr>
+</tbody></table>
+<h3 id="scanningdetector-objects"><code>ScanningDetector</code> objects</h3>
+<p>Server object <code>DynamicObjects.ScanningDetector</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>insert()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Inserts the detector.</td>
+</tr>
+<tr>
+<td><code>retract()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Retracts the detector.</td>
+</tr>
+<tr>
+<td><code>reset_segments()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Disables all segments and resets their gain and offset to default values.</td>
+</tr>
+<tr>
+<td><code>get_segment(segment_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Returns an object representing one detector segment. Enumeration DetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>get_segments(segment_names=None)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Provides a list of segments by their names. By default returns all available segments. Enumeration DetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>get_enabled_segments()</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Provides a list of enabled segments.</td>
+</tr>
+<tr>
+<td><code>set_enabled_segments(segment_name)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Enables a given segment and disables all others. Accepts a single segment name or a list of segment names. Enumeration DetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>set_segment_gain(segment_name, value)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Sets gain on a given segment. Accepts a single segment name or a list of segment names. Enumeration DetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>set_segment_offset(segment_name, value)</code></td>
+<td>method</td>
+<td>simulated</td>
+<td>Sets offset on a given segment. Accepts a single segment name or a list of segment names. Enumeration DetectorSegmentType can be used.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The identifier of the detector.</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The commercial name of the detector.</td>
+</tr>
+<tr>
+<td><code>insertion_state</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The insertion state of the detector. Maps to DetectorInsertionState enumeration.</td>
+</tr>
+<tr>
+<td><code>is_insertable</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>Whether the detector can be inserted/retracted.</td>
+</tr>
+<tr>
+<td><code>gain</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The gain of the detector. The unit depends on the detector type.</td>
+</tr>
+<tr>
+<td><code>gain_limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The range of valid gain values. The unit depends on the detector type.</td>
+</tr>
+<tr>
+<td><code>relative_gain</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Gain value relative to its range. The range is from 0 to 1.</td>
+</tr>
+<tr>
+<td><code>offset</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>The offset of the detector. The unit depends on the detector type.</td>
+</tr>
+<tr>
+<td><code>offset_limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The range of valid offset values. The unit depends on the detector type.</td>
+</tr>
+<tr>
+<td><code>relative_offset</code></td>
+<td>read / write</td>
+<td>simulated</td>
+<td>Offset value relative to its range. The range is from 0 to 1.</td>
+</tr>
+<tr>
+<td><code>collection_angle_limits</code></td>
+<td>read</td>
+<td>simulated</td>
+<td>The range of the collection angles (annular detectors) in radians.</td>
+</tr>
+</tbody></table>
+<h3 id="xlensalignment-objects"><code>XLensAlignment</code> objects</h3>
+<p>Server object <code>DynamicObjects.XLensAlignment</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Kind</th>
+<th>On the twin</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>preset_raw</code></td>
+<td>read</td>
+<td>default value</td>
+<td>The X lens alignment preset.</td>
+</tr>
+</tbody></table>
+<a class="next" href="cookbook-reference-sem-api.html"><span>Next</span>SEM twin: SmartSEM EM API</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

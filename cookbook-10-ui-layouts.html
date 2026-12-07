@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Vendor-like UI layouts · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html" aria-current="page">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>10. Vendor-like UI layouts</h1><p>Both twin pages can look like the operator software of different microscope makers: the same microscope and the same
+controls, arranged the way a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan user would expect. No product or model
+name appears in these layouts (the heading reads &quot;TEM twin&quot; or &quot;SEM twin&quot;). They are for working with, and for
+testing agents on, unfamiliar instrument GUIs: an agent that operates the microscope through its screen should cope
+with any of them.</p>
+<p>The layouts only change the page. Their panels press the page&#39;s own controls, so AutoScript, the SEM EM API, the MCP
+tools and the Workbench see the same microscope whatever the page looks like.</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>Layouts</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEM</td>
+<td>TEM Twin (the page&#39;s own), JEOL-like, Hitachi-like, Zeiss-like, Thermo-like, Random</td>
+</tr>
+<tr>
+<td>SEM</td>
+<td>SEM Twin (the page&#39;s own), JEOL-like, Hitachi-like, Zeiss-like, Tescan-like, Thermo-like, Random</td>
+</tr>
+</tbody></table>
+<h2 id="choose-the-layout-in-the-app">Choose the layout in the app</h2>
+<p>The layout of a twin window is chosen before it opens, on the control panel&#39;s <strong>Overview</strong>: each twin&#39;s card has
+<strong>UI layout</strong> and <strong>Floating panels</strong> (level 2, below). A change is saved at once and kept for the next start. The
+twin windows themselves have no layout menu, so the TEM and SEM windows behave the same way.</p>
+<p>If the twin window is open when you change it, it loads its page again in the new layout:</p>
+<p>Both twins compute their microscope in their Python process and the page is a view of it, so nothing is lost: the
+microscope keeps its state (high tension, holder, alignment) and only its look changes.</p>
+<p>Only the layout changed: the twin&#39;s ports, AutoScript, the MCP servers and the assistant keep running.</p>
+<p>In a vendor-like layout the twin page&#39;s own tabs are hidden and the panels carry the microscope&#39;s controls, laid out
+and named the way each maker does it:</p>
+<table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>What it has</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Status, High tension / Gun</td>
+<td>high tension, vacuum, FEG register (alignment file, condition memory, gun settings)</td>
+</tr>
+<tr>
+<td>Beam</td>
+<td>specimen holder in / out, specimen exchange, beam on, column valves</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>imaging / diffraction, TEM / STEM, lens normalization, beam stop</td>
+</tr>
+<tr>
+<td>Magnification</td>
+<td>magnification, the ranges LM, Mi, SA, Mh, camera length (in diffraction)</td>
+</tr>
+<tr>
+<td>Focus</td>
+<td>defocus, standard (eucentric) focus, Fine / Coarse steps</td>
+</tr>
+<tr>
+<td>Illumination</td>
+<td>spot size, intensity (brightness)</td>
+</tr>
+<tr>
+<td>Alignment</td>
+<td>a selector for what the X / Y knobs move: beam shift, gun tilt and shift, condenser centre, beam tilt pivot points, rotation centre, coma-free alignment, diffraction alignment, the condenser, objective and diffraction stigmators; the wobbler</td>
+</tr>
+<tr>
+<td>Apertures</td>
+<td>C2, objective, SA: size, in / out, centring with the X / Y knobs</td>
+</tr>
+<tr>
+<td>Stage</td>
+<td>X / Y, Z, tilt α and β</td>
+</tr>
+<tr>
+<td>Camera</td>
+<td>live, acquire, exposure time, binning, image correction, screen up / down, live FFT</td>
+</tr>
+<tr>
+<td>STEM scan</td>
+<td>STEM magnification, camera length, scan rotation, search / preview / stop (park the beam), acquire, the size and dwell time of each scan preset, main view (scan image or screen), blank, C2 probe focus, STEM auto align</td>
+</tr>
+<tr>
+<td>STEM detectors</td>
+<td>each detector (HAADF, BF, DF2, DF4, Panther BF-S / DF-S) in / out and shown, DPC / iDPC / dDPC, gain and offset, auto contrast / brightness, display auto contrast, DPC segments and rotation, a copy of the screen / Ronchigram with the detector layout</td>
+</tr>
+<tr>
+<td>EDS</td>
+<td>detector in / out, live time, dispersion, acquire, save (.msa), log scale, the spectrum</td>
+</tr>
+</tbody></table>
+<p>The three STEM panels are there whenever the microscope offers STEM (both the Titan 300 and the Talos F200X do); a
+profile without STEM or EDS hides them, and its TEM / STEM keys, as the page hides its STEM tab.</p>
+<p>On the SEM every control of the twin page&#39;s tabs is on a panel too (the external scan is not part of the page):</p>
+<table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>What it has</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Status, Vacuum</td>
+<td>EHT, probe current, magnification, WD, detector, vacuum; pump / vent, high vacuum / variable pressure</td>
+</tr>
+<tr>
+<td>Gun / EHT</td>
+<td>EHT on / off, gun (column chamber) valve, EHT target: up / down through the presets, or a value</td>
+</tr>
+<tr>
+<td>Aperture / probe current</td>
+<td>aperture size, probe current (up / down or a value), high current, beam blanking, probe size</td>
+</tr>
+<tr>
+<td>Aperture and stigmator alignment</td>
+<td>aperture alignment X / Y and stigmator centring X / Y (X / Y knobs), focus wobble and Fast, the wobbler (off, focus, stigmator X, stigmator Y)</td>
+</tr>
+<tr>
+<td>Focus / stigmator</td>
+<td>working distance (fine and coarse steps, or a value), Fine / Coarse, stigmator X / Y</td>
+</tr>
+<tr>
+<td>Magnification / scan rotation</td>
+<td>magnification ÷2, ÷1.25, ×1.25, ×2 or a value, field width, scan rotation on / off, its angle</td>
+</tr>
+<tr>
+<td>Scanning / beam shift</td>
+<td>scan speed, store resolution, freeze at end of frame, freeze, unfreeze, acquire, beam (image) shift X / Y</td>
+</tr>
+<tr>
+<td>Detectors</td>
+<td>InLens, SE2, ESB, brightness, contrast, auto brightness / contrast</td>
+</tr>
+<tr>
+<td>Stage</td>
+<td>X / Y knobs, go to X Y Z T R, stop, Z steps, tilt 0 / 30 / 45 / 52 / 70°, the three stubs, click to move (limit, flip X / Y, calibrate)</td>
+</tr>
+<tr>
+<td>Auto functions</td>
+<td>auto focus, auto focus + stigmation, coarse search, calibrate, auto aperture alignment, abort, status and result</td>
+</tr>
+</tbody></table>
+<p>Each maker&#39;s layout also has its own menus, after its operator software: JEOL-like <strong>File</strong>, <strong>Maintenance</strong>
+(Alignment Panel for Maintenance) and <strong>STEM</strong>, Hitachi-like <strong>Maintenance</strong> and <strong>Function</strong>, Zeiss-like <strong>Control</strong>,
+<strong>Alignment</strong> and <strong>Settings</strong>, and none for Thermo-like, which works with worksets and its pop-up panel. On the SEM,
+JEOL-like (after SEM Center) has <strong>Column</strong>, <strong>Alignment</strong>, <strong>Scan</strong> and <strong>Stage</strong>, Hitachi-like (after PC-SEM)
+<strong>Operation</strong>, <strong>Alignment</strong>, <strong>Stage</strong> and <strong>Vacuum</strong>, Zeiss-like (after SmartSEM) <strong>Beam</strong>, <strong>Detection</strong>,
+<strong>Scanning</strong>, <strong>Image</strong>, <strong>Stage</strong>, <strong>Vacuum</strong> and <strong>Tools</strong> (auto functions, Goto Panel), Tescan-like (after Essence)
+<strong>SEM</strong>, <strong>Stage</strong> and <strong>Options</strong>, and Thermo-like (after the xT microscope control) <strong>Detectors</strong>, <strong>Scan</strong>, <strong>Beam</strong>,
+<strong>Stage</strong> and <strong>Vacuum</strong>, with its pages Beam Control, Navigation, Alignments and Detectors over the modules. Every
+layout keeps one common <strong>View</strong> menu listing its panels under that maker&#39;s names. Where every control is, what it is
+called, and the sources: <a href="cookbook-10-ui-layouts-controls.html">the control table</a> (TEM and SEM).</p>
+<p>An X / Y control has four arrows and a knob in the middle that is dragged, like the multifunction knobs of a real
+column; Fine / Coarse sets the step. The Thermo-like layout shows its panels in worksets (Setup, Search, Tune, Alignment,
+Camera, STEM), as the operator software does.</p>
+<p><strong>Tools</strong> has only what the twin has and a microscope does not, each in a window that holds the page&#39;s own controls:
+<strong>Specimen exchange</strong> (choose and build the specimen; also under <strong>File</strong> and next to the holder button), <strong>Twin
+settings</strong> (new misalignment and the column stability, simulated drift, guide cues, ray view, segmentation, Python
+workbench), <strong>Alignment procedure (guided)</strong>, <strong>Ray diagram</strong>, <strong>Ground truth</strong> and <strong>Scripting</strong>. Closing such a
+window puts its controls back in the page. On the SEM, Tools has <strong>Specimen exchange</strong> (stubs, specimen variant), <strong>Twin settings</strong> (misalignment, drift, guide
+cues, ray view, workbench), <strong>Imaging procedure (guided), live ray view, API calls</strong>, <strong>Ray diagram</strong>, <strong>Column data
+(optics model)</strong>, <strong>Ground truth</strong> and <strong>Scripting</strong>. <strong>Window → Expert tabs (twin page)</strong> still shows the page&#39;s own tabs,
+<strong>Help → About this layout</strong> names the layout.</p>
+<h2 id="live-view-and-image-list">Live view and image list</h2>
+<p>In every layout (the twins&#39; own ones too) the acquired images sit beside the live view as a vertical list, as tall
+as the live view, so they are always in sight:</p>
+<ul>
+<li>the grip under the live view (a short bar at its bottom edge) makes it taller or shorter, and the image scales with
+it; the bar between the live view and the list sets the width of the list; double-click either for the default,
+or use the arrow keys when it has focus (Shift: larger steps);</li>
+<li><strong>⇄</strong> in the list&#39;s header swaps the live view and the list left and right, <strong>×</strong> hides the list;</li>
+<li>the list has the maker&#39;s name for it and opens where the maker has it, from the menu named below (the twins&#39; own
+layouts: a button in the page header, next to the layout pull-down);</li>
+<li>with floating panels (<code>&amp;float=1</code>) the list is a floating window like the others (title bar in the maker&#39;s look,
+move it by the title, resize it at its corner), opened at the edge of the live view away from the panels.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>Name of the list</th>
+<th>Shown / hidden from</th>
+<th>Where it opens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEM Twin, SEM Twin</td>
+<td>Acquired images</td>
+<td>header button</td>
+<td>right of the live view</td>
+</tr>
+<tr>
+<td>JEOL-like</td>
+<td>Image gallery (SEM Center; TEM Center: thumbnail view)</td>
+<td>Window</td>
+<td>right</td>
+</tr>
+<tr>
+<td>Hitachi-like</td>
+<td>Captured images (PC-SEM: Captured Images window, bottom left)</td>
+<td>Window</td>
+<td>left, next to the controls; floating: at the bottom</td>
+</tr>
+<tr>
+<td>Zeiss-like</td>
+<td>Thumbnails (SmartSEM Thumbnails panel, in the docking panel)</td>
+<td>View</td>
+<td>next to the controls</td>
+</tr>
+<tr>
+<td>Thermo-like</td>
+<td>Saved images (xT has no list in its main window, only File → Open)</td>
+<td>File (SEM), Window (TEM)</td>
+<td>right</td>
+</tr>
+<tr>
+<td>Tescan-like</td>
+<td>Image Manager (Essence: File → Image Manager)</td>
+<td>File</td>
+<td>right</td>
+</tr>
+<tr>
+<td>Random</td>
+<td>the name of the menu bar&#39;s maker</td>
+<td>that maker&#39;s menu</td>
+<td>that maker&#39;s place</td>
+</tr>
+</tbody></table>
+<p>The page remembers the live view&#39;s height, the list&#39;s width, side and shown / hidden (in this browser, apart for
+the TEM and the SEM page). The makers&#39; names and places are from their user manuals; where a manual does not say
+where the list sits, the twin puts it on the right.</p>
+<h2 id="the-layouts">The layouts</h2>
+<p>Screenshots at 1440 × 900, taken from source (TEM at b48e8ae, with the built-in FEG registers and the new floating panels; TEM twin on its Python engine, Titan 300 profile; the TEM after
+<a href="cookbook-1-digital-twins.html">recipe 1</a>&#39;s <code>tem_first_image.py</code>, so its beam is on and the specimen is in; TEM Twin on its Imaging tab). The SEM
+screenshots were taken from source on 2026-12-06 with the new SEM layouts, the twin as it starts (calibrated, 5 kV). All screenshots were taken again on 2026-12-06 with the
+image list beside the live view (nothing acquired yet).</p>
+<h3 id="tem">TEM</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-twin.png" alt="TEM Twin: the page's own layout"> TEM Twin</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-jeol.png" alt="JEOL-like"> JEOL-like</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-hitachi.png" alt="Hitachi-like"> Hitachi-like</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-zeiss.png" alt="Zeiss-like"> Zeiss-like</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-tfs.png" alt="Thermo-like"> Thermo-like</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-random.png" alt="Random, seed 7"> Random (seed 7)</td>
+</tr>
+</tbody></table>
+<h3 id="sem">SEM</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-twin.png" alt="SEM Twin: the page's own layout"> SEM Twin</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-zeiss.png" alt="Zeiss-like"> Zeiss-like</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-jeol.png" alt="JEOL-like"> JEOL-like</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-hitachi.png" alt="Hitachi-like"> Hitachi-like</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-tescan.png" alt="Tescan-like"> Tescan-like</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-tfs.png" alt="Thermo-like"> Thermo-like</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-random.png" alt="Random, seed 7"> Random (seed 7)</td>
+<td></td>
+</tr>
+</tbody></table>
+<p><strong>Random</strong> mixes the panels of the vendor-like looks: a look per control group, their order, the side and the bars.
+Its menus are drawn too: which menus there are and what each opens come from one maker, each item&#39;s name from a
+maker drawn for that item, the panel it opens is in the look drawn for that panel, and a floating panel opens at a
+random place. Every docked panel has a flap-out arrow (►) that floats it out, to a random place (the panel
+leaves the column while it floats and comes back when its window is closed). The makers may
+coincide; a seed fixes everything.
+Each page load draws a new mix unless a seed fixes it (below).</p>
+<h2 id="more-options-in-a-browser">More options: in a browser</h2>
+<p>In the app, the Overview cards offer the layout and floating panels. In a browser the page takes more options in its
+address, and has the <strong>UI layout: ...</strong> pull-down at the top right:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>?skin=&lt;layout&gt;</code></td>
+<td><code>twin</code>, <code>random</code>, or a look: <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tfs</code> (TEM); <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tescan</code>, <code>tfs</code> (SEM)</td>
+</tr>
+<tr>
+<td><code>&amp;seed=N</code></td>
+<td>fixes the Random mix and the floating panels, so a test sees the same page each time</td>
+</tr>
+<tr>
+<td><code>&amp;float=1</code></td>
+<td>level 2: every control group is a floating window and there is no docked column. The windows open where the layout docks its panels: stacked from the layout&#39;s side in its order, and a panel that does not fit below the last one starts the next column inward (Random: its own drawn side and order). Move them by the title bar, close them with × (reopen from <strong>View</strong> or the maker&#39;s menus), and <strong>Window → Arrange floating panels</strong> puts them back in that arrangement. The menu bar stays above the floating windows. Without it, every group is docked in the column</td>
+</tr>
+<tr>
+<td><code>&amp;minsize=WxH</code></td>
+<td>the page keeps at least this size, so a smaller window has to be scrolled (for example <code>minsize=1900x1250</code>)</td>
+</tr>
+<tr>
+<td><code>&amp;title=...</code></td>
+<td>the window title</td>
+</tr>
+<tr>
+<td><code>&amp;layoutmenu=0</code></td>
+<td>no layout pull-down (the app&#39;s windows use this)</td>
+</tr>
+</tbody></table>
+<p>The addresses, with the default ports (change them if you changed the ports under <strong>Twins &amp; ports</strong>):</p>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>Address</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SEM</td>
+<td><code>http://127.0.0.1:8310/?skin=zeiss&amp;float=1&amp;seed=3</code></td>
+<td>the same SEM as in the app: the page is a view of the twin&#39;s Python process</td>
+</tr>
+<tr>
+<td>TEM</td>
+<td><code>http://127.0.0.1:8770/?skin=zeiss&amp;float=1&amp;seed=3</code></td>
+<td>the same TEM as in the app: the page is a view of the twin&#39;s Python engine</td>
+</tr>
+</tbody></table>
+<p>Level 2 with seed 3, Zeiss-like:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-float.png" alt="TEM, Zeiss-like with floating panels"> TEM</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-float.png" alt="SEM, Zeiss-like with floating panels"> SEM</td>
+</tr>
+</tbody></table>
+<p>Random with floating panels, seed 7 (<code>?skin=random&amp;float=1&amp;seed=7</code>):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-random-float.png" alt="TEM, Random with floating panels"> TEM</td>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-sem-random-float.png" alt="SEM, Random with floating panels"> SEM</td>
+</tr>
+</tbody></table>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>In a browser the pull-down&#39;s choice is remembered per browser; an address with <code>?skin=</code> wins over it. In the app
+the layout is the one chosen on the Overview card.</li>
+</ul>
+<a class="next" href="cookbook-10-ui-layouts-controls.html"><span>Next</span>10a. Every control per layout</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

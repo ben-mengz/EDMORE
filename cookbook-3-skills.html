@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Import a skill · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html" aria-current="page">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>3. Import a skill</h1><p>A skill is a Markdown file, <code>SKILL.md</code>, that tells the assistant when and how to do a task with the tools it already
+has. It holds no code. Use a skill when the tools exist (here: the twins&#39; MCP tools) and you want the assistant to use
+them in a fixed, checked order.</p>
+<h2 id="the-example-an-sem-focus-check">The example: an SEM focus check</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/sem-focus-check/SKILL.md"><code>examples/sem-focus-check/SKILL.md</code></a>:</p>
+<pre><code class="language-markdown">---
+name: sem-focus-check
+description: &quot;Check and fix the focus of the SEM digital twin, and show a before/after picture. Use when the user asks whether the SEM image is sharp, to focus the SEM, or for a quick SEM focus check.&quot;
+metadata:
+  display_name: SEM focus check
+  version: &quot;1.0.0&quot;
+---
+
+## When to use
+
+The user asks to focus the SEM, whether the SEM image is sharp, or for a quick SEM focus check. ...
+
+## Steps
+
+1. Call `mcp__sem_twin__microscope_status`. Note the magnification, working distance (WD) and detector.
+2. If the magnification is below 5 kx, set it to 20 kx with `mcp__sem_twin__set_imaging` (`magnification: 20000`) ...
+3. Take a picture with `mcp__sem_twin__acquire_image` (`store: 1`). Show it and keep its WD as &quot;before&quot;.
+4. Run `mcp__sem_twin__auto_function` with `kind: &quot;focus&quot;`.
+5. Take a second picture the same way. Show it.
+6. Answer in three lines: WD before and after in mm, how far focus moved in µm, and whether the second picture is
+   visibly sharper. ...
+
+## Rules
+
+- Change nothing except magnification and focus.
+- If a tool fails, show its error and stop; do not retry more than once.
+</code></pre>
+<p>What matters:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>Lower case with hyphens; the folder and the id of the skill</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>The assistant reads only this to decide whether the skill fits. Say what it does <strong>and</strong> when to use it, in the user&#39;s words</td>
+</tr>
+<tr>
+<td><code>## Steps</code></td>
+<td>Name the exact tools (<code>mcp__&lt;server&gt;__&lt;tool&gt;</code>) and arguments. Numbered steps are followed more reliably than prose</td>
+</tr>
+<tr>
+<td><code>## Rules</code></td>
+<td>What the assistant must not do</td>
+</tr>
+</tbody></table>
+<h2 id="import-it">Import it</h2>
+<ol>
+<li>Control panel → <strong>Skills</strong> → <strong>Import SKILL.md</strong>, and choose the file.</li>
+<li>The form shows the skill&#39;s name, description and instructions. Change anything you like, then <strong>Save Skill</strong>.</li>
+<li>The skill now shows as <strong>SEM focus check · Custom · Skills</strong> in the list. It is saved in the data folder under
+<code>dsh/edmore/skills/sem-focus-check/</code>, and it is kept when you update the app.</li>
+</ol>
+<p>Check that the assistant has it: in the workspace, <strong>Settings → Skills</strong> lists <code>sem-focus-check</code> with its description.
+(Or, with the app open: <code>curl http://127.0.0.1:7480/api/edmore/skills</code>.)</p>
+<p><strong>Add Skill</strong> on the same page writes a new skill in the form instead of importing a file.</p>
+<p>The app ships one built-in example, <strong>SEM picture (example)</strong> (<code>sem-picture</code>): three steps, one tool. Select it and
+press <strong>Duplicate</strong> to start a skill of your own from it.</p>
+<h2 id="install-a-skill-from-github-or-a-whole-skill-folder">Install a skill from GitHub, or a whole skill folder</h2>
+<p>Many skills on GitHub are a folder: <code>SKILL.md</code> plus <code>scripts/</code>, <code>references/</code> or templates it points to. The app keeps
+the whole folder, the way Claude Code does: the assistant loads <code>SKILL.md</code> first and reads the other files with its
+<code>read</code> tool when the instructions need them.</p>
+<ul>
+<li><p><strong>In the conversation</strong>: paste the link and ask, for example
+<code>Install this skill: https://github.com/Linwei-Chen/paper-deep-reader-skill/blob/main/SKILL.md</code>.
+A link to the repository, a folder (<code>…/tree/…</code>) or a <code>SKILL.md</code> (<code>…/blob/…</code>) all work. The assistant calls
+<code>install_skill</code>; the conversation shows the skill&#39;s name, description and every file it brings, with <strong>Install</strong> and
+<strong>Don&#39;t install</strong>. Nothing is installed until you press <strong>Install</strong>. If the repository holds several skills, the
+assistant asks which one. For example, <code>Install this skill: https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design</code> shows this card:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-install-card.png" alt="The install card for codebase-design"></p>
+<p>After <strong>Install</strong>, the assistant says where the skill went and which files it brought:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-installed.png" alt="codebase-design installed under dsh/edmore/skills"></p>
+</li>
+<li><p><strong>In the control panel</strong>: <strong>Skills</strong> → <strong>Import folder / zip</strong> (on Windows: <strong>Import folder</strong> or <strong>Import zip</strong>),
+choose the folder or the <code>.zip</code> (a GitHub <em>Download ZIP</em> works), and confirm.</p>
+</li>
+</ul>
+<p>Installed skills are kept in the data folder under <code>dsh/edmore/skills/&lt;name&gt;/</code>.</p>
+<h3 id="worked-example-paper-deep-reader">Worked example: paper-deep-reader</h3>
+<p><a href="https://github.com/Linwei-Chen/paper-deep-reader-skill">paper-deep-reader</a> writes a guided report on one paper. It
+is a whole folder: <code>SKILL.md</code>, a <code>references/</code> folder the instructions read step by step, and two Python scripts in
+<code>scripts/</code>. Tested on macOS and Windows with HU llm3:</p>
+<ol>
+<li><p>In the workspace, ask:
+<code>Install this skill: https://github.com/Linwei-Chen/paper-deep-reader-skill/blob/main/SKILL.md</code></p>
+</li>
+<li><p>The assistant calls <code>install_skill</code>. A card shows <strong>paper-deep-reader</strong>, its own description (this skill&#39;s is in
+Chinese), its source, the files it brings (20 files, 201.7 KB, folded) and the scripts it may run, with
+<strong>Install</strong> and <strong>Don&#39;t install</strong>, like the card above. Press <strong>Install</strong>.</p>
+</li>
+<li><p>Workspace <strong>Settings → Skills</strong> now lists <code>paper-deep-reader</code>.</p>
+</li>
+<li><p>Check that the assistant can run the skill&#39;s script. Ask:
+<code>Run the paper-deep-reader script extract_pdf_assets.py with --help and tell me its subcommands.</code>
+The assistant runs, with its <code>bash</code> tool,</p>
+<pre><code class="language-sh">python3 scripts/extract_pdf_assets.py --help
+</code></pre>
+<p>in the skill&#39;s folder, and answers that the script has two subcommands: <code>inventory</code> (find every figure and table
+in a PDF and save candidate crops) and <code>crop</code> (cut one region of a page by hand). On Windows the assistant uses
+its <code>pwsh</code> tool and <code>python</code> instead of <code>python3</code>:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-script-run.png" alt="On Windows the assistant runs the skill's script with its pwsh tool"></p>
+</li>
+</ol>
+<p>To use it on a paper, attach the PDF or give its link, DOI or title, and ask <code>Explain this paper with paper-deep-reader.</code> The figure crops need PyMuPDF, which the app&#39;s Python does not have. Without it the script
+stops and says how to run it with PyMuPDF (<code>uv run --isolated --with pymupdf python …</code>), and the skill can still write
+a text-only report. That part was not tested for this recipe.</p>
+<p>When a skill&#39;s instructions say to run one of its scripts, the assistant runs it with its shell: <code>bash</code> on macOS,
+<code>pwsh</code> (PowerShell) on Windows. <code>python</code> (and on macOS <code>python3</code>) there is the app&#39;s own Python, with the twins&#39;
+packages. The shell runs in a
+sandbox: it can read anywhere, but write only in the workspace folder (and the temporary folder), so a script&#39;s output
+files land in the workspace. The assistant also has <code>write</code> and <code>edit</code> for files in the workspace.</p>
+<p>On Windows the sandbox needs <strong>Full control</strong> of the folder it runs in. The app gives you full control of its own
+workspace folder when it starts (only that folder). If a project uses another folder, for example on <code>F:\</code>, and the
+shell answers <code>SetNamedSecurityInfoW failed (Win32 5)</code>, give yourself full control of that folder once: Properties →
+Security → your user → Full control, or <code>icacls &quot;F:\path\to\folder&quot; /grant &quot;%USERNAME%:(OI)(CI)F&quot;</code>.</p>
+<h2 id="use-it">Use it</h2>
+<p>In the workspace, ask for example:</p>
+<ul>
+<li><code>Is the SEM image sharp?</code></li>
+<li><code>Focus the SEM and show me before and after.</code></li>
+</ul>
+<p>The assistant picks the skill from its description and follows the steps. The tool calls it makes are the same ones
+<a href="cookbook-2-mcp.html#from-python-an-autofocus-through-mcp">recipe 2</a> runs from Python, where moving the focus by 40 µm and running
+the autofocus brought the WD back from 5.447 mm to 5.409 mm (the true focus is at 5.407 mm).</p>
+<h2 id="tips">Tips</h2>
+<ul>
+<li>Try the steps yourself first, with the <a href="cookbook-2-mcp.html#change-the-tools-the-assistant-gets">Try a tool</a> in the Workbench&#39;s MCP tools tab or a
+short script, so you know each call works with those arguments.</li>
+<li>If the assistant does not pick your skill, make the description closer to how people ask.</li>
+<li>A skill can only use tools that exist. To add a tool, change the MCP code (<a href="cookbook-2-mcp.html#change-the-tools-the-assistant-gets">recipe 2</a>),
+write a Workbench function (<a href="cookbook-5-workbench.html">recipe 5</a>) or a plugin (<a href="cookbook-4-plugins.html">recipe 4</a>).</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="cookbook-4-plugins.html">4. Install a plugin</a>: add a tool in JavaScript</li>
+</ul>
+<a class="next" href="cookbook-4-plugins.html"><span>Next</span>4. Install a plugin</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

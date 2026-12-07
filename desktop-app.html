@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html" aria-current="page">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
-<main><h1>Desktop app</h1><p>How the app is packaged, what first run does, and how it behaves when updated. The code is in <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop"><code>desktop/</code></a>.</p>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html" aria-current="page">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Desktop app</h1><p>How the app is packaged, what first run does, and how it behaves when updated. The code is in <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop"><code>desktop/</code></a>.</p>
 <h2 id="what-is-in-the-installer">What is in the installer</h2>
 <p><a href="diagrams/installer-contents.png"><img src="diagrams/installer-contents.png" alt="What the installer holds and what downloads on first run"></a></p>
 <p>Private code ships in the installer, so users need no access to private repositories. Public dependencies download on
@@ -41,14 +41,14 @@ first launch, pinned by <code>client/package-lock.json</code> and <code>desktop/
 </tbody></table>
 <h2 id="first-run">First run</h2>
 <p><a href="diagrams/first-run.png"><img src="diagrams/first-run.png" alt="What happens at launch"></a></p>
-<p>The installer is <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/runtime-install.mjs"><code>desktop/runtime-install.mjs</code></a>, and the setup window is
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/setup.mjs"><code>desktop/setup.mjs</code></a>.</p>
+<p>The installer is <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/runtime-install.mjs"><code>desktop/runtime-install.mjs</code></a>, and the setup window is
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/setup.mjs"><code>desktop/setup.mjs</code></a>.</p>
 <h2 id="updates">Updates</h2>
 <p>Any content change gives a new runtime, so opening a new version repeats the download. On that launch the app also:</p>
 <ul>
 <li>points the profile at the new runtime, which the client otherwise refuses</li>
 <li>reinstalls your plugins, and lists any that failed on the Plugins page</li>
-<li>keeps sessions, settings, devices and credentials</li>
+<li>keeps sessions, settings, credentials, ports, edited MCP tools and skills</li>
 </ul>
 <h2 id="windows">Windows</h2>
 <table>
@@ -59,35 +59,52 @@ first launch, pinned by <code>client/package-lock.json</code> and <code>desktop/
 </tr>
 </thead>
 <tbody><tr>
+<td>Control panel</td>
+<td>The app&#39;s home, opened at launch: twins and ports, MCP servers, plugins, skills, models, settings; <code>Cmd+,</code> or the menu bar icon</td>
+</tr>
+<tr>
 <td>Workspace</td>
 <td>Conversation, opened at launch</td>
 </tr>
 <tr>
-<td>Control panel</td>
-<td>Microscopes, Digital twin, Plugins, Skills, Settings; <code>Cmd+,</code> or the menu bar icon</td>
+<td>TEM digital twin</td>
+<td>Its page holds the simulation; hidden, shown with <strong>Open twin</strong></td>
 </tr>
 <tr>
-<td>Digital twin</td>
-<td>Hidden engine, shown on request</td>
+<td>SEM digital twin</td>
+<td>A view of the simulation; shown with <strong>Open twin</strong></td>
+</tr>
+<tr>
+<td>Python Workbench</td>
+<td>One per twin, opened from its card</td>
 </tr>
 </tbody></table>
-<p>The app keeps running in the menu bar after its windows close. Use <strong>Quit Completely</strong> to stop everything.</p>
+<p>The app keeps running in the menu bar after its windows close. To stop everything, use <strong>Quit Completely</strong> in the
+menu bar (Windows: system tray) icon or the app menu, or press <code>Cmd+Q</code> (Windows: <code>Ctrl+Q</code>).</p>
 <h2 id="design-system">Design system</h2>
 <p>Colours and fonts are defined once, in <code>client/packages/webui/static/tokens.css</code>, and <code>desktop/renderer/tokens.css</code> is
 an identical copy, which a test enforces. Components use tokens only, so dark mode follows the system.</p>
 <p>Interface text is English by default. The control panel uses <code>desktop/locale.mjs</code>. The workspace translates by exact
 source text in <code>client/packages/webui/static/i18n.js</code>, and never translates user content, model output or logs.</p>
 <h2 id="build">Build</h2>
-<pre><code class="language-bash">cd desktop &amp;&amp; npm ci &amp;&amp; npm run package:mac -- --arm64
+<p>Build each installer on its own platform:</p>
+<pre><code class="language-bash">cd desktop &amp;&amp; npm ci &amp;&amp; npm run package:mac -- --arm64      # on a Mac
+cd desktop &amp;&amp; npm ci &amp;&amp; npm run package:win                 # on Windows (PowerShell or cmd)
 </code></pre>
 <p><code>prepackage</code> assembles <code>desktop/payload</code> from tracked and unignored files, checks for private files, and verifies each
 tool download by SHA-256. See <a href="development.html">Development</a>.</p>
+<p>The runtime carries the two twins (<code>vendor/talos-twin</code>, <code>vendor/sem-twin</code>), the MCP launcher and client
+(<code>desktop/runtime/twin_mcp.py</code>, <code>mcp_call.py</code>) and the Python lock file, which pins <code>fastmcp</code>. Nothing else is built.</p>
 <h2 id="not-yet-done">Not yet done</h2>
 <ul>
-<li><strong>Signing:</strong> macOS builds are ad-hoc signed and not notarized, so Gatekeeper may block them on other computers.</li>
-<li><strong>Windows and Linux:</strong> targets are configured but not built or tested.</li>
+<li><strong>Signing:</strong> installers are not signed with a paid certificate (macOS builds are ad-hoc signed and not notarized), so
+Gatekeeper and SmartScreen warn on first open. <a href="getting-started.html#install">Getting started</a> shows users how to open
+the app anyway. No certificate is planned.</li>
+<li><strong>Windows:</strong> the build is set up for Windows; test each new installer there before sharing it.</li>
+<li><strong>Linux:</strong> the target is configured but not built or tested.</li>
 <li><strong>AutoScript wheels</strong> are bundled. Confirm the licence before distributing outside the group.</li>
-<li><strong>Auto-update</strong> is not implemented.</li>
+<li><strong>Auto-update</strong> is not implemented. Users install each new version by hand; see
+<a href="getting-started.html#get-a-new-version">Get a new version</a>.</li>
 </ul>
 <a class="next" href="cordis-plugins.html"><span>Next</span>Developing Cordis plugins</a></main>
 </div>

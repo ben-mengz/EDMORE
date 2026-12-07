@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. The Python Workbench · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html" aria-current="page">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>5. The Python Workbench</h1><p>Each twin has a Python Workbench: a browser page that lists every microscope function as a short Python script. You
+pick a function, fill in its parameters, press <strong>Run</strong>, and see the result as tables, plots and images. You can read
+and edit each script, and write your own. Your own functions can also be called by the assistant (see
+<a href="#let-the-assistant-run-your-function">below</a>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>TEM Workbench</th>
+<th>SEM Workbench</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Open</td>
+<td>Overview → TEM card → <strong>Python Workbench</strong></td>
+<td>Overview → SEM card → <strong>Python Workbench</strong></td>
+</tr>
+<tr>
+<td>Address</td>
+<td><code>http://127.0.0.1:8780/</code></td>
+<td><code>http://127.0.0.1:8320/</code></td>
+</tr>
+<tr>
+<td>API in the scripts</td>
+<td>AutoScript (<code>ctx.m</code> is the <code>TemMicroscopeClient</code>)</td>
+<td>SmartSEM EM API (<code>ctx.m</code> is the <code>EmApiCtrl</code>)</td>
+</tr>
+<tr>
+<td>Your functions</td>
+<td>data folder → <code>workbench/tem</code></td>
+<td>data folder → <code>workbench/sem</code></td>
+</tr>
+</tbody></table>
+<p>The Workbench runs any Python you give it, as you, without a login. That is why it listens on <code>127.0.0.1</code> only.</p>
+<h2 id="the-page">The page</h2>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-sem-focus-sweep.png" alt="The SEM Workbench running the cookbook's focus sweep"></p>
+<ul>
+<li><strong>Top bar:</strong> the connection (<code>twin · 127.0.0.1:8300</code>) and the live column state (EHT or HT, beam, magnification,
+WD or defocus, current, aperture, detector, stage). <strong>Reload</strong> reads every script again; <strong>New function</strong> starts
+your own.</li>
+<li><strong>Left:</strong> the functions by category (Column, Beam or Illumination, Imaging, Detectors, Stage, Auto functions,
+Alignments, Sample, Analysis, ...), with a search box. <strong>twin</strong> marks functions that exist only on the twin; <strong>user</strong>
+marks your own. At the bottom: <strong>Live image</strong> (SEM) or <strong>Live camera</strong> (TEM) keeps a picture updating.</li>
+<li><strong>Middle:</strong> the selected function&#39;s description, a form built from its parameters, <strong>Run</strong> and <strong>Stop</strong>, and the
+<strong>Output</strong> of every run: tables, plots, images and log lines.</li>
+<li><strong>Right:</strong> the function&#39;s source. <strong>Save</strong> writes it and reloads the functions; <strong>Revert</strong> drops your changes.</li>
+<li><strong>Expose to MCP</strong> (under the function&#39;s name): the assistant gets this function as a tool of its own. See
+<a href="#let-the-assistant-run-your-function">below</a>.</li>
+</ul>
+<p><strong>MCP tools</strong> (next to <strong>Alignments</strong>) is where you change the tools the assistant gets: see
+<a href="cookbook-2-mcp.html#change-the-tools-the-assistant-gets">recipe 2</a>.</p>
+<p><strong>Alignments</strong> (next to <strong>Functions</strong>) is a separate view with one page per alignment step (for the SEM: focus,
+aperture alignment, stigmator centring, astigmatism, brightness/contrast; for the TEM: beam shift and C2 aperture
+through coma-free alignment). The SEM pages have <strong>Check (measure only)</strong>, <strong>Align</strong>, manual controls, the manual
+procedure as on the real instrument, a live image, and the Python of the step; <strong>Run all steps</strong> runs the sequence.
+The TEM has no automatic alignment in this app: its pages have the manual controls, the procedure and the live camera,
+and you align by hand (or write your own alignment as a Workbench function). The TEM&#39;s only auto function is the
+beam-tilt autofocus.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-sem-alignments.png" alt="The SEM Workbench's alignment view"></p>
+<h2 id="run-a-built-in-function">Run a built-in function</h2>
+<ol>
+<li>Open the Workbench from the twin&#39;s card.</li>
+<li>Click a function, for example <strong>Imaging → Through-focus series</strong> (SEM) or <strong>Column → Prepare column</strong> (TEM).</li>
+<li>Change the parameters if you like, and press <strong>Run</strong>. <strong>Stop</strong> ends a long run at the next step.</li>
+</ol>
+<p>On the TEM twin, run <strong>Column → Prepare column</strong> first: the twin starts with the holder out, the valves closed and the
+beam blanked, as the real column would be.</p>
+<h2 id="write-your-own-function">Write your own function</h2>
+<ol>
+<li><p>Press <strong>New function</strong>. Give it a <strong>Title</strong> and a <strong>Category</strong>, pick a <strong>Template</strong> (<em>Microscope function</em>,
+<em>Machine-learning model</em> or <em>Sample for the twin</em>) and press <strong>Create</strong>. The file is created in your folder
+(<em>Created in .../workbench/sem</em>) and named after the title (<em>My analysis</em> becomes <code>my_analysis.py</code>). The
+<strong>Category</strong> box suggests the existing categories that match what is typed; clear it to see them all, or type a new
+one.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-new-function.png" alt="New function: title, category, template"></p>
+</li>
+<li><p>Replace the template with your code and press <strong>Save</strong>. The function appears in its category, marked <strong>your file</strong>.</p>
+</li>
+<li><p>Run it.</p>
+</li>
+</ol>
+<p>A function is a plain Python function with the <code>@function</code> decorator. Its parameters become the form; <code>Param(default, min, max, help=...)</code> sets the limits. It gets a <code>ctx</code> and returns a dict, which is shown as a table.</p>
+<h3 id="example-sem-focus-sweep">Example: SEM focus sweep</h3>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/workbench/sem_focus_sweep.py"><code>examples/workbench/sem_focus_sweep.py</code></a>:</p>
+<pre><code class="language-python">import numpy as np
+from sem_twin.workbench import Param, function
+
+
+@function(&quot;Imaging&quot;, &quot;Focus sweep (cookbook)&quot;,
+          span_um=Param(100.0, 5.0, 500.0, help=&quot;total sweep around the current WD, µm&quot;),
+          steps=Param(11, 3, 31, help=&quot;number of frames&quot;))
+def focus_sweep(ctx, span_um=100.0, steps=11):
+    &quot;&quot;&quot;Step the working distance through span_um around the current value, score each frame by its mean gradient,
+    plot the curve, and set the sharpest WD.&quot;&quot;&quot;
+    start = ctx.get(&quot;AP_WD&quot;)
+    wds = start + np.linspace(-span_um / 2, span_um / 2, int(steps)) * 1e-6
+    scores = []
+    for i, wd in enumerate(wds):
+        ctx.check()                                    # lets the Stop button end the sweep
+        ctx.set(&quot;AP_WD&quot;, float(wd))
+        frame, _ = ctx.acquire(store=1)
+        scores.append(float(np.mean(np.abs(np.diff(frame, axis=1)))))
+        ctx.progress((i + 1) / len(wds), &quot;WD %.4f mm&quot; % (wd * 1e3))
+    index = int(np.argmax(scores))
+    best = float(wds[index])
+    if index in (0, len(wds) - 1):
+        ctx.log(&quot;The sharpest frame is at the end of the sweep: run again with a larger span.&quot;)
+    ctx.set(&quot;AP_WD&quot;, best)
+    ctx.plot(wds * 1e3, [scores], title=&quot;Sharpness against working distance&quot;, xlabel=&quot;WD (mm)&quot;, ylabel=&quot;mean gradient&quot;)
+    frame, pixel = ctx.acquire(store=1)
+    ctx.image(frame, title=&quot;At the sharpest WD&quot;, pixel_size=pixel)
+    return {&quot;start_wd_mm&quot;: round(start * 1e3, 4), &quot;best_wd_mm&quot;: round(best * 1e3, 4), &quot;moved_um&quot;: round((best - start) * 1e6, 1)}
+</code></pre>
+<p>Tested at 20 kx, starting 30 µm out of focus (WD 5.4373 mm): the curve peaks at 5.4073 mm, the function sets it and
+returns <code>start_wd_mm 5.4373, best_wd_mm 5.4073, moved_um -30</code> (screenshot at the top of this page).</p>
+<h3 id="example-tem-contrast-against-defocus">Example: TEM contrast against defocus</h3>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/workbench/tem_defocus_contrast.py"><code>examples/workbench/tem_defocus_contrast.py</code></a> takes one camera image per
+defocus step, plots contrast (std / mean) against defocus, shows the image with the most contrast, and restores the
+defocus. Tested at 58 kx with the beam spread (C2 0.55): the most contrast was at +1500 nm.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-tem-defocus-contrast.png" alt="The TEM Workbench running the cookbook's defocus-contrast function"></p>
+<h3 id="what-ctx-gives-you">What <code>ctx</code> gives you</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SEM</th>
+<th>TEM</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The microscope</td>
+<td><code>ctx.m</code> (EM API: <code>Get</code>, <code>Set</code>, <code>Execute</code>, <code>Grab</code>, ...), <code>ctx.get(name)</code>, <code>ctx.set(name, value)</code>, <code>ctx.execute(cmd)</code>, <code>ctx.wait(name, busy_value)</code></td>
+<td><code>ctx.m</code> (AutoScript client: <code>ctx.m.optics</code>, <code>ctx.m.specimen.stage</code>, ...)</td>
+</tr>
+<tr>
+<td>A picture</td>
+<td><code>ctx.acquire(scan_rate=None, store=None)</code> → <code>(array, pixel size in m)</code></td>
+<td><code>ctx.acquire(exposure=0.2, size=512)</code> → <code>(array, pixel size in m)</code></td>
+</tr>
+<tr>
+<td>Stage</td>
+<td><code>ctx.stage()</code>, <code>ctx.move_stage(x, y, z, t, r)</code></td>
+<td>through <code>ctx.m.specimen.stage</code></td>
+</tr>
+<tr>
+<td>Output</td>
+<td><code>ctx.image(a, title=, pixel_size=)</code>, <code>ctx.plot(x, [ys], title=, xlabel=, ylabel=)</code>, <code>ctx.table(rows)</code>, <code>ctx.text(s)</code>, <code>ctx.log(...)</code>, <code>ctx.progress(fraction, text)</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>Control</td>
+<td><code>ctx.check()</code> (stops here when <strong>Stop</strong> was pressed), <code>ctx.sleep(s)</code>, <code>ctx.run(function_id, **params)</code> (another function)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Files</td>
+<td><code>ctx.save(array, name)</code> into <code>ctx.data_dir</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>Twin only</td>
+<td><code>ctx.twin(key, value)</code>, <code>ctx.truth()</code> (the hidden true state)</td>
+<td><code>ctx.twin(key, value)</code>, <code>ctx.twin_sample(spec)</code></td>
+</tr>
+</tbody></table>
+<h2 id="let-the-assistant-run-your-function">Let the assistant run your function</h2>
+<p>Tick <strong>Expose to MCP</strong> under the function&#39;s name. The twin&#39;s MCP server then offers the function as a tool of its
+own, named <code>wb_</code> and the function&#39;s id (for the defocus-contrast function above:
+<code>wb_tem_defocus_contrast_defocus_contrast</code>), with the function&#39;s parameters, defaults and description. This works on
+both twins. The MCP server needs no restart: it reads the functions again whenever a client lists or calls tools, so
+<strong>Try a tool</strong> in the MCP tools tab has it at once. The assistant, though, reads the tools when it starts: restart it
+(control panel, <strong>Restart</strong>) and the new tool is there in chat (control panel → MCP servers → Check connections counts
+one more tool). The same goes for an edit to an exposed function, such as a new parameter, and for an untick.</p>
+<p>The ticks are kept in <code>mcp_tools.json</code> in your functions folder. In code, <code>@function(..., mcp=True)</code> does the same;
+the box is then ticked and cannot be unticked in the Workbench. The <strong>MCP tools</strong> tab lists the tools, with
+<strong>Workbench</strong> next to these, and <strong>Try a tool</strong> runs one as the assistant would.</p>
+<p>The TEM MCP server can also run every TEM Workbench function, exposed or not, through <code>list_workbench_functions</code> and
+<code>run_workbench_function</code>:</p>
+<pre><code class="language-python">await tem.call_tool(&quot;run_workbench_function&quot;,
+                    {&quot;id&quot;: &quot;tem_defocus_contrast.defocus_contrast&quot;, &quot;params&quot;: {&quot;span_nm&quot;: 2000, &quot;steps&quot;: 5}})
+</code></pre>
+<p>It returns the function&#39;s tables, plots and log, and a summary of each image. See <a href="cookbook-2-mcp.html#run-your-own-workbench-function-through-mcp">recipe 2</a>.</p>
+<h2 id="where-your-work-is-kept">Where your work is kept</h2>
+<ul>
+<li><strong>Your functions</strong> (made with <strong>New function</strong>, or files you copy into <code>workbench/tem</code> or <code>workbench/sem</code> in the data
+folder, then <strong>Reload</strong>) are kept when you update the app.</li>
+<li><strong>Edits to built-in functions</strong> are saved inside the app&#39;s installed runtime and are <strong>replaced by the next app
+version</strong>. To keep a change, copy the function into a new file of your own (with a different title) and edit that.</li>
+<li>A script with an error does not stop the others: the Workbench shows the error and loads the rest.</li>
+</ul>
+<h2 id="from-the-twin-to-the-microscope">From the twin to the microscope</h2>
+<p>The same Workbench code runs on a microscope PC: the scripts only use the instrument&#39;s own API through <code>ctx.m</code>.
+Functions marked <strong>twin</strong> exist only on the twin. In the app, the Workbench is always connected to the twin.</p>
+<a class="next" href="cookbook-6-tango.html"><span>Next</span>6. Control the twins through Tango</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

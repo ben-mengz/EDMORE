@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html" aria-current="page">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html" aria-current="page">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
 <main><h1>Developing Cordis plugins</h1><p>A Cordis plugin adds code to the assistant: a tool, an event listener or a policy. This guide takes you from an empty
 folder to a tool the assistant can call. Read <a href="harness-design.html">Harness design</a> first if Cordis is new to you, and
 check <a href="harness-design.html#choosing-an-extension-point">choosing an extension point</a>: a skill or an MCP server may do the
@@ -17,7 +17,7 @@ job with less risk.</p>
 <p>You need the app installed and a text editor. You do not need access to any private repository, because the packages a
 tool plugin uses are public on npm.</p>
 <h2 id="your-first-plugin">Your first plugin</h2>
-<p>The complete example is in <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/docs/plugin-examples/hello-tool"><code>docs/plugin-examples/hello-tool</code></a>.</p>
+<p>The complete example is in <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/hello-tool"><code>docs/plugin-examples/hello-tool</code></a>.</p>
 <p><strong><code>package.json</code></strong></p>
 <pre><code class="language-json">{
   &quot;name&quot;: &quot;hackathon-hello-tool&quot;,
@@ -177,8 +177,8 @@ Return a reason to deny, and nothing to allow. The model receives <code>Error: &
 <p>Register with <code>edmoreConversationExtensions</code>. The plugin serves the panel&#39;s script, here held in <code>panelSource</code>, and the
 workspace loads it from <code>/api/edmore/extensions/&lt;id&gt;/panel.js</code>. The <code>id</code> must be lowercase letters, digits and hyphens.
 Follow
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/packages/plugin-tango/src/conversation.mjs"><code>plugin-tango/src/conversation.mjs</code></a> and
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/packages/plugin-tango/static/panel.js"><code>static/panel.js</code></a>.</p>
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/client/packages/plugin-tango/src/conversation.mjs"><code>plugin-tango/src/conversation.mjs</code></a> and
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/client/packages/plugin-tango/static/panel.js"><code>static/panel.js</code></a>.</p>
 <pre><code class="language-js">export const inject = [&#39;edmoreConversationExtensions&#39;]
 
 export function apply(ctx) {
@@ -191,6 +191,11 @@ export function apply(ctx) {
   }))
 }
 </code></pre>
+<h2 id="a-settings-page">A settings page</h2>
+<p>A plugin can serve a page of its own on the assistant&#39;s web server (inject <code>webServer</code>, register a route under
+<code>/plugins/&lt;name&gt;</code>) and name it in <code>package.json</code> under <code>&quot;edmore&quot;: { &quot;page&quot;: { &quot;title&quot;, &quot;path&quot; } }</code>. The control panel
+then shows <strong>Open page</strong> next to the plugin. <a href="cookbook-7-plugin-page.html">Cookbook recipe 7</a> builds one, with the Tango
+plugin&#39;s page as the example.</p>
 <h2 id="publish-it">Publish it</h2>
 <p>Your plugin is an ordinary npm package. Either publish it to npm, or pack it and share the file:</p>
 <pre><code class="language-bash">npm pack
@@ -253,7 +258,7 @@ instruments, and act without any approval. The app shows a warning before instal
 <li><a href="https://www.npmjs.com/package/@deepseek-ai/dsh-tools"><code>dsh-tools</code></a>: tools in full</li>
 <li><a href="https://www.npmjs.com/package/@deepseek-ai/cordis">Cordis</a></li>
 <li><a href="https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-manager">Plugin manager</a></li>
-<li><a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/docs/feature-plugins.md">Feature packages</a>: built-in EDMORE plugins, a different mechanism</li>
+<li><a href="https://github.com/ben-mengz/EDMORE/blob/main/client/docs/feature-plugins.md">Feature packages</a>: built-in EDMORE plugins, a different mechanism</li>
 </ul>
 <a class="next" href="development.html"><span>Next</span>Development</a></main>
 </div>

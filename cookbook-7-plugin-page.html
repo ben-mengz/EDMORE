@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Give a plugin its own page · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html" aria-current="page">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>7. Give a plugin its own page</h1><p>A plugin can bring a settings page of its own. The page is a small web page that the plugin serves from the
+assistant&#39;s web server, and the control panel opens it in a window with an <strong>Open page</strong> button next to the plugin.
+The page talks only to its own plugin, so the plugin decides what can be set there.</p>
+<p>The worked example is the Tango plugin of <a href="cookbook-6-tango.html">recipe 6</a>,
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins"><code>docs/plugin-examples/tango-twins</code></a>. Its page sets how the assistant reaches the
+Tango devices (the <code>tango_twin</code> tool, the Tango MCP server, or both), the ports and device addresses, lets you edit the
+device code (<code>twin_devices.py</code>), and runs a command to try it.</p>
+<h2 id="try-it">Try it</h2>
+<ol>
+<li><p>Install the plugin: control panel → <strong>Plugins</strong> → <strong>Install Plugin</strong> → <strong>Choose folder or .tgz</strong>, the folder
+<code>docs/plugin-examples/tango-twins</code>, <strong>Install Plugin</strong>. The assistant restarts.</p>
+</li>
+<li><p>In the <strong>Installed</strong> list, the plugin&#39;s row has <strong>Open page: Tango</strong>. Click it.</p>
+</li>
+<li><p>Under <strong>How the assistant reaches them</strong>, choose <strong>Both</strong> and <strong>Save</strong>. After a few seconds <strong>Devices</strong> shows
+<code>ready</code>, and workspace <strong>Settings → Tools</strong> lists <code>tango_twin</code> and the MCP tools <code>mcp__tango__twin_tem_1_…</code>.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-page.png" alt="The Tango page on Windows: devices ready on port 10010, and the choice of plugin tool, MCP server or both"></p>
+</li>
+<li><p>Under <strong>Try a command</strong>: <strong>List</strong>, choose <code>get_status (command)</code>, <strong>Run</strong>. The TEM twin&#39;s status comes back as JSON:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-try-command.png" alt="Try a command: get_status on the tem device"></p>
+</li>
+<li><p>Under <strong>Device code</strong>, add a command to <code>TemTwin</code>, for example</p>
+<pre><code class="language-python">    @command(dtype_out=str)
+    def hello(self):
+        return &quot;hello from the TEM twin&quot;
+</code></pre>
+<p>then <strong>Save &amp; restart devices</strong>. <strong>List</strong> now shows <code>hello</code>, and the MCP server has a new tool
+<code>mcp__tango__twin_tem_1_hello</code>. <strong>Back to the original</strong> throws your copy away.</p>
+</li>
+</ol>
+<p>The page is also at <code>http://127.0.0.1:7480/plugins/tango-twins/</code> in any browser on this computer.</p>
+<h2 id="the-three-pieces">The three pieces</h2>
+<h3 id="1-packagejson-names-the-page">1. package.json names the page</h3>
+<pre><code class="language-json">&quot;edmore&quot;: {
+  &quot;page&quot;: { &quot;title&quot;: &quot;Tango&quot;, &quot;path&quot;: &quot;/plugins/tango-twins/&quot; }
+}
+</code></pre>
+<p>The control panel reads this from the installed package and shows <strong>Open page: Tango</strong>. The path must start with
+<code>/plugins/</code>; it is the address on the assistant&#39;s web server (port <code>7480</code> by default) where the plugin serves the page.</p>
+<h3 id="2-the-plugin-serves-the-page">2. The plugin serves the page</h3>
+<p>A plugin that injects <code>webServer</code> can register its own routes on the assistant&#39;s web server. The Tango plugin does it
+in the last lines of <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/index.js"><code>index.js</code></a>:</p>
+<pre><code class="language-js">export const inject = [&#39;tools&#39;, &#39;webServer&#39;]
+
+export function apply(ctx, config) {
+  // ... the tool and the device server ...
+  const page = settingsPage({ setup, original: originalDevices, read, save, restart, call, python })
+  ctx.effect(() =&gt; ctx.webServer.register({ kind: &#39;prefix&#39;, path: &#39;/plugins/tango-twins&#39;, handler: page }), &#39;tango-twins.page&#39;)
+}
+</code></pre>
+<p><code>register</code> returns a function that removes the route, so <code>ctx.effect</code> removes it again when the plugin is switched
+off or uninstalled. <code>kind: &#39;prefix&#39;</code> hands every address under the path to one handler, an ordinary Node
+<code>(req, res)</code> function. <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/page/routes.js"><code>page/routes.js</code></a> is that handler. It serves
+the page&#39;s three files and a small JSON API:</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /plugins/tango-twins/</code></td>
+<td><code>page/index.html</code> (and <code>page.js</code>, <code>page.css</code> next to it)</td>
+</tr>
+<tr>
+<td><code>GET  …/api/state</code></td>
+<td>settings, the devices&#39; status and output, the device code</td>
+</tr>
+<tr>
+<td><code>POST …/api/settings</code></td>
+<td>saves <code>settings.json</code> and takes it into use at once</td>
+</tr>
+<tr>
+<td><code>POST …/api/code</code></td>
+<td>saves your <code>twin_devices.py</code> and restarts the devices</td>
+</tr>
+<tr>
+<td><code>POST …/api/code/reset</code></td>
+<td>back to the plugin&#39;s own <code>twin_devices.py</code></td>
+</tr>
+<tr>
+<td><code>POST …/api/restart</code></td>
+<td>restarts the devices</td>
+</tr>
+<tr>
+<td><code>POST …/api/call</code></td>
+<td>one Tango call, as the <code>tango_twin</code> tool makes it</td>
+</tr>
+</tbody></table>
+<p>Settings the page saves go in the plugin&#39;s own folder in the data folder (<code>plugins/tango-twins/settings.json</code>), over
+the configuration given at install. The plugin applies them without restarting the assistant: it unregisters and
+registers its tool again, restarts its Python processes, and for the MCP way loads the app&#39;s own MCP client as a child
+plugin:</p>
+<pre><code class="language-js">const client = await import(&#39;@deepseek-ai/dsh-mcp-client&#39;)
+mcpClient = ctx.plugin(client, { serverName: &#39;tango&#39;, transport: &#39;streamable-http&#39;, url: &#39;http://127.0.0.1:8010/mcp&#39; })
+// later: mcpClient.dispose() disconnects it and removes its tools
+</code></pre>
+<h3 id="3-the-page-is-plain-html-and-javascript">3. The page is plain HTML and JavaScript</h3>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/page/index.html"><code>page/index.html</code></a> and
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins/page/page.js"><code>page/page.js</code></a> need no framework and no build step. The page calls its
+API with relative addresses, so it works on whatever port the assistant uses:</p>
+<pre><code class="language-js">async function api(path, value) {
+  const response = await fetch(`api/${path}`, value === undefined ? {}
+    : { method: &#39;POST&#39;, headers: { &#39;Content-Type&#39;: &#39;application/json&#39; }, body: JSON.stringify(value) })
+  const answer = await response.json()
+  if (!response.ok) throw new Error(answer.error)
+  return answer
+}
+</code></pre>
+<p>List <code>page</code> (the folder) under <code>&quot;files&quot;</code> in <code>package.json</code>, or the installed plugin will not have it.</p>
+<h2 id="keep-it-safe">Keep it safe</h2>
+<p>The assistant&#39;s web server listens on <code>127.0.0.1</code> only, but a web site open in your browser can still send requests
+to it. A page that changes settings or runs code must refuse those. <code>routes.js</code> accepts a <code>POST</code> only when</p>
+<ul>
+<li>the <code>Host</code> header is <code>127.0.0.1</code>, <code>localhost</code> or <code>[::1]</code> (this stops DNS rebinding),</li>
+<li>an <code>Origin</code> header, if there is one, is the page&#39;s own address, and</li>
+<li>the body is sent as <code>Content-Type: application/json</code>, which a browser sends to another site only after asking that
+site first (CORS), and this server never says yes.</li>
+</ul>
+<p>Copy <code>trusted()</code> from <code>routes.js</code> into your own plugin.</p>
+<h2 id="your-own-page-step-by-step">Your own page, step by step</h2>
+<ol>
+<li>Copy <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/hello-tool"><code>docs/plugin-examples/hello-tool</code></a> or the plugin of <a href="cookbook-4-plugins.html">recipe 4</a>.</li>
+<li>Add <code>&#39;webServer&#39;</code> to <code>inject</code>, and register a <code>prefix</code> route under <code>/plugins/&lt;your plugin&gt;</code> in <code>apply</code>.</li>
+<li>Put <code>index.html</code> (and its script and styles) in a folder, serve them from the handler, and add the folder to
+<code>&quot;files&quot;</code>.</li>
+<li>Add <code>&quot;edmore&quot;: { &quot;page&quot;: { &quot;title&quot;: &quot;…&quot;, &quot;path&quot;: &quot;/plugins/&lt;your plugin&gt;/&quot; } }</code> to <code>package.json</code>.</li>
+<li>Install the plugin from its folder. To see a change, install it again (the app copies the folder at install).</li>
+</ol>
+<h2 id="tips">Tips</h2>
+<ul>
+<li>No <strong>Open page</strong> button: the plugin is switched off in <strong>Installed</strong>, or its <code>package.json</code> has no valid
+<code>&quot;edmore&quot;: { &quot;page&quot;: … }</code> (the path must start with <code>/plugins/</code>). If the click says the assistant is not ready,
+start it on <strong>Overview</strong>.</li>
+<li>The page shows <code>Not found</code>: the path in <code>package.json</code> and the path given to <code>register</code> differ.</li>
+<li>The address without the last slash (<code>/plugins/tango-twins</code>) redirects to the one with it, so that <code>page.js</code> and
+<code>api/...</code> resolve under the plugin&#39;s path.</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin, step by step</a>: the whole Tango plugin, file by file</li>
+</ul>
+<a class="next" href="cookbook-8-build-a-plugin.html"><span>Next</span>8. Build your own plugin</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

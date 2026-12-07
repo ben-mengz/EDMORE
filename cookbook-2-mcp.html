@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Use the MCP servers · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html" aria-current="page">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>2. Use the MCP servers</h1><p>Each twin has its own MCP server, started with the twin. The assistant in the app uses both, and any other MCP client
+on this computer can use them too: Claude Code, Cursor, Codex, your own agent, or a Python script. The servers need no
+token and listen on <code>127.0.0.1</code> only.</p>
+<table>
+<thead>
+<tr>
+<th>Server</th>
+<th>URL</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tem_twin</code></td>
+<td><code>http://127.0.0.1:8000/mcp</code></td>
+<td>22: <code>microscope_status</code>, <code>acquire_image</code>, <code>stem_mode</code>, <code>acquire_stem</code>, <code>eds_spectrum</code>, <code>set_optics</code>, <code>move_stage</code>, <code>beam_control</code>, <code>specimen_holder</code>, <code>run_auto_function</code> (autofocus only; no auto alignment), <code>run_workbench_function</code>, ... (asyncroscopy&#39;s 19 <code>AutoScriptMicroscope_*</code> tools are off; <a href="cookbook-6-tango.html#the-tem-twins-asyncroscopy-tools">recipe 6</a>)</td>
+</tr>
+<tr>
+<td><code>sem_twin</code></td>
+<td><code>http://127.0.0.1:8001/mcp</code></td>
+<td>15: <code>microscope_status</code>, <code>acquire_image</code>, <code>set_imaging</code>, <code>set_beam</code>, <code>move_stage</code>, <code>auto_function</code>, <code>align</code>, <code>list_parameters</code>, ...</td>
+</tr>
+</tbody></table>
+<p>Both use streamable HTTP. Tools return JSON text, and pictures as PNG images. Every tool of both servers, with all
+its arguments, is in <a href="cookbook-reference-mcp-tools.html">the MCP tool reference</a>.</p>
+<h2 id="in-the-apps-assistant">In the app&#39;s assistant</h2>
+<p>Nothing to set up. Control panel → <strong>MCP servers</strong> lists <code>tem_twin</code> and <code>sem_twin</code> as <strong>Built in</strong>, each with an on/off
+switch. <strong>Check Connections</strong> shows how many tools the assistant sees from each. To the model the tools are named
+<code>mcp__tem_twin__acquire_image</code>, <code>mcp__sem_twin__auto_function</code>, and so on; the workspace lists them under
+<strong>Settings → Tools</strong>.</p>
+<p><strong>+ Connect an MCP server</strong> on the same page adds any other server (an HTTP URL, or a command the app starts), with its
+own switch.</p>
+<p><strong>Per conversation:</strong> in the workspace, the left column&#39;s <strong>MCP servers</strong> list has a check box for each server. Untick
+one and the assistant stops using its tools in this conversation only; other conversations keep all servers. The
+switch in the control panel turns a server off everywhere.</p>
+<h2 id="in-claude-code">In Claude Code</h2>
+<pre><code class="language-sh">claude mcp add --transport http tem_twin http://127.0.0.1:8000/mcp
+claude mcp add --transport http sem_twin http://127.0.0.1:8001/mcp
+claude mcp list
+</code></pre>
+<p>Tested output of <code>claude mcp list</code> with the app open:</p>
+<pre><code class="language-text">tem_twin: http://127.0.0.1:8000/mcp (HTTP) - √ Connected
+sem_twin: http://127.0.0.1:8001/mcp (HTTP) - √ Connected
+</code></pre>
+<p>Then ask Claude Code, for example, <em>&quot;Use sem_twin to take an SEM image and tell me the magnification and working
+distance.&quot;</em> Control panel → <strong>Twins &amp; ports</strong> shows these commands with your ports, with a <strong>Copy</strong> button.</p>
+<h2 id="in-cursor-and-other-clients">In Cursor and other clients</h2>
+<p>Clients that take an <code>mcpServers</code> JSON config:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;tem_twin&quot;: { &quot;url&quot;: &quot;http://127.0.0.1:8000/mcp&quot; },
+    &quot;sem_twin&quot;: { &quot;url&quot;: &quot;http://127.0.0.1:8001/mcp&quot; }
+  }
+}
+</code></pre>
+<p>Codex, Claude Desktop and others have their own way to add an HTTP MCP server; give them the same two URLs.</p>
+<h2 id="from-python-an-autofocus-through-mcp">From Python: an autofocus through MCP</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/mcp_tour.py"><code>examples/mcp_tour.py</code></a> does what an agent would: it lists both servers&#39; tools, reads the TEM,
+then defocuses the SEM on purpose, takes a picture, runs the SEM autofocus and takes another picture. It needs
+<code>fastmcp</code>, which <a href="cookbook-README.html#two-things-every-recipe-uses">the app&#39;s Python</a> has.</p>
+<pre><code class="language-python">from fastmcp import Client
+
+async with Client(&quot;http://127.0.0.1:8001/mcp&quot;) as sem:
+    await sem.call_tool(&quot;set_imaging&quot;, {&quot;magnification&quot;: 100000})
+    await sem.call_tool(&quot;set_imaging&quot;, {&quot;focus_change_um&quot;: 40})
+    picture = await sem.call_tool(&quot;acquire_image&quot;, {&quot;store&quot;: 1})        # JSON text + PNG image
+    result = await sem.call_tool(&quot;auto_function&quot;, {&quot;kind&quot;: &quot;focus&quot;})
+    print(result.structured_content)                                    # WD before and after
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">TEM MCP server: 22 tools: microscope_status, list_magnifications, acquire_image, stem_mode, ...
+SEM MCP server: 15 tools: microscope_status, smartsem_get, list_parameters, acquire_image, ...
+
+TEM: SA 58000 x | beam blanked: False | column valves: Opened
+
+SEM: defocus by 40 um at 100 kx, then autofocus
+  before: WD 5.4473 mm
+  saved sem_before_autofocus.png
+  autofocus moved WD from 5.4473 to 5.4085 mm
+  after:  WD 5.4085 mm
+  saved sem_after_autofocus.png
+  magnification restored to 20000 x
+</code></pre>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/sem-autofocus-before-after.png" alt="Before and after the SEM autofocus, called through MCP"></p>
+<h2 id="run-your-own-workbench-function-through-mcp">Run your own Workbench function through MCP</h2>
+<p>The TEM server&#39;s <code>run_workbench_function</code> runs any TEM Workbench function, including the ones you write in
+<a href="cookbook-5-workbench.html">recipe 5</a>. So a function you write there is also something the assistant can call. Tested with the
+cookbook&#39;s defocus-contrast function:</p>
+<pre><code class="language-python">await tem.call_tool(&quot;run_workbench_function&quot;,
+                    {&quot;id&quot;: &quot;tem_defocus_contrast.defocus_contrast&quot;, &quot;params&quot;: {&quot;span_nm&quot;: 2000, &quot;steps&quot;: 5}})
+</code></pre>
+<pre><code class="language-text">{&quot;function&quot;: &quot;Defocus contrast curve (cookbook)&quot;,
+ &quot;tables&quot;: [{&quot;title&quot;: &quot;result&quot;, &quot;rows&quot;: [{&quot;name&quot;: &quot;most_contrast_at_nm&quot;, &quot;value&quot;: 1000.0}, ...]}],
+ &quot;plots&quot;: [{&quot;title&quot;: &quot;Contrast against defocus&quot;, &quot;x&quot;: [-1000.0, -500.0, 0.0, 500.0, 1000.0], ...}], ...}
+</code></pre>
+<p><code>list_workbench_functions</code> gives the ids.</p>
+<h2 id="change-the-tools-the-assistant-gets">Change the tools the assistant gets</h2>
+<p>There are two ways, both in the twin&#39;s <a href="cookbook-5-workbench.html">Python Workbench</a>:</p>
+<ul>
+<li><strong>A Workbench function as a tool, without touching the MCP code:</strong> tick <strong>Expose to MCP</strong> on the function. See
+<a href="cookbook-5-workbench.html#let-the-assistant-run-your-function">recipe 5</a>.</li>
+<li><strong>Change the MCP tool code itself.</strong> The tools are plain Python in each twin&#39;s <code>mcp_server.py</code>. <strong>Edit MCP tools</strong> on
+the twin&#39;s card opens the Workbench&#39;s <strong>MCP tools</strong> tab with that code:</li>
+</ul>
+<ol>
+<li>Add or change a function decorated with <code>@mcp.tool</code>. Its docstring is what the model reads.</li>
+<li><strong>Save</strong> (<code>Ctrl+S</code>, on macOS <code>Cmd+S</code>). The syntax is checked first; then the app restarts that twin&#39;s MCP server
+and the message above the code says whether it started. The twin keeps running.</li>
+<li>On the right, under <strong>Try a tool</strong>, pick the tool, edit the arguments, and <strong>Run</strong>. The call goes through the MCP
+server, so the twin really does it. <code>print()</code> output appears under <strong>MCP server output</strong>.</li>
+</ol>
+<p>A tested example, a new TEM tool that moves the stage:</p>
+<pre><code class="language-python">@mcp.tool
+def nudge_stage(dx_um: float = 1.0) -&gt; dict:
+    &quot;&quot;&quot;Move the stage in x by dx_um and report where it is.&quot;&quot;&quot;
+    from autoscript_tem_microscope_client.structures import StagePosition
+    with _lock, _quiet():
+        m = _scope()
+        before = m.specimen.stage.position.x
+        m.specimen.stage.relative_move(StagePosition(x=dx_um * 1e-6))
+        return {&quot;x_um_before&quot;: before * 1e6, &quot;x_um_after&quot;: m.specimen.stage.position.x * 1e6}
+</code></pre>
+<p>Running it with <code>{&quot;dx_um&quot;: 2.5}</code> returned <code>{&quot;x_um_before&quot;: 0.346, &quot;x_um_after&quot;: 2.846}</code>.</p>
+<p>Your copy is saved in the data folder (<code>tools/tem_mcp_server.py</code>); <strong>Use the twin&#39;s code</strong> removes it. See
+<a href="twins-ports-and-tools.html#edit-the-mcp-tools">Edit the MCP tools</a> for details.</p>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="cookbook-3-skills.html">3. Import a skill</a>: tell the assistant how to combine these tools</li>
+</ul>
+<a class="next" href="cookbook-3-skills.html"><span>Next</span>3. Import a skill</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html" aria-current="page">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html" aria-current="page">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
 <main><h1>Harness design</h1><p>This document explains the assistant side of the app: what DeepSeek Harness is, how EDMORE is built on it, and how the
 pieces fit. It is for people changing or extending the assistant.</p>
 <p>Versions described here: <code>@deepseek-ai/dsh</code> 0.2.1-rc.5 and <code>@deepseek-ai/cordis</code> 4.0.5, pinned in
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/package-lock.json"><code>client/package-lock.json</code></a>. Each Harness package has its own README under
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/client/package-lock.json"><code>client/package-lock.json</code></a>. Each Harness package has its own README under
 <code>client/node_modules/@deepseek-ai/&lt;package&gt;/README.md</code>, and those are the authority for package behaviour.</p>
 <h2 id="what-deepseek-harness-is">What DeepSeek Harness is</h2>
 <p><a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> (<code>dsh</code>, MIT licensed) is an agent runtime made of
@@ -108,36 +108,18 @@ A failed tool call becomes a normal <code>Error: &lt;message&gt;</code> result f
 <td>Wrap dispatch for timeouts or metrics</td>
 </tr>
 </tbody></table>
-<p>EDMORE uses these directly. The Instruments panel denies calls on devices you did not tick through a guard, and role
-allowlists use <code>restrict</code>.</p>
+<p>EDMORE uses these directly; role allowlists use <code>restrict</code>.</p>
 <h2 id="mcp">MCP</h2>
-<p><code>dsh-mcp-client</code> connects to external MCP servers. Tools appear as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>. In this app the local Tango
-gateway is server <code>tem_twin</code>, configured by <code>@edmore/plugin-tango</code> from environment variables the desktop app sets:</p>
-<table>
-<thead>
-<tr>
-<th>Variable</th>
-<th>Value</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>EDMORE_TANGO_MCP_URL</code></td>
-<td><code>http://127.0.0.1:&lt;port&gt;/mcp</code></td>
-</tr>
-<tr>
-<td><code>EDMORE_TANGO_MCP_TOKEN</code></td>
-<td>Gateway bearer token</td>
-</tr>
-<tr>
-<td><code>EDMORE_TANGO_SERVER_NAME</code></td>
-<td><code>tem_twin</code></td>
-</tr>
-</tbody></table>
+<p><code>dsh-mcp-client</code> connects to external MCP servers. Tools appear as <code>mcp__&lt;server&gt;__&lt;tool&gt;</code>. In this app the two
+twins&#39; own MCP servers are built in as servers <code>tem_twin</code> and <code>sem_twin</code>: the desktop app adds one <code>dsh-mcp-client</code>
+entry for each (streamable HTTP, <code>http://127.0.0.1:&lt;port&gt;/mcp</code>) to the profile patch, unless you switch it off under
+<strong>MCP servers</strong>. Servers you connect there are added the same way. See
+<a href="twins-ports-and-tools.html">Ports, MCP servers and the MCP tools</a>.</p>
 <h2 id="skills">Skills</h2>
 <p><code>dsh-skill</code> keeps one catalog of task instructions, and <code>dsh-skill-filesystem</code> reads <code>SKILL.md</code> files from
 <code>client/skills/</code> and custom folders. A skill is guidance for the model, not code. Skills that declare a
 <code>references/workflow.yaml</code> also carry an EDMORE workflow contract, which only applies when the Workflow Engine is on.
-In this package they act as ordinary skills. See <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/docs/skill-format-migration.md"><code>docs/skill-format-migration.md</code></a>.</p>
+In this package they act as ordinary skills.</p>
 <h2 id="models-and-credentials">Models and credentials</h2>
 <p><code>@deepseek-ai/dsh-edmore-runtime</code> manages provider profiles and stores them in <code>$DSH_HOME/edmore/llm-providers.json</code>.
 Keys are held by <code>dsh-credentials-local</code> in <code>$DSH_HOME/edmore/.credentials.yaml</code>, by reference name, and never in
@@ -174,7 +156,7 @@ profile files.</p>
 <p><code>EDMORE_DEFAULT_PROVIDER</code> and <code>EDMORE_HIDDEN_PROVIDERS</code> are set by the desktop app. A source client without them keeps
 its previous behaviour.</p>
 <h2 id="edmore-on-the-harness">EDMORE on the Harness</h2>
-<p>Everything below lives in <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/packages"><code>client/packages/</code></a>.</p>
+<p>Everything below lives in <a href="https://github.com/ben-mengz/EDMORE/blob/main/client/packages"><code>client/packages/</code></a>.</p>
 <p><a href="diagrams/edmore-packages.png"><img src="diagrams/edmore-packages.png" alt="EDMORE packages on top of DeepSeek Harness"></a></p>
 <table>
 <thead>
@@ -217,7 +199,7 @@ its previous behaviour.</p>
 </tr>
 <tr>
 <td><code>plugin-*</code></td>
-<td>Feature packages with a <code>plugin.json</code> manifest; see <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/docs/feature-plugins.md">feature plugins</a></td>
+<td>Feature packages with a <code>plugin.json</code> manifest; see <a href="https://github.com/ben-mengz/EDMORE/blob/main/client/docs/feature-plugins.md">feature plugins</a></td>
 </tr>
 </tbody></table>
 <h3 id="agent-roles">Agent roles</h3>
@@ -248,12 +230,12 @@ its previous behaviour.</p>
 <h3 id="capabilities">Capabilities</h3>
 <p><code>GET /api/edmore/capabilities</code> reports each feature&#39;s status: <code>ready</code>, <code>unavailable</code>, or for optional features also
 <code>loading</code>, <code>blocked</code> and <code>failed</code>. The workspace uses this to adapt: with <code>edmore-plan-judge</code> unavailable it adds the <code>no-workflow</code> class and hides all Workflow UI. A capability
-showing <code>unavailable</code> can be normal. <code>edmore-tango</code> reports that even while its tools work.</p>
+showing <code>unavailable</code> can be normal.</p>
 <h3 id="conversation-extensions">Conversation extensions</h3>
 <p><code>edmoreConversationExtensions</code> lets a plugin add a panel to the workspace sidebar, keep per-conversation state, add to
-the prompt, and deny tool calls. Instruments, in
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/packages/plugin-tango/src/conversation.mjs"><code>plugin-tango/src/conversation.mjs</code></a>, is the reference
-implementation.</p>
+the prompt, and deny tool calls. The Instruments panel of <code>plugin-tango</code>, in
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/client/packages/plugin-tango/src/conversation.mjs"><code>plugin-tango/src/conversation.mjs</code></a>, is the reference
+implementation; it is not loaded in this app.</p>
 <h2 id="choosing-an-extension-point">Choosing an extension point</h2>
 <table>
 <thead>
@@ -265,17 +247,17 @@ implementation.</p>
 </thead>
 <tbody><tr>
 <td>Teach the assistant a procedure</td>
-<td><a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/skills">Skill</a></td>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/client/skills">Skill</a></td>
 <td>No</td>
 </tr>
 <tr>
 <td>Connect an existing tool server</td>
-<td>MCP server in the control panel Settings</td>
+<td>Control panel → <strong>MCP servers</strong> → <strong>+ Connect an MCP server</strong></td>
 <td>No</td>
 </tr>
 <tr>
-<td>Add a function to the twin</td>
-<td>Twin plugin, in the twin&#39;s <code>plugins/</code> folder</td>
+<td>Change or add a twin tool</td>
+<td>Twin card → <strong>Edit MCP tools</strong> (the Workbench&#39;s MCP tools tab), or <strong>Expose to MCP</strong> on a Workbench function</td>
 <td>Python</td>
 </tr>
 <tr>
@@ -285,14 +267,14 @@ implementation.</p>
 </tr>
 <tr>
 <td>Add a model provider or desktop feature</td>
-<td><a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/docs/feature-plugins.md">Feature package</a></td>
+<td><a href="https://github.com/ben-mengz/EDMORE/blob/main/client/docs/feature-plugins.md">Feature package</a></td>
 <td>Built into the app</td>
 </tr>
 </tbody></table>
 <h2 id="design-rules">Design rules</h2>
 <p>These are decisions, so check them before changing the design:</p>
 <ul>
-<li><strong>One control path.</strong> Instruments are reached through the device service and Tango, not by a second route.</li>
+<li><strong>One control path.</strong> The assistant reaches each twin through that twin&#39;s MCP server, not by a second route.</li>
 <li><strong>The Harness owns execution.</strong> EDMORE extends the native loop and does not run its own.</li>
 <li><strong>Optional means optional.</strong> A feature can fail or be turned off without stopping the assistant.</li>
 <li><strong>State has one owner</strong>, and credentials stay out of browsers and shared files.</li>

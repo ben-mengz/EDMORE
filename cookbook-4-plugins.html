@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. Install a plugin · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html" aria-current="page">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>4. Install a plugin</h1><p>A plugin is JavaScript that runs inside the assistant (a Cordis plugin). It can add tools, listen to events, or set
+policies. Use one when the tool you need is not a twin function, or should live in the assistant itself. For tools
+that drive a twin, changing the MCP code (<a href="cookbook-2-mcp.html#change-the-tools-the-assistant-gets">recipe 2</a>) is usually
+simpler.</p>
+<p>The installed app installs plugins with its own Node and pnpm. You need no Node of your own unless you want to try
+the plugin outside the app.</p>
+<h2 id="the-example-read-sem-parameters">The example: read SEM parameters</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/sem-parameters"><code>docs/plugin-examples/sem-parameters</code></a> adds one tool, <code>sem_parameters</code>, that reads
+SmartSEM parameters from the SEM twin. It speaks the twin&#39;s EM API directly (one JSON object per line over TCP), so it
+needs no Python and no MCP server.</p>
+<p><strong><code>package.json</code></strong></p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;hackathon-sem-parameters&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;main&quot;: &quot;index.js&quot;,
+  &quot;exports&quot;: { &quot;.&quot;: &quot;./index.js&quot; },
+  &quot;peerDependencies&quot;: { &quot;@deepseek-ai/dsh-tools&quot;: &quot;0.2.1-rc.5&quot; }
+}
+</code></pre>
+<p><strong><code>index.js</code></strong> (shortened; the EM API helper <code>emApi</code> is in the file):</p>
+<pre><code class="language-js">import { defineTool } from &#39;@deepseek-ai/dsh-tools&#39;
+
+export const name = &#39;sem-parameters&#39;
+export const inject = [&#39;tools&#39;]
+
+export async function readParameters(names, config = {}) {
+  const results = await emApi([[&#39;InitialiseRemoting&#39;], ...names.map(name =&gt; [&#39;Get&#39;, name, 0])], config)
+  return Object.fromEntries(names.map((name, i) =&gt; {
+    const [code, value] = results[i + 1]
+    return [name, code === 0 ? value : { error: code }]
+  }))
+}
+
+export function apply(ctx, config = {}) {
+  ctx.tools.register(defineTool({
+    name: &#39;sem_parameters&#39;,
+    description: &#39;Read SmartSEM parameters (for example AP_MAG, AP_WD in m, AP_MANUALKV in V, ...) from the SEM digital twin. Read-only.&#39;,
+    parameters: { names: { type: &#39;array&#39;, items: { type: &#39;string&#39; }, description: &#39;SmartSEM parameter names&#39; } },
+    output: { schema: { type: &#39;json&#39; }, render: (_args, value) =&gt; [{ type: &#39;text&#39;, text: JSON.stringify(value, null, 2) }] },
+    async execute(args) { return readParameters(args.names?.length ? args.names : defaults, config) },
+  }))
+}
+</code></pre>
+<p><code>name</code>, <code>inject</code> and <code>apply(ctx, config)</code> are the whole contract. <code>config</code> is the JSON you give at install time; this
+plugin reads <code>host</code> and <code>port</code> from it (defaults <code>127.0.0.1</code> and <code>8300</code>).</p>
+<h2 id="try-it-before-installing">Try it before installing</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/sem-parameters/try.mjs"><code>try.mjs</code></a> gives <code>apply</code> a small stand-in for <code>ctx.tools</code> and runs the tool
+once. With Node 22 or newer and the app open:</p>
+<pre><code class="language-sh">cd docs/plugin-examples/sem-parameters
+npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+node try.mjs
+</code></pre>
+<p><code>npm install</code> may report vulnerabilities in the package&#39;s dependencies. This is a local try-out that nothing else
+uses, so you can ignore them.</p>
+<p>Output:</p>
+<pre><code class="language-text">tool sem_parameters:
+{
+  AP_MAG: 20000,
+  AP_WD: 0.0054273,
+  AP_MANUALKV: 5000,
+  AP_IPROBE: 5.060460000000008e-9,
+  DP_DETECTOR_TYPE: &#39;InLens&#39;,
+  AP_SCANROTATION: 0
+}
+</code></pre>
+<h2 id="install-it">Install it</h2>
+<ol>
+<li><p>Control panel → <strong>Plugins</strong> → <strong>Install Plugin</strong>.</p>
+</li>
+<li><p>Enter the plugin folder (or <strong>Choose folder or .tgz</strong>). An npm package name, such as <code>@scope/plugin@1.0.0</code>, also
+works and needs internet access.</p>
+</li>
+<li><p>Optional: <strong>Configuration (JSON)</strong>, for example <code>{&quot;port&quot;: 8300}</code>.</p>
+</li>
+<li><p><strong>Install Plugin</strong>, then confirm in the dialog. A plugin runs inside the assistant with your rights, so install only
+code you trust.</p>
+</li>
+<li><p>The assistant stops, the plugin installs, and the assistant starts again: <em>Plugin installed. The assistant
+restarted to load it.</em> The plugin appears under <strong>Installed</strong> with source <strong>Desktop</strong> and an <strong>On</strong> switch.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/plugin-installed.png" alt="Install Plugin: the message after a successful install"></p>
+</li>
+</ol>
+<p>Check that the assistant has the tool: the workspace&#39;s <strong>Settings → Tools</strong> lists <code>sem_parameters</code> (with the app open,
+<code>curl &quot;http://127.0.0.1:7480/api/edmore/harness/tools?include=all&quot;</code> lists it too). Then ask, for example,
+<code>Use sem_parameters to read the SEM magnification and working distance.</code></p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/plugin-sem-parameters.png" alt="The assistant calls sem_parameters and answers 1,137 x and WD 5.407 mm"></p>
+<p>The plugin is installed into the app&#39;s runtime and reinstalled automatically after an app update. <strong>Remove</strong> takes it
+out again.</p>
+<h2 id="share-it">Share it</h2>
+<p>Pack the folder with <code>npm pack</code> and send the <code>.tgz</code>, or publish it to npm. Others install it the same way.</p>
+<h2 id="more">More</h2>
+<ul>
+<li><a href="cordis-plugins.html">Developing Cordis plugins</a>: services a plugin can use, events, policies, tests and security</li>
+<li><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/hello-tool"><code>docs/plugin-examples/hello-tool</code></a>: the smallest possible tool plugin</li>
+</ul>
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li>
+</ul>
+<a class="next" href="cookbook-5-workbench.html"><span>Next</span>5. The Python Workbench</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

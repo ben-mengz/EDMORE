@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html" aria-current="page">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html" aria-current="page">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
 <main><h1>Open-source projects</h1><p>The public projects this app is built on. Exact versions are pinned in
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/client/package-lock.json"><code>client/package-lock.json</code></a>, <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/runtime/tools.json"><code>desktop/runtime/tools.json</code></a>
-and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/runtime/requirements.lock"><code>desktop/runtime/requirements.lock</code></a>.</p>
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/client/package-lock.json"><code>client/package-lock.json</code></a>, <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/runtime/tools.json"><code>desktop/runtime/tools.json</code></a>
+and <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/runtime/requirements.lock"><code>desktop/runtime/requirements.lock</code></a>.</p>
 <h2 id="this-project">This project</h2>
 <table>
 <thead>
@@ -24,6 +24,10 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <tbody><tr>
 <td><a href="https://github.com/ben-mengz/EDMORE">EDMORE</a></td>
 <td>The assistant, desktop app and this documentation</td>
+</tr>
+<tr>
+<td><a href="https://github.com/ManishKumarDhillon/tem-alignment-twin">TEM Alignment Twin</a></td>
+<td>The TEM twin (<code>tem_twin3</code>), by Manish Kumar and Meng Zhao</td>
 </tr>
 </tbody></table>
 <h2 id="assistant">Assistant</h2>
@@ -44,11 +48,7 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 </tr>
 <tr>
 <td><a href="https://github.com/modelcontextprotocol/modelcontextprotocol">Model Context Protocol</a></td>
-<td>How the assistant reaches instrument tools</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Tencent/WeKnora">WeKnora</a></td>
-<td>Wiki knowledge base</td>
+<td>How the assistant and other harnesses reach the twins&#39; tools</td>
 </tr>
 <tr>
 <td><a href="https://github.com/privatenumber/tsx">tsx</a></td>
@@ -57,6 +57,14 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <tr>
 <td><a href="https://github.com/eemeli/yaml">yaml</a></td>
 <td>Reads profile patches</td>
+</tr>
+<tr>
+<td><a href="https://github.com/shigma/schemastery">Schemastery</a></td>
+<td>Configuration schemas of plugins</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vitest-dev/vitest">Vitest</a></td>
+<td>Tests of the client</td>
 </tr>
 <tr>
 <td><a href="https://github.com/microsoft/node-pty">node-pty</a></td>
@@ -91,8 +99,12 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <td><a href="https://github.com/pnpm/pnpm">pnpm</a></td>
 <td>Installs Cordis plugins</td>
 </tr>
+<tr>
+<td><a href="https://github.com/containers/bubblewrap">bubblewrap</a></td>
+<td>Sandbox for skill scripts on Linux</td>
+</tr>
 </tbody></table>
-<h2 id="instrument-layer">Instrument layer</h2>
+<h2 id="twin-layer">Twin layer</h2>
 <table>
 <thead>
 <tr>
@@ -101,20 +113,12 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="https://gitlab.com/tango-controls/pytango">PyTango</a></td>
-<td>Tango device server and database; hosted on GitLab</td>
-</tr>
-<tr>
 <td><a href="https://github.com/PrefectHQ/fastmcp">FastMCP</a></td>
-<td>The MCP gateway</td>
+<td>The twins&#39; MCP servers and the Workbench&#39;s MCP tools tab</td>
 </tr>
 <tr>
 <td><a href="https://github.com/modelcontextprotocol/python-sdk">MCP Python SDK</a></td>
 <td>MCP protocol support in Python</td>
-</tr>
-<tr>
-<td><a href="https://github.com/aio-libs/aiohttp">aiohttp</a></td>
-<td>HTTP in the device service</td>
 </tr>
 <tr>
 <td><a href="https://github.com/python-websockets/websockets">websockets</a></td>
@@ -125,8 +129,12 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <td>The TEM tool interface is adapted from it</td>
 </tr>
 <tr>
-<td><a href="https://github.com/python-jsonschema/jsonschema">jsonschema</a></td>
-<td>Checks tool arguments</td>
+<td><a href="https://github.com/SBEMimage/SBEMimage">SBEMimage</a></td>
+<td>Source of the verified SmartSEM Remote API calls the SEM twin answers</td>
+</tr>
+<tr>
+<td><a href="https://www.tango-controls.org/">Tango Controls</a>, <a href="https://gitlab.com/tango-controls/pytango">PyTango</a></td>
+<td>The twins as Tango devices (cookbook 6; the plugin installs PyTango)</td>
 </tr>
 </tbody></table>
 <h2 id="python-libraries">Python libraries</h2>
@@ -157,6 +165,30 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <td><a href="https://github.com/pyca/cryptography">cryptography</a></td>
 <td>Cryptography</td>
 </tr>
+<tr>
+<td><a href="https://github.com/numba/numba">Numba</a></td>
+<td>Ray tracing in emtwin, the column model of both twins and of challenge 2.4</td>
+</tr>
+<tr>
+<td><a href="https://github.com/matplotlib/matplotlib">Matplotlib</a></td>
+<td>Column diagrams and plots</td>
+</tr>
+<tr>
+<td><a href="https://github.com/abTEM/abTEM">abTEM</a>, <a href="https://gitlab.com/ase/ase">ASE</a></td>
+<td>Full simulation: exit waves and atomistic specimens from CIF files</td>
+</tr>
+<tr>
+<td><a href="https://github.com/pyFFTW/pyFFTW">pyFFTW</a>, <a href="https://github.com/dask/dask">Dask</a>, <a href="https://github.com/zarr-developers/zarr-python">Zarr</a></td>
+<td>Used by abTEM</td>
+</tr>
+<tr>
+<td><a href="https://github.com/jupyterlab/jupyterlab">JupyterLab</a></td>
+<td>Runs the challenges&#39; starter notebooks on the app&#39;s Python</td>
+</tr>
+<tr>
+<td><a href="https://github.com/pytest-dev/pytest">pytest</a></td>
+<td>Runs the challenges&#39; tests on the app&#39;s Python</td>
+</tr>
 </tbody></table>
 <h2 id="related-projects">Related projects</h2>
 <p>These work with EDMORE but are not part of the desktop app.</p>
@@ -175,6 +207,10 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <td><a href="https://github.com/trycua/cua">Cua</a></td>
 <td>Computer use driver; turned off in this app</td>
 </tr>
+<tr>
+<td><a href="https://github.com/Linwei-Chen/paper-deep-reader-skill">paper-deep-reader</a></td>
+<td>Skill used as the worked example in cookbook 3</td>
+</tr>
 </tbody></table>
 <h2 id="documentation">Documentation</h2>
 <table>
@@ -191,6 +227,10 @@ and <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/des
 <tr>
 <td><a href="https://github.com/markedjs/marked">Marked</a></td>
 <td>Builds this site from Markdown</td>
+</tr>
+<tr>
+<td><a href="https://github.com/microsoft/playwright">Playwright</a>, <a href="https://ffmpeg.org/">FFmpeg</a></td>
+<td>Screenshots and recordings of the twins on this site</td>
 </tr>
 </tbody></table>
 <a class="next" href="problems-to-solve.html"><span>Next</span>Problems to be solved</a></main>

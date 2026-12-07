@@ -3,44 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Digital Twin · Microscopy Hackathon 3</title>
+<title>Digital twins · Microscopy Hackathon 3</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
-<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html" aria-current="page">Digital Twin</a></li><li><a href="devices-and-tango.html">Microscopes and Tango</a></li><li><a href="wiki.html">Wiki</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
-<main><h1>Digital Twin</h1><p>The Digital Twin is a simulated Thermo Fisher Talos F200X. It speaks the real AutoScript protocol, so a script written
-for the twin runs on the microscope with a different host and port. The source is
-<code>tem-alignment-twin</code>, by Manish Kumar and Zhao Meng, pinned
-as a submodule at <code>vendor/tem-alignment-twin</code>. Its manual, <code>docs/MANUAL.md</code>, is the full
-reference; this page covers how the app uses it.</p>
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html" aria-current="page">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Digital twins</h1><p>The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this page&#39;s first part; a Talos F200X, chosen on the TEM card of Overview) and a simulated
+ZEISS GeminiSEM 500 (<a href="#sem-digital-twin">SEM digital twin</a>, below). Both are simulations only.</p>
+<p>The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen on the TEM card of
+<strong>Overview</strong>. The Titan profile (PR #14 of <code>tem-alignment-twin</code>) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
+for the twin runs on the microscope with a different host and port. It is <code>tem-alignment-twin</code> (tem_twin3), by Manish
+Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in <code>vendor/talos-twin</code>
+(<a href="https://github.com/ben-mengz/EDMORE/blob/main/vendor/talos-twin/PROVENANCE.md">provenance</a>). This page covers how the app uses it.</p>
+<h2 id="contributors">Contributors</h2>
+<table>
+<thead>
+<tr>
+<th>Twin</th>
+<th>Contributors</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SEM (GeminiSEM 500)</td>
+<td>Manish Kumar, Meng Zhao, Christoph T. Koch</td>
+</tr>
+<tr>
+<td>TEM, Titan 300 profile</td>
+<td>Hüseyin Çelik, Tolga Wagner, Manish Kumar, Meng Zhao, Christoph T. Koch</td>
+</tr>
+<tr>
+<td>TEM, Talos F200X profile</td>
+<td>Manish Kumar, Meng Zhao, Jaqueline Leddin, Walid Hetaba, Christoph T. Koch</td>
+</tr>
+</tbody></table>
+<p>The app shows the same names on each twin card of <strong>Overview</strong>; the TEM card follows the microscope chosen under
+<strong>Twins &amp; ports</strong>.</p>
+<h2 id="calibrated-to-a-real-talos-f200x">Calibrated to a real Talos F200X</h2>
+<p>The numbers in <code>vendor/talos-twin/instruments/talos_f200x_calibration.yaml</code> come from runs on a real Talos F200X, and
+the twin answers AutoScript the way that microscope does:</p>
+<ul>
+<li><strong>Two condenser lenses.</strong> <code>optics.beam_diameter</code> is refused, as on the Talos (&quot;only available on systems with three
+condenser lenses&quot;). The beam size follows <code>optics.intensity</code> (C2), with the crossover near 0.4786 at spot 3.</li>
+<li><strong>Field of view, image rotation and image-shift response</strong> per magnification step, stage backlash and Z walk, screen
+current per spot size, and the objective stigmator response, as measured.</li>
+<li><strong>Camera frames are at least 512 px</strong>, and the stage reports <code>b = None</code> (single-tilt holder).</li>
+<li><strong>Column stability and misalignment levels:</strong> the <strong>Column stability</strong> selector at the top of the twin page sets
+only how much the column drifts (specimen and stage drift, thermal relaxation, lens hysteresis, HT and gun drift),
+from <code>perfect</code> (no drift) through <code>slight</code>, <code>realistic</code>, <code>poor</code> to <code>severe</code>; the column&#39;s hidden misalignment and the
+controls stay as they are. <code>twin.state={&quot;level&quot;: ...}</code> sets the misalignment and the drift of a level together
+(add <code>&quot;mis&quot;: {&quot;keep&quot;: true}</code> for drift only). The twin starts aligned, as the calibration measured it.</li>
+<li><strong>Built-in FEG registers:</strong> every FEG panel offers <strong>Perfect align</strong> (gun tilt, gun shift, C2 aperture, C2
+stigmator and beam shift put on this column&#39;s misalignment) and <strong>Almost perfect</strong> (each a little off). Recall one
+after a new misalignment or a column stability change to practise from an aligned gun and condenser.</li>
+<li>Calls that need a Thermo Fisher development licence on the real microscope are open in the twin.</li>
+</ul>
+<p>The twin&#39;s MCP tools handle the two-condenser column: <code>set_optics</code> sets the C2 intensity directly, and <code>measure_beam</code>
+reports the beam size it gives.</p>
 <h2 id="what-it-simulates">What it simulates</h2>
 <ul>
 <li>Hidden, random column misalignments: gun, beam, apertures, condenser and objective astigmatism, eucentric height,
 rotation centre, plus lens hysteresis and drift</li>
-<li>Imaging, diffraction, STEM detectors and EDS</li>
+<li>TEM imaging and diffraction, STEM (HAADF, BF, DF, Panther segments, DPC) and Super-X EDS. STEM and EDS use the
+Talos F200X values and are not calibrated against a real microscope (<a href="cookbook-1-digital-twins.html#tem-stem-and-eds">cookbook 1</a>)</li>
 <li>A BM-Ceta camera model with noise, dose and detector response</li>
 <li>Specimens from built-in samples, CIF files, and precomputed exit waves</li>
 </ul>
 <h2 id="open-it">Open it</h2>
-<p>Use any of these:</p>
-<ul>
-<li><strong>Digital twin</strong> button in the workspace header</li>
-<li>Control panel → <strong>Digital twin</strong> → <strong>Open digital twin</strong></li>
-<li>App menu → <strong>Digital twin</strong> (<code>Cmd+Shift+T</code>)</li>
-<li>Menu bar icon → <strong>Digital twin</strong></li>
-</ul>
+<p>Control panel → <strong>Overview</strong> → TEM card → <strong>Open twin</strong>, or the app menu or menu bar icon → <strong>TEM digital twin</strong>
+(<code>Cmd+Shift+T</code>).</p>
 <p>The twin starts cold, as the real instrument would be: insert the specimen holder, wait for the column vacuum, open the
 column valves, and switch the beam on.</p>
 <h2 id="how-the-app-hosts-it">How the app hosts it</h2>
-<p>Twin 3 keeps its simulation inside its web page, not in the Python server. Two facts follow:</p>
-<ul>
-<li>A second page would be a separate simulation, not a second view of this one.</li>
-<li>Closing the page would end the simulation.</li>
-</ul>
-<p>So the app owns one window for the whole run:</p>
-<p><a href="diagrams/twin-links.png"><img src="diagrams/twin-links.png" alt="Twin 3 server with its WebSocket link port and AutoScript port"></a></p>
+<p>The app starts the twin with its Python engine (<code>python -m tem_twin3 --engine python</code>): the microscope is computed in
+the Python process, and every twin page (the app window, a browser at <code>http://127.0.0.1:8770/</code>, the Workbench&#39;s
+<code>/twin</code>) is a view of it, as with the SEM twin.</p>
 <table>
 <thead>
 <tr>
@@ -50,34 +88,35 @@ column valves, and switch the beam on.</p>
 </thead>
 <tbody><tr>
 <td>Close the window</td>
-<td>It hides. The simulation keeps running, with background throttling off.</td>
+<td>Nothing is lost: the microscope keeps running in the twin&#39;s process</td>
 </tr>
 <tr>
 <td>Open it again</td>
-<td>The same window and the same simulation</td>
+<td>A new view of the same microscope</td>
 </tr>
 <tr>
-<td>Stop digital twin</td>
-<td>The server and window end, and the simulation state is lost</td>
+<td><strong>Stop twin</strong></td>
+<td>The server, its MCP server and its views end, and the microscope state is lost</td>
 </tr>
 <tr>
 <td>Quit the app</td>
 <td>Same as stop</td>
 </tr>
-<tr>
-<td>The page crashes or is destroyed</td>
-<td>The server stops, an error shows on the Digital twin page, and the next open starts a new simulation</td>
-</tr>
 </tbody></table>
-<p>The controller is <a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/twin.mjs"><code>desktop/twin.mjs</code></a>, with behaviour pinned by
-<a href="https://github.com/ben-mengz/EDMORE/blob/microscopy-hackathon-3/desktop/tests/twin.test.mjs"><code>desktop/tests/twin.test.mjs</code></a>.</p>
-<h2 id="using-it-from-python">Using it from Python</h2>
-<p>Any AutoScript client can connect. The app chooses the port for each run, so read it from the running process or use
-the device tools through the assistant.</p>
+<p>How to use every part of the page: <a href="cookbook-11-twin-manual.html">cookbook 11, user manual of the digital twins</a>.</p>
+<p>The controller is <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/twin.mjs"><code>desktop/twin.mjs</code></a>, with behaviour pinned by
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/tests/twin.test.mjs"><code>desktop/tests/twin.test.mjs</code></a>.</p>
+<h2 id="using-it">Using it</h2>
+<ul>
+<li><strong>The assistant</strong> uses the twin&#39;s built-in MCP server <code>tem_twin</code> (port 8000). Its tools are the functions in
+<code>vendor/talos-twin/tem_twin3/mcp_server.py</code>, which you can change in the Workbench&#39;s <a href="twins-ports-and-tools.html#edit-the-mcp-tools">MCP tools tab</a>.</li>
+<li><strong>Another harness</strong> connects to the same MCP server; see <a href="twins-ports-and-tools.html#use-the-twins-from-another-harness">Use the twins from another harness</a>.</li>
+<li><strong>Python</strong> connects to the AutoScript port directly (7524 by default; change it under <strong>Twins &amp; ports</strong>):</li>
+</ul>
 <pre><code class="language-python">from autoscript_tem_microscope_client import TemMicroscopeClient
 
 microscope = TemMicroscopeClient()
-microscope.connect(&quot;localhost&quot;, 7524)   # the twin; a real Talos uses its own host and port 7521
+microscope.connect(&quot;127.0.0.1&quot;, 7524)   # the twin; a real Talos uses its own host and port 7521
 print(microscope.service.system.name)
 </code></pre>
 <p>Twin-only calls reveal the hidden state, which is useful for benchmarks:</p>
@@ -85,20 +124,57 @@ print(microscope.service.system.name)
 config.get_value(&quot;twin.randomize=42&quot;)   # a new, reproducible misaligned column
 config.get_value(&quot;twin.metrics&quot;)        # the true errors, as JSON
 </code></pre>
+<p><strong>Free lens control</strong> (twin only): AutoScript has no call for single lens currents, so the twin offers them through
+the same configuration call. <code>twin.column</code> switches to a Titan column whose as-built geometry is hidden (challenge 2.4,
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/challenges/column-reverse-engineering/README.md">challenges/column-reverse-engineering</a>). You set every lens and
+deflector, and <code>acquire_camera_image</code> returns that column&#39;s BM-Ceta image, computed with emtwin (<code>vendor/emtwin</code>):</p>
+<pre><code class="language-python">config.get_value(&#39;twin.column={&quot;start&quot;: {&quot;level&quot;: &quot;L1&quot;, &quot;seed&quot;: 3}}&#39;)
+config.get_value(&#39;twin.column={&quot;lens&quot;: {&quot;projector_lens_1&quot;: 1.02}, &quot;deflector&quot;: {&quot;image_deflector_upper&quot;: [2, 0]}}&#39;)
+image = microscope.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.05)
+config.get_value(&#39;twin.column={&quot;stop&quot;: true}&#39;)   # back to the normal twin
+</code></pre>
+<p>The full simulation (<code>twin.fullsim</code>) and free lens control both use EDMORE&#39;s own copy of emtwin. Its only extra
+packages, numba and abTEM, are part of the app&#39;s Python (abTEM needs macOS 14 or later on Apple Silicon).</p>
 <p>Measured on an Apple Silicon laptop, one step of changing a stigmator and acquiring an image takes about 0.13 s at
 512 px and 0.19 s at 1024 px. The simulated exposure time does not add real waiting.</p>
+<h2 id="python-workbench">Python Workbench</h2>
+<p><strong>Python Workbench</strong> on the TEM card opens the twin&#39;s Workbench (port 8780): every twin function as a Python script you
+can edit and run. The Workbench runs any Python without a login, so its port stays on <code>127.0.0.1</code>.</p>
 <h2 id="limits-in-this-app">Limits in this app</h2>
 <ul>
-<li><strong>Python Workbench is off.</strong> The twin runs with <code>--no-workbench</code>, because the Workbench executes arbitrary Python
-without a login. Its button on the twin page has no server, and features inside it, such as segmentation training,
-are unavailable.</li>
 <li><strong>The twin page keeps its own look.</strong> It is a dense instrument panel in English, and it is not themed with the rest
 of the app.</li>
 <li><strong>The simulation is not saved</strong> between runs of the app.</li>
 <li><strong>Twin results are not hardware results.</strong> A workflow that succeeds on the twin has not been shown to work on a
 microscope.</li>
 </ul>
-<a class="next" href="devices-and-tango.html"><span>Next</span>Microscopes and Tango</a></main>
+<h2 id="sem-digital-twin">SEM digital twin</h2>
+<p>A simulated <strong>ZEISS GeminiSEM 500</strong> (Gemini 2 column, Schottky FEG, beam booster), scripted through the SmartSEM
+Remote API the way the real one is. It is <code>sem_twin</code>, carried in <code>vendor/sem-twin</code>
+(<a href="https://github.com/ben-mengz/EDMORE/blob/main/vendor/sem-twin/PROVENANCE.md">provenance</a>). Its own README is
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/vendor/sem-twin/README.md">vendor/sem-twin/README.md</a>.</p>
+<p><strong>Twin only.</strong> The app carries no code that reaches a real SEM: no SmartSEM (COM), no NI card, no switch to the real
+microscope on the twin page. The MCP server&#39;s and Workbench&#39;s real-microscope options are refused.</p>
+<h3 id="open-it">Open it</h3>
+<p>Control panel → <strong>Overview</strong> → SEM card → <strong>Open twin</strong>, or the app menu or menu bar icon → <strong>SEM digital twin</strong>
+(<code>Cmd+Shift+S</code>). The same page is at <code>http://127.0.0.1:8310/</code> in a browser.</p>
+<p>Unlike the TEM twin, the simulation lives in the Python process and the page is only a view: closing the window loses
+nothing, and opening it again shows the same microscope. <strong>Stop twin</strong>, or quitting the app, ends the simulation.</p>
+<h3 id="using-it">Using it</h3>
+<ul>
+<li><strong>The assistant</strong> uses the built-in MCP server <code>sem_twin</code> (port 8001), with tools such as <code>microscope_status</code>,
+<code>acquire_image</code>, <code>set_beam</code>, <code>set_imaging</code>, <code>move_stage</code>, <code>auto_function</code> and <code>align</code>. They are the functions in
+<code>vendor/sem-twin/sem_twin/mcp_server.py</code>, which you can change in the Workbench&#39;s <a href="twins-ports-and-tools.html#edit-the-mcp-tools">MCP tools tab</a>.</li>
+<li><strong>Another harness</strong> connects to the same MCP server.</li>
+<li><strong>Python Workbench</strong> on the SEM card (port 8320) runs every twin function as an editable script.</li>
+<li><strong>Python</strong> connects to the EM API port directly (8300 by default):</li>
+</ul>
+<pre><code class="language-python">from sem_twin.client import Dispatch        # on a GeminiSEM PC: win32com.client.Dispatch
+sem = Dispatch(&quot;CZ.EMApiCtrl.1&quot;, port=8300)
+sem.InitialiseRemoting()
+print(sem.Get(&quot;AP_MAG&quot;, 0)[1])
+</code></pre>
+<a class="next" href="twins-ports-and-tools.html"><span>Next</span>Ports, MCP and tool editor</a></main>
 </div>
 <script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
 </body>

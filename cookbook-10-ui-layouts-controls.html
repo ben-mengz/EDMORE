@@ -1,0 +1,2312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10a. Every control per layout · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html" aria-current="page">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>10a. Every control per layout</h1><p>Each row is one control of the TEM twin; each cell gives its name in that layout and where it is (a panel, the status
+bar, the toolbar or a menu). &quot;—&quot; means the layout has no such button. Generated from the layouts themselves by
+<code>vendor/talos-twin/tem_twin3/web/layout-table.html</code> (open it next to the twin page; it loads each layout and lists every
+button of its panels, bars and menus), so it changes when <code>skins.js</code> changes. Random mixes these panels; its menus
+have one maker&#39;s structure with item names drawn from the makers per item.</p>
+<p>The names and places follow each maker&#39;s operator software as far as operating manuals and facility SOPs describe it:</p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>After</th>
+<th>What that means here</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>JEOL-like</td>
+<td>JEOL TEM Controller (TEMCON)</td>
+<td>menus File and Maintenance; Maintenance &gt; Alignment opens the &quot;Alignment Panel for Maintenance&quot; (DEF Select, Compensator Tilt X / Y, wobblers); High Voltage Control window; MAG / SA DIFF / STD FOCUS / HT WOBB / COND STIG / OL STIG named as the operation-panel keys; the camera is a separate program (Start View, LiveFFT); a STEM menu and the STEM SCAN, DETECTOR and EDS windows</td>
+</tr>
+<tr>
+<td>Hitachi-like</td>
+<td>Hitachi HT7700 / HT7800 TEM system control window</td>
+<td>sections HV/Filament operation, Column mode control (Zoom-1, Diff), Camera (Screen / Main, Run, Save), Stage operation; alignments (BH, GT, MDL, stigma, Align Wobb) under the Maintenance pull-down; Function menu; STEM scan, Signal and EDX panels (Column mode control: Zoom-1, Diff, TEM, Scan)</td>
+</tr>
+<tr>
+<td>Zeiss-like</td>
+<td>Zeiss WinTEM (Libra)</td>
+<td>pull-down menus File, View, Control, Alignment (Gun Alignment, Illumination, AIS), Settings; panels named as its tab sheets (Gun, EM Mode, Adjust, Vac, Goniometer, STEM, STEM Detectors, EDX); &quot;Set to panel X Y knobs&quot;</td>
+</tr>
+<tr>
+<td>Thermo-like</td>
+<td>Thermo Fisher TEM UI (Talos, Titan)</td>
+<td>no maker menus: worksets Setup, Search, Tune, Alignment, Camera, STEM (STEM Imaging, STEM Detector, EDS); the pop-up panel opens any control panel; Direct Alignments; FEG Control / FEG Registers (Set); Stage2 with the wobbler</td>
+</tr>
+</tbody></table>
+<p>Every layout also has a <strong>View</strong> menu that lists its panels under the maker&#39;s names (WinTEM has a View menu; the JEOL,
+Hitachi and Thermo software list their windows differently, so there it is the one common entry, and a panel can
+always be found), and the twin&#39;s own <strong>Tools</strong>,
+<strong>Window</strong> and <strong>Help</strong>. Not confirmed from a manual and so guessed: the exact JEOL File menu, the Hitachi alignment
+items other than BH and MDL, the order of the makers&#39; menu items, and the makers&#39; names of the STEM and EDS panels
+and their keys (no STEM manual of any maker was at hand).</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>JEOL-like</th>
+<th>Hitachi-like</th>
+<th>Zeiss-like</th>
+<th>Thermo-like</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High tension down</td>
+<td>◀ (panel High Voltage Control)</td>
+<td>▼ (panel HV/Filament operation)</td>
+<td>− HT (panel Gun)</td>
+<td>HT &lt; (panel FEG Control)</td>
+</tr>
+<tr>
+<td>High tension up</td>
+<td>▶ (panel High Voltage Control)</td>
+<td>▲ (panel HV/Filament operation)</td>
+<td>+ HT (panel Gun)</td>
+<td>HT &gt; (panel FEG Control)</td>
+</tr>
+<tr>
+<td>FEG register: previous</td>
+<td>◀ (panel High Voltage Control)</td>
+<td>▼ (panel HV/Filament operation)</td>
+<td>&lt; (panel Gun)</td>
+<td>&lt; (panel FEG Control)</td>
+</tr>
+<tr>
+<td>FEG register: next</td>
+<td>▶ (panel High Voltage Control)</td>
+<td>▲ (panel HV/Filament operation)</td>
+<td>&gt; (panel Gun)</td>
+<td>&gt; (panel FEG Control)</td>
+</tr>
+<tr>
+<td>FEG register: recall</td>
+<td>Load (panel High Voltage Control)</td>
+<td>Recall (panel HV/Filament operation)</td>
+<td>Restore (panel Gun)</td>
+<td>Set (panel FEG Control)</td>
+</tr>
+<tr>
+<td>Specimen holder in / out</td>
+<td>Holder IN (panel Specimen / Beam)</td>
+<td>Insert/Retract (panel Beam / Column valve)</td>
+<td>Holder (panel Gun / Beam); Holder (status bar); Holder (menu Control)</td>
+<td>Holder Out (panel Beam Settings)</td>
+</tr>
+<tr>
+<td>Specimen exchange</td>
+<td>Exchange… (panel Specimen / Beam); Specimen Exchange… (menu File); Specimen exchange… (menu Tools)</td>
+<td>Specimen… (panel Beam / Column valve); Specimen… (menu File); Specimen exchange… (menu Tools)</td>
+<td>Specimen… (panel Gun / Beam); Specimen… (menu File); Specimen exchange… (menu Tools)</td>
+<td>Sample Exchange… (panel Beam Settings); Specimen exchange… (menu Tools)</td>
+</tr>
+<tr>
+<td>Beam on / off</td>
+<td>Filament ON (panel Specimen / Beam)</td>
+<td>On (panel Beam / Column valve)</td>
+<td>Filament On (panel Gun / Beam); Beam (status bar); Filament On (menu Control)</td>
+<td>Beam (panel Beam Settings)</td>
+</tr>
+<tr>
+<td>Column valves</td>
+<td>Beam Valve (panel Specimen / Beam)</td>
+<td>Open/Close (panel Beam / Column valve)</td>
+<td>Column Valves (panel Gun / Beam); Valves (status bar); Column Valves (menu Control)</td>
+<td>Col. Valves Closed (panel Beam Settings)</td>
+</tr>
+<tr>
+<td>Imaging mode</td>
+<td>MAG (panel Lens Mode)</td>
+<td>Zoom-1 (panel Column mode control); ZM1 (status bar)</td>
+<td>Image (panel EM Mode); Image (menu Control)</td>
+<td>Imaging (panel Mode)</td>
+</tr>
+<tr>
+<td>Diffraction mode</td>
+<td>DIFF (panel Lens Mode)</td>
+<td>Diff (panel Column mode control)</td>
+<td>Diffraction (panel EM Mode); Diffraction (menu Control)</td>
+<td>Diffraction (panel Mode)</td>
+</tr>
+<tr>
+<td>TEM</td>
+<td>TEM (panel Lens Mode); TEM (menu STEM)</td>
+<td>TEM (panel Column mode control)</td>
+<td>TEM (panel EM Mode); TEM (menu Control)</td>
+<td>TEM (panel Mode)</td>
+</tr>
+<tr>
+<td>STEM</td>
+<td>Scanning (panel Lens Mode); STEM (menu STEM)</td>
+<td>Scan (panel Column mode control)</td>
+<td>STEM (panel EM Mode); STEM (menu Control)</td>
+<td>STEM (panel Mode)</td>
+</tr>
+<tr>
+<td>Normalize lenses</td>
+<td>NTRL (panel Lens Mode); Lens NTRL (menu Maintenance)</td>
+<td>Lens reset (panel Column mode control); Lens reset (menu Maintenance)</td>
+<td>Lens Normalise (panel EM Mode); Lens Normalise (menu Control)</td>
+<td>Normalize All (panel Mode)</td>
+</tr>
+<tr>
+<td>Beam stop</td>
+<td>Beam Stopper (panel Lens Mode)</td>
+<td>Beam stopper (panel Column mode control)</td>
+<td>Beam Stop (panel EM Mode); Beam Stop (menu Control)</td>
+<td>Beam Stop (panel Mode)</td>
+</tr>
+<tr>
+<td>Magnification down</td>
+<td>◀ (panel MAG / CAM L)</td>
+<td>▼ (panel Magnification); LMag (status bar)</td>
+<td>− Mag (panel Magnification); Mag− (toolbar)</td>
+<td>&lt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification up</td>
+<td>▶ (panel MAG / CAM L)</td>
+<td>▲ (panel Magnification)</td>
+<td>+ Mag (panel Magnification); Mag+ (toolbar)</td>
+<td>&gt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Camera length down</td>
+<td>◀ (panel MAG / CAM L)</td>
+<td>▼ (panel Magnification)</td>
+<td>− CL (panel Magnification)</td>
+<td>CL &lt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Camera length up</td>
+<td>▶ (panel MAG / CAM L)</td>
+<td>▲ (panel Magnification)</td>
+<td>+ CL (panel Magnification)</td>
+<td>CL &gt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Focus down</td>
+<td>◀ (panel OBJ FOCUS)</td>
+<td>▼ (panel Focus)</td>
+<td>− Focus (panel Focus)</td>
+<td>&lt; (panel Focus)</td>
+</tr>
+<tr>
+<td>Focus up</td>
+<td>▶ (panel OBJ FOCUS)</td>
+<td>▲ (panel Focus)</td>
+<td>+ Focus (panel Focus)</td>
+<td>&gt; (panel Focus)</td>
+</tr>
+<tr>
+<td>Standard (eucentric) focus</td>
+<td>STD Focus (panel OBJ FOCUS)</td>
+<td>Std (panel Focus); STD (status bar)</td>
+<td>Reset (panel Focus); Foc (toolbar)</td>
+<td>Eucentric Focus (panel Focus)</td>
+</tr>
+<tr>
+<td>Fine steps</td>
+<td>FINE (panel OBJ FOCUS)</td>
+<td>Fine (panel Focus)</td>
+<td>Fine (panel Focus)</td>
+<td>Fine (panel Focus)</td>
+</tr>
+<tr>
+<td>Coarse steps</td>
+<td>COARSE (panel OBJ FOCUS)</td>
+<td>Coarse (panel Focus)</td>
+<td>Coarse (panel Focus)</td>
+<td>Coarse (panel Focus)</td>
+</tr>
+<tr>
+<td>Spot size down</td>
+<td>◀ (panel BRIGHTNESS / SPOT SIZE)</td>
+<td>▼ (panel Brightness / Spot)</td>
+<td>− Spot (panel Illumination)</td>
+<td>Spot &lt; (panel Intensity / Spot size)</td>
+</tr>
+<tr>
+<td>Spot size up</td>
+<td>▶ (panel BRIGHTNESS / SPOT SIZE)</td>
+<td>▲ (panel Brightness / Spot)</td>
+<td>+ Spot (panel Illumination)</td>
+<td>Spot &gt; (panel Intensity / Spot size)</td>
+</tr>
+<tr>
+<td>Intensity: smaller beam</td>
+<td>◀ (panel BRIGHTNESS / SPOT SIZE)</td>
+<td>▼ (panel Brightness / Spot)</td>
+<td>− Illum. (panel Illumination)</td>
+<td>Int. &lt; (panel Intensity / Spot size)</td>
+</tr>
+<tr>
+<td>Intensity: larger beam</td>
+<td>▶ (panel BRIGHTNESS / SPOT SIZE)</td>
+<td>▲ (panel Brightness / Spot)</td>
+<td>+ Illum. (panel Illumination)</td>
+<td>Int. &gt; (panel Intensity / Spot size)</td>
+</tr>
+<tr>
+<td>Alignment knob X −</td>
+<td>◀ (panel Alignment Panel for Maintenance)</td>
+<td>◀ (panel Alignment)</td>
+<td>◀ (panel Adjust)</td>
+<td>◀ (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Alignment knob X +</td>
+<td>▶ (panel Alignment Panel for Maintenance)</td>
+<td>▶ (panel Alignment)</td>
+<td>▶ (panel Adjust)</td>
+<td>▶ (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Alignment knob Y +</td>
+<td>▲ (panel Alignment Panel for Maintenance)</td>
+<td>▲ (panel Alignment)</td>
+<td>▲ (panel Adjust)</td>
+<td>▲ (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Alignment knob Y −</td>
+<td>▼ (panel Alignment Panel for Maintenance)</td>
+<td>▼ (panel Alignment)</td>
+<td>▼ (panel Adjust)</td>
+<td>▼ (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Aperture X −</td>
+<td>◀ (panel Aperture)</td>
+<td>◀ (panel Movable aperture)</td>
+<td>◀ (panel Apertures)</td>
+<td>◀ (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture X +</td>
+<td>▶ (panel Aperture)</td>
+<td>▶ (panel Movable aperture)</td>
+<td>▶ (panel Apertures)</td>
+<td>▶ (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture Y +</td>
+<td>▲ (panel Aperture)</td>
+<td>▲ (panel Movable aperture)</td>
+<td>▲ (panel Apertures)</td>
+<td>▲ (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture Y −</td>
+<td>▼ (panel Aperture)</td>
+<td>▼ (panel Movable aperture)</td>
+<td>▼ (panel Apertures)</td>
+<td>▼ (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture in / out (selected)</td>
+<td>IN / OUT (panel Aperture)</td>
+<td>In/Out (panel Movable aperture)</td>
+<td>In / Out (panel Apertures)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Aperture size down (selected)</td>
+<td>◀ (panel Aperture)</td>
+<td>▼ (panel Movable aperture)</td>
+<td>− Size (panel Apertures)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Aperture size up (selected)</td>
+<td>▶ (panel Aperture)</td>
+<td>▲ (panel Movable aperture)</td>
+<td>+ Size (panel Apertures)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Stage X −</td>
+<td>◀ (panel Stage)</td>
+<td>—</td>
+<td>—</td>
+<td>◀ (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage X +</td>
+<td>▶ (panel Stage)</td>
+<td>—</td>
+<td>—</td>
+<td>▶ (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage Y +</td>
+<td>▲ (panel Stage)</td>
+<td>—</td>
+<td>—</td>
+<td>▲ (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage Y −</td>
+<td>▼ (panel Stage)</td>
+<td>—</td>
+<td>—</td>
+<td>▼ (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage to centre</td>
+<td>⌂ (panel Stage)</td>
+<td>Reset (panel Stage operation)</td>
+<td>—</td>
+<td>⌂ (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage go to X / Y</td>
+<td>—</td>
+<td>Start (panel Stage operation)</td>
+<td>Go (panel Goniometer)</td>
+<td>Go (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage Z down</td>
+<td>◀ (panel Stage)</td>
+<td>▼ (panel Stage operation)</td>
+<td>− Z (panel Goniometer)</td>
+<td>Z &lt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Stage Z up</td>
+<td>▶ (panel Stage)</td>
+<td>▲ (panel Stage operation)</td>
+<td>+ Z (panel Goniometer)</td>
+<td>Z &gt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Tilt α down</td>
+<td>◀ (panel Stage)</td>
+<td>▼ (panel Stage operation)</td>
+<td>− α (panel Goniometer)</td>
+<td>α &lt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Tilt α up</td>
+<td>▶ (panel Stage)</td>
+<td>▲ (panel Stage operation)</td>
+<td>+ α (panel Goniometer)</td>
+<td>α &gt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Tilt β down</td>
+<td>◀ (panel Stage)</td>
+<td>▼ (panel Stage operation)</td>
+<td>− β (panel Goniometer)</td>
+<td>β &lt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Tilt β up</td>
+<td>▶ (panel Stage)</td>
+<td>▲ (panel Stage operation)</td>
+<td>+ β (panel Goniometer)</td>
+<td>β &gt; (panel Stage2)</td>
+</tr>
+<tr>
+<td>Tilt α = β = 0</td>
+<td>Stage Neutral (tilt) (panel Stage)</td>
+<td>Tilt reset (panel Stage operation)</td>
+<td>Zero Tilt (panel Goniometer)</td>
+<td>Reset Tilt (panel Stage2)</td>
+</tr>
+<tr>
+<td>Camera live</td>
+<td>Start View (panel Camera View)</td>
+<td>Run (panel Camera); RUN (status bar); Run (menu Function)</td>
+<td>Live (panel Camera); Live (toolbar)</td>
+<td>Search (panel Camera)</td>
+</tr>
+<tr>
+<td>Acquire image</td>
+<td>Acquire (panel Camera View); Save Image… (menu File)</td>
+<td>Save (panel Camera); SAVE (status bar); Save file setting… / Save (menu File); Save (menu Function)</td>
+<td>Acquire (panel Camera); Grab (toolbar); Save Image (menu File)</td>
+<td>Acquire (panel Camera)</td>
+</tr>
+<tr>
+<td>Live FFT</td>
+<td>LiveFFT (panel Camera View)</td>
+<td>FFT (panel Camera); FFT (menu Function)</td>
+<td>FFT (panel Camera)</td>
+<td>Live FFT (panel Camera)</td>
+</tr>
+<tr>
+<td>Screen up / down</td>
+<td>—</td>
+<td>Screen / Main (panel Camera); SCRN (status bar); Screen / Main camera (menu Function)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Screen down</td>
+<td>DOWN (panel Camera View)</td>
+<td>—</td>
+<td>Screen Down (panel Camera)</td>
+<td>Screen Down (panel Camera)</td>
+</tr>
+<tr>
+<td>Screen up</td>
+<td>UP (panel Camera View)</td>
+<td>—</td>
+<td>Screen Up (panel Camera)</td>
+<td>Screen Lift (panel Camera)</td>
+</tr>
+<tr>
+<td>Exposure time down</td>
+<td>◀ (panel Camera View)</td>
+<td>▼ (panel Camera)</td>
+<td>− Exp. (panel Camera)</td>
+<td>Exp. &lt; (panel Camera)</td>
+</tr>
+<tr>
+<td>Exposure time up</td>
+<td>▶ (panel Camera View)</td>
+<td>▲ (panel Camera)</td>
+<td>+ Exp. (panel Camera)</td>
+<td>Exp. &gt; (panel Camera)</td>
+</tr>
+<tr>
+<td>Binning down</td>
+<td>◀ (panel Camera View)</td>
+<td>▼ (panel Camera)</td>
+<td>− Bin (panel Camera)</td>
+<td>Bin &lt; (panel Camera)</td>
+</tr>
+<tr>
+<td>Binning up</td>
+<td>▶ (panel Camera View)</td>
+<td>▲ (panel Camera)</td>
+<td>+ Bin (panel Camera)</td>
+<td>Bin &gt; (panel Camera)</td>
+</tr>
+<tr>
+<td>Image correction</td>
+<td>Gain / Raw (panel Camera View)</td>
+<td>Change (panel Camera)</td>
+<td>Correction (panel Camera)</td>
+<td>Processing (panel Camera)</td>
+</tr>
+<tr>
+<td>STEM magnification down</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− STEM Mag (panel STEM)</td>
+<td>Mag &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM magnification up</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ STEM Mag (panel STEM)</td>
+<td>Mag &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM camera length down</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− CL (panel STEM)</td>
+<td>CL &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM camera length up</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ CL (panel STEM)</td>
+<td>CL &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan rotation −</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− Scan Rot (panel STEM)</td>
+<td>Rotation &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan rotation +</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ Scan Rot (panel STEM)</td>
+<td>Rotation &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan: search</td>
+<td>SEARCH (panel STEM SCAN); SEARCH (menu STEM)</td>
+<td>Fast (panel STEM scan)</td>
+<td>Search (panel STEM)</td>
+<td>Search (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan: preview</td>
+<td>PREVIEW (panel STEM SCAN); PREVIEW (menu STEM)</td>
+<td>Slow (panel STEM scan)</td>
+<td>Preview (panel STEM)</td>
+<td>Preview (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan stop (park the beam)</td>
+<td>SPOT (park) (panel STEM SCAN); SPOT (park) (menu STEM)</td>
+<td>Spot (park) (panel STEM scan)</td>
+<td>Spot Mode (panel STEM)</td>
+<td>Stop (park beam) (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM acquire (all shown detectors)</td>
+<td>PHOTO (panel STEM SCAN); PHOTO (menu STEM)</td>
+<td>Capture (panel STEM scan); Capture (STEM) (menu Function)</td>
+<td>Grab (panel STEM)</td>
+<td>Acquire (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Main view: scan image</td>
+<td>STEM IMAGE (panel STEM SCAN)</td>
+<td>Scan image (panel STEM scan)</td>
+<td>STEM Image (panel STEM)</td>
+<td>Scan (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Main view: screen / camera</td>
+<td>SCREEN (panel STEM SCAN)</td>
+<td>Screen (panel STEM scan)</td>
+<td>Screen (panel STEM)</td>
+<td>Flu screen (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM beam blank</td>
+<td>BLANK (panel STEM SCAN)</td>
+<td>Blank (panel STEM scan)</td>
+<td>Blank (panel STEM)</td>
+<td>Blank (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>C2 probe focus down</td>
+<td>− (panel STEM SCAN)</td>
+<td>− (panel STEM scan)</td>
+<td>− (panel STEM)</td>
+<td>− (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>C2 probe focus up</td>
+<td>+ (panel STEM SCAN)</td>
+<td>+ (panel STEM scan)</td>
+<td>+ (panel STEM)</td>
+<td>+ (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM auto align</td>
+<td>AUTO ALIGN (panel STEM SCAN)</td>
+<td>Auto align (panel STEM scan)</td>
+<td>Auto Align (panel STEM)</td>
+<td>STEM auto align (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>STEM auto align stop</td>
+<td>STOP (panel STEM SCAN)</td>
+<td>Stop (panel STEM scan)</td>
+<td>Stop (panel STEM)</td>
+<td>Stop (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Detector gain down</td>
+<td>◀ (panel DETECTOR)</td>
+<td>▼ (panel Signal)</td>
+<td>− Contrast (panel STEM Detectors)</td>
+<td>Contrast &lt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector gain up</td>
+<td>▶ (panel DETECTOR)</td>
+<td>▲ (panel Signal)</td>
+<td>+ Contrast (panel STEM Detectors)</td>
+<td>Contrast &gt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector offset down</td>
+<td>◀ (panel DETECTOR)</td>
+<td>▼ (panel Signal)</td>
+<td>− Brightness (panel STEM Detectors)</td>
+<td>Brightness &lt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector offset up</td>
+<td>▶ (panel DETECTOR)</td>
+<td>▲ (panel Signal)</td>
+<td>+ Brightness (panel STEM Detectors)</td>
+<td>Brightness &gt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector auto contrast / brightness</td>
+<td>ACB (panel DETECTOR)</td>
+<td>ABCC (panel Signal)</td>
+<td>ABC (panel STEM Detectors)</td>
+<td>Auto C/B (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Display auto contrast</td>
+<td>AUTO DISP (panel DETECTOR)</td>
+<td>Auto display (panel Signal)</td>
+<td>Auto Display (panel STEM Detectors)</td>
+<td>Display auto contrast (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>DPC rotation −</td>
+<td>◀ (panel DETECTOR)</td>
+<td>▼ (panel Signal)</td>
+<td>− DPC Rot (panel STEM Detectors)</td>
+<td>DPC rotation &lt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>DPC rotation +</td>
+<td>▶ (panel DETECTOR)</td>
+<td>▲ (panel Signal)</td>
+<td>+ DPC Rot (panel STEM Detectors)</td>
+<td>DPC rotation &gt; (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>EDS detector in / out</td>
+<td>IN / OUT (panel EDS)</td>
+<td>Insert/Retract (panel EDX)</td>
+<td>In / Out (panel EDX)</td>
+<td>Insert (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS live time down</td>
+<td>◀ (panel EDS)</td>
+<td>▼ (panel EDX)</td>
+<td>− Live Time (panel EDX)</td>
+<td>Live time &lt; (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS live time up</td>
+<td>▶ (panel EDS)</td>
+<td>▲ (panel EDX)</td>
+<td>+ Live Time (panel EDX)</td>
+<td>Live time &gt; (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS dispersion down</td>
+<td>◀ (panel EDS)</td>
+<td>▼ (panel EDX)</td>
+<td>− eV/ch (panel EDX)</td>
+<td>Dispersion &lt; (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS dispersion up</td>
+<td>▶ (panel EDS)</td>
+<td>▲ (panel EDX)</td>
+<td>+ eV/ch (panel EDX)</td>
+<td>Dispersion &gt; (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS acquire spectrum</td>
+<td>START (panel EDS)</td>
+<td>Start (panel EDX)</td>
+<td>Acquire (panel EDX)</td>
+<td>Acquire (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS save spectrum (.msa)</td>
+<td>SAVE (.msa) (panel EDS)</td>
+<td>Save .msa (panel EDX)</td>
+<td>Save .msa (panel EDX)</td>
+<td>Save .msa (panel EDS)</td>
+</tr>
+<tr>
+<td>EDS log scale</td>
+<td>LOG (panel EDS)</td>
+<td>Log (panel EDX)</td>
+<td>Log (panel EDX)</td>
+<td>Log scale (panel EDS)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Beam shift</td>
+<td>BRIGHT SHIFT (panel Alignment Panel for Maintenance); DEF Select: BRIGHT SHIFT (menu Maintenance)</td>
+<td>BH (Beam horizontal) (panel Alignment); BH (Beam horizontal) (menu Maintenance)</td>
+<td>Illumination Shift (panel Adjust); Illumination: Shift (menu Alignment)</td>
+<td>Done (panel Direct Alignments); None (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Condenser stigmator</td>
+<td>COND STIG (panel Alignment Panel for Maintenance); COND STIG (menu Maintenance)</td>
+<td>Cond. (panel Alignment); CS (Cond. stigma) (menu Maintenance)</td>
+<td>Condenser Stigmator (panel Adjust); AIS: Condenser Stigmator (menu Alignment)</td>
+<td>Condenser (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Objective stigmator</td>
+<td>OL STIG (panel Alignment Panel for Maintenance); OL STIG (menu Maintenance)</td>
+<td>Obj. (panel Alignment); OS (Obj. stigma) (menu Maintenance)</td>
+<td>Objective Stigmator (panel Adjust); AIS: Objective Stigmator (menu Alignment)</td>
+<td>Objective (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Diffraction stigmator</td>
+<td>IL STIG (panel Alignment Panel for Maintenance); IL STIG (menu Maintenance)</td>
+<td>IL (panel Alignment); IS (IL stigma) (menu Maintenance)</td>
+<td>Diffraction Stigmator (panel Adjust); AIS: Diffraction Stigmator (menu Alignment)</td>
+<td>Diffraction (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Gun tilt</td>
+<td>GUN (panel Alignment Panel for Maintenance); DEF Select: GUN (menu Maintenance)</td>
+<td>GT (Gun tilt) (panel Alignment); GT (Gun tilt) (menu Maintenance)</td>
+<td>Gun Tilt (panel Adjust); Gun Alignment: Gun Tilt (menu Alignment)</td>
+<td>Gun tilt (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Gun shift</td>
+<td>GUN SHIFT (panel Alignment Panel for Maintenance); DEF Select: GUN SHIFT (menu Maintenance)</td>
+<td>GS (Gun shift) (panel Alignment); GS (Gun shift) (menu Maintenance)</td>
+<td>Gun Shift (panel Adjust); Gun Alignment: Gun Shift (menu Alignment)</td>
+<td>Gun shift (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Condenser lens centre (C2)</td>
+<td>CLA (panel Alignment Panel for Maintenance); DEF Select: CLA (menu Maintenance)</td>
+<td>Cond. align (panel Alignment); CA (Cond. align) (menu Maintenance)</td>
+<td>Condenser Centring (panel Adjust); Illumination: Condenser Centring (menu Alignment)</td>
+<td>Condenser lens centering (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Beam tilt pivot point X</td>
+<td>Compensator Tilt X (panel Alignment Panel for Maintenance); Compensator Tilt X (menu Maintenance)</td>
+<td>Tilt pivot X (panel Alignment); Tilt pivot X (menu Maintenance)</td>
+<td>Pivot Point X (panel Adjust); Illumination: Pivot Point X (menu Alignment)</td>
+<td>Beam tilt pp X (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Beam tilt pivot point Y</td>
+<td>Compensator Tilt Y (panel Alignment Panel for Maintenance); Compensator Tilt Y (menu Maintenance)</td>
+<td>Tilt pivot Y (panel Alignment); Tilt pivot Y (menu Maintenance)</td>
+<td>Pivot Point Y (panel Adjust); Illumination: Pivot Point Y (menu Alignment)</td>
+<td>Beam tilt pp Y (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Rotation centre (beam tilt)</td>
+<td>BRIGHT TILT (HT center) (panel Alignment Panel for Maintenance); BRIGHT TILT (HT center) (menu Maintenance)</td>
+<td>MDL (Rot. center) (panel Alignment); MDL (Rot. center) (menu Maintenance)</td>
+<td>Rotation Centre (panel Adjust); Rotation Centre (menu Alignment)</td>
+<td>Rotation center (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Coma-free alignment X</td>
+<td>COMA X (panel Alignment Panel for Maintenance); COMA X (menu Maintenance)</td>
+<td>Coma free X (panel Alignment); Coma free X (menu Maintenance)</td>
+<td>Coma-free X (panel Adjust); Coma-free X (menu Alignment)</td>
+<td>Coma-free alignment X (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Coma-free alignment Y</td>
+<td>COMA Y (panel Alignment Panel for Maintenance); COMA Y (menu Maintenance)</td>
+<td>Coma free Y (panel Alignment); Coma free Y (menu Maintenance)</td>
+<td>Coma-free Y (panel Adjust); Coma-free Y (menu Alignment)</td>
+<td>Coma-free alignment Y (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Select for the X / Y knobs: Diffraction alignment (projector)</td>
+<td>PLA (panel Alignment Panel for Maintenance); DEF Select: PLA (menu Maintenance)</td>
+<td>Proj. align (panel Alignment); Proj. align (menu Maintenance)</td>
+<td>Diffraction Shift (panel Adjust); Diffraction Shift (menu Alignment)</td>
+<td>Diffraction alignment (panel Direct Alignments)</td>
+</tr>
+<tr>
+<td>Wobbler off</td>
+<td>OFF (panel Alignment Panel for Maintenance); Wobbler OFF (menu Maintenance)</td>
+<td>Off (panel Alignment); Align Wobb: Off (menu Maintenance)</td>
+<td>Off (panel Adjust); Wobble: Off (menu Alignment)</td>
+<td>Off (panel Direct Alignments); Off (panel Stage2)</td>
+</tr>
+<tr>
+<td>Wobbler image</td>
+<td>IMAGE WOBB (panel Alignment Panel for Maintenance); IMAGE WOBB (menu Maintenance)</td>
+<td>Image (panel Alignment); Align Wobb: Image (menu Maintenance)</td>
+<td>Image (panel Adjust); Wobble: Image (menu Alignment)</td>
+<td>Image (panel Direct Alignments); Image (panel Stage2)</td>
+</tr>
+<tr>
+<td>Wobbler focus</td>
+<td>FOCUS (panel Alignment Panel for Maintenance)</td>
+<td>Focus (panel Alignment); Align Wobb: Focus (menu Maintenance)</td>
+<td>Focus (panel Adjust); Wobble: Focus (menu Alignment)</td>
+<td>Focus (panel Direct Alignments); Focus (panel Stage2)</td>
+</tr>
+<tr>
+<td>Wobbler ht</td>
+<td>HT WOBB (panel Alignment Panel for Maintenance); HT WOBB (menu Maintenance)</td>
+<td>HV (panel Alignment); Align Wobb: HV (menu Maintenance)</td>
+<td>HT (panel Adjust); Wobble: HT (menu Alignment)</td>
+<td>HT (panel Direct Alignments); HT (panel Stage2)</td>
+</tr>
+<tr>
+<td>Magnification range LM</td>
+<td>LOW MAG (panel MAG / CAM L)</td>
+<td>Low Mag (panel Magnification)</td>
+<td>LM (panel Magnification)</td>
+<td>LM (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification range Mi</td>
+<td>Mi (panel MAG / CAM L)</td>
+<td>Mi (panel Magnification)</td>
+<td>Mi (panel Magnification)</td>
+<td>Mi (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification range SA</td>
+<td>SA (panel MAG / CAM L)</td>
+<td>SA (panel Magnification)</td>
+<td>SA (panel Magnification)</td>
+<td>SA (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification range Mh</td>
+<td>Mh (panel MAG / CAM L)</td>
+<td>High Mag (panel Magnification)</td>
+<td>Mh (panel Magnification)</td>
+<td>Mh (panel Magnification)</td>
+</tr>
+<tr>
+<td>Scan search: size down</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− Search Store (panel STEM)</td>
+<td>Search Frame &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan search: size up</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ Search Store (panel STEM)</td>
+<td>Search Frame &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan search: dwell ÷2</td>
+<td>÷2 (panel STEM SCAN)</td>
+<td>÷2 (panel STEM scan)</td>
+<td>÷2 (panel STEM)</td>
+<td>÷2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan search: dwell ×2</td>
+<td>×2 (panel STEM SCAN)</td>
+<td>×2 (panel STEM scan)</td>
+<td>×2 (panel STEM)</td>
+<td>×2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan preview: size down</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− Preview Store (panel STEM)</td>
+<td>Preview Frame &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan preview: size up</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ Preview Store (panel STEM)</td>
+<td>Preview Frame &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan preview: dwell ÷2</td>
+<td>÷2 (panel STEM SCAN)</td>
+<td>÷2 (panel STEM scan)</td>
+<td>÷2 (panel STEM)</td>
+<td>÷2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan preview: dwell ×2</td>
+<td>×2 (panel STEM SCAN)</td>
+<td>×2 (panel STEM scan)</td>
+<td>×2 (panel STEM)</td>
+<td>×2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan acquire: size down</td>
+<td>◀ (panel STEM SCAN)</td>
+<td>▼ (panel STEM scan)</td>
+<td>− Grab Store (panel STEM)</td>
+<td>Acquire Frame &lt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan acquire: size up</td>
+<td>▶ (panel STEM SCAN)</td>
+<td>▲ (panel STEM scan)</td>
+<td>+ Grab Store (panel STEM)</td>
+<td>Acquire Frame &gt; (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan acquire: dwell ÷2</td>
+<td>÷2 (panel STEM SCAN)</td>
+<td>÷2 (panel STEM scan)</td>
+<td>÷2 (panel STEM)</td>
+<td>÷2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Scan acquire: dwell ×2</td>
+<td>×2 (panel STEM SCAN)</td>
+<td>×2 (panel STEM scan)</td>
+<td>×2 (panel STEM)</td>
+<td>×2 (panel STEM Imaging)</td>
+</tr>
+<tr>
+<td>Detector HAADF in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector BF in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector DF2 in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector DF4 in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector BF-S in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Detector DF-S in / out</td>
+<td>IN / OUT (panel DETECTOR)</td>
+<td>Insert/Retract (panel Signal)</td>
+<td>In / Out (panel STEM Detectors)</td>
+<td>Insert (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: HAADF</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: BF</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: DF2</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: DF4</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: BF-S</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: DF-S</td>
+<td>VIEW (panel DETECTOR)</td>
+<td>Display (panel Signal)</td>
+<td>Show (panel STEM Detectors)</td>
+<td>Show (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: DPC</td>
+<td>DPC (panel DETECTOR)</td>
+<td>DPC (panel Signal)</td>
+<td>DPC (panel STEM Detectors)</td>
+<td>DPC (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: iDPC</td>
+<td>iDPC (panel DETECTOR)</td>
+<td>iDPC (panel Signal)</td>
+<td>iDPC (panel STEM Detectors)</td>
+<td>iDPC (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Main image: dDPC</td>
+<td>dDPC (panel DETECTOR)</td>
+<td>dDPC (panel Signal)</td>
+<td>dDPC (panel STEM Detectors)</td>
+<td>dDPC (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>DPC segments: DF4</td>
+<td>DF4 (panel DETECTOR)</td>
+<td>DF4 (panel Signal)</td>
+<td>DF4 (panel STEM Detectors)</td>
+<td>DF4 (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>DPC segments: DF-S</td>
+<td>DF-S (panel DETECTOR)</td>
+<td>DF-S (panel Signal)</td>
+<td>DF-S (panel STEM Detectors)</td>
+<td>DF-S (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>DPC segments: BF-S</td>
+<td>BF-S (panel DETECTOR)</td>
+<td>BF-S (panel Signal)</td>
+<td>BF-S (panel STEM Detectors)</td>
+<td>BF-S (panel STEM Detector)</td>
+</tr>
+<tr>
+<td>Aperture select C2</td>
+<td>CLA (panel Aperture)</td>
+<td>Cond. (panel Movable aperture)</td>
+<td>C2 (panel Apertures)</td>
+<td>Adjust C2 (panel Apertures)</td>
+</tr>
+<tr>
+<td>C2 aperture in / out</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Out (panel Apertures)</td>
+</tr>
+<tr>
+<td>C2 aperture size down</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&lt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>C2 aperture size up</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&gt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture select Objective</td>
+<td>OLA (panel Aperture)</td>
+<td>Obj. (panel Movable aperture)</td>
+<td>Objective (panel Apertures)</td>
+<td>Adjust Obj. (panel Apertures)</td>
+</tr>
+<tr>
+<td>Objective aperture in / out</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Out (panel Apertures)</td>
+</tr>
+<tr>
+<td>Objective aperture size down</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&lt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>Objective aperture size up</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&gt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>Aperture select SA</td>
+<td>SAA (panel Aperture)</td>
+<td>SA (panel Movable aperture)</td>
+<td>SA (panel Apertures)</td>
+<td>Adjust SA (panel Apertures)</td>
+</tr>
+<tr>
+<td>SA aperture in / out</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Out (panel Apertures)</td>
+</tr>
+<tr>
+<td>SA aperture size down</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&lt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>SA aperture size up</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>&gt; (panel Apertures)</td>
+</tr>
+<tr>
+<td>Scripting</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+</tr>
+<tr>
+<td>Ray diagram</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+</tr>
+<tr>
+<td>Alignment procedure (guided)</td>
+<td>Alignment procedure (guided)… (menu Tools)</td>
+<td>Alignment procedure (guided)… (menu Tools)</td>
+<td>Alignment procedure (guided)… (menu Tools)</td>
+<td>Alignment procedure (guided)… (menu Tools)</td>
+</tr>
+<tr>
+<td>Ground truth</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+</tr>
+<tr>
+<td>Twin settings (misalignment, drift, guide cues)</td>
+<td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
+</tr>
+<tr>
+<td>Show panel: Alignment</td>
+<td>Alignment Panel for Maintenance (menu View); Alignment… (menu Maintenance)</td>
+<td>Alignment (menu View)</td>
+<td>Adjust (menu View)</td>
+<td>Direct Alignments (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Apertures</td>
+<td>Aperture (menu View); Aperture… (menu Maintenance)</td>
+<td>Movable aperture… (menu Maintenance); Movable aperture (menu View)</td>
+<td>Apertures (menu View); Apertures… (menu Settings)</td>
+<td>Apertures (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Beam</td>
+<td>Specimen / Beam (menu View)</td>
+<td>Beam / Column valve (menu View)</td>
+<td>Gun / Beam (menu View)</td>
+<td>Beam Settings (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Camera</td>
+<td>Camera View (menu View)</td>
+<td>Camera (menu View)</td>
+<td>Camera (menu View); Camera… (menu Settings)</td>
+<td>Camera (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: STEM detectors</td>
+<td>DETECTOR (menu View); DETECTOR… (menu STEM)</td>
+<td>Signal… (menu Function); Signal (menu View)</td>
+<td>STEM Detectors (menu View); STEM Detectors… (menu Settings)</td>
+<td>STEM Detector (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: EDS</td>
+<td>EDS (menu View); EDS… (menu STEM)</td>
+<td>EDX… (menu Function); EDX (menu View)</td>
+<td>EDX (menu View); EDX… (menu Settings)</td>
+<td>EDS (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Focus</td>
+<td>OBJ FOCUS (menu View)</td>
+<td>Focus (menu View)</td>
+<td>Focus (menu View)</td>
+<td>Focus (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: High tension / Gun</td>
+<td>High Voltage Control (menu View)</td>
+<td>HV/Filament operation (menu View)</td>
+<td>Gun (menu View)</td>
+<td>FEG Control (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Illumination</td>
+<td>BRIGHTNESS / SPOT SIZE (menu View)</td>
+<td>Brightness / Spot (menu View)</td>
+<td>Illumination (menu View)</td>
+<td>Intensity / Spot size (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Status</td>
+<td>Main (menu View)</td>
+<td>Information (menu View)</td>
+<td>Vac (menu View)</td>
+<td>Vacuum (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Magnification</td>
+<td>MAG / CAM L (menu View)</td>
+<td>Magnification (menu View)</td>
+<td>Magnification (menu View)</td>
+<td>Magnification (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Mode</td>
+<td>Lens Mode (menu View)</td>
+<td>Column mode control (menu View)</td>
+<td>EM Mode (menu View)</td>
+<td>Mode (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: STEM scan</td>
+<td>STEM SCAN (menu View); STEM SCAN… (menu STEM)</td>
+<td>STEM scan… (menu Function); STEM scan (menu View)</td>
+<td>STEM (menu View); STEM… (menu Settings)</td>
+<td>STEM Imaging (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Stage</td>
+<td>Stage (menu View)</td>
+<td>Stage operation (menu View)</td>
+<td>Goniometer (menu View); Goniometer… (menu Control)</td>
+<td>Stage2 (menu View)</td>
+</tr>
+</tbody></table>
+<h2 id="sem">SEM</h2>
+<p>Each row is one control of the SEM twin page; each cell gives its name in that layout and where it is. Generated the
+same way by <code>vendor/sem-twin/sem_twin/web/layout-table.html</code> (served by the SEM twin at <code>/layout-table.html</code>). Every
+layout has every control (no &quot;—&quot;); Random takes each panel from one of them, so it has every control too (checked
+with seeds 1–40, with and without floating panels). The external scan is not part of the page.</p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>After</th>
+<th>What that means here</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>JEOL-like</td>
+<td>JEOL SEM Center / InTouchScope</td>
+<td>operation windows Observation, HT / Gun, Probe Current, FOCUS / STIG, SCAN, Signal, Alignment (OL APT ALIGN, STIG CENTER, OL WOBB), Stage Navigator; keys named as on the operation panel (HT ON, PC, ACB, AFC, ASC, PHOTO, FREEZE); menus Column, Alignment, Scan, Stage</td>
+</tr>
+<tr>
+<td>Hitachi-like</td>
+<td>Hitachi PC-SEM (SU series)</td>
+<td>light-blue operation window with ▲ ▼ fields, the green-on-navy data display, an Alignment window (Aperture Align, Stigma Align X/Y, wobbler), Capture, ABCC, Raster Rotation; menus Operation, Alignment, Stage, Vacuum; a button bar at the bottom</td>
+</tr>
+<tr>
+<td>Zeiss-like</td>
+<td>Zeiss SmartSEM</td>
+<td>the SEM Control panel&#39;s tab sheets (Gun, Beam, Apertures, Detectors, Scanning, Stage, Vacuum) with &quot;Name =&quot; read-outs, Aperture Align and Stigm. Align on the Apertures tab with Focus Wobble; pull-down menus Beam, Detection, Scanning, Image, Stage, Vacuum, Tools (auto functions, Goto Panel); toolbar and the black data zone</td>
+</tr>
+<tr>
+<td>Tescan-like</td>
+<td>Tescan Essence</td>
+<td>dark side bar of panels with expandable headers (Info Panel, Electron Beam, Beam Intensity, Vacuum, WD &amp; Focus, View Field, Scanning, SEM Detectors &amp; Mixer, Alignments with Column Centering and Stigmator Centering, Stage Control, Auto Functions); menus SEM, Stage, Options; vertical image toolbar</td>
+</tr>
+<tr>
+<td>Thermo-like</td>
+<td>Thermo Fisher xT microscope control</td>
+<td>pages Beam Control, Navigation, Alignments, Detectors over modules with flap-outs (Column, Beam Current, Lens Alignment with Modulator, Focus / Stigmator, Scan, Detectors with TLD / ETD / CBS); menus Detectors, Scan, Beam, Stage, Vacuum; toolbar (Beam On, Pause, Photo, ACB, AF, AS) and the data bar</td>
+</tr>
+</tbody></table>
+<p>Not confirmed from a manual and so guessed: the exact menu items of each maker, the detector names other than the
+Thermo TLD / ETD / CBS, and the order of the panels.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>JEOL-like</th>
+<th>Hitachi-like</th>
+<th>Zeiss-like</th>
+<th>Tescan-like</th>
+<th>Thermo-like</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pump</td>
+<td>EVAC (panel Specimen Chamber); EVAC (menu Column)</td>
+<td>Evac (panel Vacuum); Evac (menu Vacuum)</td>
+<td>Pump (panel Vacuum); Pump (menu Vacuum)</td>
+<td>PUMP (panel Vacuum); Pump (menu SEM)</td>
+<td>Pump (panel Vacuum); Pump (menu Vacuum)</td>
+</tr>
+<tr>
+<td>Vent</td>
+<td>VENT (panel Specimen Chamber); VENT (menu Column)</td>
+<td>Air (panel Vacuum); Air (menu Vacuum)</td>
+<td>Vent (panel Vacuum); Vent (menu Vacuum)</td>
+<td>VENT (panel Vacuum); Vent (menu SEM)</td>
+<td>Vent (panel Vacuum); Vent (menu Vacuum)</td>
+</tr>
+<tr>
+<td>High vacuum mode</td>
+<td>HV (panel Specimen Chamber)</td>
+<td>High Vac. (panel Vacuum); High Vac. (menu Vacuum)</td>
+<td>High Vac (panel Vacuum); High Vacuum (menu Vacuum)</td>
+<td>High Vacuum (panel Vacuum)</td>
+<td>High Vacuum (panel Vacuum)</td>
+</tr>
+<tr>
+<td>Variable pressure (NanoVP) mode</td>
+<td>LV (panel Specimen Chamber)</td>
+<td>Low Vac. (panel Vacuum); Low Vac. (menu Vacuum)</td>
+<td>VP Mode (panel Vacuum); VP Mode (menu Vacuum)</td>
+<td>Low Vacuum (panel Vacuum)</td>
+<td>Low Vacuum (panel Vacuum)</td>
+</tr>
+<tr>
+<td>EHT on</td>
+<td>HT ON (panel HT / Gun); HT ON (menu Column)</td>
+<td>On (panel HV / Emission); HV On (menu Operation)</td>
+<td>EHT On (panel Gun); EHT (status bar); EHT On (menu Beam)</td>
+<td>HV (panel Electron Beam); HV On (menu SEM)</td>
+<td>Beam On (panel Column); Beam On (toolbar); Beam On (menu Beam)</td>
+</tr>
+<tr>
+<td>EHT off</td>
+<td>HT OFF (panel HT / Gun); HT OFF (menu Column)</td>
+<td>Off (panel HV / Emission); HV Off (menu Operation)</td>
+<td>EHT Off (panel Gun); EHT Off (menu Beam)</td>
+<td>HV Off (panel Electron Beam); HV Off (menu SEM)</td>
+<td>Beam Off (panel Column); Beam Off (menu Beam)</td>
+</tr>
+<tr>
+<td>Gun valve open</td>
+<td>OPEN (panel HT / Gun); Gun Valve OPEN (menu Column)</td>
+<td>Open (panel HV / Emission); Gun valve Open (menu Operation)</td>
+<td>Open (panel Gun); Gun (status bar); Open Col. Chamber Valve (menu Beam)</td>
+<td>Gun Valve Open (panel Electron Beam); Gun Valve Open (menu SEM)</td>
+<td>Valve Open (panel Column)</td>
+</tr>
+<tr>
+<td>Gun valve close</td>
+<td>CLOSE (panel HT / Gun); Gun Valve CLOSE (menu Column)</td>
+<td>Close (panel HV / Emission); Gun valve Close (menu Operation)</td>
+<td>Close (panel Gun); Close Col. Chamber Valve (menu Beam)</td>
+<td>Close (panel Electron Beam); Gun Valve Close (menu SEM)</td>
+<td>Valve Close (panel Column)</td>
+</tr>
+<tr>
+<td>EHT down (preset)</td>
+<td>◀ (panel HT / Gun)</td>
+<td>▼ (panel HV / Emission)</td>
+<td>− EHT (panel Gun)</td>
+<td>− (panel Electron Beam)</td>
+<td>&lt; (panel Column)</td>
+</tr>
+<tr>
+<td>EHT up (preset)</td>
+<td>▶ (panel HT / Gun)</td>
+<td>▲ (panel HV / Emission)</td>
+<td>+ EHT (panel Gun)</td>
+<td>+ (panel Electron Beam)</td>
+<td>&gt; (panel Column)</td>
+</tr>
+<tr>
+<td>EHT set (kV)</td>
+<td>SET (panel HT / Gun)</td>
+<td>Set (panel HV / Emission)</td>
+<td>Set (panel Gun)</td>
+<td>OK (panel Electron Beam)</td>
+<td>Set (panel Column)</td>
+</tr>
+<tr>
+<td>Aperture smaller</td>
+<td>◀ (panel Probe Current)</td>
+<td>▼ (panel Probe Current / Aperture)</td>
+<td>&lt; Aperture (panel Beam)</td>
+<td>− (panel Beam Intensity)</td>
+<td>&lt; (panel Beam Current)</td>
+</tr>
+<tr>
+<td>Aperture larger</td>
+<td>▶ (panel Probe Current)</td>
+<td>▲ (panel Probe Current / Aperture)</td>
+<td>Aperture &gt; (panel Beam)</td>
+<td>+ (panel Beam Intensity)</td>
+<td>&gt; (panel Beam Current)</td>
+</tr>
+<tr>
+<td>Probe current down</td>
+<td>◀ (panel Probe Current)</td>
+<td>▼ (panel Probe Current / Aperture)</td>
+<td>− I Probe (panel Beam)</td>
+<td>− (panel Beam Intensity)</td>
+<td>&lt; (panel Beam Current)</td>
+</tr>
+<tr>
+<td>Probe current up</td>
+<td>▶ (panel Probe Current)</td>
+<td>▲ (panel Probe Current / Aperture)</td>
+<td>+ I Probe (panel Beam)</td>
+<td>+ (panel Beam Intensity)</td>
+<td>&gt; (panel Beam Current)</td>
+</tr>
+<tr>
+<td>Probe current set (pA)</td>
+<td>SET (panel Probe Current)</td>
+<td>Set (panel Probe Current / Aperture)</td>
+<td>Set (panel Beam)</td>
+<td>OK (panel Beam Intensity)</td>
+<td>Set (panel Beam Current)</td>
+</tr>
+<tr>
+<td>High current</td>
+<td>HIGH PC (panel Probe Current)</td>
+<td>High (panel Probe Current / Aperture)</td>
+<td>High Current (panel Beam); High Current (menu Beam)</td>
+<td>High Current (panel Beam Intensity)</td>
+<td>High Current mode (panel Beam Current)</td>
+</tr>
+<tr>
+<td>Beam blanking</td>
+<td>BEAM BLANK (panel Probe Current); Beam Blank (menu Column)</td>
+<td>Beam Blank (panel Probe Current / Aperture); Beam Blank (menu Operation)</td>
+<td>Beam Blanking (panel Beam); Beam Blanking (menu Beam)</td>
+<td>Blank (panel Beam Intensity); Blank (menu SEM)</td>
+<td>Beam Blank (panel Beam Current); Blank (toolbar); Beam Blank (menu Beam)</td>
+</tr>
+<tr>
+<td>Aperture align X −</td>
+<td>◀ (panel Alignment)</td>
+<td>◀ (panel Alignment)</td>
+<td>◀ (panel Apertures)</td>
+<td>◀ (panel Alignments)</td>
+<td>◀ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Aperture align X +</td>
+<td>▶ (panel Alignment)</td>
+<td>▶ (panel Alignment)</td>
+<td>▶ (panel Apertures)</td>
+<td>▶ (panel Alignments)</td>
+<td>▶ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Aperture align Y +</td>
+<td>▲ (panel Alignment)</td>
+<td>▲ (panel Alignment)</td>
+<td>▲ (panel Apertures)</td>
+<td>▲ (panel Alignments)</td>
+<td>▲ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Aperture align Y −</td>
+<td>▼ (panel Alignment)</td>
+<td>▼ (panel Alignment)</td>
+<td>▼ (panel Apertures)</td>
+<td>▼ (panel Alignments)</td>
+<td>▼ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Stigmator centring X −</td>
+<td>◀ (panel Alignment)</td>
+<td>◀ (panel Alignment)</td>
+<td>◀ (panel Apertures)</td>
+<td>◀ (panel Alignments)</td>
+<td>◀ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Stigmator centring X +</td>
+<td>▶ (panel Alignment)</td>
+<td>▶ (panel Alignment)</td>
+<td>▶ (panel Apertures)</td>
+<td>▶ (panel Alignments)</td>
+<td>▶ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Stigmator centring Y +</td>
+<td>▲ (panel Alignment)</td>
+<td>▲ (panel Alignment)</td>
+<td>▲ (panel Apertures)</td>
+<td>▲ (panel Alignments)</td>
+<td>▲ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Stigmator centring Y −</td>
+<td>▼ (panel Alignment)</td>
+<td>▼ (panel Alignment)</td>
+<td>▼ (panel Apertures)</td>
+<td>▼ (panel Alignments)</td>
+<td>▼ (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Focus wobble on / off</td>
+<td>OL WOBB (panel Alignment); OL WOBB (menu Alignment)</td>
+<td>Aperture Align (Wobb) (panel Alignment)</td>
+<td>Focus Wobble (panel Apertures); Focus Wobble (menu Beam)</td>
+<td>Wobbler (panel Alignments)</td>
+<td>Modulator (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Wobble fast</td>
+<td>FAST (panel Alignment)</td>
+<td>Fast (panel Alignment)</td>
+<td>Fast (panel Apertures)</td>
+<td>Fast (panel Alignments)</td>
+<td>Fast (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Wobbler off</td>
+<td>OFF (panel Alignment); WOBB OFF (menu Alignment)</td>
+<td>Off (panel Alignment); Wobbler Off (menu Alignment)</td>
+<td>Off (panel Apertures)</td>
+<td>Off (panel Alignments)</td>
+<td>None (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Wobbler: focus</td>
+<td>FOCUS (panel Alignment)</td>
+<td>Focus (panel Alignment)</td>
+<td>Focus (panel Apertures)</td>
+<td>WD (panel Alignments)</td>
+<td>Focus (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Wobbler: stigmator X</td>
+<td>STIG X (panel Alignment)</td>
+<td>Stig X (panel Alignment)</td>
+<td>Stig X (panel Apertures)</td>
+<td>Stig X (panel Alignments)</td>
+<td>Stig X (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Wobbler: stigmator Y</td>
+<td>STIG Y (panel Alignment)</td>
+<td>Stig Y (panel Alignment)</td>
+<td>Stig Y (panel Apertures)</td>
+<td>Stig Y (panel Alignments)</td>
+<td>Stig Y (panel Lens Alignment)</td>
+</tr>
+<tr>
+<td>Focus (WD) coarse down</td>
+<td>&lt;&lt; (panel FOCUS / STIG)</td>
+<td>Coarse ▼ (panel Focus / Stigma)</td>
+<td>&lt;&lt; (panel Focus / Stigmation)</td>
+<td>WD −− (panel WD &amp; Focus)</td>
+<td>&lt;&lt; (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Focus (WD) down</td>
+<td>◀ (panel FOCUS / STIG)</td>
+<td>▼ (panel Focus / Stigma)</td>
+<td>&lt; (panel Focus / Stigmation); WD− (status bar)</td>
+<td>WD − (panel WD &amp; Focus)</td>
+<td>&lt; (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Focus (WD) up</td>
+<td>▶ (panel FOCUS / STIG)</td>
+<td>▲ (panel Focus / Stigma)</td>
+<td>&gt; (panel Focus / Stigmation); WD+ (status bar)</td>
+<td>WD + (panel WD &amp; Focus)</td>
+<td>&gt; (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Focus (WD) coarse up</td>
+<td>&gt;&gt; (panel FOCUS / STIG)</td>
+<td>Coarse ▲ (panel Focus / Stigma)</td>
+<td>&gt;&gt; (panel Focus / Stigmation)</td>
+<td>WD ++ (panel WD &amp; Focus)</td>
+<td>&gt;&gt; (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Working distance set (mm)</td>
+<td>SET (panel FOCUS / STIG)</td>
+<td>Set (panel Focus / Stigma)</td>
+<td>Set (panel Focus / Stigmation)</td>
+<td>OK (panel WD &amp; Focus)</td>
+<td>Set (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Fine steps</td>
+<td>FINE (panel FOCUS / STIG)</td>
+<td>Fine (panel Focus / Stigma)</td>
+<td>Fine (panel Focus / Stigmation)</td>
+<td>Fine (panel WD &amp; Focus); Fine (menu Options)</td>
+<td>Fine (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Coarse steps</td>
+<td>COARSE (panel FOCUS / STIG)</td>
+<td>Coarse (panel Focus / Stigma)</td>
+<td>Coarse (panel Focus / Stigmation)</td>
+<td>Coarse (panel WD &amp; Focus); Coarse (menu Options)</td>
+<td>Coarse (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Stigmator X −</td>
+<td>◀ (panel FOCUS / STIG)</td>
+<td>◀ (panel Focus / Stigma)</td>
+<td>◀ (panel Focus / Stigmation)</td>
+<td>◀ (panel WD &amp; Focus)</td>
+<td>◀ (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Stigmator X +</td>
+<td>▶ (panel FOCUS / STIG)</td>
+<td>▶ (panel Focus / Stigma)</td>
+<td>▶ (panel Focus / Stigmation)</td>
+<td>▶ (panel WD &amp; Focus)</td>
+<td>▶ (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Stigmator Y +</td>
+<td>▲ (panel FOCUS / STIG)</td>
+<td>▲ (panel Focus / Stigma)</td>
+<td>▲ (panel Focus / Stigmation)</td>
+<td>▲ (panel WD &amp; Focus)</td>
+<td>▲ (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Stigmator Y −</td>
+<td>▼ (panel FOCUS / STIG)</td>
+<td>▼ (panel Focus / Stigma)</td>
+<td>▼ (panel Focus / Stigmation)</td>
+<td>▼ (panel WD &amp; Focus)</td>
+<td>▼ (panel Focus / Stigmator)</td>
+</tr>
+<tr>
+<td>Magnification ÷2</td>
+<td>½ (panel MAG)</td>
+<td>▼ (panel Magnification)</td>
+<td>Mag /2 (panel Scanning: Mag); Mag− (toolbar); Mag /2 (menu Scanning)</td>
+<td>−− (panel View Field); Mag− (toolbar)</td>
+<td>&lt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification ÷1.25</td>
+<td>◀ (panel MAG)</td>
+<td>▼ fine (panel Magnification)</td>
+<td>/1.25 (panel Scanning: Mag)</td>
+<td>− (panel View Field)</td>
+<td>− (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification ×1.25</td>
+<td>▶ (panel MAG)</td>
+<td>▲ fine (panel Magnification)</td>
+<td>x1.25 (panel Scanning: Mag)</td>
+<td>+ (panel View Field)</td>
+<td>+ (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification ×2</td>
+<td>×2 (panel MAG)</td>
+<td>▲ (panel Magnification)</td>
+<td>Mag x2 (panel Scanning: Mag); Mag+ (toolbar); Mag x2 (menu Scanning)</td>
+<td>++ (panel View Field); Mag+ (toolbar)</td>
+<td>&gt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Magnification set</td>
+<td>SET (panel MAG)</td>
+<td>Set (panel Magnification)</td>
+<td>Set (panel Scanning: Mag)</td>
+<td>OK (panel View Field)</td>
+<td>Set (panel Magnification)</td>
+</tr>
+<tr>
+<td>Scan rotation on / off</td>
+<td>ON/OFF (panel MAG)</td>
+<td>Raster Rotation (panel Magnification)</td>
+<td>Scan Rot (panel Scanning: Mag); Scan Rotation (menu Scanning)</td>
+<td>Rotation (panel View Field)</td>
+<td>Rotation (panel Magnification); Scan Rotation (menu Scan)</td>
+</tr>
+<tr>
+<td>Scan rotation −</td>
+<td>◀ (panel MAG)</td>
+<td>▼ (panel Magnification)</td>
+<td>− Rot (panel Scanning: Mag)</td>
+<td>↺ (panel View Field)</td>
+<td>&lt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Scan rotation +</td>
+<td>▶ (panel MAG)</td>
+<td>▲ (panel Magnification)</td>
+<td>+ Rot (panel Scanning: Mag)</td>
+<td>↻ (panel View Field)</td>
+<td>&gt; (panel Magnification)</td>
+</tr>
+<tr>
+<td>Scan rotation set (°)</td>
+<td>SET (panel MAG)</td>
+<td>Set (panel Magnification)</td>
+<td>Set (panel Scanning: Mag)</td>
+<td>OK (panel View Field)</td>
+<td>Set (panel Magnification)</td>
+</tr>
+<tr>
+<td>Scan faster</td>
+<td>◀ (panel SCAN); Faster (menu Scan)</td>
+<td>▼ (panel Scan); Fast (status bar); Fast (menu Operation)</td>
+<td>Faster (panel Scanning); Fast (toolbar); Faster (menu Scanning)</td>
+<td>− (panel Scanning); Speed− (toolbar)</td>
+<td>&lt; (panel Scan); Faster (toolbar); Faster (menu Scan)</td>
+</tr>
+<tr>
+<td>Scan slower</td>
+<td>▶ (panel SCAN); Slower (menu Scan)</td>
+<td>▲ (panel Scan); Slow (status bar); Slow (menu Operation)</td>
+<td>Slower (panel Scanning); Slow (toolbar); Slower (menu Scanning)</td>
+<td>+ (panel Scanning); Speed+ (toolbar)</td>
+<td>&gt; (panel Scan); Slower (toolbar); Slower (menu Scan)</td>
+</tr>
+<tr>
+<td>Store resolution: previous</td>
+<td>◀ (panel SCAN)</td>
+<td>▼ (panel Scan)</td>
+<td>&lt; Store (panel Scanning)</td>
+<td>− (panel Scanning)</td>
+<td>&lt; (panel Scan)</td>
+</tr>
+<tr>
+<td>Store resolution: next</td>
+<td>▶ (panel SCAN)</td>
+<td>▲ (panel Scan)</td>
+<td>Store &gt; (panel Scanning)</td>
+<td>+ (panel Scanning)</td>
+<td>&gt; (panel Scan)</td>
+</tr>
+<tr>
+<td>Freeze at end of frame</td>
+<td>FREEZE (END) (panel SCAN)</td>
+<td>Freeze (frame end) (panel Scan)</td>
+<td>Freeze (End Frame) (panel Scanning); Freeze (End Frame) (menu Scanning)</td>
+<td>Freeze on end (panel Scanning)</td>
+<td>Pause End of Frame (panel Scan); Pause End of Frame (menu Scan)</td>
+</tr>
+<tr>
+<td>Freeze now</td>
+<td>FREEZE (panel SCAN); FREEZE (menu Scan)</td>
+<td>Freeze (panel Scan); Freeze (status bar); Freeze (menu Operation)</td>
+<td>Freeze (panel Scanning); Frz (toolbar); Freeze (menu Scanning)</td>
+<td>Freeze (panel Scanning); Freeze (toolbar)</td>
+<td>Pause (panel Scan); Pause (toolbar); Pause (menu Scan)</td>
+</tr>
+<tr>
+<td>Unfreeze</td>
+<td>SCAN (panel SCAN); SCAN (menu Scan)</td>
+<td>Run (panel Scan); Run (status bar); Run (menu Operation)</td>
+<td>Unfreeze (panel Scanning); Run (toolbar); Unfreeze (menu Scanning)</td>
+<td>Live (panel Scanning)</td>
+<td>Resume (panel Scan); Resume (toolbar); Resume (menu Scan)</td>
+</tr>
+<tr>
+<td>Acquire image</td>
+<td>PHOTO (panel SCAN); Save Image (PHOTO) (menu File); PHOTO (menu Scan)</td>
+<td>Capture (panel Scan); Capture (status bar); Capture (menu File)</td>
+<td>Grab (panel Scanning); Grab (toolbar); Save Image (menu File); Grab (menu Image)</td>
+<td>Acquire (panel Scanning); Acquire (toolbar); Acquire (menu File)</td>
+<td>Photo (panel Scan); Photo (toolbar); Photo (menu File); Photo (menu Scan)</td>
+</tr>
+<tr>
+<td>Beam shift X −</td>
+<td>◀ (panel SCAN)</td>
+<td>◀ (panel Scan)</td>
+<td>◀ (panel Scanning)</td>
+<td>◀ (panel Scanning)</td>
+<td>◀ (panel Scan)</td>
+</tr>
+<tr>
+<td>Beam shift X +</td>
+<td>▶ (panel SCAN)</td>
+<td>▶ (panel Scan)</td>
+<td>▶ (panel Scanning)</td>
+<td>▶ (panel Scanning)</td>
+<td>▶ (panel Scan)</td>
+</tr>
+<tr>
+<td>Beam shift Y +</td>
+<td>▲ (panel SCAN)</td>
+<td>▲ (panel Scan)</td>
+<td>▲ (panel Scanning)</td>
+<td>▲ (panel Scanning)</td>
+<td>▲ (panel Scan)</td>
+</tr>
+<tr>
+<td>Beam shift Y −</td>
+<td>▼ (panel SCAN)</td>
+<td>▼ (panel Scan)</td>
+<td>▼ (panel Scanning)</td>
+<td>▼ (panel Scanning)</td>
+<td>▼ (panel Scan)</td>
+</tr>
+<tr>
+<td>Detector InLens</td>
+<td>UED (panel Signal)</td>
+<td>SE(U) (panel Signal / Brightness)</td>
+<td>InLens (panel Detectors); Signal A = InLens (menu Detection)</td>
+<td>In-Beam SE (panel SEM Detectors &amp; Mixer)</td>
+<td>TLD (panel Detectors); TLD (menu Detectors)</td>
+</tr>
+<tr>
+<td>Detector SE2</td>
+<td>LED (panel Signal)</td>
+<td>SE(L) (panel Signal / Brightness)</td>
+<td>SE2 (panel Detectors); Signal A = SE2 (menu Detection)</td>
+<td>SE (panel SEM Detectors &amp; Mixer)</td>
+<td>ETD (panel Detectors); ETD (menu Detectors)</td>
+</tr>
+<tr>
+<td>Detector ESB</td>
+<td>UED-BSE (panel Signal)</td>
+<td>BSE (panel Signal / Brightness)</td>
+<td>ESB (panel Detectors); Signal A = ESB (menu Detection)</td>
+<td>In-Beam BSE (panel SEM Detectors &amp; Mixer)</td>
+<td>CBS (panel Detectors); CBS (menu Detectors)</td>
+</tr>
+<tr>
+<td>Brightness down</td>
+<td>◀ (panel Signal)</td>
+<td>▼ (panel Signal / Brightness)</td>
+<td>− Bright. (panel Detectors)</td>
+<td>− (panel SEM Detectors &amp; Mixer)</td>
+<td>&lt; (panel Detectors)</td>
+</tr>
+<tr>
+<td>Brightness up</td>
+<td>▶ (panel Signal)</td>
+<td>▲ (panel Signal / Brightness)</td>
+<td>+ Bright. (panel Detectors)</td>
+<td>+ (panel SEM Detectors &amp; Mixer)</td>
+<td>&gt; (panel Detectors)</td>
+</tr>
+<tr>
+<td>Contrast down</td>
+<td>◀ (panel Signal)</td>
+<td>▼ (panel Signal / Brightness)</td>
+<td>− Contr. (panel Detectors)</td>
+<td>− (panel SEM Detectors &amp; Mixer)</td>
+<td>&lt; (panel Detectors)</td>
+</tr>
+<tr>
+<td>Contrast up</td>
+<td>▶ (panel Signal)</td>
+<td>▲ (panel Signal / Brightness)</td>
+<td>+ Contr. (panel Detectors)</td>
+<td>+ (panel SEM Detectors &amp; Mixer)</td>
+<td>&gt; (panel Detectors)</td>
+</tr>
+<tr>
+<td>Auto brightness / contrast</td>
+<td>ACB (panel Signal); ACB (menu Scan)</td>
+<td>ABCC (panel Signal / Brightness); ABCC (status bar); ABCC (menu Operation)</td>
+<td>ABC (panel Detectors); ABC (toolbar); Auto Brightness / Contrast (menu Detection); ABC (menu Image)</td>
+<td>Auto Signal (panel SEM Detectors &amp; Mixer); Auto C/B (toolbar); Auto Signal (menu SEM)</td>
+<td>Auto Contrast Brightness (panel Detectors); ACB (toolbar); Auto Contrast Brightness (menu Detectors)</td>
+</tr>
+<tr>
+<td>Stage X −</td>
+<td>◀ (panel Stage Navigator)</td>
+<td>◀ (panel Stage)</td>
+<td>◀ (panel Stage)</td>
+<td>◀ (panel Stage Control)</td>
+<td>◀ (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage X +</td>
+<td>▶ (panel Stage Navigator)</td>
+<td>▶ (panel Stage)</td>
+<td>▶ (panel Stage)</td>
+<td>▶ (panel Stage Control)</td>
+<td>▶ (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage Y +</td>
+<td>▲ (panel Stage Navigator)</td>
+<td>▲ (panel Stage)</td>
+<td>▲ (panel Stage)</td>
+<td>▲ (panel Stage Control)</td>
+<td>▲ (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage Y −</td>
+<td>▼ (panel Stage Navigator)</td>
+<td>▼ (panel Stage)</td>
+<td>▼ (panel Stage)</td>
+<td>▼ (panel Stage Control)</td>
+<td>▼ (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage go to X Y Z T R</td>
+<td>GO (panel Stage Navigator)</td>
+<td>Go (panel Stage)</td>
+<td>Go (panel Stage)</td>
+<td>Move (panel Stage Control)</td>
+<td>Go To (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage stop</td>
+<td>STOP (panel Stage Navigator); STOP (menu Stage)</td>
+<td>Stop (panel Stage); Stop (menu Stage)</td>
+<td>Stop (panel Stage); Stop Stage (menu Stage)</td>
+<td>Stop (panel Stage Control); Stop (menu Stage)</td>
+<td>Stop (panel Stage); Stop (menu Stage)</td>
+</tr>
+<tr>
+<td>Stage Z −1 mm</td>
+<td>Z−1 (panel Stage Navigator)</td>
+<td>▼1 (panel Stage)</td>
+<td>−1 (panel Stage)</td>
+<td>Z −1 (panel Stage Control)</td>
+<td>Z −1 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage Z −0.1 mm</td>
+<td>Z−0.1 (panel Stage Navigator)</td>
+<td>▼0.1 (panel Stage)</td>
+<td>−0.1 (panel Stage)</td>
+<td>Z −0.1 (panel Stage Control)</td>
+<td>Z −0.1 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage Z +0.1 mm</td>
+<td>Z+0.1 (panel Stage Navigator)</td>
+<td>▲0.1 (panel Stage)</td>
+<td>+0.1 (panel Stage)</td>
+<td>Z +0.1 (panel Stage Control)</td>
+<td>Z +0.1 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage Z +1 mm</td>
+<td>Z+1 (panel Stage Navigator)</td>
+<td>▲1 (panel Stage)</td>
+<td>+1 (panel Stage)</td>
+<td>Z +1 (panel Stage Control)</td>
+<td>Z +1 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage to stub 1</td>
+<td>Holder 1 (panel Stage Navigator)</td>
+<td>Stub 1 (panel Stage)</td>
+<td>Stub 1 (panel Stage)</td>
+<td>Pos. 1 (panel Stage Control)</td>
+<td>Stub 1 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage to stub 2</td>
+<td>Holder 2 (panel Stage Navigator)</td>
+<td>Stub 2 (panel Stage)</td>
+<td>Stub 2 (panel Stage)</td>
+<td>Pos. 2 (panel Stage Control)</td>
+<td>Stub 2 (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage to stub 3</td>
+<td>Holder 3 (panel Stage Navigator)</td>
+<td>Stub 3 (panel Stage)</td>
+<td>Stub 3 (panel Stage)</td>
+<td>Pos. 3 (panel Stage Control)</td>
+<td>Stub 3 (panel Stage)</td>
+</tr>
+<tr>
+<td>Click-to-move limit</td>
+<td>SET (panel Stage Navigator)</td>
+<td>Set (panel Stage)</td>
+<td>Set (panel Stage)</td>
+<td>OK (panel Stage Control)</td>
+<td>Set (panel Stage)</td>
+</tr>
+<tr>
+<td>Click to move: flip X</td>
+<td>FLIP X (panel Stage Navigator)</td>
+<td>Flip X (panel Stage)</td>
+<td>Flip X (panel Stage)</td>
+<td>Flip X (panel Stage Control)</td>
+<td>Flip X (panel Stage)</td>
+</tr>
+<tr>
+<td>Click to move: flip Y</td>
+<td>FLIP Y (panel Stage Navigator)</td>
+<td>Flip Y (panel Stage)</td>
+<td>Flip Y (panel Stage)</td>
+<td>Flip Y (panel Stage Control)</td>
+<td>Flip Y (panel Stage)</td>
+</tr>
+<tr>
+<td>Click to move: calibrate</td>
+<td>CALIB. (panel Stage Navigator)</td>
+<td>Calibrate (panel Stage)</td>
+<td>Calibrate (panel Stage)</td>
+<td>Calibrate (panel Stage Control)</td>
+<td>Calibrate (panel Stage)</td>
+</tr>
+<tr>
+<td>Auto focus + stigmation</td>
+<td>AFC + ASC (panel Auto); ASC (menu Scan)</td>
+<td>Auto Stigma / Focus (panel Auto); Auto Stigma / Focus (menu Operation)</td>
+<td>Auto Focus / Stig (panel Auto Functions); Auto Focus / Stig (menu Tools)</td>
+<td>Auto Stigmator (panel Auto Functions); Auto Stigmator (menu SEM)</td>
+<td>Auto Stigmator (panel Auto Functions); AS (toolbar); Auto Stigmator (menu Beam)</td>
+</tr>
+<tr>
+<td>Auto focus</td>
+<td>AFC (panel Auto); AFC (menu Scan)</td>
+<td>Auto Focus (panel Auto); AF (status bar); Auto Focus (menu Operation)</td>
+<td>Auto Focus (panel Auto Functions); AF (toolbar); Auto Focus (menu Tools)</td>
+<td>Auto WD (panel Auto Functions); Auto WD (toolbar); Auto WD (menu SEM)</td>
+<td>Auto Focus (panel Auto Functions); AF (toolbar); Auto Focus (menu Beam)</td>
+</tr>
+<tr>
+<td>Auto focus: coarse search</td>
+<td>AFC (wide) (panel Auto)</td>
+<td>Focus search (panel Auto)</td>
+<td>Coarse Search (panel Auto Functions)</td>
+<td>WD Search (panel Auto Functions)</td>
+<td>Coarse Focus (panel Auto Functions)</td>
+</tr>
+<tr>
+<td>Auto focus: calibrate</td>
+<td>AFC CAL (panel Auto)</td>
+<td>Calibrate (panel Auto)</td>
+<td>Calibrate (panel Auto Functions)</td>
+<td>Calibrate (panel Auto Functions)</td>
+<td>Calibrate (panel Auto Functions)</td>
+</tr>
+<tr>
+<td>Auto aperture alignment</td>
+<td>AUTO OL APT (panel Auto)</td>
+<td>Auto Aperture Align (panel Auto); Auto Aperture Align (menu Alignment)</td>
+<td>Auto Aperture Align (panel Auto Functions); Auto Aperture Align (menu Tools)</td>
+<td>Auto Centering (panel Auto Functions); Auto Centering (menu SEM)</td>
+<td>Auto Lens Alignment (panel Auto Functions); Auto Lens Alignment (menu Beam)</td>
+</tr>
+<tr>
+<td>Auto function abort</td>
+<td>STOP (panel Auto)</td>
+<td>Stop (panel Auto)</td>
+<td>Abort (panel Auto Functions)</td>
+<td>Stop (panel Auto Functions)</td>
+<td>Stop (panel Auto Functions)</td>
+</tr>
+<tr>
+<td>Stage tilt 0°</td>
+<td>T0 (panel Stage Navigator); Tilt 0 (menu Stage)</td>
+<td>0° (panel Stage); Tilt 0° (menu Stage)</td>
+<td>0° (panel Stage); Tilt 0° (menu Stage)</td>
+<td>0° (panel Stage Control); Tilt 0° (menu Stage)</td>
+<td>0° (panel Stage); Zero Tilt (menu Stage)</td>
+</tr>
+<tr>
+<td>Stage tilt 30°</td>
+<td>T30 (panel Stage Navigator)</td>
+<td>30° (panel Stage)</td>
+<td>30° (panel Stage)</td>
+<td>30° (panel Stage Control)</td>
+<td>30° (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage tilt 45°</td>
+<td>T45 (panel Stage Navigator)</td>
+<td>45° (panel Stage)</td>
+<td>45° (panel Stage)</td>
+<td>45° (panel Stage Control)</td>
+<td>45° (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage tilt 52°</td>
+<td>T52 (panel Stage Navigator)</td>
+<td>52° (panel Stage)</td>
+<td>52° (panel Stage)</td>
+<td>52° (panel Stage Control)</td>
+<td>52° (panel Stage)</td>
+</tr>
+<tr>
+<td>Stage tilt 70°</td>
+<td>T70 (panel Stage Navigator)</td>
+<td>70° (panel Stage)</td>
+<td>70° (panel Stage)</td>
+<td>70° (panel Stage Control)</td>
+<td>70° (panel Stage)</td>
+</tr>
+<tr>
+<td>Scripting</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+<td>Scripting… (menu Tools)</td>
+</tr>
+<tr>
+<td>Column data (optics model)</td>
+<td>Column data (optics model)… (menu Tools)</td>
+<td>Column data (optics model)… (menu Tools)</td>
+<td>Column data (optics model)… (menu Tools)</td>
+<td>Column data (optics model)… (menu Tools)</td>
+<td>Column data (optics model)… (menu Tools)</td>
+</tr>
+<tr>
+<td>Ray diagram</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
+</tr>
+<tr>
+<td>Specimen exchange (stubs, specimen variant)</td>
+<td>Specimen Exchange… (menu File); Specimen exchange (stubs, specimen variant)… (menu Tools)</td>
+<td>Specimen… (menu File); Specimen exchange (stubs, specimen variant)… (menu Tools)</td>
+<td>Specimen… (menu File); Specimen exchange (stubs, specimen variant)… (menu Tools)</td>
+<td>Specimen… (menu File); Specimen exchange (stubs, specimen variant)… (menu Tools)</td>
+<td>Sample… (menu File); Specimen exchange (stubs, specimen variant)… (menu Tools)</td>
+</tr>
+<tr>
+<td>Imaging procedure (guided), live ray view, API calls</td>
+<td>Imaging procedure (guided), live ray view, API calls… (menu Tools)</td>
+<td>Imaging procedure (guided), live ray view, API calls… (menu Tools)</td>
+<td>Imaging procedure (guided), live ray view, API calls… (menu Tools)</td>
+<td>Imaging procedure (guided), live ray view, API calls… (menu Tools)</td>
+<td>Imaging procedure (guided), live ray view, API calls… (menu Tools)</td>
+</tr>
+<tr>
+<td>Ground truth</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
+</tr>
+<tr>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)</td>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)… (menu Tools)</td>
+<td>Twin settings (misalignment, drift, guide cues, ray view, workbench)… (menu Tools)</td>
+</tr>
+<tr>
+<td>Show panel: Aperture and stigmator alignment</td>
+<td>Alignment (menu View); OL APT Align… (menu Alignment); STIG CENTER… (menu Alignment)</td>
+<td>Aperture Align… (menu Alignment); Stigma Align X/Y… (menu Alignment); Alignment (menu View)</td>
+<td>Apertures (menu View); Apertures… (menu Beam); Goto Panel: Apertures (menu Tools)</td>
+<td>Alignments (menu View); Alignments… (menu SEM)</td>
+<td>Lens Alignment (menu View); Lens Alignment… (menu Beam)</td>
+</tr>
+<tr>
+<td>Show panel: Auto functions</td>
+<td>Auto (menu View)</td>
+<td>Auto (menu View)</td>
+<td>Auto Functions (menu View); Goto Panel: Auto Functions (menu Tools)</td>
+<td>Auto Functions (menu View)</td>
+<td>Auto Functions (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Aperture / probe current</td>
+<td>Probe Current (menu View)</td>
+<td>Probe Current / Aperture (menu View)</td>
+<td>Beam (menu View); Goto Panel: Beam (menu Tools)</td>
+<td>Beam Intensity (menu View)</td>
+<td>Beam Current (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Detectors</td>
+<td>Signal (menu View)</td>
+<td>Signal / Brightness (menu View)</td>
+<td>Detectors (menu View); Goto Panel: Detectors (menu Tools)</td>
+<td>SEM Detectors &amp; Mixer (menu View); Detectors &amp; Mixer… (menu SEM)</td>
+<td>Detectors (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Focus / stigmator</td>
+<td>FOCUS / STIG (menu View); FOCUS / STIG… (menu Alignment)</td>
+<td>Focus / Stigma (menu View)</td>
+<td>Focus / Stigmation (menu View); Focus / Stigmation… (menu Beam); Goto Panel: Focus / Stigmation (menu Tools)</td>
+<td>WD &amp; Focus (menu View)</td>
+<td>Focus / Stigmator (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Gun / EHT</td>
+<td>HT / Gun (menu View)</td>
+<td>HV / Emission (menu View)</td>
+<td>Gun (menu View); Goto Panel: Gun (menu Tools)</td>
+<td>Electron Beam (menu View)</td>
+<td>Column (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Status</td>
+<td>Observation (menu View)</td>
+<td>Data display (menu View)</td>
+<td>SEM Status (menu View); Goto Panel: SEM Status (menu Tools)</td>
+<td>Info Panel (menu View)</td>
+<td>Status (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Magnification / scan rotation</td>
+<td>MAG (menu View)</td>
+<td>Magnification (menu View)</td>
+<td>Scanning: Mag (menu View); Goto Panel: Scanning: Mag (menu Tools)</td>
+<td>View Field (menu View)</td>
+<td>Magnification (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Scanning / beam shift</td>
+<td>SCAN (menu View)</td>
+<td>Scan (menu View)</td>
+<td>Scanning (menu View); Goto Panel: Scanning (menu Tools)</td>
+<td>Scanning (menu View); Scanning… (menu Options)</td>
+<td>Scan (menu View)</td>
+</tr>
+<tr>
+<td>Show panel: Stage</td>
+<td>Stage Navigator (menu View); Stage Navigator… (menu Stage)</td>
+<td>Stage… (menu Stage); Stage (menu View)</td>
+<td>Stage (menu View); Stage Navigation… (menu Stage); Goto Panel: Stage (menu Tools)</td>
+<td>Stage Control (menu View); Stage Control… (menu Stage)</td>
+<td>Stage (menu View); Stage… (menu Stage)</td>
+</tr>
+<tr>
+<td>Show panel: Vacuum</td>
+<td>Specimen Chamber (menu View)</td>
+<td>Vacuum (menu View)</td>
+<td>Vacuum (menu View); Goto Panel: Vacuum (menu Tools)</td>
+<td>Vacuum (menu View)</td>
+<td>Vacuum (menu View)</td>
+</tr>
+</tbody></table>
+<a class="next" href="cookbook-11-twin-manual.html"><span>Next</span>11. User manual of the twins</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

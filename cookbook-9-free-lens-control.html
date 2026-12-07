@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. Free lens control of the TEM · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html" aria-current="page">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>9. Free lens control of the TEM</h1><p>AutoScript, like the operator software of a real TEM, has no call for the current of a single lens. For
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/challenges/column-reverse-engineering/README.md">challenge 2.4, column reverse engineering</a>, the TEM twin adds
+one: <strong>free lens control</strong>. While it is on, the twin&#39;s camera looks through a Titan 300 column whose as-built geometry
+is hidden (lens positions, field widths, gains, deflector rotations). You set every lens and deflector yourself, and
+each BM-Ceta image is ray traced through that column by emtwin (<code>vendor/emtwin</code>). From how the images change you work
+out the hidden parameters.</p>
+<p><strong>There is no button for it in the app.</strong> You switch it on and off from a script or the assistant, in three ways:</p>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Your own Python script (this recipe)</td>
+<td>AutoScript on port <code>7524</code>, the configuration call <code>twin.column</code></td>
+</tr>
+<tr>
+<td>The assistant, or any MCP client</td>
+<td>the TEM twin&#39;s MCP tool <code>free_lens_control</code></td>
+</tr>
+<tr>
+<td>Outside the app (the challenge&#39;s evaluation)</td>
+<td><code>python -m tem_twin3.column_oracle.server</code>, see the <a href="https://github.com/ben-mengz/EDMORE/blob/main/challenges/column-reverse-engineering/README.md">challenge README</a></td>
+</tr>
+</tbody></table>
+<p>All three drive the same oracle and give the same images.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Hidden</th>
+<th>Parameters</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>L1</td>
+<td>diffraction, intermediate, projector 1 and 2 lenses; upper and lower image deflectors</td>
+<td>18</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>L1 + objective, C3, mini-condenser, upper and lower beam deflectors</td>
+<td>33</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>the whole column, and lens hysteresis</td>
+<td>52</td>
+</tr>
+</tbody></table>
+<p>Seeds below 1000 are practice seeds (you may look at their truth); the evaluation uses others.</p>
+<h2 id="the-calls">The calls</h2>
+<p>Everything goes through AutoScript&#39;s configuration call with the key <code>twin.column</code>, and every answer is JSON:</p>
+<pre><code class="language-python">cfg = microscope.service.autoscript.server.configuration
+cfg.get_value(&quot;twin.column&quot;)                                              # status
+cfg.get_value(&#39;twin.column={&quot;start&quot;: {&quot;level&quot;: &quot;L1&quot;, &quot;seed&quot;: 3}}&#39;)        # on
+cfg.get_value(&#39;twin.column={&quot;call&quot;: &quot;elements&quot;}&#39;)                         # every lens and deflector you can set
+cfg.get_value(&#39;twin.column={&quot;lens&quot;: {&quot;projector_lens_1&quot;: 1.02}}&#39;)         # excitation, 1.0 = nominal design
+cfg.get_value(&#39;twin.column={&quot;deflector&quot;: {&quot;image_deflector_lower&quot;: [0.5, 0]}}&#39;)   # x, y in units of 0.1 mT
+image = microscope.acquisition.acquire_camera_image(CameraType.BM_CETA, 2048, 0.01)   # image of the hidden column
+cfg.get_value(&#39;twin.column={&quot;stop&quot;: true}&#39;)                               # off: the camera is the twin&#39;s again
+</code></pre>
+<p>The camera size is 4096 / binning: 256, 512, 1024, 2048 or 4096 px, 14 µm per unbinned pixel. <code>{&quot;specimen&quot;: false}</code>
+takes the specimen out, <code>{&quot;ht_offset&quot;: 5}</code> changes the high tension by 5 V, and <code>{&quot;call&quot;: &quot;&lt;method&gt;&quot;, &quot;args&quot;: {...}}</code>
+reaches any method of the oracle (<code>nominal</code>, <code>state</code>, <code>hidden_parameters</code>, <code>reset</code>, <code>acquire</code>).</p>
+<p>At the nominal excitations the beam is focused to a small spot on the specimen. Weaken C3 first (<code>c3_lens</code> 0.5) to
+spread it over the specimen&#39;s cross grating, as the challenge&#39;s quickstart does.</p>
+<h2 id="what-the-tem-twins-page-shows">What the TEM twin&#39;s page shows</h2>
+<p>While free lens control is on, every TEM twin page (the app&#39;s TEM window and any browser page of the twin, in every
+UI layout, docked or floating) shows it. This needs the Python engine, which the app uses (<code>python -m tem_twin3 --engine python</code> outside the app):</p>
+<ul>
+<li>A banner at the top: <strong>Free lens control on (L1, seed 3)</strong>, the number of images so far, every lens excitation and
+every deflector value you set. Values you changed from the design (excitation 1.000, deflector 0, 0) are in yellow.</li>
+<li>The live view shows the hidden column&#39;s last BM-Ceta image, as soon as a script or the assistant takes one, with a
+label (camera size, exposure, image number, time). Before the first image it says it is waiting for one. The live
+view follows your acquisitions, so it changes about once per image (0.8 to 3 s), not continuously. The page crops
+the image to the illuminated spot (a square with a margin, at least 1/16 of the field), so you see the grating
+however small the spot is on the camera. A small map in the top right corner shows where the crop lies in the whole
+camera field, and the label gives its size (&quot;spot: 128 px crop&quot;). The crop is binned to at most 512 px and scaled
+from 0.5 % to 99.5 % of its counts; the .npy files and the AutoScript image keep the whole field and the raw counts.</li>
+<li>The twin is locked. Its controls are greyed out and do not react, and AutoScript or MCP calls that change the twin
+(optics, stage, vacuum, beam, auto functions) are refused with &quot;Free lens control is on ... Stop it ...&quot;. Reading
+the twin, <code>twin.column</code> calls and BM-Ceta acquisitions keep working.</li>
+</ul>
+<p>The page gets only what you set and the images. The hidden column (lens positions, field widths, gains, deflector
+rotations) never reaches it. After <code>{&quot;stop&quot;: true}</code> the banner goes, the controls work again and the live view shows
+the twin as before.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-free-lens-control-page.png" alt="The TEM twin page (Zeiss-like layout) while free lens control is on: the banner with the values set, the hidden column's image in the live view, cropped to the spot, with its place on the camera in the corner map, the controls locked"></p>
+<h2 id="run-the-example">Run the example</h2>
+<p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/tem_free_lens_control.py"><code>examples/tem_free_lens_control.py</code></a> switches free lens control on (L1, seed 3),
+spreads the beam, measures the magnification and image rotation from the grating, changes projector lens 1 and the
+lower image deflector, measures what the image did, and switches free lens control off again.</p>
+<pre><code class="language-sh">&quot;&lt;the app&#39;s python&gt;&quot; tem_free_lens_control.py
+</code></pre>
+<p>In Windows PowerShell: <code>&amp; &quot;&lt;the app&#39;s python&gt;&quot; tem_free_lens_control.py</code>.</p>
+<p>Output (run on a MacBook Air, Apple Silicon, against the app on 2026-12-06):</p>
+<pre><code class="language-text">Free lens control on: level L1 seed 3 | bm_ceta, 4096 x 4096 px of 14 um
+Hidden at this level:
+  diffraction_lens       gain, half_width_mm, z_mm
+  intermediate_lens      gain, half_width_mm, z_mm
+  projector_lens_1       gain, half_width_mm, z_mm
+  projector_lens_2       gain, half_width_mm, z_mm
+  image_deflector_upper  gain_mT_per_unit, rotation_deg, z_mm
+  image_deflector_lower  gain_mT_per_unit, rotation_deg, z_mm
+Lenses: c1_lens, c2_lens, c3_lens, mini_condenser, objective_lens, diffraction_lens, intermediate_lens, projector_lens_1, projector_lens_2
+Deflectors: gun_deflector, beam_deflector_upper, beam_deflector_lower, image_deflector_upper, image_deflector_lower, c2_aperture
+c3_lens = 0.5: magnification 1460, image rotation 81.9 deg (0.85 s per image)
+projector_lens_1 = 1.02: magnification 1269, image rotation 83.5 deg
+image_deflector_lower x = 0.5: image moves (-0.119, 0.221) mm on the camera
+Acquisitions so far: 3
+Free lens control on: False
+Saved tem-free-lens-control.png
+</code></pre>
+<p>The numbers agree with the challenge&#39;s own quickstart for L1 seed 3 (magnification 1457, rotation 81.7°, shift
+-0.123, 0.218 mm), which refines the grating peak more finely.</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-free-lens-control.png" alt="The hidden column's cross grating: with C3 weakened, after projector lens 1 at 1.02 (smaller), and with the lower image deflector on (shifted)"></p>
+<h2 id="from-the-assistant">From the assistant</h2>
+<p>The TEM twin&#39;s MCP server has the tool <code>free_lens_control</code> (it is among the 18 tools under <strong>MCP servers</strong> → Check
+connections). Its one argument, <code>request</code>, is the JSON of a <code>twin.column</code> call. Ask in the workspace, for example:</p>
+<blockquote>
+<p>Open TEM free lens control (L1, seed 3), set c3_lens to 0.5 and projector_lens_1 to 1.02, take an image, then close it.</p>
+</blockquote>
+<p>The assistant calls the tool four times. The same calls from your own MCP client (the
+<a href="cookbook-2-mcp.html">MCP servers recipe</a> shows how to connect), with what came back:</p>
+<pre><code class="language-text">{&quot;start&quot;: {&quot;level&quot;: &quot;L1&quot;, &quot;seed&quot;: 3}}                      -&gt; {&quot;active&quot;: true, &quot;level&quot;: &quot;L1&quot;, &quot;seed&quot;: 3, &quot;acquisitions&quot;: 0, ...}
+{&quot;lens&quot;: {&quot;c3_lens&quot;: 0.5, &quot;projector_lens_1&quot;: 1.02}}       -&gt; {&quot;lens&quot;: {&quot;c3_lens&quot;: 0.5, &quot;projector_lens_1&quot;: 1.02, ...}, ...}
+{&quot;call&quot;: &quot;acquire&quot;, &quot;args&quot;: {&quot;exposure_s&quot;: 0.01, &quot;binning&quot;: 2}} -&gt; {&quot;image_npy&quot;: &quot;.../tem_twin_column/column_....npy&quot;, &quot;shape&quot;: [2048, 2048], &quot;pixel_size_m&quot;: 2.8e-05, ...} + the picture
+{&quot;stop&quot;: true}                                             -&gt; {&quot;active&quot;: false, ...}
+</code></pre>
+<p><code>{&quot;call&quot;: &quot;acquire&quot;}</code> returns the image as a picture, like <code>acquire_image</code>: it shows on the tool&#39;s card and lands in
+the <strong>Data panel</strong>, with the acquisition&#39;s values (pixel size, binning, exposure, counts) under Info. It also saves the
+raw counts as a <code>.npy</code> file and returns its path. While free lens control is on, the tool <code>acquire_image</code> also returns
+the hidden column&#39;s BM-Ceta image (also in the Data panel). Images your own script takes through AutoScript do not go
+to the Data panel; save them yourself (the example saves a PNG).</p>
+<h2 id="the-challenges-starter-notebook">The challenge&#39;s starter notebook</h2>
+<p>Christoph Koch&#39;s <a href="https://github.com/ben-mengz/EDMORE/blob/main/challenges/column-reverse-engineering/notebooks/starter.ipynb"><code>challenges/column-reverse-engineering/notebooks/starter.ipynb</code></a>
+is the experiment code for the challenge itself, on practice seed 3 of L1: the public design and what is hidden,
+images (nominal spot, C3 weakened, intermediate lens changed, image deflector on), magnification and rotation from
+the grating compared with the truth, how well each hidden parameter can be determined at all (Cramér-Rao bounds), and
+scoring a submission.</p>
+<p>The notebook runs the oracle in its own process (<code>ColumnOracle(&quot;L1&quot;, seed=3)</code>); it does not need the app and does not
+go through free lens control. Its calls (<code>set_lens</code>, <code>set_deflector</code>, <code>acquire</code>, ...) are the same as the
+<code>{&quot;call&quot;: ...}</code> requests of this recipe, so a method worked out in the notebook carries over to the twin.</p>
+<p>The app&#39;s Python has JupyterLab, so it opens the notebook directly. From your EDMORE folder:</p>
+<pre><code class="language-sh">&quot;&lt;the app&#39;s python&gt;&quot; -m jupyter lab challenges/column-reverse-engineering/notebooks/starter.ipynb
+</code></pre>
+<p>Run without the browser (as a check), it executes in about 16 s on an Apple Silicon laptop and ends with
+<code>baseline (nominal design): score 0.412, accuracy 0.366, interval 0.480</code>:</p>
+<pre><code class="language-sh">cd challenges/column-reverse-engineering/notebooks
+&quot;&lt;the app&#39;s python&gt;&quot; -m jupyter nbconvert --to notebook --execute starter.ipynb --output-dir /tmp
+</code></pre>
+<p>Run it from its own folder: it looks for the challenge folder above the working directory.</p>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Free lens control stays on until <code>{&quot;stop&quot;: true}</code>, also when your script ends. Check with <code>twin.column</code> (status)
+if the twin&#39;s camera images look strange.</li>
+<li>The twin&#39;s normal optics (spot size, intensity, magnification on its page) are a fast operator-level model without
+lens positions; they are set aside while free lens control is on and come back unchanged after <code>stop</code>.</li>
+<li>One image takes about 0.8 s at 2048 px on an Apple Silicon laptop (about 2.6 s on a small Linux cloud machine).</li>
+<li>If the twin refuses a call with &quot;Free lens control is on&quot;, stop free lens control first (or check its status with
+<code>twin.column</code>): a script that ended early may have left it on.</li>
+<li>The challenge&#39;s tests run on the app&#39;s Python too (it has <code>pytest</code>):
+<code>&quot;&lt;the app&#39;s python&gt;&quot; -m pytest challenges/column-reverse-engineering/tests -q</code> from your EDMORE folder.</li>
+</ul>
+<a class="next" href="cookbook-10-ui-layouts.html"><span>Next</span>10. Vendor-like UI layouts</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

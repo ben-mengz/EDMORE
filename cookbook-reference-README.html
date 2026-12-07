@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the reference is made · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html" aria-current="page">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>How the reference is made</h1><p>Everything the two twins offer, generated from the app&#39;s code. The recipes show how to use it; these pages list all of it.</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What it lists</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></td>
+<td>All 18 tools of <code>tem_twin</code> and all 15 of <code>sem_twin</code>, with every argument, its type, default and meaning</td>
+</tr>
+<tr>
+<td><a href="cookbook-reference-tem-api.html">TEM twin: the AutoScript API</a></td>
+<td>Every object, property and method of the AutoScript TEM client, and what the twin does with each (simulated, kept, or accepted); the twin-only calls and <code>twin.*</code> keys</td>
+</tr>
+<tr>
+<td><a href="cookbook-reference-sem-api.html">SEM twin: the SmartSEM EM API</a></td>
+<td>The EM API methods, the twin-only <code>Twin*</code> methods, every <code>AP_*</code> parameter, <code>DP_*</code> state and <code>CMD_*</code> command with unit and access, and the return codes</td>
+</tr>
+</tbody></table>
+<h2 id="keep-them-up-to-date">Keep them up to date</h2>
+<p>The pages are written by <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/reference/generate.py"><code>generate.py</code></a>, which reads the twins&#39; code and both MCP servers without
+connecting to anything. After changing a twin or an MCP server, run it with
+<a href="cookbook-README.html#two-things-every-recipe-uses">the app&#39;s Python</a> (or any Python with the runtime&#39;s packages) from the
+repository:</p>
+<pre><code class="language-sh">python docs/cookbook/reference/generate.py           # rewrite the pages
+python docs/cookbook/reference/generate.py --check   # only check: exit 1 if a page is out of date
+</code></pre>
+<p>Tools you add in a Workbench&#39;s <strong>MCP tools</strong> tab, or with <strong>Expose to MCP</strong>, live in your data folder, not in the repository, so they are not on these
+pages.</p>
+<a class="next" href="architecture.html"><span>Next</span>Architecture</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

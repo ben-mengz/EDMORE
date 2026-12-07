@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html" aria-current="page">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: AutoScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Overview</h1><p><em>One installer. Everything ready for Microscopy Hackathon 3 (Berlin local site).</em></p>
+<p><a href="index.html">Documentation home</a> · <a href="getting-started.html">Getting started</a> · <a href="twins-ports-and-tools.html">Ports, MCP servers and the MCP tools</a></p>
+<p>Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
+<a href="https://github.com/ManishKumarDhillon/tem-alignment-twin">TEM Alignment Twin</a> (<code>tem_twin3</code>) by Manish Kumar and Meng Zhao.</p>
+<p>Ten recipes, one for each way to use the app, and a user manual of the twins. Each has a complete example that was run against the twins, with the
+output it printed. Start the app first: every recipe needs it open, with both twins running (green on <strong>Overview</strong>).</p>
+<blockquote>
+<p><strong>Which model?</strong> The default model, <strong>HU LLM (llm3)</strong>, is for the Berlin local site only: it answers only inside the
+Humboldt-Universität campus network. At any other site, or off campus, set up
+<a href="getting-started.html#use-your-own-model">your own OpenAI-compatible model</a> before the recipes that use the
+assistant. Recipes 1 and 5 need no model.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>I want to</th>
+<th>Recipe</th>
+<th>You write</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Script the TEM or SEM twin myself, without the assistant</td>
+<td><a href="cookbook-1-digital-twins.html">1. Drive the digital twins from Python</a></td>
+<td>Python</td>
+</tr>
+<tr>
+<td>Use the twins from Claude Code, Codex or my own agent, or change the tools the assistant gets</td>
+<td><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></td>
+<td>nothing, or Python</td>
+</tr>
+<tr>
+<td>Teach the assistant a procedure, or install a skill from GitHub that runs its own scripts</td>
+<td><a href="cookbook-3-skills.html">3. Import a skill</a></td>
+<td>Markdown</td>
+</tr>
+<tr>
+<td>Give the assistant a new tool written in JavaScript</td>
+<td><a href="cookbook-4-plugins.html">4. Install a plugin</a></td>
+<td>JavaScript</td>
+</tr>
+<tr>
+<td>Click through every twin function, and write my own</td>
+<td><a href="cookbook-5-workbench.html">5. The Python Workbench</a></td>
+<td>Python</td>
+</tr>
+<tr>
+<td>Reach the twins from Tango, and give the assistant Tango devices</td>
+<td><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></td>
+<td>Python, and JavaScript for a plugin</td>
+</tr>
+<tr>
+<td>Give my plugin a settings page in the app</td>
+<td><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></td>
+<td>JavaScript and HTML</td>
+</tr>
+<tr>
+<td>Build a plugin for my own instrument or code, with Python behind it</td>
+<td><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin, step by step</a></td>
+<td>JavaScript and Python</td>
+</tr>
+<tr>
+<td>Set single TEM lenses and deflectors myself (challenge 2.4: column reverse engineering)</td>
+<td><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM twin</a></td>
+<td>Python</td>
+</tr>
+<tr>
+<td>Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI</td>
+<td><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts of the twins</a></td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>Learn every panel and setting of the twins: first image, column stability, FEG registers, drift, Workbench, MCP</td>
+<td><a href="cookbook-11-twin-manual.html">11. User manual of the digital twins</a></td>
+<td>nothing</td>
+</tr>
+</tbody></table>
+<p><strong>Reference:</strong> <a href="cookbook-reference-mcp-tools.html">every MCP tool of both twins</a>, <a href="cookbook-reference-tem-api.html">the TEM twin&#39;s AutoScript API</a>
+and <a href="cookbook-reference-sem-api.html">the SEM twin&#39;s EM API, with every parameter and command</a>. They are generated from the code
+(<a href="cookbook-reference-README.html">how</a>).</p>
+<p>All example files are in <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples"><code>examples/</code></a>, <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/sem-parameters"><code>../plugin-examples/sem-parameters</code></a> and <a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins"><code>../plugin-examples/tango-twins</code></a>.</p>
+<h2 id="install-the-app">Install the app</h2>
+<p>Install it as in <a href="getting-started.html#install">Getting started</a>. The installers are not signed, so the first start
+needs one extra step.</p>
+<p><strong>Windows.</strong> Running <code>Microscopy Hackathon 3 Setup &lt;version&gt;.exe</code> shows a blue <strong>Windows protected your PC</strong> window with
+only <strong>Don&#39;t run</strong>. Select <strong>More info</strong>:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/windows-smartscreen-1.png" alt="SmartScreen at first: only Don't run, and the More info link"></p>
+<p>The window now names the app and <em>Unknown publisher</em>. Select <strong>Run anyway</strong>, then follow the installer:</p>
+<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/windows-smartscreen-2.png" alt="SmartScreen after More info: Run anyway appears"></p>
+<p>Tested on Windows (the pictures are the English wording of the window; on a Chinese Windows the buttons read 更多信息,
+仍要运行 and 不运行).</p>
+<p><strong>macOS.</strong> macOS shows a similar warning (it cannot verify the app). The steps in
+<a href="getting-started.html#macos-apple-silicon">Getting started</a> are what Apple documents for unsigned apps; they are <strong>not
+tested yet</strong>: an installer built on the developers&#39; own Mac carries no download flag, so macOS did not block it.</p>
+<h2 id="two-things-every-recipe-uses">Two things every recipe uses</h2>
+<p><strong>The app&#39;s Python.</strong> The app brings its own Python with everything the twins need: the AutoScript TEM client,
+<code>sem_twin.client</code>, <code>fastmcp</code>, numpy, Pillow and OpenCV. Control panel → <strong>Twins &amp; ports</strong> → <strong>Your own Python
+scripts</strong> shows the command with its full path and a <strong>Copy</strong> button, for example:</p>
+<pre><code class="language-sh">&quot;/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/&lt;id&gt;/venv/bin/python&quot; my_script.py
+</code></pre>
+<p>On Windows the path ends in <code>venv\Scripts\python.exe</code> and <strong>Copy</strong> puts PowerShell&#39;s <code>&amp;</code> in front of it:</p>
+<pre><code class="language-powershell">&amp; &quot;C:\Users\you\AppData\Roaming\Microscopy Hackathon 3\runtime\&lt;id&gt;\venv\Scripts\python.exe&quot; my_script.py
+</code></pre>
+<p>In PowerShell, a quoted path runs only with <code>&amp;</code> in front of it. The path
+changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
+one file with no dependencies (<code>sem_twin/client.py</code>), <code>fastmcp</code> is on PyPI, and the AutoScript wheels are in the app&#39;s
+<code>runtime/&lt;id&gt;/twin/wheels</code> folder (Thermo Fisher licence: keep them in your group).</p>
+<p><strong>The ports.</strong> The defaults are below. If you changed one under <strong>Twins &amp; ports</strong>, change it in the examples too.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Direct API</th>
+<th>MCP server</th>
+<th>Python Workbench</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEM (Titan 300 / Talos F200X)</td>
+<td>AutoScript <code>7524</code></td>
+<td><code>http://127.0.0.1:8000/mcp</code></td>
+<td><code>http://127.0.0.1:8780/</code></td>
+<td>in the app</td>
+</tr>
+<tr>
+<td>SEM (GeminiSEM 500)</td>
+<td>SmartSEM EM API <code>8300</code></td>
+<td><code>http://127.0.0.1:8001/mcp</code></td>
+<td><code>http://127.0.0.1:8320/</code></td>
+<td><code>http://127.0.0.1:8310/</code></td>
+</tr>
+</tbody></table>
+<h2 id="the-data-folder">The data folder</h2>
+<p>Your own things live in the app&#39;s data folder and are kept when you install a new version:
+<code>~/Library/Application Support/Microscopy Hackathon 3</code> on a Mac, <code>%APPDATA%\Microscopy Hackathon 3</code> on Windows.</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>workbench/tem</code>, <code>workbench/sem</code></td>
+<td>Your Workbench functions (<a href="cookbook-5-workbench.html">recipe 5</a>)</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>Your edited MCP tool code (<a href="cookbook-2-mcp.html#change-the-tools-the-assistant-gets">recipe 2</a>)</td>
+</tr>
+<tr>
+<td><code>dsh/edmore/skills/</code></td>
+<td>Your skills (<a href="cookbook-3-skills.html">recipe 3</a>)</td>
+</tr>
+<tr>
+<td><code>plugins/</code></td>
+<td>Your plugin list and MCP servers (<a href="cookbook-4-plugins.html">recipe 4</a>); <code>plugins/tango-twins</code> the Tango plugin&#39;s settings, device code and PyTango (<a href="cookbook-7-plugin-page.html">recipe 7</a>)</td>
+</tr>
+<tr>
+<td><code>ports.json</code></td>
+<td>Your ports</td>
+</tr>
+</tbody></table>
+<a class="next" href="cookbook-1-digital-twins.html"><span>Next</span>1. Drive the twins from Python</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>
