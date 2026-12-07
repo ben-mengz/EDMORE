@@ -11,9 +11,9 @@ images. From those images they estimate the hidden parameters.
 
 Physics: emtwin (Runge-Kutta ray tracing through Glaser lens fields and multipole deflectors, the model behind the
 twin's full simulation). For each new set of commands the oracle traces a few hundred rays through the hidden
-column and fits third-order transfer maps (source -> specimen, specimen -> camera, including the linear chromatic
-terms); a camera image is then formed from up to a few million electrons pushed through those maps. One new
-setting costs about 0.5-1 s; a repeated acquisition with the same setting is fast.
+column and fits transfer maps (source -> specimen, specimen -> camera, including the linear chromatic terms).
+If the camera map cannot meet its accuracy tolerance, the camera image uses a smaller sample traced directly
+from the specimen instead.
 
 Units at the API: lens excitation relative to the nominal design (1.0 = the excitation that focuses the nominal
 column for TEM imaging); deflector commands in "units" (nominally 0.1 mT each); high-tension offset in volts;
@@ -64,6 +64,8 @@ HT_OFFSET_RANGE_V = 20.0
 CAMERA = "bm_ceta"
 I_NOMINAL_A = 1e-9                            # beam current through the C2 aperture at the nominal setting
 MAX_ELECTRONS = 1_000_000                     # simulated electrons per image (more dose is scaled, with shot noise)
+MAX_DIRECT_CAMERA_RAYS = 8192                # bound the cost of a direct camera acquisition
+CAMERA_MAP_TOLERANCE_M = 1.5e-6              # about 0.1 camera pixel
 
 # calibration specimen: cross grating (replica, 2160 lines/mm) on a gold crystal film in [001]
 GRATING_PERIOD_M = 463e-9
@@ -336,7 +338,7 @@ class ColumnOracle:
         R = float(np.percentile(np.hypot(*(Ys[:, :2] - c0[:2]).T), 99.5)) * 1.1 + 2e-10
         theta_B = self._wavelength(src.beam_energy) / CRYSTAL_D_M
         Th = float(np.percentile(np.hypot(*(Ys[:, 2:] - c0[2:]).T), 99.5)) + 1.15 * theta_B + 1e-5
-        best = None
+        mapB = None
         for deg, n_b in ((3, 420), (5, 1100)):
             Xb = np.hstack([self._disc(rng, n_b) * R + c0[:2], self._disc(rng, n_b) * Th + c0[2:]])
             dEb = rng.uniform(-1, 1, n_b) * dE_span
@@ -344,14 +346,18 @@ class ColumnOracle:
                            apertures=False)
             Yb, _ = trb.at("cam")
             ok = np.all(np.isfinite(Yb), 1)
+            n_coefficients = math.comb(4 + deg, deg) + 5  # spatial terms and the linear chromatic terms
+            if int(0.85 * ok.sum()) < n_coefficients:
+                continue
             m = self._fit(Xb[ok], dEb[ok] / dE_span, Yb[ok][:, :2], deg=deg, shift=c0,
                           scale=np.array([R, R, Th, Th]), span=dE_span, validate=True)
-            best = m
-            if m.residual < 1.5e-6:          # 0.1 camera pixel
+            if m.residual < CAMERA_MAP_TOLERANCE_M:
+                mapB = m
                 break
         if self.verbose:
-            print("maps: A residual %.2e m, B residual %.2e m (deg %d)" % (mapA.residual, best.residual, len(best.exps)))
-        res = dict(A=mapA, B=best, omega=omega, sig_s=sig_s, sig_E=sig_E, z_cam=z_cam)
+            camera = "direct tracing" if mapB is None else "B residual %.2e m" % mapB.residual
+            print("maps: A residual %.2e m, camera: %s" % (mapA.residual, camera))
+        res = dict(A=mapA, B=mapB, omega=omega, sig_s=sig_s, sig_E=sig_E, z_cam=z_cam)
         if len(self._cache) > 64:
             self._cache.clear()
         self._cache[k] = res
@@ -387,16 +393,17 @@ class ColumnOracle:
         if binning not in (1, 2, 4, 8, 16):
             raise ValueError("binning must be 1, 2, 4, 8 or 16")
         maps = self._maps()
+        A, B = maps["A"], maps["B"]
         # constant brightness: the current through the C2 aperture follows the source solid angle it accepts
         current = I_NOMINAL_A * maps["omega"] / self._I0_omega
         electrons = current * float(exposure_s) / 1.602176634e-19
-        n = int(min(max(electrons, 1), MAX_ELECTRONS))
+        ray_limit = MAX_DIRECT_CAMERA_RAYS if B is None else MAX_ELECTRONS
+        n = int(min(max(electrons, 1), ray_limit))
         w = electrons / n
         rng = np.random.default_rng(seed if seed is not None else self.acquisitions + 7919 * self.seed)
         U = self._disc(rng, n)
         S = rng.normal(0, 1, (n, 2))
         dE = rng.normal(0, maps["sig_E"], n) + self.ht_offset_V
-        A, B = maps["A"], maps["B"]
         spec = A(np.hstack([U, S]), dE / A.span)
         keep = np.ones(n, bool)
         if self.specimen_in:
@@ -409,7 +416,18 @@ class ColumnOracle:
             kick = np.array([[th, 0], [-th, 0], [0, th], [0, -th]])[d]
             spec[sc, 2:] += kick[sc]
         spec, dE = spec[keep], dE[keep]
-        cam = B(spec, dE / B.span)
+        if B is None:
+            from emtwin.RaySim import Rays
+
+            # A cached transfer map does not restore the tracer's current lens and deflector settings.
+            self._apply_commands()
+            rays = Rays(self.scope.sample.z, spec, dE, np.ones(len(spec)), U[keep])
+            trace = self.rs.trace(rays, planes=[(maps["z_cam"], "cam")], apertures=False)
+            cam, alive = trace.at("cam")
+            cam = cam[alive, :2]
+        else:
+            cam = B(spec, dE / B.span)
+        cam = cam[np.isfinite(cam).all(axis=1)]
         npx = 4096 // binning
         px = 14e-6 * binning
         half = npx * px / 2

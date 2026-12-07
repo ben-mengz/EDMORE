@@ -40,6 +40,23 @@ def test_maps_are_accurate(oracle):
     assert m["A"].residual < 1e-9 and m["B"].residual < 2e-6        # < 0.15 camera pixel
 
 
+def test_inaccurate_camera_map_uses_current_settings_for_direct_trace():
+    o = ColumnOracle("L2", seed=3)
+    o.set_lens("c3_lens", 0.5)
+    assert o._maps()["B"] is None
+
+    # Leave the tracer on a different setting while the requested setting is cached.
+    o.set_deflector("image_deflector_lower", 0.5, 0)
+    o._apply_commands()
+    o.set_deflector("image_deflector_lower", 0, 0)
+
+    shot = o.acquire(binning=16)
+    assert o.scope.element("image_deflector_lower").params["field_y"] == 0
+    assert shot["image"].shape == (256, 256)
+    assert shot["image"].dtype == np.uint32
+    assert shot["image"].sum() > 0
+
+
 def test_image_responds_to_commands(oracle):
     oracle.reset()
     oracle.set_lens("c3_lens", 0.5)

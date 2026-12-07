@@ -59,8 +59,9 @@ The calibration specimen sits at the nominal specimen height, the objective and 
 retracted, and the C2 aperture (70 µm) is always in. The beam current through it follows the source solid angle it
 accepts, so it changes with C1 and C2.
 
-A new set of commands takes about 1 s (the oracle traces a few hundred rays through the hidden column and fits
-third-order transfer maps); an image with the same commands takes about 1 s more.
+With a valid camera transfer map, a new set of commands takes about 1 s to fit and an image at the same setting
+takes about 1 s more. If the camera fit exceeds its error tolerance, the oracle traces a smaller sample directly
+from the specimen to the camera. Those acquisitions can take longer and may give sparser images.
 
 ## Getting started
 
