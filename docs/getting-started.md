@@ -15,6 +15,10 @@ version.
 
 ### macOS (Apple Silicon)
 
+Needs **macOS 14 (Sonoma) or later**. The app's Python includes abTEM for the full simulation, and abTEM's FFT
+library (pyFFTW) is published for Apple Silicon only from macOS 14 on; on older macOS the first launch cannot set up
+the Python environment.
+
 _Not tested yet with a downloaded installer: these are the usual steps for an unsigned app._
 
 1. Open `Microscopy Hackathon 3-<version>-arm64.dmg` and drag the app to **Applications**.
