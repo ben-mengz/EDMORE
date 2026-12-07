@@ -8,9 +8,12 @@ cryptography
 opencv-python-headless
 pyyaml
 h5py
-# emtwin (vendor/emtwin): numba ray tracing; matplotlib for its column diagrams. abTEM / ASE (full simulation) stay optional.
+# emtwin (vendor/emtwin): numba ray tracing; matplotlib for its column diagrams.
 numba
 matplotlib
+# Full simulation (emtwin WaveSim, tem_twin3 fullsim/exitwave/atomistic, CIF service, workbench "abTEM" engine).
+abtem
+ase
 websockets>=12
 # Challenges run on this Python as well: their tests (pytest) and starter notebooks (JupyterLab).
 pytest
