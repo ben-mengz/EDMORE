@@ -87,6 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh 
 
 It downloads the source, Node.js and Electron into `~/.local/share/microscopy-hackathon-3` and starts the app; run the
 same command again to update and start it. Details: [Getting started on Linux](docs/getting-started.md#linux).
+See the [Ubuntu test report and screenshots](docs/manual-tests/linux-2026-12-07.md).
 macOS and Windows: download the installer from the [latest release](https://github.com/ben-mengz/EDMORE/releases/latest).
 
 | I want to | Read |
