@@ -116,7 +116,9 @@ def lens():
         return {}
     k = float(b.get("spot_step_factor", 0.55))
     d = float(start.get("c2_aperture_um", 150))
-    i150 = float(b["peak_current_spot3_pA"]) * 1e-3 / k ** 2 / (d / 150.0) ** 2     # nA at spot 1, 150 um C2
+    # twin_peak_correction: the beam current the twin needs for the measured peak on its screen (twin only)
+    peak = float(b["peak_current_spot3_pA"]) * float(b.get("twin_peak_correction", 1.0))
+    i150 = peak * 1e-3 / k ** 2 / (d / 150.0) ** 2     # nA at spot 1, 150 um C2
     out = {"I150": i150, "spotI": k}
     law, at = b.get("spread_law_pA"), b.get("spread_law_at")
     if law and at:
@@ -125,7 +127,7 @@ def lens():
         R = half_field_nm(mag) if mag else None
         if R:
             alpha = 1.6e-3 * d / 50.0                         # page LENS.alpha50 scaled to the aperture
-            out["Kc2"] = R * math.sqrt(float(b["peak_current_spot3_pA"]) / float(law)) / alpha
+            out["Kc2"] = R * math.sqrt(peak / float(law)) / alpha
             out["Kc2"] *= float(b.get("twin_spread_correction", 1.0))
     return out
 
