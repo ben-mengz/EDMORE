@@ -33,6 +33,10 @@ calibration:
                                      # 0.222 / 0.234 / 0.233 / 0.235 pA at 0.4908 / 0.4939 / 0.4954 / 0.4970
                                      # (1545 / 1001 / 828 / 694 pA): sets how fast the beam spreads (LENS.Kc2)
     spread_law_at: SA 190 kx         # talos_10 S7 (the magnification of the four points)
+    twin_peak_correction: 1.2        # twin only: with the specimen at the eucentric height (Z = 0, sharp; Meng
+                                     # 2026-12-08) the condensed beam put 5300 pA of the 6400 on the twin's screen at
+                                     # SA 190 kx (6270 with the old 1.8 um height error); the spread-beam currents of
+                                     # the spread law did not change (the law keeps them: Kc2 follows the peak)
     twin_spread_correction: 0.92     # twin only: its disc profile puts 0.84 of the simple law on the screen; Kc2 x 0.92
                                      # gives the 0.23 pA (measured on the calibrated twin: 0.193 without it)
 
