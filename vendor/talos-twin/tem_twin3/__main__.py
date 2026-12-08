@@ -111,6 +111,7 @@ def _apply_level(st, link, log):
     import os
     level = (os.environ.get("TEM_TWIN_ALIGNMENT_LEVEL", "").strip() or st.get("alignment_level") or "")
     if not level or str(level).lower() in ("none", "start", "calibrated"):
+        _apply_stability(st, link, log)
         return
     params = st.get("misalignment") or {}
     try:
@@ -119,6 +120,21 @@ def _apply_level(st, link, log):
                  r.get("rotation_centre_mrad") or 0, r.get("intensity_walk_nm_per_unit") or 0)
     except Exception as ex:                          # noqa: BLE001
         log.warning("Alignment level %s not set: %s", level, ex)
+
+
+def _apply_stability(st, link, log):
+    """startup.column_stability (TEM_TWIN_COLUMN_STABILITY): how much the column drifts at the start, as the Column
+    stability menu sets it (keep: the calibrated misalignment stays). Default slight (Meng 2026-12-08: new users were
+    confused by the calibrated drift recomputing the live view). Only when no alignment_level is set: that sets both."""
+    import os
+    level = (os.environ.get("TEM_TWIN_COLUMN_STABILITY", "").strip() or st.get("column_stability") or "")
+    if not level or str(level).lower() in ("none", "start", "calibrated"):
+        return
+    try:
+        link.call("misalign", level=str(level), params={"keep": True})
+        log.info("Column stability %s (drift only; the calibrated misalignment stays)", level)
+    except Exception as ex:                          # noqa: BLE001
+        log.warning("Column stability %s not set: %s", level, ex)
 
 
 def _apply_startup(port, st, link, log, host="127.0.0.1"):
@@ -255,8 +271,8 @@ def main(argv=None):
                     "default both, switched with optics.optical_mode")
     ap.add_argument("--instrument", help="instrument profile: a name in twin_3/instruments (talos_f200x, talos_f200c, "
                     "talos_l120c) or a .yaml path; the twin offers only its operation modes")
-    ap.add_argument("--skin", choices=["twin", "jeol", "hitachi", "zeiss", "tfs", "random"],
-                    help="UI layout of the twin page: twin (its own), jeol / hitachi / zeiss / tfs (vendor-like looks), "
+    ap.add_argument("--skin", choices=["twin", "jeol", "hitachi", "zeiss", "tfs", "nion", "random"],
+                    help="UI layout of the twin page: twin (its own), jeol / hitachi / zeiss / tfs / nion (vendor-like looks), "
                          "random (their panels mixed; add &seed=N to the page address to fix it); same controls and API")
     ap.add_argument("--minsize", help="WxH in px: the twin page keeps at least this size, so a smaller window has to be "
                     "scrolled (GUI-agent tests)")

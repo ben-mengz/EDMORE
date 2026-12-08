@@ -49,6 +49,9 @@ startup:
                            # (aligned residual 0.05, fixed intensity shift). realistic = the real Talos F200X (~20 nm
                            # of beam per 0.01 of intensity, rotation centre ~1-3 mrad off, minutes of settling).
                            # TEM_TWIN_ALIGNMENT_LEVEL overrides it; at run time twin.state={"level": "poor"}.
+  column_stability: slight # how much the column drifts at the start, as the Column stability menu: perfect | slight |
+                           # realistic | poor | severe; start: the calibrated drift. The misalignment stays as
+                           # calibrated. Ignored when alignment_level is set. TEM_TWIN_COLUMN_STABILITY overrides it.
   misalignment: {}         # override numbers of the level, e.g. {cax: 3, therm: {amp: 20, tau: 300}}:
                            #   f       fraction of the seed's full misalignment left (beam shift, gun, stigmators,
                            #           rotation centre, pivot points, eucentric height, objective/SA apertures)

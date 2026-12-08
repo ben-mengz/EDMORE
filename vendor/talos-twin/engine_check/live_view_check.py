@@ -142,3 +142,41 @@ def test_view_frames_do_not_wait_for_a_map():
         gate.set()
         tb._page_map = orig
         tb.deactivate(link)
+
+
+def test_live_view_is_computed_one_and_a_half_times_the_field():
+    """The computed field is 1.5× the view (Meng 2026-12-08), so drift has a wider margin before a recompute."""
+    from tem_twin3.engine.multi import MS_PAD
+    assert MS_PAD == 1.5
+    assert int(round(N * MS_PAD / 2)) * 2 == 384
+
+
+def test_startup_column_stability_is_slightly_off_and_keeps_the_misalignment():
+    """Default startup.column_stability = slight (Meng 2026-12-08): drift numbers of 'slight', the calibrated
+    misalignment H stays; alignment_level, when set, wins; 'start' leaves the calibrated drift."""
+    import copy
+    import logging
+    from tem_twin3 import __main__ as main
+    from tem_twin3.engine.core import MIS_LEVELS
+    from tem_twin3.settings import DEFAULTS
+    st = copy.deepcopy(DEFAULTS["startup"])
+    assert st["column_stability"] == "slight"
+    log = logging.getLogger("test")
+
+    link = EngineLink(Engine(clock=Clock()))
+    eng = ready(link)
+    H = copy.deepcopy(eng.col.H)
+    main._apply_level(st, link, log)
+    assert eng.col.MIS.level == "slight"
+    assert eng.col.MIS.creep == MIS_LEVELS["slight"]["creep"]
+    assert eng.col.H == H
+
+    link2 = EngineLink(Engine(clock=Clock()))
+    eng2 = ready(link2)
+    main._apply_level(dict(st, column_stability="start"), link2, log)
+    assert eng2.col.MIS.level in ("", None)
+
+    link3 = EngineLink(Engine(clock=Clock()))
+    eng3 = ready(link3)
+    main._apply_level(dict(st, alignment_level="poor"), link3, log)
+    assert eng3.col.MIS.level == "poor"

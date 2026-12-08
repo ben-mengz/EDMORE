@@ -54,6 +54,19 @@ function showPanel(tab = 'overview') {
   void panel.loadURL(panelUrl)
 }
 
+let lastWindow
+app.on('browser-window-focus', (_event, window) => { lastWindow = window })
+
+function showLastWindow() {
+  // the window focused last, if it still exists (closing a window often only hides it)
+  const window = lastWindow && !lastWindow.isDestroyed() ? lastWindow : undefined
+  if (!window) return false
+  if (process.platform === 'darwin') void app.dock.show()
+  if (window.isMinimized()) window.restore()
+  window.show(); window.focus()
+  return true
+}
+
 function background() {
   for (const window of BrowserWindow.getAllWindows()) window.hide()
   if (process.platform === 'darwin') app.dock.hide()
@@ -618,7 +631,9 @@ async function main() {
       if (++ticks % 6 === 0 && ['running', 'external'].includes(supervisor.state.phase)) await supervisor.probeMcp()
     })()
   }, 5000)
-  app.on('activate', () => { if (bundled) void openWorkspace().catch(() => showPanel()); else showPanel() })
+  // The Dock icon brings back the window used last (twin, workspace or panel; Meng 2026-12-08); the workspace
+  // opens only when no window of the app is left.
+  app.on('activate', () => { if (!showLastWindow()) { if (bundled) void openWorkspace().catch(() => showPanel()); else showPanel() } })
 }
 
 app.on('window-all-closed', () => { /* The tray owns the desktop lifetime. */ })
@@ -641,6 +656,6 @@ app.on('before-quit', event => {
 })
 if (!app.requestSingleInstanceLock()) { quitting = true; app.quit() }
 else {
-  app.on('second-instance', () => showPanel())
+  app.on('second-instance', () => { if (!showLastWindow()) showPanel() })
   void app.whenReady().then(main).catch(error => { dialog.showErrorBox(appName, error.message); quitting = true; app.quit() })
 }

@@ -155,8 +155,8 @@ const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${
   check("Column stability 'very poor' keeps the controls aligned (misalignment kept, seen on page B)",
     poor.bs < 0.03 && poor.c2 < 0.03 && poor.stig < 0.05 && poor.gs < 0.03, JSON.stringify(poor));
   check("Column stability shows on page B", poor.sel === "severe", poor.sel);
-  const back = await stab("");
-  check("Column stability 'as started' keeps the controls aligned", back.bs < 0.03 && back.c2 < 0.03 && back.gs < 0.03, JSON.stringify(back));
+  const back = await stab("slight");
+  check("Column stability 'slightly off' keeps the controls aligned", back.bs < 0.03 && back.c2 < 0.03 && back.gs < 0.03, JSON.stringify(back));
 
   await A.screenshot({ path: process.env.SHOT || "/tmp/view_check.png" });
   check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

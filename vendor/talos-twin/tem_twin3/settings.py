@@ -29,7 +29,7 @@ DEFAULTS = {
         "workbench_port": 8780,
         "window": "browser",                 # browser | headless | none
         "mode": "both",                      # both | tem | stem
-        "skin": "twin",                      # twin | jeol | hitachi | zeiss | random (UI layout of the page)
+        "skin": "twin",                      # twin | jeol | hitachi | zeiss | tfs | nion | random (UI layout of the page)
         "minsize": "",                       # WxH: the page keeps this size (GUI-agent tests)
         "instrument": "talos_f200x",         # instrument profile in twin_3/instruments (name or path)
         "log_level": "info",                 # info | debug
@@ -43,6 +43,7 @@ DEFAULTS = {
         "projector_distortion": True,        # image rotation per magnification, barrel / spiral distortion
         "intensity_beam_shift_nm": 2000.0,   # beam displacement at the specimen per unit of intensity (0: none; auto: from the misalignment)
         "alignment_level": None,             # perfect | slight | realistic | poor | severe (None: the calibrated start)
+        "column_stability": "slight",        # drift only, the misalignment stays: perfect | slight | realistic | poor | severe | start
         "misalignment": {},                  # overrides of the level's numbers (f, tau, bs, z0, ap, cax, creep, walk, therm, hyst, htDrift, gunDrift)
         "insert_holder": False,              # through the airlock, as the Specimen tab button
         "open_column_valves": False,         # waits for the column vacuum (Ready), needs the holder in
