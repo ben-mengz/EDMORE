@@ -166,6 +166,8 @@ def page_patch(extra=None):
         p["xo"] = float(b["crossover_intensity"]) * 100.0
     if start.get("aligned_residual") is not None:
         p["aligned"] = float(start["aligned_residual"])
+    if start.get("eucentric_residual") is not None:              # 0: the specimen is sharp at Z = 0 at the start
+        p["eucentric"] = float(start["eucentric_residual"])
     m = stigmator_matrix()
     if m is not None and start.get("objective_stigmator"):
         s = [float(v) for v in start["objective_stigmator"]]

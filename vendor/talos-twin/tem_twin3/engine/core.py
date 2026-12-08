@@ -667,7 +667,9 @@ class Column:
         """params["keep"]: only the drift numbers change; the hidden misalignment H and S.ishift stay (Column stability menu)."""
         S, MIS = self.S, self.MIS
         params = params or {}
-        keep = bool(params.get("keep"))
+        # "perfect" is perfect (Meng 2026-12-08): also from the Column stability menu it takes away the column's
+        # residual misalignment (eucentric height, beam shift, pivot points, ...), not only the drift
+        keep = bool(params.get("keep")) and level != "perfect"
         if not self.H or not MIS.H0:
             raise ValueError("no column yet")
         keys = ["creep", "settleV", "settleTau", "walk", "therm", "hyst", "htDrift", "gunDrift"]
@@ -789,7 +791,8 @@ class Column:
             for k in ("bs", "cs", "gun", "tau", "os", "gs", "ppx", "ppy", "ds", "vc"):
                 if H.get(k):
                     H[k] = O(x=H[k].x * f, y=H[k].y * f)
-            H.z0 *= f
+            # eucentric height: its own residual (Meng 2026-12-08: sharp at Z = 0 at the start), else f
+            H.z0 *= float(a["eucentric"]) if a.get("eucentric") is not None else f
             H.proj, S.proj = O(x=0, y=0), O(x=0, y=0)               # projector aligned: image shift 0 is on the axis
             c = self.ap_centre("c2")
             S.c2.x, S.c2.y = c.x, c.y
