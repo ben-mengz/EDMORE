@@ -22,6 +22,7 @@ import threading
 
 import numpy as np
 
+from .context import Cancelled, cancel_check
 from .engine import Engine
 from .specimen import EXAMPLES, Specimen, build
 
@@ -115,6 +116,7 @@ def camera_rate(link, rate, info, frac, size, half_fov_nm):
     spec_in = bool(o.get("spec_in", S.get("spec", True)))
     if not spec_in:
         return rate
+    _preempt()                                         # an acquisition does not wait for the live view
     if S["mode"] == "img":
         field = 2 * half_fov_nm * frac
         with _engine_lock:
@@ -162,6 +164,7 @@ def stem_signals(link, r, channels, region=None):
     st.update(alpha_mrad=float(r.get("alpha_mrad", st.get("alpha_mrad", 10.0))), df_nm=float(r.get("defocus_nm", st.get("df_nm", 0.0))))
     o["stem"] = st
     dets = {ch: tuple(r["angles"].get(ch, (0.0, 0.0))) for ch in channels}
+    _preempt()
     with _engine_lock:
         res = eng.stem(o, (float(sc[0]), float(sc[1])), fov, n, rot, stage, dets)
     E = dict(r["E"])
@@ -286,9 +289,13 @@ def classmap(t, n):
 # The page asks for (1) coarse specimen maps around the field of view ("msmap"), which its own world() samples, so its
 # live view, FFT, STEM live scan and segmentation follow the specimen at once, and (2) once the controls have been
 # still for a moment, the properly computed image of the current field ("msimg"), which replaces the live frame
-# until something changes.  The newest request of each kind wins; older ones still waiting are dropped.
+# until something changes.  The newest request of each kind wins; older ones still waiting are dropped, and a new view
+# (msimg / msmap) or an AutoScript acquisition cancels the live image or tilt prefetch being computed: a computation
+# for a view that is gone must never hold the twin (Christoph Koch, 2026-12-07).
 _requests = {}
 _req_cv = threading.Condition()
+_cancel = threading.Event()
+_running = {"kind": None}
 # tilt prefetch: after the computed image of the current field, the images of the neighbouring stage tilts on a grid
 # (step tilt_step°, `ring` steps around) are computed while the page is idle and sent ahead ("mstilt"); while the
 # stage is being tilted the page shows the nearest of them at once, until the exact tilt is computed.
@@ -297,10 +304,19 @@ _worker = {"thread": None}
 CLS_PAGE = ["hole (vacuum)", "support film", "particle", "Cu grid bar", "crystal", "interface / glue", "grain boundary", "defect"]
 
 
+def _preempt():
+    """Cancel the live image or tilt prefetch being computed (the next check() inside the computation raises)."""
+    if _running["kind"] in ("msimg", "tilt"):
+        _cancel.set()
+
+
 def page_request(link, msg):
     kind = msg.get("type")
     with _req_cv:
         _requests[kind if kind != "msimg" or not msg.get("roi") else "msroi"] = (link, msg)
+        if kind == "msmap" or (kind == "msimg" and not msg.get("roi")):
+            _prefetch["todo"] = []                     # the tilts around the old view are of no use any more
+            _preempt()
         _req_cv.notify()
         if _worker["thread"] is None or not _worker["thread"].is_alive():
             _worker["thread"] = threading.Thread(target=_work, daemon=True, name="multiscale-live")
@@ -308,6 +324,7 @@ def page_request(link, msg):
 
 
 def _work():
+    cancel_check(_cancel.is_set)                       # only this thread's computations can be cancelled
     while True:
         with _req_cv:
             while not _requests:
@@ -317,20 +334,26 @@ def _work():
             if not _requests:
                 job = _prefetch["todo"].pop(0)
                 link, msg = _prefetch["link"], _prefetch["msg"]
+                _start("tilt")
             else:
                 job = None
         if job is not None:
             try:
                 if active():
                     link.send_event(**_tilt_image(msg, job))
+            except Cancelled:
+                pass
             except Exception as ex:
                 log.warning("tilt prefetch failed: %s", ex)
                 _prefetch["todo"] = []
+            finally:
+                _running["kind"] = None
             continue
         with _req_cv:
             kind = next(k for k in ("msmap", "msimg", "msroi") if k in _requests) if any(k in _requests for k in ("msmap", "msimg", "msroi")) \
                 else next(iter(_requests))
             link, msg = _requests.pop(kind)
+            _start(kind)
         try:
             if not active():
                 continue
@@ -340,9 +363,19 @@ def _work():
                 link.send_event(**_page_image(msg))
                 if kind == "msimg":
                     _plan_prefetch(link, msg)
+        except Cancelled:                             # a newer view asked: the page is told, quietly
+            link.send_event(type="mserr", kind=kind, key=msg.get("key"), error="", cancelled=True)
         except Exception as ex:                       # never let the live view kill the worker
             log.warning("live-view request %s failed: %s", kind, ex)
             link.send_event(type="mserr", kind=kind, key=msg.get("key"), error=str(ex))
+        finally:
+            _running["kind"] = None
+
+
+def _start(kind):
+    """Called with _req_cv held, as the job is taken: a request arriving from now on can cancel it."""
+    _cancel.clear()
+    _running["kind"] = "msimg" if kind == "msroi" else kind
 
 
 def _b64(a, dtype):

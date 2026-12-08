@@ -4784,7 +4784,7 @@ window.TWIN_VIEW = {get on(){ return ENG.on; }, get ready(){ return ENG.on && !!
       linkSend({type: "sources"}); linkSend({type: "cifstate"}); linkSend({type: "instrument"}); linkSend({type: "exitwave"}); syncSpec(); };
     ws.onclose = () => { chip.className = "link"; chip.textContent = "Offline"; setTimeout(connect, backoff); backoff = Math.min(backoff*1.5, 5000);
       linkUp = false; linkSend = null; PY_STEPS = null; $("wbLink").hidden = true;
-      if (remoteAligning) onLinkEvent({type: "done"}); SPEC.busy = false; engStop(); syncSpec(); };
+      if (remoteAligning) onLinkEvent({type: "done"}); SPEC.busy = SPEC.simBusy = false; engStop(); syncSpec(); };
     ws.onmessage = async ev => {
       let msg; try { msg = JSON.parse(ev.data); } catch(e){ return; }
       if (msg.type === "standby"){ chip.className = "link wait"; chip.textContent = "Standby: another twin tab is in use";
@@ -6676,7 +6676,7 @@ function twinOptics(){
              return {name: STEM.dets[d].display || d, in: !!(st && st.in) && (!STEM.dets[d].panther || S.stem.panther) && (d === "HAADF" || !onScreen()),
                      inner_mrad: a, outer_mrad: b}; })}};
 }
-const SPEC = {text: null, name: "", form: "film", mode: "auto", busy: false, phases: [], cifs: {}};
+const SPEC = {text: null, name: "", form: "film", mode: "auto", busy: false, simBusy: false, phases: [], cifs: {}};
 // multiscale specimens from the Specimen tab: examples, or a polycrystal built from the selected CIF
 function polySpec(){
   const num = id => +$(id).value, geo = $("polyGeo").value, t = num("polyT"), ph = phList(), name = ph.map(p => p.name).join(" + ");
@@ -6773,6 +6773,8 @@ function msStateEvent(msg){
     if (msg.active && (SPEC.form === "poly" || SPEC.form === "defects" || SPEC.form === "powder")) $("cifStatus").textContent = "loaded: " + msg.name;
     if (msg.active && msg.spec && !$("msJson").value) msJsonShow(msg.spec);
     if (msg.active) log("Multiscale specimen: " + msg.name);
+    // a view loading the specimen the engine already has: its sample does not change, so no frame ends the overlay
+    if (msg.active && ENG.on && MSV.loading && SAMPLE && SAMPLE.server && SAMPLE.name === "multiscale: " + msg.name) MSV.loading = null;
   }
   syncSpec(); sync();
 }
@@ -6787,7 +6789,9 @@ function syncSpec(){
   $("msSel").disabled = !up || !MX.examples; $("msLoad").disabled = !up || SPEC.busy || !($("msSel").value || (!$("msEditRow").hidden && $("msJson").value.trim()));
   $("msEdit").disabled = !up; $("msOff").disabled = !up || !SAMPLE.server;
   if (up && linkSend && MX.spec !== undefined && !MX.examples && !MX.asked){ MX.asked = true; linkSend({type: "msstate"}); }
+  // a running simulation never locks the tab: the button stops it, and loading a specimen stays possible
   $("simGo").disabled = !up || SPEC.busy;
+  $("simGo").textContent = SPEC.simBusy ? "Stop" : "Simulate";
   // written while the page waits for the twin server; cleared once it is connected (it was left on the screen before)
   const NEEDS = "needs the twin server";
   if (!up) $("cifStatus").textContent = NEEDS;
@@ -6827,7 +6831,8 @@ function bindSpec(){
   for (const [id, v] of Object.entries(modes)) $(id).onclick = () => { SPEC.mode = v; for (const k of Object.keys(modes)) press($(k), k === id); };
   $("simGo").onclick = () => {
     if (!linkSend) return;
-    SPEC.busy = true; $("simProg").hidden = false; $("simProg").value = 0; $("simStatus").textContent = "simulating…"; syncSpec();
+    if (SPEC.simBusy){ linkSend({type: "simulate", stop: true}); $("simStatus").textContent = "stopping…"; return; }
+    SPEC.simBusy = true; $("simProg").hidden = false; $("simProg").value = 0; $("simStatus").textContent = "simulating…"; syncSpec();
     linkSend({type: "simulate", mode: SPEC.mode, engine: $("simEngine").value, thickness_nm: +$("simT").value || null,
               n_out: +$("simN").value, dose_e_A2: +$("simDose").value || 0});
   };
@@ -6850,7 +6855,7 @@ function bindSpec(){
 function onSpecEvent(msg){
   if (msg.type === "simprog"){ $("simProg").value = msg.f || 0; if (msg.text) $("simStatus").textContent = msg.text; return; }
   if (msg.type === "cifstate"){ if (msg.state) $("cifSum").textContent = `${msg.state.summary.formula} · ${msg.state.summary.spacegroup || ""} · [${msg.state.zone.join(" ")}]`; return; }
-  SPEC.busy = false;
+  if (msg.type === "sim") SPEC.simBusy = false; else SPEC.busy = false;
   if (msg.type === "cif"){
     if (!msg.ok){ $("cifStatus").textContent = "error: " + msg.error; log("CIF: " + msg.error); syncSpec(); return; }
     const s = msg.summary, c = s.cell;
@@ -6864,6 +6869,7 @@ function onSpecEvent(msg){
   }
   if (msg.type === "sim"){
     $("simProg").hidden = true;
+    if (!msg.ok && msg.error === "stopped"){ $("simStatus").textContent = "stopped"; syncSpec(); return; }
     if (!msg.ok){ $("simStatus").textContent = "error: " + msg.error; log("Simulation: " + msg.error); syncSpec(); return; }
     const I = msg.info || {}, n = msg.n;
     $("simStatus").textContent = `${msg.mode.toUpperCase()} · ${I.thickness_nm ? I.thickness_nm.toFixed(1) : "?"} nm · ${I.seconds ?? "?"} s`;

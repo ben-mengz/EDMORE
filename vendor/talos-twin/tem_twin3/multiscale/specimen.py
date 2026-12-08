@@ -35,7 +35,7 @@ import numpy as np
 from . import components as C
 from . import fields as fl
 from . import geometry as geo
-from .context import LayerOut
+from .context import LayerOut, check
 from .defects import DefectField
 from .materials import material
 
@@ -57,6 +57,7 @@ class Specimen:
         psi = None
         outs = []
         for comp in self.components:
+            check()
             o = comp.render(ctx)
             outs.append((comp, o))
             psi = C._mul(psi, o.psi)

@@ -98,6 +98,16 @@ class Engine:
 
     # ------------------------------------------------------------------ the page's bridgeCommand
     def command(self, cmd, a):
+        if cmd in ("acquire", "camera_detail", "acquire_hr"):     # an acquisition waits for the specimen map
+            mu = self.spec.multi
+            mu.blocking = True
+            try:
+                return self._command(cmd, a)
+            finally:
+                mu.blocking = False
+        return self._command(cmd, a)
+
+    def _command(self, cmd, a):
         col, img, S = self.col, self.img, self.col.S
         stem, on = img.stem, img.beam_on
         if cmd == "state":

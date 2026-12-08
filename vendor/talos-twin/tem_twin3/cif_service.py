@@ -115,6 +115,20 @@ def simulate(link, a, progress=None):
     return {"ok": True, "mode": mode, "n": n, "px_nm": res["px_nm"], "images": {k: _b64(v) for k, v in imgs.items()}, "info": info}
 
 
+def _steps(progress, f0):
+    """abTEM computes with dask: each dask task reports progress, so a Stop (progress raises) ends the computation at
+    the next task instead of after the whole run."""
+    import contextlib
+    if progress is None:
+        return contextlib.nullcontext()
+    from dask.callbacks import Callback
+
+    def pretask(key, dsk, state):
+        n = len(state["ready"]) + len(state["running"]) + len(state["finished"]) + len(state["waiting"]) or 1
+        progress(f0 + (0.95 - f0) * min(1.0, len(state["finished"]) / n))
+    return Callback(pretask=pretask)
+
+
 def _abtem(cell, o, mode, th, n_out, a, progress):
     """abTEM engine (frozen phonons): same structure and the twin's optics (defocus, Cs, two-fold astigmatism, focal and
     angular spread, objective aperture for HRTEM; convergence, probe defocus, condenser astigmatism and the inserted
@@ -139,7 +153,8 @@ def _abtem(cell, o, mode, th, n_out, a, progress):
             coefs["C50"] = o["C5_nm"] * 10
         ctf = abtem.CTF(semiangle_cutoff=(o["obj_r_mrad"] if o.get("obj_in") else 1e3), focal_spread=o["delta_nm"] * 10,
                         angular_spread=o["illum_rad"] * 1e3, aberration_coefficients=coefs, energy=kv * 1e3)
-        img = exit_wave.apply_ctf(ctf).intensity().compute()
+        with _steps(progress, 0.1):
+            img = exit_wave.apply_ctf(ctf).intensity().compute()
         arr = np.asarray(img.array)
         while arr.ndim > 2:
             arr = arr.mean(axis=0)
@@ -162,7 +177,8 @@ def _abtem(cell, o, mode, th, n_out, a, progress):
     scan = abtem.GridScan(start=(x0, y0), end=(x0 + Lx, y0 + Ly), sampling=min(nyq, 0.4))
     if progress:
         progress(0.1, "abTEM scan")
-    meas = probe.scan(pot, scan=scan, detectors=detectors).compute()
+    with _steps(progress, 0.1):
+        meas = probe.scan(pot, scan=scan, detectors=detectors).compute()
     meas = meas if isinstance(meas, (list, tuple)) else [meas]
     field = a.get("field_nm") or min(sp.get("fov_nm", 4.0), 8.0)
     imgs = {}

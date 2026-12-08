@@ -1,5 +1,7 @@
 # Cookbook
 
+*One installer. Everything ready for Microscopy Hackathon 3 (Berlin local site).*
+
 [Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the MCP tools](../twins-ports-and-tools.md)
 
 Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
@@ -7,6 +9,11 @@ Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T.
 
 Ten recipes, one for each way to use the app, and a user manual of the twins. Each has a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
+
+> **Which model?** The default model, **HU LLM (llm3)**, is for the Berlin local site only: it answers only inside the
+> Humboldt-Universität campus network. At any other site, or off campus, set up
+> [your own OpenAI-compatible model](../getting-started.md#use-your-own-model) before the recipes that use the
+> assistant. Recipes 1 and 5 need no model.
 
 | I want to | Recipe | You write |
 |---|---|---|

@@ -6,6 +6,7 @@ interpolated, which keeps 4k images fast).
 """
 
 import math
+import threading
 
 import numpy as np
 
@@ -14,6 +15,26 @@ from . import fields as fl
 from .wave import Window
 
 LOD_MESO, LOD_ATOMIC = "meso", "atomic"
+
+
+class Cancelled(Exception):
+    """A live-view computation that a newer request made pointless (twin_bridge cancels it)."""
+
+
+_cancel = threading.local()
+
+
+def cancel_check(fn):
+    """Set (or clear, with None) the cancel test of this thread: check() raises Cancelled once fn() is true. Only the
+    live-view worker sets one, so AutoScript acquisitions in other threads always run to the end."""
+    _cancel.fn = fn
+
+
+def check():
+    """Called between particles, crystal domains and other long steps of a computation."""
+    fn = getattr(_cancel, "fn", None)
+    if fn is not None and fn():
+        raise Cancelled()
 
 
 class LayerOut:

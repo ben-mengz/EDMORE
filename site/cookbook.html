@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookbook · Microscopy Hackathon 3</title>
+<meta name="description" content="One installer. Everything ready for Microscopy Hackathon 3 (Berlin local site): two digital twins, their MCP servers, an assistant, a Python Workbench, JupyterLab and eleven tested recipes.">
+<meta name="color-scheme" content="light dark">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')</script>
+<link rel="stylesheet" href="show.css">
+</head>
+<body>
+<header class="gnav"><nav>
+  <a class="home" href="index.html"><img src="media/logos/edmore.svg" alt="">Microscopy Hackathon 3</a>
+  <span class="links"><a href="getting-started.html">Get started</a><a href="cookbook-README.html">Cookbook</a><a href="#challenge">Challenge</a><a href="schedule.html">Schedule</a></span>
+  <button class="theme" type="button" aria-label="Switch between light and dark mode"><span class="sun">☀︎</span><span class="moon">☾</span></button>
+  <a class="pill" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.4.1">Download</a>
+</nav></header>
+
+<main>
+<section class="hero">
+  <a class="corner" href="schedule.html">Berlin schedule ›</a>
+  <p class="eyebrow">Exclusive for Microscopy Hackathon 3 · Berlin, 15–17 December 2026</p>
+  <h1>One installer.<span class="grad">Everything ready for Microscopy Hackathon&nbsp;3.</span></h1>
+  <p class="site">(Berlin local site)</p>
+  <p class="lead">A TEM twin, an SEM twin, their MCP servers, an AI assistant, a Python Workbench, JupyterLab and the challenges. In one app.</p>
+  <p class="ctas"><a class="btn" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.4.1">Download v0.4.1</a><a class="arrow" href="cookbook-README.html">Open the cookbook</a></p>
+  <p class="fine">macOS (Apple Silicon) · Windows · Linux in one command</p>
+  <figure class="stage grow"><video src="media/tem-layouts.mp4" poster="media/tem-layouts.jpg" autoplay muted loop playsinline></video></figure>
+  <p class="fine">The TEM twin, recorded live: its own look, then JEOL-, Hitachi-, Zeiss- and Thermo-like layouts and floating panels.</p>
+</section>
+
+<section class="facts">
+  <div class="row reveal">
+    <div><b data-count="1">0</b><span>installer, nothing else to set up</span></div>
+    <div><b data-count="2">0</b><span>digital twins that answer the real APIs</span></div>
+    <div><b data-count="11">0</b><span>recipes, each run against the twins</span></div>
+    <div><b data-count="9">0</b><span>vendor-like layouts across both twins</span></div>
+  </div>
+  <div class="made reveal">
+    <p>Developed at the Berlin local site of Microscopy Hackathon 3</p>
+    <div class="logos">
+      <img class="edmore" src="media/logos/edmore.svg" alt="EDMORE">
+      <img class="nomad mono" src="media/logos/nomad.svg" alt="NOMAD">
+      <span class="hu"><img class="mono" src="media/logos/hu-berlin.svg" alt=""><b>Humboldt-Universität<br>zu Berlin</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="watch">
+  <h2 class="reveal">Watch it run.</h2>
+  <p class="sub reveal">Recorded in the cloud from the app and the twins of this release. No mock-ups.</p>
+  <div class="player reveal">
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-src="media/tem-tour.mp4" data-poster="media/tem-tour.jpg" data-cap="The TEM twin with MgO cubes on lacey carbon: zoom in from 36 kx to 2.95 Mx with the beam condensed and the cube kept in the centre, then the ray diagram and STEM tabs (cookbook 11).">Tour the TEM</button>
+      <button role="tab" aria-selected="false" data-src="media/sem-live.mp4" data-poster="media/sem-live.jpg" data-cap="The SEM twin: zoom with the wheel, focus with Shift+wheel, acquire a frame, then the ray diagram of the Gemini column.">Tour the SEM</button>
+      <button role="tab" aria-selected="false" data-src="media/app-mcp.mp4" data-poster="media/app-mcp.jpg" data-cap="The assistant takes a TEM picture of MgO cubes at 245 kx, then an SEM picture at 20 kx, through the twins' MCP servers while the twin windows show the live view. Tool calls show as cards, and every picture lands in the Data panel (cookbook 2). Model: HU llm3.">Ask the twins</button>
+      <button role="tab" aria-selected="false" data-src="media/app-ext.mp4" data-poster="media/app-ext.jpg" data-cap="Install the sem-parameters plugin from the control panel, install a skill straight from GitHub in the conversation, then use the new tool (cookbook 3 and 4).">Plugins and skills</button>
+      <button role="tab" aria-selected="false" data-src="media/app-chal.mp4" data-poster="media/app-chal.jpg" data-cap="Copy the app's own Python from Twins &amp; ports, start JupyterLab with it, then run the column reverse-engineering starter notebook through to its score. Nothing else to install. Slow cells are sped up.">Do the challenge</button>
+    </div>
+    <figure class="stage"><video id="player" src="media/tem-tour.mp4" poster="media/tem-tour.jpg" autoplay muted loop playsinline controls></video></figure>
+    <p class="cap" id="cap">The TEM twin with MgO cubes on lacey carbon: zoom in from 36 kx to 2.95 Mx with the beam condensed and the cube kept in the centre, then the ray diagram and STEM tabs (cookbook 11).</p>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="reveal">Same script.<br>Twin or microscope.</h2>
+  <p class="sub reveal">Each twin speaks the scripting API of the real instrument, so code you write at the hackathon runs on the microscope with one line changed.</p>
+  <div class="bento">
+    <div class="tile code reveal"><p class="k">TEM twin · Thermo Fisher AutoScript</p><pre><span class="c"># connect, defocus, acquire</span>
+from autoscript_tem_microscope_client import TemMicroscopeClient
+m = TemMicroscopeClient()
+m.connect(<span class="s">"127.0.0.1"</span>, 7524)
+m.optics.defocus = -1e-6
+img = m.acquisition.acquire_camera_image(...)</pre></div>
+    <div class="tile code reveal"><p class="k">SEM twin · ZEISS SmartSEM Remote API</p><pre><span class="c"># read magnification, autofocus</span>
+from sem_twin.client import Dispatch
+sem = Dispatch(<span class="s">"CZ.EMApiCtrl.1"</span>)
+sem.InitialiseRemoting()
+sem.Get(<span class="s">"AP_MAG"</span>, 0)[1]
+sem.Execute(<span class="s">"CMD_AUTO_FOCUS_FINE"</span>)</pre></div>
+    <figure class="tile pic wide reveal"><img src="media/tem_first_image.png" alt="The TEM twin's first image from the cookbook 1 script: gold particles on holey carbon" loading="lazy"><figcaption>What that script got back: gold particles on holey carbon, 512 px at 2 nm/px.</figcaption></figure>
+    <div class="tile reveal"><p class="k">MCP</p><h3>Two MCP servers.</h3><p>One per twin, for the built-in assistant and for Claude Code, Codex, Cursor or your own agent.</p><a class="arrow" href="cookbook-2-mcp.html">Cookbook 2</a></div>
+    <div class="tile reveal"><p class="k">Model</p><h3>Bring your own model.</h3><p>The built-in HU LLM (llm3) works only at the Berlin local site, on the HU campus network. Anywhere else, plug in any OpenAI-compatible model.</p><a class="arrow" href="getting-started.html#use-your-own-model">Use your own model</a></div>
+    <div class="tile reveal"><p class="k">Workbench</p><h3>Every function a script.</h3><p>The Python Workbench lists every twin function as code you can read, change and run.</p><a class="arrow" href="cookbook-5-workbench.html">Cookbook 5</a></div>
+  </div>
+</section>
+
+<section class="band dark" id="challenge">
+  <p class="eyebrow reveal">Hackathon challenge 2.4</p>
+  <h2 class="reveal">Install. Open the notebook.<br>Start the challenge.</h2>
+  <p class="sub reveal">The app's own Python runs every challenge: the starter notebook in JupyterLab, the tests with pytest, the scoring. Nothing else to install.</p>
+  <div class="split reveal">
+    <figure class="stage"><video src="media/challenge-column.mp4" poster="media/challenge-column.jpg" data-onscreen muted loop playsinline></video></figure>
+    <div>
+      <h3>Reverse-engineer a hidden TEM column.</h3>
+      <p>A Titan column whose as-built lens positions, field widths and gains are hidden. Drive it lens by lens and deflector by deflector, read only the camera, and work out the column. Three levels, 18 to 52 hidden parameters, scored on accuracy and honest uncertainty.</p>
+      <p class="fine">Left: the hidden column's camera image while the intermediate lens, the lower image deflector and projector lens 1 change (level L1, practice seed 3, computed with the challenge's own oracle).</p>
+      <p class="ctas left"><a class="btn" href="https://github.com/ben-mengz/EDMORE/tree/main/challenges/column-reverse-engineering">Open the challenge</a><a class="arrow" href="cookbook-9-free-lens-control.html">Free lens control</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <h2 class="reveal">Eleven recipes. All tested.</h2>
+  <p class="sub reveal">Each recipe has a complete example that was run against the twins, with the output it printed.</p>
+  <div class="cards">
+    <a class="card reveal" href="cookbook-1-digital-twins.html"><img src="cookbook/images/tem-stem-haadf.png" alt="" loading="lazy"><span>1</span><h3>Drive the twins from Python</h3><p>First TEM image, STEM and EDS, SEM focus sweep.</p></a>
+    <a class="card reveal" href="cookbook-2-mcp.html"><img src="cookbook/images/sem-autofocus-before-after.png" alt="" loading="lazy"><span>2</span><h3>Use the MCP servers</h3><p>From Claude Code, Codex, Cursor or your own agent.</p></a>
+    <a class="card reveal" href="cookbook-3-skills.html"><img src="cookbook/images/skill-install-card.png" alt="" loading="lazy"><span>3</span><h3>Import a skill</h3><p>Teach the assistant a procedure, or install one from GitHub.</p></a>
+    <a class="card reveal" href="cookbook-4-plugins.html"><img src="cookbook/images/plugin-sem-parameters.png" alt="" loading="lazy"><span>4</span><h3>Install a plugin</h3><p>Give the assistant a new tool in JavaScript.</p></a>
+    <a class="card reveal" href="cookbook-5-workbench.html"><img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="" loading="lazy"><span>5</span><h3>The Python Workbench</h3><p>Every twin function as a script. Write your own.</p></a>
+    <a class="card reveal" href="cookbook-6-tango.html"><img src="cookbook/images/tango-tem-image.png" alt="" loading="lazy"><span>6</span><h3>Control the twins through Tango</h3><p>The device layer many facilities run.</p></a>
+    <a class="card reveal" href="cookbook-7-plugin-page.html"><img src="cookbook/images/tango-page.png" alt="" loading="lazy"><span>7</span><h3>Give a plugin its own page</h3><p>A settings page inside the app.</p></a>
+    <a class="card reveal" href="cookbook-8-build-a-plugin.html"><img src="cookbook/images/tango-tool-card.png" alt="" loading="lazy"><span>8</span><h3>Build your own plugin</h3><p>JavaScript in front, Python behind, step by step.</p></a>
+    <a class="card reveal" href="cookbook-9-free-lens-control.html"><img src="cookbook/images/tem-free-lens-control.png" alt="" loading="lazy"><span>9</span><h3>Free lens control of the TEM</h3><p>Set single lenses and deflectors (challenge 2.4).</p></a>
+    <a class="card reveal" href="cookbook-10-ui-layouts.html"><img src="cookbook/images/layout-sem-zeiss.png" alt="" loading="lazy"><span>10</span><h3>Vendor-like UI layouts</h3><p>JEOL, Hitachi, Zeiss, Thermo Fisher, Tescan.</p></a>
+    <a class="card reveal" href="cookbook-11-twin-manual.html"><img src="cookbook/images/manual-tem-tab-rays.png" alt="" loading="lazy"><span>11</span><h3>User manual of the twins</h3><p>Every panel, FEG registers, drift, ground truth.</p></a>
+    <a class="card ref reveal" href="cookbook-reference-mcp-tools.html"><span>Ref</span><h3>Reference</h3><p>Every MCP tool, the TEM AutoScript API and the SEM EM API, generated from the code.</p></a>
+  </div>
+  <p class="ctas"><a class="btn" href="cookbook-README.html">Read the cookbook</a><a class="arrow" href="https://github.com/ben-mengz/EDMORE/tree/main/docs/cookbook">Cookbook on GitHub</a></p>
+</section>
+
+<section class="band">
+  <h2 class="reveal">Results, straight from the twins.</h2>
+  <p class="sub reveal">Click any picture to see it full size.</p>
+  <div class="gallery reveal">
+    <img src="cookbook/images/tem-first-image.png" alt="TEM: first image, gold particles at 58 kx (cookbook 1)" loading="lazy">
+    <img src="cookbook/images/tem-stem-haadf.png" alt="TEM: HAADF STEM image of gold on carbon (cookbook 1)" loading="lazy">
+    <img src="cookbook/images/sem-first-image.png" alt="SEM: first frame, tin balls at 1137 x (cookbook 1)" loading="lazy">
+    <img src="cookbook/images/sem-autofocus-before-after.png" alt="SEM: before and after an autofocus called through MCP (cookbook 2)" loading="lazy">
+    <img src="cookbook/images/workbench-sem-focus-sweep.png" alt="Workbench: an SEM focus sweep (cookbook 5)" loading="lazy">
+    <img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="Workbench: TEM defocus against contrast (cookbook 5)" loading="lazy">
+    <img src="cookbook/images/tem-free-lens-control-page.png" alt="Free lens control shown live on the TEM page (cookbook 9)" loading="lazy">
+    <img src="cookbook/images/tango-tem-image.png" alt="A TEM image through Tango (cookbook 6)" loading="lazy">
+    <img src="cookbook/images/manual-tem-tab-rays.png" alt="Ray diagram of the Titan column with the hidden misalignments (cookbook 11)" loading="lazy">
+    <img src="cookbook/images/manual-sem-tab-rays.png" alt="Ray diagram of the Gemini column (cookbook 11)" loading="lazy">
+    <img src="cookbook/images/manual-tem-image-viewer.png" alt="The image viewer: a 4096 × 4096 BM-Ceta image (cookbook 11)" loading="lazy">
+    <img src="cookbook/images/manual-feg-registers-vendor.png" alt="FEG registers on four vendor-like layouts (cookbook 11)" loading="lazy">
+  </div>
+</section>
+
+<section class="band alt">
+  <h2 class="reveal">Looks like the software you know.</h2>
+  <p class="sub reveal">Both twins can wear the look of JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan software, with docked or floating panels.</p>
+  <div class="layouts reveal"><div class="track">
+    <img src="cookbook/images/layout-tem-jeol.png" alt="TEM, JEOL-like"><img src="cookbook/images/layout-sem-zeiss.png" alt="SEM, Zeiss-like"><img src="cookbook/images/layout-tem-hitachi.png" alt="TEM, Hitachi-like"><img src="cookbook/images/layout-sem-tescan.png" alt="SEM, Tescan-like"><img src="cookbook/images/layout-tem-tfs.png" alt="TEM, Thermo-like"><img src="cookbook/images/layout-sem-jeol.png" alt="SEM, JEOL-like"><img src="cookbook/images/layout-tem-float.png" alt="TEM, floating panels"><img src="cookbook/images/layout-sem-random-float.png" alt="SEM, Random with floating panels">
+    <img src="cookbook/images/layout-tem-jeol.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-sem-zeiss.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-tem-hitachi.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-sem-tescan.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-tem-tfs.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-sem-jeol.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-tem-float.png" alt="" aria-hidden="true"><img src="cookbook/images/layout-sem-random-float.png" alt="" aria-hidden="true">
+  </div></div>
+  <p class="ctas"><a class="arrow" href="cookbook-10-ui-layouts.html">See all layouts</a></p>
+</section>
+
+<section class="final">
+  <img class="mark" src="media/logos/edmore.svg" alt="">
+  <h2>Install once.<br>Hack for three days.</h2>
+  <p class="sub">Free and open source. The app reaches only the two twins, never a real microscope.</p>
+  <p class="ctas"><a class="btn" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.4.1">Download v0.4.1</a><a class="arrow" href="cookbook-README.html">Open the cookbook</a></p>
+  <p class="fine"><a href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.4.1">macOS .dmg</a> · <a href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.4.1">Windows .exe</a> · <a href="getting-started.html#install">Linux: one command</a> · <a href="getting-started.html#install">Unsigned installers: how to open them</a></p>
+</section>
+</main>
+
+<footer class="foot"><p>Microscopy Hackathon 3 · Berlin local site · Humboldt-Universität zu Berlin · <a href="open-source.html">Open-source projects</a> · <a href="https://github.com/ben-mengz/EDMORE">GitHub</a></p></footer>
+
+<dialog id="lightbox"><img alt=""><p></p></dialog>
+<script src="showcase.js"></script>
+</body>
+</html>

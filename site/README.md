@@ -9,7 +9,7 @@ npm run build
 python3 -m http.server --directory dist 8931
 ```
 
-Pages come from the `sections` list in `build.mjs`. Links between published pages stay on the site, and links to anything
+The cookbook showcase is `cookbook.html` with `showcase.js` and the recordings in `media/` (made in the cloud from the twins with Playwright). Pages come from the `sections` list in `build.mjs`. Links between published pages stay on the site, and links to anything
 else in the repository go to GitHub. The home page is `index.html`, and all styling is in `style.css`.
 
 `.github/workflows/pages.yml` builds the site and pushes it to the `gh-pages` branch, which GitHub Pages serves. It runs
