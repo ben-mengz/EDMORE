@@ -22,7 +22,7 @@ from . import fields as fl
 from . import geometry as geo
 from . import structures as S
 from .beams import ReflectionSet, aperture_pass, reflection_set, zone_lut
-from .context import LOD_ATOMIC, LOD_MESO, LayerOut
+from .context import LOD_ATOMIC, LOD_MESO, LayerOut, check
 from .defects import DefectField, Dislocation, StackingFault, column_fault_depth
 from .materials import material
 from .wave import AmorphousTile, Multislice, Window, fft2, good_size, ifft2
@@ -590,6 +590,7 @@ class Particles:
             self._vp_target = np.zeros((n, n), np.float32)
         self._bg_target = np.zeros((n, n), np.float32)
         for p in parts:
+            check()                                    # a newer live-view request cancels this computation
             # particle centre in the beam frame: the particle sits on the film (entrance side), its centre half its
             # height above z = 0, so a tilted stage shifts it against the film by h · sin(tilt)
             bx, by, _ = ctx.spec_to_beam(p.x, p.y, -self._half_height(p))
@@ -789,6 +790,7 @@ def _crystal_or_amorphous_wave(mat, t, ctx, Rcr, Xb, Yb, origin=(0.0, 0.0), defe
     inc = np.zeros(len(tt_all), np.float32) if un.any() else None
     CH = max(2048, int(1e7 // max(1, len(idx))))
     for a in range(0, len(tt_all), CH):
+        check()
         sl = slice(a, a + CH)
         tt = tt_all[sl]
         phi0, phig = rs.amplitudes(idx, np.repeat(s0[None, :], len(tt), 0), tt)
@@ -878,6 +880,7 @@ class CrystalDomains:
         Xb, Yb = ctx.win.mesh()
         objects = []
         for k, dom in enumerate(self.domains):
+            check()
             if dom.region is not None:
                 sd = ctx.field(dom.region, 400.0, key=("reg", id(dom)))
                 m = sd > 0

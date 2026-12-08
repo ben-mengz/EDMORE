@@ -3,7 +3,7 @@ Image formation for multiscale specimens: TEM images (any magnification), select
 STEM signals, with the level of detail chosen from the pixel size.
 
 Level of detail
-    atomic  pixel <= px_atomic (0.12 nm) and the window fits the grid budget at <= 0.04 nm sampling: atom-based
+    atomic  pixel <= px_atomic (0.3 nm) and the window fits the grid budget at <= 0.04 nm sampling: atom-based
             exit waves (amorphous tiles of relaxed atoms, multislice through each particle, zone-axis multislice
             LUT of crystals), sampling <= 0.025 nm
     meso    everything else: analytic projected shapes, Gaussian amorphous tiles, dynamical two-beam diffraction
@@ -66,7 +66,7 @@ def _box(img, k):
 
 
 class Engine:
-    def __init__(self, specimen, n_max=4096, px_atomic=0.12, atomic_max_d=0.04, atom_budget=4_000_000, margin=1.3):
+    def __init__(self, specimen, n_max=4096, px_atomic=0.3, atomic_max_d=0.04, atom_budget=4_000_000, margin=1.3):
         self.specimen = specimen
         self.n_max = int(n_max)
         self.px_atomic = float(px_atomic)

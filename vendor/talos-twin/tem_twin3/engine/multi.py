@@ -2,8 +2,15 @@
 
 The server's multiscale engine sends coarse specimen maps (intensity transmission, phase, class, thickness) around the
 field of view, which world() samples. When the controls have been still for MS_SETTLE ms the properly computed image
-of exactly the current field is asked for; it replaces the live frame until something changes. The precomputed
+of the current field is asked for; it replaces the live frame until something changes. The precomputed
 neighbouring stage tilts of a computed view are used while tilting.
+
+Drift and small stage moves do not start a new computation (Christoph Koch, 2026-12-07): the image is computed for a
+field MS_PAD times larger than the view, and while only the position changes the view is cut out of it at the new
+place. Near its edge a recentred image is asked for in the background; the shifted one stays on the screen meanwhile.
+A request for other optics (magnification, focus, apertures ...) is sent at once even while another is computing: the
+server cancels the old one. Frames never wait for a coarse map (they hold the engine lock, so every control would wait too), except
+the frames of an acquisition (`blocking`, set by Engine.command).
 
 The requests and answers are the page's own messages (msmap, msimg, mstilt, mserr), so the server side is unchanged.
 `send` is the page's linkSend: EngineLink points it at the server's event handler. A map is waited for (the page's
@@ -37,6 +44,8 @@ N = 256
 FFT_PX = 0.0977                          # nm: pixel of the 1:1 camera region of interest (the page's FFT_PX)
 MS_SETTLE, MS_TIMEOUT, MS_MAPN, MS_MAPF = 300, 180000, 384, 2      # coarse map: 384² over 2× the field
 MAP_WAIT_S = 30.0
+MS_PAD = 1.25                            # computed field / view field (margin for drift and small moves)
+MS_RECENTRE = 0.5                        # ask for a recentred image once the view has used this part of the margin
 
 
 def f32(b):
@@ -62,6 +71,7 @@ class Multi:
         self.lock = threading.RLock()
         self.arrived = threading.Condition(self.lock)
         self.spec = -1                       # counts the samples set after the start (the page's MSV.spec)
+        self.blocking = False                # wait for a missing coarse map: only acquisitions (Engine.command)
         self.reset()
 
     def reset(self):
@@ -70,6 +80,7 @@ class Multi:
             self.maps, self.img, self.roi, self.tilts, self.tiltNear = [], None, None, getattr(self, "tilts", []), None
             self.mapBusy = self.imgBusy = self.roiBusy = 0
             self.key, self.since, self.optKey, self.state, self.err = "", 0, "", "coarse", ""
+            self.vkey, self.pending, self.busy = "", {}, None
             self.spec += 1
 
     # ------------------------------------------------------------------ world
@@ -147,14 +158,22 @@ class Multi:
             ok = any(mp.k == self.optKey and mp.px <= 1.7 * pxt and mp.px >= pxt / 12 and
                      abs(VO.x - mp.cx) + 0.8 * field < (mp.n / 2 - 1) * mp.px and
                      abs(VO.y - mp.cy) + 0.8 * field < (mp.n / 2 - 1) * mp.px for mp in self.maps)
-            if ok or (self.mapBusy and self.now() - self.mapBusy < MS_TIMEOUT) or not self.send:
+            if ok or not self.send:
+                return
+            have = len(self.maps)
+            if self.mapBusy and self.now() - self.mapBusy < MS_TIMEOUT:      # one is coming
+                if self.blocking:
+                    with self.arrived:
+                        self.arrived.wait_for(lambda: len(self.maps) != have or not self.mapBusy, timeout=MAP_WAIT_S)
                 return
             self.mapBusy = self.now() or 1e-9
             msg = {"type": "msmap", "k": self.optKey, "centre": [VO.x, VO.y], "field": MS_MAPF * field, "n": MS_MAPN,
                    "optics": self.optics()}
             have = len(self.maps)
         self.send(msg)
-        with self.arrived:                                   # the engine has no frame loop to show the map later
+        if not self.blocking:                                # a view: the next frame shows the map
+            return
+        with self.arrived:                                   # an acquisition needs the map now
             self.arrived.wait_for(lambda: len(self.maps) != have or not self.mapBusy, timeout=MAP_WAIT_S)
 
     # ------------------------------------------------------------------ computed images
@@ -175,24 +194,86 @@ class Multi:
                                 str(js_round((cy - m.zE * 1000 * math.sin(tr.a)) / px * 2))] + opt + tail + [str(N)])
         return O(cx=cx, cy=cy, key=key, tkey=tkey)
 
+    @staticmethod
+    def view_key(key):
+        """image_key's key without the position: the same optics, magnification, tilt and sample."""
+        p = key.split("|")
+        return "|".join(p[:2] + p[4:])
+
+    def _cut(self, slot, cx, cy, px):
+        """The N x N view centred at (cx, cy) cut out of a computed image (shifted by the drift since it was asked
+        for), and how much of the margin that used (0 centre, 1 edge); None outside it."""
+        n = slot.n or N
+        marg = (n - N) / 2
+        if slot.cx is None or n <= N:
+            return (slot.data, 0.0) if n == N else None
+        r = self.col.proj_params().rot
+        dx, dy = cx - slot.cx, cy - slot.cy
+        sx = (dx * math.cos(r) + dy * math.sin(r)) / px              # screen columns (x right)
+        sy = (-dx * math.sin(r) + dy * math.cos(r)) / px             # screen rows up
+        use = max(abs(sx), abs(sy)) / marg
+        if use > 1.0:
+            return None
+        u, v = marg + sx, marg - sy                                  # top-left corner in the computed image
+        i0, j0 = int(math.floor(v)), int(math.floor(u))
+        fy, fx_ = v - i0, u - j0
+        i0, j0 = min(max(i0, 0), n - N - 1), min(max(j0, 0), n - N - 1)
+        A = slot.data.reshape(n, n)
+        a = A[i0:i0 + N + 1, j0:j0 + N + 1]
+        out = (a[:-1, :-1] * (1 - fx_) + a[:-1, 1:] * fx_) * (1 - fy) + (a[1:, :-1] * (1 - fx_) + a[1:, 1:] * fx_) * fy
+        return np.ascontiguousarray(out, dtype=np.float32).ravel(), use
+
     def request(self, m, df):
-        """msRequest (full field): the computed image for this view if it is here; asks for it once the view is still."""
+        """msRequest (full field): the computed image for this view if it is here (or a computed image around it,
+        shifted); asks for one once the optics have been still for MS_SETTLE ms."""
         col = self.col
         S = col.S
         k, now = self.image_key(m, df), self.now()
+        field = 2 * col.MAGS[S.mag].R
+        px = field / N
+        vk = self.view_key(k.key)
         with self.lock:
             if k.key != self.key:
-                self.key, self.since = k.key, now
-            have = self.img.data if self.img and self.img.key == k.key else None
-            ask = have is None and self.send and now - self.since > MS_SETTLE and not (self.imgBusy and now - self.imgBusy < MS_TIMEOUT)
+                self.key = k.key
+            if vk != self.vkey:                              # other optics: wait until they are still
+                self.vkey, self.since = vk, now
+            im, have, use = self.img, None, 1.0
+            if im is not None and im.key == k.key and (im.n or N) == N:
+                have, use = im.data, 0.0
+            elif im is not None and im.vkey == vk:
+                cut = self._cut(im, k.cx, k.cy, px)
+                if cut is not None:
+                    have, use = cut
+            busy = self.busy if (self.imgBusy and now - self.imgBusy < MS_TIMEOUT) else None
+            need = have is None or use > MS_RECENTRE
+            if busy is not None:
+                # same optics in flight: wait for it unless the view has left its field (a stage move)
+                same = busy.vkey == vk and self._inside(busy, k.cx, k.cy, px)
+                need = need and not same
+            ask = need and self.send and now - self.since > MS_SETTLE
             if ask:
+                nq = int(round(N * MS_PAD / 2)) * 2
                 self.imgBusy = now or 1e-9
+                self.busy = O(vkey=vk, cx=k.cx, cy=k.cy, n=nq)
+                self.pending[k.key] = self.busy
+                if len(self.pending) > 16:
+                    self.pending.pop(next(iter(self.pending)))
         if ask:
             o = self.optics()
             o["df_nm"] = df
-            self.send({"type": "msimg", "key": k.key, "roi": False, "n": N, "field": 2 * col.MAGS[S.mag].R, "centre": [k.cx, k.cy],
+            f2 = (nq / N) ** 2                               # the projector distortion is relative to the field's edge
+            o["proj_k3"], o["proj_ks"] = o.get("proj_k3", 0.0) * f2, o.get("proj_ks", 0.0) * f2
+            self.send({"type": "msimg", "key": k.key, "roi": False, "n": nq, "field": field * nq / N, "centre": [k.cx, k.cy],
                        "optics": o, "tkey": k.tkey, "tilt_step": self.tilt_step, "tilt_ring": self.tilt_ring, "ze_nm": m.zE * 1000})
         return have
+
+    def _inside(self, req, cx, cy, px):
+        marg = (req.n - N) / 2
+        r = self.col.proj_params().rot
+        dx, dy = cx - req.cx, cy - req.cy
+        sx = (dx * math.cos(r) + dy * math.sin(r)) / px
+        sy = (-dx * math.sin(r) + dy * math.cos(r)) / px
+        return max(abs(sx), abs(sy)) <= marg
 
     def near_tilt(self, m, df):
         """msNearTilt: the precomputed image of this view at the stage tilt nearest to the current one."""
@@ -220,7 +301,13 @@ class Multi:
         near = self.near_tilt(m, m.dfEff) if data is None and steady else None
         self.tiltNear = near
         self.state = "computed" if data is not None else "tilt" if near else ("computing" if self.imgBusy and steady else "coarse")
-        return data if data is not None else (near.data if near else None)
+        if data is None and near is not None:
+            n = near.get("n") or N                           # a padded request: the centre of the tilt image
+            if n != N:
+                q = (n - N) // 2
+                return np.ascontiguousarray(near.data.reshape(n, n)[q:q + N, q:q + N]).ravel()
+            return near.data
+        return data
 
     # ------------------------------------------------------------------ answers from the server
     def event(self, msg):
@@ -228,7 +315,13 @@ class Multi:
         col = self.col
         kind = msg.get("type")
         with self.arrived:
-            if kind == "mserr":
+            if kind == "mserr" and msg.get("cancelled"):     # the server dropped it for a newer request
+                req = self.pending.pop(msg.get("key"), None)
+                if req is not None and req is self.busy:
+                    self.imgBusy, self.busy = 0, None
+                elif msg.get("kind") == "msroi":
+                    self.roiBusy = 0
+            elif kind == "mserr":
                 self.err = msg.get("error") or ""
                 if msg.get("kind") == "msmap":
                     self.mapBusy = 0
@@ -252,14 +345,20 @@ class Multi:
                 if msg.get("roi"):
                     self.roiBusy, self.roi = 0, slot
                 else:
-                    self.imgBusy, self.img = 0, slot
+                    req = self.pending.pop(msg.get("key"), None)
+                    slot.update(n=int(msg.get("n") or N), vkey=self.view_key(msg.get("key") or ""),
+                                cx=req.cx if req else None, cy=req.cy if req else None)
+                    if req is None or req is self.busy:
+                        self.imgBusy, self.busy = 0, None
+                    self.img = slot
                     if msg.get("tkey"):
                         self._tilt(msg, data)
             self.arrived.notify_all()
 
     def _tilt(self, msg, data):
         self.tilts = [t for t in self.tilts if not (t.tkey == msg["tkey"] and t.a == msg["a"] and t.b == msg["b"])]
-        self.tilts.append(O(tkey=msg["tkey"], a=msg["a"], b=msg["b"], data=data, lod=msg.get("lod"), seconds=msg.get("seconds")))
+        self.tilts.append(O(tkey=msg["tkey"], a=msg["a"], b=msg["b"], data=data, lod=msg.get("lod"), seconds=msg.get("seconds"),
+                            n=int(msg.get("n") or N)))
         del self.tilts[:-24]
 
 

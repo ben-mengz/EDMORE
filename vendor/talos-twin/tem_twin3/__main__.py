@@ -360,6 +360,11 @@ def main(argv=None):
     from . import exitwave as _ew
     _ew.on_change(lambda payload: link.send_event(**payload))   # wave chosen by AutoScript or the workbench -> page
 
+    _sim = {"gen": 0, "stopped": None}           # Specimen tab simulations: the newest one wins (Meng, 2026-12-07)
+
+    class _SimStopped(Exception):
+        pass
+
     def on_event(msg):
         kind = msg.get("type")
         if kind in ("msmap", "msimg"):                  # live view of a multiscale specimen (tem_twin3/multiscale)
@@ -382,16 +387,31 @@ def main(argv=None):
             if kind == "cif_load":                       # the page's own specimen replaces a multiscale one
                 from .multiscale import twin_bridge
                 twin_bridge.deactivate(restore=False)
+            if kind == "simulate":                       # the newest request wins; {"stop": true} stops the running one
+                _sim["gen"] += 1
+                if msg.get("stop"):
+                    _sim["stopped"] = _sim["gen"]
+                    return
+            gen = _sim["gen"]
 
-            def work(msg=msg, kind=kind):
+            def work(msg=msg, kind=kind, gen=gen):
                 try:
                     if kind == "cifstate":
                         link.send_event(type="cifstate", state=cif_service.current())
                     elif kind == "cif_load":
                         link.send_event(type="cif", **cif_service.load(link, msg))
                     else:
-                        prog = lambda f, text=None: link.send_event(type="simprog", f=float(f), text=text)
-                        link.send_event(type="sim", **cif_service.simulate(link, msg, progress=prog))
+                        def prog(f, text=None):          # a newer request or Stop: the computation ends at its next step
+                            if _sim["gen"] != gen:
+                                raise _SimStopped()
+                            link.send_event(type="simprog", f=float(f), text=text)
+                        res = cif_service.simulate(link, msg, progress=prog)
+                        if _sim["gen"] != gen:           # abTEM reports no steps: its result is dropped instead
+                            raise _SimStopped()
+                        link.send_event(type="sim", **res)
+                except _SimStopped:
+                    if _sim.get("stopped") == _sim["gen"]:   # stopped (a newer request answers for itself)
+                        link.send_event(type="sim", ok=False, error="stopped")
                 except Exception as ex:
                     log.warning("%s failed: %s", kind, ex)
                     link.send_event(type="cif" if kind == "cif_load" else "sim", ok=False, error=str(ex))

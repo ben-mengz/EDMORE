@@ -16,6 +16,8 @@ files check that the two agree.
 | `autoscript_session.py` | One AutoScript client session, to compare a page-backed server with an engine-backed one |
 | `view_check.js` | Two twin pages as views of one engine: TWIN_UI changes, engine-side changes, frames, holder, FEG registers, Column stability |
 | `freelens_check.js` | Free lens control (`column_mode.py`) on the pages of every UI layout: banner, lock, hidden column images in the live view, nothing hidden sent, back to normal after stop |
+| `live_view_check.py` | Multiscale live view: a newer request cancels the image being computed, drift and small moves cut the view out of a larger computed image (no new computation), frames never wait for a map |
+| `live_view_check.js` | The same in a twin page with drift on: share of frames showing the computed image, round trip of magnification changes while images are computed |
 | `stem_layout_check.js` | STEM on the vendor-like layouts (JEOL, Hitachi, Zeiss, Thermo, Random; docked and floating): every STEM control on each, STEM on from the Mode panel, STEM controls reach the engine, Ronchigram copy, EDS spectrum |
 
 Run the check (Python with numpy and pytest):

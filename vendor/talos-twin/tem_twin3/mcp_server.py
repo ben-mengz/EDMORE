@@ -661,7 +661,7 @@ def beam_control(
 
 @mcp.tool
 def specimen_holder(inserted: Annotated[bool, Field(description="true: insert the specimen holder, false: remove it")] = True) -> dict:
-    """Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles).
+    """Insert or remove the specimen holder (on the twin: the specimen chosen in the Specimen tab; call microscope_status or ask the user what is loaded).
     Uses AutoScript's simulator call; a real microscope's holder is loaded by hand."""
     _writable()
     with _lock, _quiet():

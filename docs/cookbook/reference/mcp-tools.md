@@ -29,7 +29,7 @@ URL `http://127.0.0.1:8000/mcp`. Every tool goes through AutoScript to the TEM t
 | [`set_stigmator`](#tem-twin-set-stigmator) | yes | Change a stigmator (logical units -1..1; on the twin 0.01 of the objective stigmator = 1 nm astigmatism). |
 | [`aperture`](#tem-twin-aperture) | yes | Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture. |
 | [`beam_control`](#tem-twin-beam-control) | yes | Blank/unblank the beam and open/close the column valves. |
-| [`specimen_holder`](#tem-twin-specimen-holder) | yes | Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles). |
+| [`specimen_holder`](#tem-twin-specimen-holder) | yes | Insert or remove the specimen holder (on the twin: the specimen chosen in the Specimen tab; call microscope_status or ask the user what is loaded). |
 | [`run_auto_function`](#tem-twin-run-auto-function) | yes | Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment). |
 | [`twin_ground_truth`](#tem-twin-twin-ground-truth) | no | Twin only: the hidden misalignments (what an alignment should drive to zero). |
 | [`twin_randomize`](#tem-twin-twin-randomize) | yes | Twin only: draw a new, randomly misaligned column (optionally reproducible with a seed). |
@@ -237,7 +237,7 @@ Blank/unblank the beam and open/close the column valves.
 
 ### tem_twin · specimen_holder
 
-Insert or remove the specimen holder (on the twin: the Cu grid with holey carbon and Au particles).
+Insert or remove the specimen holder (on the twin: the specimen chosen in the Specimen tab; call microscope_status or ask the user what is loaded).
 Uses AutoScript's simulator call; a real microscope's holder is loaded by hand.
 
 | Argument | Type | Default | Meaning |
