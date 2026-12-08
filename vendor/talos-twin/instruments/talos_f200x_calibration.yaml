@@ -16,6 +16,7 @@ calibration:
 
   start:                       # the column when the twin starts: as an operator leaves the Talos (aligned)
     aligned_residual: 0.05     # assumed: hidden misalignments x 0.05 (the twin's random column, nearly aligned)
+    eucentric_residual: 0      # Meng 2026-12-08: the specimen is sharp at Z = 0 when the twin starts
     c2_aperture_um: 150        # talos_03: aperture_mechanisms.C2.aperture = Aperture(name=150, diameter=150)
     magnification: SA 58000 x  # talos_10 A01 start
     intensity: 0.457138        # talos_10 A01 start

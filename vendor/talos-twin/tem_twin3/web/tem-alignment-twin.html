@@ -734,7 +734,7 @@ function applyCalibration(a){
   if (a.aligned != null && H && once){             // the column as an operator left it: hidden misalignments x residual
     const f = Math.max(0, +a.aligned), sc = v => ({x: v.x*f, y: v.y*f});
     for (const k of ["bs", "cs", "gun", "tau", "os", "gs", "ppx", "ppy", "ds", "vc"]) if (H[k]) H[k] = sc(H[k]);
-    H.z0 *= f;
+    H.z0 *= a.eucentric != null ? Math.max(0, +a.eucentric) : f;   // eucentric height: its own residual
     H.proj = {x: 0, y: 0}; S.proj = {x: 0, y: 0};   // projector aligned: image shift 0 is on the axis
     const c = apCentre("c2"); S.c2.x = c.x; S.c2.y = c.y;
     done.push(`aligned column (residual ${f})`);
@@ -993,7 +993,7 @@ function applyLevel(level, params = {}){
   const keys = ["creep", "settleV", "settleTau", "walk", "therm", "hyst", "htDrift", "gunDrift"];
   if (!MIS.start) MIS.start = {H: JSON.parse(JSON.stringify(H)), ishift: S.ishift,   // the column as started, for "start"
                                p: JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k => [k, MIS[k]]))))};
-  const keep = !!(params && params.keep);
+  const keep = !!(params && params.keep) && level !== "perfect";   // perfect is perfect: no residual misalignment either
   if (level === "start" || level === ""){
     if (!keep){ H = JSON.parse(JSON.stringify(MIS.start.H)); S.ishift = MIS.start.ishift; }
     Object.assign(MIS, JSON.parse(JSON.stringify(MIS.start.p)));
