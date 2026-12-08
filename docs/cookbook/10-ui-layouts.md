@@ -13,7 +13,7 @@ tools and the Workbench see the same microscope whatever the page looks like.
 
 | Twin | Layouts |
 |---|---|
-| TEM | TEM Twin (the page's own), JEOL-like, Hitachi-like, Zeiss-like, Thermo-like, Random |
+| TEM | TEM Twin (the page's own), JEOL-like, Hitachi-like, Zeiss-like, Thermo-like, Nion Swift-like, Random |
 | SEM | SEM Twin (the page's own), JEOL-like, Hitachi-like, Zeiss-like, Tescan-like, Thermo-like, Random |
 
 ## Choose the layout in the app
@@ -68,7 +68,9 @@ On the SEM every control of the twin page's tabs is on a panel too (the external
 
 Each maker's layout also has its own menus, after its operator software: JEOL-like **File**, **Maintenance**
 (Alignment Panel for Maintenance) and **STEM**, Hitachi-like **Maintenance** and **Function**, Zeiss-like **Control**,
-**Alignment** and **Settings**, and none for Thermo-like, which works with worksets and its pop-up panel. On the SEM,
+**Alignment** and **Settings**, none for Thermo-like, which works with worksets and its pop-up panel, and Nion
+Swift-like **File**, **Processing**, **Instrument** (alignments, stigmators, wobbler) and **Window**, which lists the
+panels as Swift's Window menu does. On the SEM,
 JEOL-like (after SEM Center) has **Column**, **Alignment**, **Scan** and **Stage**, Hitachi-like (after PC-SEM)
 **Operation**, **Alignment**, **Stage** and **Vacuum**, Zeiss-like (after SmartSEM) **Beam**, **Detection**,
 **Scanning**, **Image**, **Stage**, **Vacuum** and **Tools** (auto functions, Goto Panel), Tescan-like (after Essence)
@@ -79,7 +81,13 @@ called, and the sources: [the control table](10-ui-layouts-controls.md) (TEM and
 
 An X / Y control has four arrows and a knob in the middle that is dragged, like the multifunction knobs of a real
 column; Fine / Coarse sets the step. The Thermo-like layout shows its panels in worksets (Setup, Search, Tune, Alignment,
-Camera, STEM), as the operator software does.
+Camera, STEM), as the operator software does. The Nion Swift-like layout (TEM only) follows the look of Nion Swift, the
+open-source acquisition and analysis program: the **Data Panel** with the acquired images at the left, the live view as
+a black display panel with a header strip in the middle, and the control panels docked at the right as Swift's
+inspector sections (click a section title to fold it). Camera Control and Scan Control are named as in Swift's
+instrumentation (View / Acquire; scan profiles Focus and Fast, Record), and the lenses use Nion's aberration names
+(C10 defocus, C12 objective stigmator, C21 coma). Only the look is followed: Swift is GPL-3.0, and no Swift code or
+artwork is in the twin.
 
 **Tools** has only what the twin has and a microscope does not, each in a window that holds the page's own controls:
 **Specimen exchange** (choose and build the specimen; also under **File** and next to the holder button), **Twin
@@ -112,6 +120,7 @@ as the live view, so they are always in sight:
 | Zeiss-like | Thumbnails (SmartSEM Thumbnails panel, in the docking panel) | View | next to the controls |
 | Thermo-like | Saved images (xT has no list in its main window, only File → Open) | File (SEM), Window (TEM) | right |
 | Tescan-like | Image Manager (Essence: File → Image Manager) | File | right |
+| Nion Swift-like | Data Panel (Swift's Data Panel, left of the workspace) | Window | left |
 | Random | the name of the menu bar's maker | that maker's menu | that maker's place |
 
 The page remembers the live view's height, the list's width, side and shown / hidden (in this browser, apart for
@@ -132,6 +141,7 @@ image list beside the live view (nothing acquired yet).
 | ![TEM Twin: the page's own layout](images/layout-tem-twin.png) TEM Twin | ![JEOL-like](images/layout-tem-jeol.png) JEOL-like |
 | ![Hitachi-like](images/layout-tem-hitachi.png) Hitachi-like | ![Zeiss-like](images/layout-tem-zeiss.png) Zeiss-like |
 | ![Thermo-like](images/layout-tem-tfs.png) Thermo-like | ![Random, seed 7](images/layout-tem-random.png) Random (seed 7) |
+| ![Nion Swift-like](images/layout-tem-nion.png) Nion Swift-like (2026-12-08, beam on, one image acquired) | |
 
 ### SEM
 
@@ -157,7 +167,7 @@ address, and has the **UI layout: ...** pull-down at the top right:
 
 | Option | What it does |
 |---|---|
-| `?skin=<layout>` | `twin`, `random`, or a look: `jeol`, `hitachi`, `zeiss`, `tfs` (TEM); `jeol`, `hitachi`, `zeiss`, `tescan`, `tfs` (SEM) |
+| `?skin=<layout>` | `twin`, `random`, or a look: `jeol`, `hitachi`, `zeiss`, `tfs`, `nion` (TEM); `jeol`, `hitachi`, `zeiss`, `tescan`, `tfs` (SEM) |
 | `&seed=N` | fixes the Random mix and the floating panels, so a test sees the same page each time |
 | `&float=1` | level 2: every control group is a floating window and there is no docked column. The windows open where the layout docks its panels: stacked from the layout's side in its order, and a panel that does not fit below the last one starts the next column inward (Random: its own drawn side and order). Move them by the title bar, close them with × (reopen from **View** or the maker's menus), and **Window → Arrange floating panels** puts them back in that arrangement. The menu bar stays above the floating windows. Without it, every group is docked in the column |
 | `&minsize=WxH` | the page keeps at least this size, so a smaller window has to be scrolled (for example `minsize=1900x1250`) |

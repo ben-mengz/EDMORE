@@ -44,7 +44,7 @@ N = 256
 FFT_PX = 0.0977                          # nm: pixel of the 1:1 camera region of interest (the page's FFT_PX)
 MS_SETTLE, MS_TIMEOUT, MS_MAPN, MS_MAPF = 300, 180000, 384, 2      # coarse map: 384² over 2× the field
 MAP_WAIT_S = 30.0
-MS_PAD = 1.25                            # computed field / view field (margin for drift and small moves)
+MS_PAD = 1.5                             # computed field / view field (margin for drift and small moves; Meng 2026-12-08)
 MS_RECENTRE = 0.5                        # ask for a recentred image once the view has used this part of the margin
 
 

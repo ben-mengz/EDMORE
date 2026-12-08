@@ -353,7 +353,8 @@
   // where each maker's software lists the images (user manuals, 2026-12-06): Hitachi PC-SEM "Captured Images" window at
   // the bottom left, newer Hitachi "Image list"; JEOL SEM Center "image gallery" (TEM Center: thumbnail view); Zeiss
   // SmartSEM "Thumbnails" panel in the docking panel next to the controls; Tescan File > "Image Manager" (images in a
-  // list at the right); Thermo xT has no list in the main window (File > Open): here "Saved images" beside the pages.
+  // list at the right); Thermo xT has no list in the main window (File > Open): here "Saved images" beside the pages;
+  // Nion Swift: the "Data Panel" (thumbnails of every data item) at the left of the workspace, listed under Window.
   // menu: where the show / hide item goes; "alt": the menu to use when the layout has no such menu (the Thermo-like TEM
   // layout has no File menu, only View), Window when it has neither.
   const ACQ = {twin: {t: "Acquired images", side: "right", menu: "Window"},
@@ -361,7 +362,8 @@
     hitachi: {t: "Captured images", side: "left", menu: "Window", corner: "bottom-left"},
     zeiss: {t: "Thumbnails", side: "controls", menu: "View"},
     tfs: {t: "Saved images", side: "right", menu: "File", alt: "View"},
-    tescan: {t: "Image Manager", side: "right", menu: "File"}};
+    tescan: {t: "Image Manager", side: "right", menu: "File"},
+    nion: {t: "Data Panel", side: "left", menu: "Window"}};
   const acqLook = () => skin === "random" ? (ACQ[menuLook] ? menuLook : "twin") : (ACQ[skin] ? skin : "twin");
   const acqSpec = () => ACQ[acqLook()] || ACQ.twin;
   const acqTitle = () => acqSpec().t;

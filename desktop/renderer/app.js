@@ -148,7 +148,7 @@ function render(state) {
 const portFields = { tem: ['api', 'page', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
 const temInstruments = ['titan_3217', 'talos_f200x']
 // The twin pages' UI layouts (ports.mjs twinLayouts): chosen here, the twin windows have no layout menu.
-const twinLayouts = { tem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tfs', 'random'], sem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tescan', 'tfs', 'random'] }
+const twinLayouts = { tem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tfs', 'nion', 'random'], sem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tescan', 'tfs', 'random'] }
 function renderPorts() {
   if (!ports) return
   const form = $('ports'); form.replaceChildren()

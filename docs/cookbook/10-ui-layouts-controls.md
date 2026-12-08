@@ -16,194 +16,195 @@ The names and places follow each maker's operator software as far as operating m
 | Hitachi-like | Hitachi HT7700 / HT7800 TEM system control window | sections HV/Filament operation, Column mode control (Zoom-1, Diff), Camera (Screen / Main, Run, Save), Stage operation; alignments (BH, GT, MDL, stigma, Align Wobb) under the Maintenance pull-down; Function menu; STEM scan, Signal and EDX panels (Column mode control: Zoom-1, Diff, TEM, Scan) |
 | Zeiss-like | Zeiss WinTEM (Libra) | pull-down menus File, View, Control, Alignment (Gun Alignment, Illumination, AIS), Settings; panels named as its tab sheets (Gun, EM Mode, Adjust, Vac, Goniometer, STEM, STEM Detectors, EDX); "Set to panel X Y knobs" |
 | Thermo-like | Thermo Fisher TEM UI (Talos, Titan) | no maker menus: worksets Setup, Search, Tune, Alignment, Camera, STEM (STEM Imaging, STEM Detector, EDS); the pop-up panel opens any control panel; Direct Alignments; FEG Control / FEG Registers (Set); Stage2 with the wobbler |
+| Nion Swift-like | Nion Swift (open-source acquisition and analysis program; its instrumentation panels) | Data Panel at the left, display panel in the middle, control panels docked at the right as inspector sections that fold; menus File, Processing (Live FFT), Instrument (alignments, stigmators, wobbler) and Window (the panels, as Swift lists them); Camera Control (View, Acquire), Scan Control (profiles Focus / Fast, Record), Scan Channels; lens names in Nion's aberration notation (C10, C12, C21). Look only, no Swift code (GPL-3.0) |
 
 Every layout also has a **View** menu that lists its panels under the maker's names (WinTEM has a View menu; the JEOL,
 Hitachi and Thermo software list their windows differently, so there it is the one common entry, and a panel can
 always be found), and the twin's own **Tools**,
-**Window** and **Help**. Not confirmed from a manual and so guessed: the exact JEOL File menu, the Hitachi alignment
+**Window** and **Help**. Not confirmed from a manual and so guessed: the Nion Swift-like Instrument menu and the column panels (Swift itself has no lens control panels; Nion's column software is not public), the exact JEOL File menu, the Hitachi alignment
 items other than BH and MDL, the order of the makers' menu items, and the makers' names of the STEM and EDS panels
 and their keys (no STEM manual of any maker was at hand).
 
-| Control | JEOL-like | Hitachi-like | Zeiss-like | Thermo-like |
-|---|---|---|---|---|
-| High tension down | ◀ (panel High Voltage Control) | ▼ (panel HV/Filament operation) | − HT (panel Gun) | HT < (panel FEG Control) |
-| High tension up | ▶ (panel High Voltage Control) | ▲ (panel HV/Filament operation) | + HT (panel Gun) | HT > (panel FEG Control) |
-| FEG register: previous | ◀ (panel High Voltage Control) | ▼ (panel HV/Filament operation) | < (panel Gun) | < (panel FEG Control) |
-| FEG register: next | ▶ (panel High Voltage Control) | ▲ (panel HV/Filament operation) | > (panel Gun) | > (panel FEG Control) |
-| FEG register: recall | Load (panel High Voltage Control) | Recall (panel HV/Filament operation) | Restore (panel Gun) | Set (panel FEG Control) |
-| Specimen holder in / out | Holder IN (panel Specimen / Beam) | Insert/Retract (panel Beam / Column valve) | Holder (panel Gun / Beam); Holder (status bar); Holder (menu Control) | Holder Out (panel Beam Settings) |
-| Specimen exchange | Exchange… (panel Specimen / Beam); Specimen Exchange… (menu File); Specimen exchange… (menu Tools) | Specimen… (panel Beam / Column valve); Specimen… (menu File); Specimen exchange… (menu Tools) | Specimen… (panel Gun / Beam); Specimen… (menu File); Specimen exchange… (menu Tools) | Sample Exchange… (panel Beam Settings); Specimen exchange… (menu Tools) |
-| Beam on / off | Filament ON (panel Specimen / Beam) | On (panel Beam / Column valve) | Filament On (panel Gun / Beam); Beam (status bar); Filament On (menu Control) | Beam (panel Beam Settings) |
-| Column valves | Beam Valve (panel Specimen / Beam) | Open/Close (panel Beam / Column valve) | Column Valves (panel Gun / Beam); Valves (status bar); Column Valves (menu Control) | Col. Valves Closed (panel Beam Settings) |
-| Imaging mode | MAG (panel Lens Mode) | Zoom-1 (panel Column mode control); ZM1 (status bar) | Image (panel EM Mode); Image (menu Control) | Imaging (panel Mode) |
-| Diffraction mode | DIFF (panel Lens Mode) | Diff (panel Column mode control) | Diffraction (panel EM Mode); Diffraction (menu Control) | Diffraction (panel Mode) |
-| TEM | TEM (panel Lens Mode); TEM (menu STEM) | TEM (panel Column mode control) | TEM (panel EM Mode); TEM (menu Control) | TEM (panel Mode) |
-| STEM | Scanning (panel Lens Mode); STEM (menu STEM) | Scan (panel Column mode control) | STEM (panel EM Mode); STEM (menu Control) | STEM (panel Mode) |
-| Normalize lenses | NTRL (panel Lens Mode); Lens NTRL (menu Maintenance) | Lens reset (panel Column mode control); Lens reset (menu Maintenance) | Lens Normalise (panel EM Mode); Lens Normalise (menu Control) | Normalize All (panel Mode) |
-| Beam stop | Beam Stopper (panel Lens Mode) | Beam stopper (panel Column mode control) | Beam Stop (panel EM Mode); Beam Stop (menu Control) | Beam Stop (panel Mode) |
-| Magnification down | ◀ (panel MAG / CAM L) | ▼ (panel Magnification); LMag (status bar) | − Mag (panel Magnification); Mag− (toolbar) | < (panel Magnification) |
-| Magnification up | ▶ (panel MAG / CAM L) | ▲ (panel Magnification) | + Mag (panel Magnification); Mag+ (toolbar) | > (panel Magnification) |
-| Camera length down | ◀ (panel MAG / CAM L) | ▼ (panel Magnification) | − CL (panel Magnification) | CL < (panel Magnification) |
-| Camera length up | ▶ (panel MAG / CAM L) | ▲ (panel Magnification) | + CL (panel Magnification) | CL > (panel Magnification) |
-| Focus down | ◀ (panel OBJ FOCUS) | ▼ (panel Focus) | − Focus (panel Focus) | < (panel Focus) |
-| Focus up | ▶ (panel OBJ FOCUS) | ▲ (panel Focus) | + Focus (panel Focus) | > (panel Focus) |
-| Standard (eucentric) focus | STD Focus (panel OBJ FOCUS) | Std (panel Focus); STD (status bar) | Reset (panel Focus); Foc (toolbar) | Eucentric Focus (panel Focus) |
-| Fine steps | FINE (panel OBJ FOCUS) | Fine (panel Focus) | Fine (panel Focus) | Fine (panel Focus) |
-| Coarse steps | COARSE (panel OBJ FOCUS) | Coarse (panel Focus) | Coarse (panel Focus) | Coarse (panel Focus) |
-| Spot size down | ◀ (panel BRIGHTNESS / SPOT SIZE) | ▼ (panel Brightness / Spot) | − Spot (panel Illumination) | Spot < (panel Intensity / Spot size) |
-| Spot size up | ▶ (panel BRIGHTNESS / SPOT SIZE) | ▲ (panel Brightness / Spot) | + Spot (panel Illumination) | Spot > (panel Intensity / Spot size) |
-| Intensity: smaller beam | ◀ (panel BRIGHTNESS / SPOT SIZE) | ▼ (panel Brightness / Spot) | − Illum. (panel Illumination) | Int. < (panel Intensity / Spot size) |
-| Intensity: larger beam | ▶ (panel BRIGHTNESS / SPOT SIZE) | ▲ (panel Brightness / Spot) | + Illum. (panel Illumination) | Int. > (panel Intensity / Spot size) |
-| Alignment knob X − | ◀ (panel Alignment Panel for Maintenance) | ◀ (panel Alignment) | ◀ (panel Adjust) | ◀ (panel Direct Alignments) |
-| Alignment knob X + | ▶ (panel Alignment Panel for Maintenance) | ▶ (panel Alignment) | ▶ (panel Adjust) | ▶ (panel Direct Alignments) |
-| Alignment knob Y + | ▲ (panel Alignment Panel for Maintenance) | ▲ (panel Alignment) | ▲ (panel Adjust) | ▲ (panel Direct Alignments) |
-| Alignment knob Y − | ▼ (panel Alignment Panel for Maintenance) | ▼ (panel Alignment) | ▼ (panel Adjust) | ▼ (panel Direct Alignments) |
-| Aperture X − | ◀ (panel Aperture) | ◀ (panel Movable aperture) | ◀ (panel Apertures) | ◀ (panel Apertures) |
-| Aperture X + | ▶ (panel Aperture) | ▶ (panel Movable aperture) | ▶ (panel Apertures) | ▶ (panel Apertures) |
-| Aperture Y + | ▲ (panel Aperture) | ▲ (panel Movable aperture) | ▲ (panel Apertures) | ▲ (panel Apertures) |
-| Aperture Y − | ▼ (panel Aperture) | ▼ (panel Movable aperture) | ▼ (panel Apertures) | ▼ (panel Apertures) |
-| Aperture in / out (selected) | IN / OUT (panel Aperture) | In/Out (panel Movable aperture) | In / Out (panel Apertures) | — |
-| Aperture size down (selected) | ◀ (panel Aperture) | ▼ (panel Movable aperture) | − Size (panel Apertures) | — |
-| Aperture size up (selected) | ▶ (panel Aperture) | ▲ (panel Movable aperture) | + Size (panel Apertures) | — |
-| Stage X − | ◀ (panel Stage) | — | — | ◀ (panel Stage2) |
-| Stage X + | ▶ (panel Stage) | — | — | ▶ (panel Stage2) |
-| Stage Y + | ▲ (panel Stage) | — | — | ▲ (panel Stage2) |
-| Stage Y − | ▼ (panel Stage) | — | — | ▼ (panel Stage2) |
-| Stage to centre | ⌂ (panel Stage) | Reset (panel Stage operation) | — | ⌂ (panel Stage2) |
-| Stage go to X / Y | — | Start (panel Stage operation) | Go (panel Goniometer) | Go (panel Stage2) |
-| Stage Z down | ◀ (panel Stage) | ▼ (panel Stage operation) | − Z (panel Goniometer) | Z < (panel Stage2) |
-| Stage Z up | ▶ (panel Stage) | ▲ (panel Stage operation) | + Z (panel Goniometer) | Z > (panel Stage2) |
-| Tilt α down | ◀ (panel Stage) | ▼ (panel Stage operation) | − α (panel Goniometer) | α < (panel Stage2) |
-| Tilt α up | ▶ (panel Stage) | ▲ (panel Stage operation) | + α (panel Goniometer) | α > (panel Stage2) |
-| Tilt β down | ◀ (panel Stage) | ▼ (panel Stage operation) | − β (panel Goniometer) | β < (panel Stage2) |
-| Tilt β up | ▶ (panel Stage) | ▲ (panel Stage operation) | + β (panel Goniometer) | β > (panel Stage2) |
-| Tilt α = β = 0 | Stage Neutral (tilt) (panel Stage) | Tilt reset (panel Stage operation) | Zero Tilt (panel Goniometer) | Reset Tilt (panel Stage2) |
-| Camera live | Start View (panel Camera View) | Run (panel Camera); RUN (status bar); Run (menu Function) | Live (panel Camera); Live (toolbar) | Search (panel Camera) |
-| Acquire image | Acquire (panel Camera View); Save Image… (menu File) | Save (panel Camera); SAVE (status bar); Save file setting… / Save (menu File); Save (menu Function) | Acquire (panel Camera); Grab (toolbar); Save Image (menu File) | Acquire (panel Camera) |
-| Live FFT | LiveFFT (panel Camera View) | FFT (panel Camera); FFT (menu Function) | FFT (panel Camera) | Live FFT (panel Camera) |
-| Screen up / down | — | Screen / Main (panel Camera); SCRN (status bar); Screen / Main camera (menu Function) | — | — |
-| Screen down | DOWN (panel Camera View) | — | Screen Down (panel Camera) | Screen Down (panel Camera) |
-| Screen up | UP (panel Camera View) | — | Screen Up (panel Camera) | Screen Lift (panel Camera) |
-| Exposure time down | ◀ (panel Camera View) | ▼ (panel Camera) | − Exp. (panel Camera) | Exp. < (panel Camera) |
-| Exposure time up | ▶ (panel Camera View) | ▲ (panel Camera) | + Exp. (panel Camera) | Exp. > (panel Camera) |
-| Binning down | ◀ (panel Camera View) | ▼ (panel Camera) | − Bin (panel Camera) | Bin < (panel Camera) |
-| Binning up | ▶ (panel Camera View) | ▲ (panel Camera) | + Bin (panel Camera) | Bin > (panel Camera) |
-| Image correction | Gain / Raw (panel Camera View) | Change (panel Camera) | Correction (panel Camera) | Processing (panel Camera) |
-| STEM magnification down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − STEM Mag (panel STEM) | Mag < (panel STEM Imaging) |
-| STEM magnification up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + STEM Mag (panel STEM) | Mag > (panel STEM Imaging) |
-| STEM camera length down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − CL (panel STEM) | CL < (panel STEM Imaging) |
-| STEM camera length up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + CL (panel STEM) | CL > (panel STEM Imaging) |
-| Scan rotation − | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Scan Rot (panel STEM) | Rotation < (panel STEM Imaging) |
-| Scan rotation + | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Scan Rot (panel STEM) | Rotation > (panel STEM Imaging) |
-| Scan: search | SEARCH (panel STEM SCAN); SEARCH (menu STEM) | Fast (panel STEM scan) | Search (panel STEM) | Search (panel STEM Imaging) |
-| Scan: preview | PREVIEW (panel STEM SCAN); PREVIEW (menu STEM) | Slow (panel STEM scan) | Preview (panel STEM) | Preview (panel STEM Imaging) |
-| Scan stop (park the beam) | SPOT (park) (panel STEM SCAN); SPOT (park) (menu STEM) | Spot (park) (panel STEM scan) | Spot Mode (panel STEM) | Stop (park beam) (panel STEM Imaging) |
-| STEM acquire (all shown detectors) | PHOTO (panel STEM SCAN); PHOTO (menu STEM) | Capture (panel STEM scan); Capture (STEM) (menu Function) | Grab (panel STEM) | Acquire (panel STEM Imaging) |
-| Main view: scan image | STEM IMAGE (panel STEM SCAN) | Scan image (panel STEM scan) | STEM Image (panel STEM) | Scan (panel STEM Imaging) |
-| Main view: screen / camera | SCREEN (panel STEM SCAN) | Screen (panel STEM scan) | Screen (panel STEM) | Flu screen (panel STEM Imaging) |
-| STEM beam blank | BLANK (panel STEM SCAN) | Blank (panel STEM scan) | Blank (panel STEM) | Blank (panel STEM Imaging) |
-| C2 probe focus down | − (panel STEM SCAN) | − (panel STEM scan) | − (panel STEM) | − (panel STEM Imaging) |
-| C2 probe focus up | + (panel STEM SCAN) | + (panel STEM scan) | + (panel STEM) | + (panel STEM Imaging) |
-| STEM auto align | AUTO ALIGN (panel STEM SCAN) | Auto align (panel STEM scan) | Auto Align (panel STEM) | STEM auto align (panel STEM Imaging) |
-| STEM auto align stop | STOP (panel STEM SCAN) | Stop (panel STEM scan) | Stop (panel STEM) | Stop (panel STEM Imaging) |
-| Detector gain down | ◀ (panel DETECTOR) | ▼ (panel Signal) | − Contrast (panel STEM Detectors) | Contrast < (panel STEM Detector) |
-| Detector gain up | ▶ (panel DETECTOR) | ▲ (panel Signal) | + Contrast (panel STEM Detectors) | Contrast > (panel STEM Detector) |
-| Detector offset down | ◀ (panel DETECTOR) | ▼ (panel Signal) | − Brightness (panel STEM Detectors) | Brightness < (panel STEM Detector) |
-| Detector offset up | ▶ (panel DETECTOR) | ▲ (panel Signal) | + Brightness (panel STEM Detectors) | Brightness > (panel STEM Detector) |
-| Detector auto contrast / brightness | ACB (panel DETECTOR) | ABCC (panel Signal) | ABC (panel STEM Detectors) | Auto C/B (panel STEM Detector) |
-| Display auto contrast | AUTO DISP (panel DETECTOR) | Auto display (panel Signal) | Auto Display (panel STEM Detectors) | Display auto contrast (panel STEM Detector) |
-| DPC rotation − | ◀ (panel DETECTOR) | ▼ (panel Signal) | − DPC Rot (panel STEM Detectors) | DPC rotation < (panel STEM Detector) |
-| DPC rotation + | ▶ (panel DETECTOR) | ▲ (panel Signal) | + DPC Rot (panel STEM Detectors) | DPC rotation > (panel STEM Detector) |
-| EDS detector in / out | IN / OUT (panel EDS) | Insert/Retract (panel EDX) | In / Out (panel EDX) | Insert (panel EDS) |
-| EDS live time down | ◀ (panel EDS) | ▼ (panel EDX) | − Live Time (panel EDX) | Live time < (panel EDS) |
-| EDS live time up | ▶ (panel EDS) | ▲ (panel EDX) | + Live Time (panel EDX) | Live time > (panel EDS) |
-| EDS dispersion down | ◀ (panel EDS) | ▼ (panel EDX) | − eV/ch (panel EDX) | Dispersion < (panel EDS) |
-| EDS dispersion up | ▶ (panel EDS) | ▲ (panel EDX) | + eV/ch (panel EDX) | Dispersion > (panel EDS) |
-| EDS acquire spectrum | START (panel EDS) | Start (panel EDX) | Acquire (panel EDX) | Acquire (panel EDS) |
-| EDS save spectrum (.msa) | SAVE (.msa) (panel EDS) | Save .msa (panel EDX) | Save .msa (panel EDX) | Save .msa (panel EDS) |
-| EDS log scale | LOG (panel EDS) | Log (panel EDX) | Log (panel EDX) | Log scale (panel EDS) |
-| Select for the X / Y knobs: Beam shift | BRIGHT SHIFT (panel Alignment Panel for Maintenance); DEF Select: BRIGHT SHIFT (menu Maintenance) | BH (Beam horizontal) (panel Alignment); BH (Beam horizontal) (menu Maintenance) | Illumination Shift (panel Adjust); Illumination: Shift (menu Alignment) | Done (panel Direct Alignments); None (panel Direct Alignments) |
-| Select for the X / Y knobs: Condenser stigmator | COND STIG (panel Alignment Panel for Maintenance); COND STIG (menu Maintenance) | Cond. (panel Alignment); CS (Cond. stigma) (menu Maintenance) | Condenser Stigmator (panel Adjust); AIS: Condenser Stigmator (menu Alignment) | Condenser (panel Direct Alignments) |
-| Select for the X / Y knobs: Objective stigmator | OL STIG (panel Alignment Panel for Maintenance); OL STIG (menu Maintenance) | Obj. (panel Alignment); OS (Obj. stigma) (menu Maintenance) | Objective Stigmator (panel Adjust); AIS: Objective Stigmator (menu Alignment) | Objective (panel Direct Alignments) |
-| Select for the X / Y knobs: Diffraction stigmator | IL STIG (panel Alignment Panel for Maintenance); IL STIG (menu Maintenance) | IL (panel Alignment); IS (IL stigma) (menu Maintenance) | Diffraction Stigmator (panel Adjust); AIS: Diffraction Stigmator (menu Alignment) | Diffraction (panel Direct Alignments) |
-| Select for the X / Y knobs: Gun tilt | GUN (panel Alignment Panel for Maintenance); DEF Select: GUN (menu Maintenance) | GT (Gun tilt) (panel Alignment); GT (Gun tilt) (menu Maintenance) | Gun Tilt (panel Adjust); Gun Alignment: Gun Tilt (menu Alignment) | Gun tilt (panel Direct Alignments) |
-| Select for the X / Y knobs: Gun shift | GUN SHIFT (panel Alignment Panel for Maintenance); DEF Select: GUN SHIFT (menu Maintenance) | GS (Gun shift) (panel Alignment); GS (Gun shift) (menu Maintenance) | Gun Shift (panel Adjust); Gun Alignment: Gun Shift (menu Alignment) | Gun shift (panel Direct Alignments) |
-| Select for the X / Y knobs: Condenser lens centre (C2) | CLA (panel Alignment Panel for Maintenance); DEF Select: CLA (menu Maintenance) | Cond. align (panel Alignment); CA (Cond. align) (menu Maintenance) | Condenser Centring (panel Adjust); Illumination: Condenser Centring (menu Alignment) | Condenser lens centering (panel Direct Alignments) |
-| Select for the X / Y knobs: Beam tilt pivot point X | Compensator Tilt X (panel Alignment Panel for Maintenance); Compensator Tilt X (menu Maintenance) | Tilt pivot X (panel Alignment); Tilt pivot X (menu Maintenance) | Pivot Point X (panel Adjust); Illumination: Pivot Point X (menu Alignment) | Beam tilt pp X (panel Direct Alignments) |
-| Select for the X / Y knobs: Beam tilt pivot point Y | Compensator Tilt Y (panel Alignment Panel for Maintenance); Compensator Tilt Y (menu Maintenance) | Tilt pivot Y (panel Alignment); Tilt pivot Y (menu Maintenance) | Pivot Point Y (panel Adjust); Illumination: Pivot Point Y (menu Alignment) | Beam tilt pp Y (panel Direct Alignments) |
-| Select for the X / Y knobs: Rotation centre (beam tilt) | BRIGHT TILT (HT center) (panel Alignment Panel for Maintenance); BRIGHT TILT (HT center) (menu Maintenance) | MDL (Rot. center) (panel Alignment); MDL (Rot. center) (menu Maintenance) | Rotation Centre (panel Adjust); Rotation Centre (menu Alignment) | Rotation center (panel Direct Alignments) |
-| Select for the X / Y knobs: Coma-free alignment X | COMA X (panel Alignment Panel for Maintenance); COMA X (menu Maintenance) | Coma free X (panel Alignment); Coma free X (menu Maintenance) | Coma-free X (panel Adjust); Coma-free X (menu Alignment) | Coma-free alignment X (panel Direct Alignments) |
-| Select for the X / Y knobs: Coma-free alignment Y | COMA Y (panel Alignment Panel for Maintenance); COMA Y (menu Maintenance) | Coma free Y (panel Alignment); Coma free Y (menu Maintenance) | Coma-free Y (panel Adjust); Coma-free Y (menu Alignment) | Coma-free alignment Y (panel Direct Alignments) |
-| Select for the X / Y knobs: Diffraction alignment (projector) | PLA (panel Alignment Panel for Maintenance); DEF Select: PLA (menu Maintenance) | Proj. align (panel Alignment); Proj. align (menu Maintenance) | Diffraction Shift (panel Adjust); Diffraction Shift (menu Alignment) | Diffraction alignment (panel Direct Alignments) |
-| Wobbler off | OFF (panel Alignment Panel for Maintenance); Wobbler OFF (menu Maintenance) | Off (panel Alignment); Align Wobb: Off (menu Maintenance) | Off (panel Adjust); Wobble: Off (menu Alignment) | Off (panel Direct Alignments); Off (panel Stage2) |
-| Wobbler image | IMAGE WOBB (panel Alignment Panel for Maintenance); IMAGE WOBB (menu Maintenance) | Image (panel Alignment); Align Wobb: Image (menu Maintenance) | Image (panel Adjust); Wobble: Image (menu Alignment) | Image (panel Direct Alignments); Image (panel Stage2) |
-| Wobbler focus | FOCUS (panel Alignment Panel for Maintenance) | Focus (panel Alignment); Align Wobb: Focus (menu Maintenance) | Focus (panel Adjust); Wobble: Focus (menu Alignment) | Focus (panel Direct Alignments); Focus (panel Stage2) |
-| Wobbler ht | HT WOBB (panel Alignment Panel for Maintenance); HT WOBB (menu Maintenance) | HV (panel Alignment); Align Wobb: HV (menu Maintenance) | HT (panel Adjust); Wobble: HT (menu Alignment) | HT (panel Direct Alignments); HT (panel Stage2) |
-| Magnification range LM | LOW MAG (panel MAG / CAM L) | Low Mag (panel Magnification) | LM (panel Magnification) | LM (panel Magnification) |
-| Magnification range Mi | Mi (panel MAG / CAM L) | Mi (panel Magnification) | Mi (panel Magnification) | Mi (panel Magnification) |
-| Magnification range SA | SA (panel MAG / CAM L) | SA (panel Magnification) | SA (panel Magnification) | SA (panel Magnification) |
-| Magnification range Mh | Mh (panel MAG / CAM L) | High Mag (panel Magnification) | Mh (panel Magnification) | Mh (panel Magnification) |
-| Scan search: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Search Store (panel STEM) | Search Frame < (panel STEM Imaging) |
-| Scan search: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Search Store (panel STEM) | Search Frame > (panel STEM Imaging) |
-| Scan search: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) |
-| Scan search: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) |
-| Scan preview: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Preview Store (panel STEM) | Preview Frame < (panel STEM Imaging) |
-| Scan preview: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Preview Store (panel STEM) | Preview Frame > (panel STEM Imaging) |
-| Scan preview: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) |
-| Scan preview: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) |
-| Scan acquire: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Grab Store (panel STEM) | Acquire Frame < (panel STEM Imaging) |
-| Scan acquire: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Grab Store (panel STEM) | Acquire Frame > (panel STEM Imaging) |
-| Scan acquire: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) |
-| Scan acquire: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) |
-| Detector HAADF in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Detector BF in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Detector DF2 in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Detector DF4 in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Detector BF-S in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Detector DF-S in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) |
-| Main image: HAADF | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: BF | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: DF2 | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: DF4 | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: BF-S | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: DF-S | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) |
-| Main image: DPC | DPC (panel DETECTOR) | DPC (panel Signal) | DPC (panel STEM Detectors) | DPC (panel STEM Detector) |
-| Main image: iDPC | iDPC (panel DETECTOR) | iDPC (panel Signal) | iDPC (panel STEM Detectors) | iDPC (panel STEM Detector) |
-| Main image: dDPC | dDPC (panel DETECTOR) | dDPC (panel Signal) | dDPC (panel STEM Detectors) | dDPC (panel STEM Detector) |
-| DPC segments: DF4 | DF4 (panel DETECTOR) | DF4 (panel Signal) | DF4 (panel STEM Detectors) | DF4 (panel STEM Detector) |
-| DPC segments: DF-S | DF-S (panel DETECTOR) | DF-S (panel Signal) | DF-S (panel STEM Detectors) | DF-S (panel STEM Detector) |
-| DPC segments: BF-S | BF-S (panel DETECTOR) | BF-S (panel Signal) | BF-S (panel STEM Detectors) | BF-S (panel STEM Detector) |
-| Aperture select C2 | CLA (panel Aperture) | Cond. (panel Movable aperture) | C2 (panel Apertures) | Adjust C2 (panel Apertures) |
-| C2 aperture in / out | — | — | — | Out (panel Apertures) |
-| C2 aperture size down | — | — | — | < (panel Apertures) |
-| C2 aperture size up | — | — | — | > (panel Apertures) |
-| Aperture select Objective | OLA (panel Aperture) | Obj. (panel Movable aperture) | Objective (panel Apertures) | Adjust Obj. (panel Apertures) |
-| Objective aperture in / out | — | — | — | Out (panel Apertures) |
-| Objective aperture size down | — | — | — | < (panel Apertures) |
-| Objective aperture size up | — | — | — | > (panel Apertures) |
-| Aperture select SA | SAA (panel Aperture) | SA (panel Movable aperture) | SA (panel Apertures) | Adjust SA (panel Apertures) |
-| SA aperture in / out | — | — | — | Out (panel Apertures) |
-| SA aperture size down | — | — | — | < (panel Apertures) |
-| SA aperture size up | — | — | — | > (panel Apertures) |
-| Scripting | Scripting… (menu Tools) | Scripting… (menu Tools) | Scripting… (menu Tools) | Scripting… (menu Tools) |
-| Ray diagram | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) |
-| Alignment procedure (guided) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) |
-| Ground truth | Ground truth… (menu Tools) | Ground truth… (menu Tools) | Ground truth… (menu Tools) | Ground truth… (menu Tools) |
-| Twin settings (misalignment, drift, guide cues) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) |
-| Show panel: Alignment | Alignment Panel for Maintenance (menu View); Alignment… (menu Maintenance) | Alignment (menu View) | Adjust (menu View) | Direct Alignments (menu View) |
-| Show panel: Apertures | Aperture (menu View); Aperture… (menu Maintenance) | Movable aperture… (menu Maintenance); Movable aperture (menu View) | Apertures (menu View); Apertures… (menu Settings) | Apertures (menu View) |
-| Show panel: Beam | Specimen / Beam (menu View) | Beam / Column valve (menu View) | Gun / Beam (menu View) | Beam Settings (menu View) |
-| Show panel: Camera | Camera View (menu View) | Camera (menu View) | Camera (menu View); Camera… (menu Settings) | Camera (menu View) |
-| Show panel: STEM detectors | DETECTOR (menu View); DETECTOR… (menu STEM) | Signal… (menu Function); Signal (menu View) | STEM Detectors (menu View); STEM Detectors… (menu Settings) | STEM Detector (menu View) |
-| Show panel: EDS | EDS (menu View); EDS… (menu STEM) | EDX… (menu Function); EDX (menu View) | EDX (menu View); EDX… (menu Settings) | EDS (menu View) |
-| Show panel: Focus | OBJ FOCUS (menu View) | Focus (menu View) | Focus (menu View) | Focus (menu View) |
-| Show panel: High tension / Gun | High Voltage Control (menu View) | HV/Filament operation (menu View) | Gun (menu View) | FEG Control (menu View) |
-| Show panel: Illumination | BRIGHTNESS / SPOT SIZE (menu View) | Brightness / Spot (menu View) | Illumination (menu View) | Intensity / Spot size (menu View) |
-| Show panel: Status | Main (menu View) | Information (menu View) | Vac (menu View) | Vacuum (menu View) |
-| Show panel: Magnification | MAG / CAM L (menu View) | Magnification (menu View) | Magnification (menu View) | Magnification (menu View) |
-| Show panel: Mode | Lens Mode (menu View) | Column mode control (menu View) | EM Mode (menu View) | Mode (menu View) |
-| Show panel: STEM scan | STEM SCAN (menu View); STEM SCAN… (menu STEM) | STEM scan… (menu Function); STEM scan (menu View) | STEM (menu View); STEM… (menu Settings) | STEM Imaging (menu View) |
-| Show panel: Stage | Stage (menu View) | Stage operation (menu View) | Goniometer (menu View); Goniometer… (menu Control) | Stage2 (menu View) |
+| Control | JEOL-like | Hitachi-like | Zeiss-like | Thermo-like | Nion Swift-like |
+|---|---|---|---|---|---|
+| High tension down | ◀ (panel High Voltage Control) | ▼ (panel HV/Filament operation) | − HT (panel Gun) | HT < (panel FEG Control) | − (panel Gun) |
+| High tension up | ▶ (panel High Voltage Control) | ▲ (panel HV/Filament operation) | + HT (panel Gun) | HT > (panel FEG Control) | + (panel Gun) |
+| FEG register: previous | ◀ (panel High Voltage Control) | ▼ (panel HV/Filament operation) | < (panel Gun) | < (panel FEG Control) | − (panel Gun) |
+| FEG register: next | ▶ (panel High Voltage Control) | ▲ (panel HV/Filament operation) | > (panel Gun) | > (panel FEG Control) | + (panel Gun) |
+| FEG register: recall | Load (panel High Voltage Control) | Recall (panel HV/Filament operation) | Restore (panel Gun) | Set (panel FEG Control) | Apply setting (panel Gun) |
+| Specimen holder in / out | Holder IN (panel Specimen / Beam) | Insert/Retract (panel Beam / Column valve) | Holder (panel Gun / Beam); Holder (status bar); Holder (menu Control) | Holder Out (panel Beam Settings) | Sample in (panel Column) |
+| Specimen exchange | Exchange… (panel Specimen / Beam); Specimen Exchange… (menu File); Specimen exchange… (menu Tools) | Specimen… (panel Beam / Column valve); Specimen… (menu File); Specimen exchange… (menu Tools) | Specimen… (panel Gun / Beam); Specimen… (menu File); Specimen exchange… (menu Tools) | Sample Exchange… (panel Beam Settings); Specimen exchange… (menu Tools) | Sample… (panel Column); Specimen Exchange… (menu File); Specimen exchange… (menu Tools) |
+| Beam on / off | Filament ON (panel Specimen / Beam) | On (panel Beam / Column valve) | Filament On (panel Gun / Beam); Beam (status bar); Filament On (menu Control) | Beam (panel Beam Settings) | Beam on (panel Column) |
+| Column valves | Beam Valve (panel Specimen / Beam) | Open/Close (panel Beam / Column valve) | Column Valves (panel Gun / Beam); Valves (status bar); Column Valves (menu Control) | Col. Valves Closed (panel Beam Settings) | Column valve (panel Column) |
+| Imaging mode | MAG (panel Lens Mode) | Zoom-1 (panel Column mode control); ZM1 (status bar) | Image (panel EM Mode); Image (menu Control) | Imaging (panel Mode) | Image (panel Optics Mode) |
+| Diffraction mode | DIFF (panel Lens Mode) | Diff (panel Column mode control) | Diffraction (panel EM Mode); Diffraction (menu Control) | Diffraction (panel Mode) | Diffraction (panel Optics Mode) |
+| TEM | TEM (panel Lens Mode); TEM (menu STEM) | TEM (panel Column mode control) | TEM (panel EM Mode); TEM (menu Control) | TEM (panel Mode) | TEM (panel Optics Mode); TEM (menu Instrument) |
+| STEM | Scanning (panel Lens Mode); STEM (menu STEM) | Scan (panel Column mode control) | STEM (panel EM Mode); STEM (menu Control) | STEM (panel Mode) | STEM (panel Optics Mode); STEM (menu Instrument) |
+| Normalize lenses | NTRL (panel Lens Mode); Lens NTRL (menu Maintenance) | Lens reset (panel Column mode control); Lens reset (menu Maintenance) | Lens Normalise (panel EM Mode); Lens Normalise (menu Control) | Normalize All (panel Mode) | Degauss lenses (panel Optics Mode); Degauss lenses (menu Instrument) |
+| Beam stop | Beam Stopper (panel Lens Mode) | Beam stopper (panel Column mode control) | Beam Stop (panel EM Mode); Beam Stop (menu Control) | Beam Stop (panel Mode) | Beam stop (panel Optics Mode) |
+| Magnification down | ◀ (panel MAG / CAM L) | ▼ (panel Magnification); LMag (status bar) | − Mag (panel Magnification); Mag− (toolbar) | < (panel Magnification) | − (panel Magnification) |
+| Magnification up | ▶ (panel MAG / CAM L) | ▲ (panel Magnification) | + Mag (panel Magnification); Mag+ (toolbar) | > (panel Magnification) | + (panel Magnification) |
+| Camera length down | ◀ (panel MAG / CAM L) | ▼ (panel Magnification) | − CL (panel Magnification) | CL < (panel Magnification) | − (panel Magnification) |
+| Camera length up | ▶ (panel MAG / CAM L) | ▲ (panel Magnification) | + CL (panel Magnification) | CL > (panel Magnification) | + (panel Magnification) |
+| Focus down | ◀ (panel OBJ FOCUS) | ▼ (panel Focus) | − Focus (panel Focus) | < (panel Focus) | − (panel Focus) |
+| Focus up | ▶ (panel OBJ FOCUS) | ▲ (panel Focus) | + Focus (panel Focus) | > (panel Focus) | + (panel Focus) |
+| Standard (eucentric) focus | STD Focus (panel OBJ FOCUS) | Std (panel Focus); STD (status bar) | Reset (panel Focus); Foc (toolbar) | Eucentric Focus (panel Focus) | Eucentric (panel Focus) |
+| Fine steps | FINE (panel OBJ FOCUS) | Fine (panel Focus) | Fine (panel Focus) | Fine (panel Focus) | Fine (panel Focus) |
+| Coarse steps | COARSE (panel OBJ FOCUS) | Coarse (panel Focus) | Coarse (panel Focus) | Coarse (panel Focus) | Coarse (panel Focus) |
+| Spot size down | ◀ (panel BRIGHTNESS / SPOT SIZE) | ▼ (panel Brightness / Spot) | − Spot (panel Illumination) | Spot < (panel Intensity / Spot size) | − (panel Probe) |
+| Spot size up | ▶ (panel BRIGHTNESS / SPOT SIZE) | ▲ (panel Brightness / Spot) | + Spot (panel Illumination) | Spot > (panel Intensity / Spot size) | + (panel Probe) |
+| Intensity: smaller beam | ◀ (panel BRIGHTNESS / SPOT SIZE) | ▼ (panel Brightness / Spot) | − Illum. (panel Illumination) | Int. < (panel Intensity / Spot size) | − (panel Probe) |
+| Intensity: larger beam | ▶ (panel BRIGHTNESS / SPOT SIZE) | ▲ (panel Brightness / Spot) | + Illum. (panel Illumination) | Int. > (panel Intensity / Spot size) | + (panel Probe) |
+| Alignment knob X − | ◀ (panel Alignment Panel for Maintenance) | ◀ (panel Alignment) | ◀ (panel Adjust) | ◀ (panel Direct Alignments) | ◀ (panel Alignment) |
+| Alignment knob X + | ▶ (panel Alignment Panel for Maintenance) | ▶ (panel Alignment) | ▶ (panel Adjust) | ▶ (panel Direct Alignments) | ▶ (panel Alignment) |
+| Alignment knob Y + | ▲ (panel Alignment Panel for Maintenance) | ▲ (panel Alignment) | ▲ (panel Adjust) | ▲ (panel Direct Alignments) | ▲ (panel Alignment) |
+| Alignment knob Y − | ▼ (panel Alignment Panel for Maintenance) | ▼ (panel Alignment) | ▼ (panel Adjust) | ▼ (panel Direct Alignments) | ▼ (panel Alignment) |
+| Aperture X − | ◀ (panel Aperture) | ◀ (panel Movable aperture) | ◀ (panel Apertures) | ◀ (panel Apertures) | ◀ (panel Apertures) |
+| Aperture X + | ▶ (panel Aperture) | ▶ (panel Movable aperture) | ▶ (panel Apertures) | ▶ (panel Apertures) | ▶ (panel Apertures) |
+| Aperture Y + | ▲ (panel Aperture) | ▲ (panel Movable aperture) | ▲ (panel Apertures) | ▲ (panel Apertures) | ▲ (panel Apertures) |
+| Aperture Y − | ▼ (panel Aperture) | ▼ (panel Movable aperture) | ▼ (panel Apertures) | ▼ (panel Apertures) | ▼ (panel Apertures) |
+| Aperture in / out (selected) | IN / OUT (panel Aperture) | In/Out (panel Movable aperture) | In / Out (panel Apertures) | — | Insert / retract (panel Apertures) |
+| Aperture size down (selected) | ◀ (panel Aperture) | ▼ (panel Movable aperture) | − Size (panel Apertures) | — | − (panel Apertures) |
+| Aperture size up (selected) | ▶ (panel Aperture) | ▲ (panel Movable aperture) | + Size (panel Apertures) | — | + (panel Apertures) |
+| Stage X − | ◀ (panel Stage) | — | — | ◀ (panel Stage2) | ◀ (panel Stage) |
+| Stage X + | ▶ (panel Stage) | — | — | ▶ (panel Stage2) | ▶ (panel Stage) |
+| Stage Y + | ▲ (panel Stage) | — | — | ▲ (panel Stage2) | ▲ (panel Stage) |
+| Stage Y − | ▼ (panel Stage) | — | — | ▼ (panel Stage2) | ▼ (panel Stage) |
+| Stage to centre | ⌂ (panel Stage) | Reset (panel Stage operation) | — | ⌂ (panel Stage2) | ⌂ (panel Stage) |
+| Stage go to X / Y | — | Start (panel Stage operation) | Go (panel Goniometer) | Go (panel Stage2) | Go (panel Stage) |
+| Stage Z down | ◀ (panel Stage) | ▼ (panel Stage operation) | − Z (panel Goniometer) | Z < (panel Stage2) | − (panel Stage) |
+| Stage Z up | ▶ (panel Stage) | ▲ (panel Stage operation) | + Z (panel Goniometer) | Z > (panel Stage2) | + (panel Stage) |
+| Tilt α down | ◀ (panel Stage) | ▼ (panel Stage operation) | − α (panel Goniometer) | α < (panel Stage2) | − (panel Stage) |
+| Tilt α up | ▶ (panel Stage) | ▲ (panel Stage operation) | + α (panel Goniometer) | α > (panel Stage2) | + (panel Stage) |
+| Tilt β down | ◀ (panel Stage) | ▼ (panel Stage operation) | − β (panel Goniometer) | β < (panel Stage2) | − (panel Stage) |
+| Tilt β up | ▶ (panel Stage) | ▲ (panel Stage operation) | + β (panel Goniometer) | β > (panel Stage2) | + (panel Stage) |
+| Tilt α = β = 0 | Stage Neutral (tilt) (panel Stage) | Tilt reset (panel Stage operation) | Zero Tilt (panel Goniometer) | Reset Tilt (panel Stage2) | Zero tilt (panel Stage) |
+| Camera live | Start View (panel Camera View) | Run (panel Camera); RUN (status bar); Run (menu Function) | Live (panel Camera); Live (toolbar) | Search (panel Camera) | View (panel Camera Control) |
+| Acquire image | Acquire (panel Camera View); Save Image… (menu File) | Save (panel Camera); SAVE (status bar); Save file setting… / Save (menu File); Save (menu Function) | Acquire (panel Camera); Grab (toolbar); Save Image (menu File) | Acquire (panel Camera) | Acquire (panel Camera Control); Acquire (snap to the Data Panel) (menu File) |
+| Live FFT | LiveFFT (panel Camera View) | FFT (panel Camera); FFT (menu Function) | FFT (panel Camera) | Live FFT (panel Camera) | Live FFT (panel Camera Control); Live FFT (menu Processing) |
+| Screen up / down | — | Screen / Main (panel Camera); SCRN (status bar); Screen / Main camera (menu Function) | — | — | — |
+| Screen down | DOWN (panel Camera View) | — | Screen Down (panel Camera) | Screen Down (panel Camera) | Screen in (panel Camera Control) |
+| Screen up | UP (panel Camera View) | — | Screen Up (panel Camera) | Screen Lift (panel Camera) | Screen out (panel Camera Control) |
+| Exposure time down | ◀ (panel Camera View) | ▼ (panel Camera) | − Exp. (panel Camera) | Exp. < (panel Camera) | − (panel Camera Control) |
+| Exposure time up | ▶ (panel Camera View) | ▲ (panel Camera) | + Exp. (panel Camera) | Exp. > (panel Camera) | + (panel Camera Control) |
+| Binning down | ◀ (panel Camera View) | ▼ (panel Camera) | − Bin (panel Camera) | Bin < (panel Camera) | − (panel Camera Control) |
+| Binning up | ▶ (panel Camera View) | ▲ (panel Camera) | + Bin (panel Camera) | Bin > (panel Camera) | + (panel Camera Control) |
+| Image correction | Gain / Raw (panel Camera View) | Change (panel Camera) | Correction (panel Camera) | Processing (panel Camera) | Gain / dark ⇄ raw (panel Camera Control) |
+| STEM magnification down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − STEM Mag (panel STEM) | Mag < (panel STEM Imaging) | − (panel Scan Control) |
+| STEM magnification up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + STEM Mag (panel STEM) | Mag > (panel STEM Imaging) | + (panel Scan Control) |
+| STEM camera length down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − CL (panel STEM) | CL < (panel STEM Imaging) | − (panel Scan Control) |
+| STEM camera length up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + CL (panel STEM) | CL > (panel STEM Imaging) | + (panel Scan Control) |
+| Scan rotation − | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Scan Rot (panel STEM) | Rotation < (panel STEM Imaging) | − (panel Scan Control) |
+| Scan rotation + | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Scan Rot (panel STEM) | Rotation > (panel STEM Imaging) | + (panel Scan Control) |
+| Scan: search | SEARCH (panel STEM SCAN); SEARCH (menu STEM) | Fast (panel STEM scan) | Search (panel STEM) | Search (panel STEM Imaging) | Focus (panel Scan Control) |
+| Scan: preview | PREVIEW (panel STEM SCAN); PREVIEW (menu STEM) | Slow (panel STEM scan) | Preview (panel STEM) | Preview (panel STEM Imaging) | Fast (panel Scan Control) |
+| Scan stop (park the beam) | SPOT (park) (panel STEM SCAN); SPOT (park) (menu STEM) | Spot (park) (panel STEM scan) | Spot Mode (panel STEM) | Stop (park beam) (panel STEM Imaging) | Stop (park probe) (panel Scan Control) |
+| STEM acquire (all shown detectors) | PHOTO (panel STEM SCAN); PHOTO (menu STEM) | Capture (panel STEM scan); Capture (STEM) (menu Function) | Grab (panel STEM) | Acquire (panel STEM Imaging) | Record (panel Scan Control) |
+| Main view: scan image | STEM IMAGE (panel STEM SCAN) | Scan image (panel STEM scan) | STEM Image (panel STEM) | Scan (panel STEM Imaging) | Scan (panel Scan Control) |
+| Main view: screen / camera | SCREEN (panel STEM SCAN) | Screen (panel STEM scan) | Screen (panel STEM) | Flu screen (panel STEM Imaging) | Ronchigram (panel Scan Control) |
+| STEM beam blank | BLANK (panel STEM SCAN) | Blank (panel STEM scan) | Blank (panel STEM) | Blank (panel STEM Imaging) | Blank (panel Scan Control) |
+| C2 probe focus down | − (panel STEM SCAN) | − (panel STEM scan) | − (panel STEM) | − (panel STEM Imaging) | − (panel Scan Control) |
+| C2 probe focus up | + (panel STEM SCAN) | + (panel STEM scan) | + (panel STEM) | + (panel STEM Imaging) | + (panel Scan Control) |
+| STEM auto align | AUTO ALIGN (panel STEM SCAN) | Auto align (panel STEM scan) | Auto Align (panel STEM) | STEM auto align (panel STEM Imaging) | Auto align (panel Scan Control) |
+| STEM auto align stop | STOP (panel STEM SCAN) | Stop (panel STEM scan) | Stop (panel STEM) | Stop (panel STEM Imaging) | Stop (panel Scan Control) |
+| Detector gain down | ◀ (panel DETECTOR) | ▼ (panel Signal) | − Contrast (panel STEM Detectors) | Contrast < (panel STEM Detector) | − (panel Scan Channels) |
+| Detector gain up | ▶ (panel DETECTOR) | ▲ (panel Signal) | + Contrast (panel STEM Detectors) | Contrast > (panel STEM Detector) | + (panel Scan Channels) |
+| Detector offset down | ◀ (panel DETECTOR) | ▼ (panel Signal) | − Brightness (panel STEM Detectors) | Brightness < (panel STEM Detector) | − (panel Scan Channels) |
+| Detector offset up | ▶ (panel DETECTOR) | ▲ (panel Signal) | + Brightness (panel STEM Detectors) | Brightness > (panel STEM Detector) | + (panel Scan Channels) |
+| Detector auto contrast / brightness | ACB (panel DETECTOR) | ABCC (panel Signal) | ABC (panel STEM Detectors) | Auto C/B (panel STEM Detector) | Auto C/B (panel Scan Channels) |
+| Display auto contrast | AUTO DISP (panel DETECTOR) | Auto display (panel Signal) | Auto Display (panel STEM Detectors) | Display auto contrast (panel STEM Detector) | Auto display (panel Scan Channels) |
+| DPC rotation − | ◀ (panel DETECTOR) | ▼ (panel Signal) | − DPC Rot (panel STEM Detectors) | DPC rotation < (panel STEM Detector) | − (panel Scan Channels) |
+| DPC rotation + | ▶ (panel DETECTOR) | ▲ (panel Signal) | + DPC Rot (panel STEM Detectors) | DPC rotation > (panel STEM Detector) | + (panel Scan Channels) |
+| EDS detector in / out | IN / OUT (panel EDS) | Insert/Retract (panel EDX) | In / Out (panel EDX) | Insert (panel EDS) | Insert (panel EDS) |
+| EDS live time down | ◀ (panel EDS) | ▼ (panel EDX) | − Live Time (panel EDX) | Live time < (panel EDS) | − (panel EDS) |
+| EDS live time up | ▶ (panel EDS) | ▲ (panel EDX) | + Live Time (panel EDX) | Live time > (panel EDS) | + (panel EDS) |
+| EDS dispersion down | ◀ (panel EDS) | ▼ (panel EDX) | − eV/ch (panel EDX) | Dispersion < (panel EDS) | − (panel EDS) |
+| EDS dispersion up | ▶ (panel EDS) | ▲ (panel EDX) | + eV/ch (panel EDX) | Dispersion > (panel EDS) | + (panel EDS) |
+| EDS acquire spectrum | START (panel EDS) | Start (panel EDX) | Acquire (panel EDX) | Acquire (panel EDS) | Acquire (panel EDS) |
+| EDS save spectrum (.msa) | SAVE (.msa) (panel EDS) | Save .msa (panel EDX) | Save .msa (panel EDX) | Save .msa (panel EDS) | Save .msa (panel EDS) |
+| EDS log scale | LOG (panel EDS) | Log (panel EDX) | Log (panel EDX) | Log scale (panel EDS) | Log (panel EDS) |
+| Select for the X / Y knobs: Beam shift | BRIGHT SHIFT (panel Alignment Panel for Maintenance); DEF Select: BRIGHT SHIFT (menu Maintenance) | BH (Beam horizontal) (panel Alignment); BH (Beam horizontal) (menu Maintenance) | Illumination Shift (panel Adjust); Illumination: Shift (menu Alignment) | Done (panel Direct Alignments); None (panel Direct Alignments) | Beam shift (panel Alignment); Beam shift (menu Instrument) |
+| Select for the X / Y knobs: Condenser stigmator | COND STIG (panel Alignment Panel for Maintenance); COND STIG (menu Maintenance) | Cond. (panel Alignment); CS (Cond. stigma) (menu Maintenance) | Condenser Stigmator (panel Adjust); AIS: Condenser Stigmator (menu Alignment) | Condenser (panel Direct Alignments) | C2 stigmator (panel Alignment); C2 stigmator (menu Instrument) |
+| Select for the X / Y knobs: Objective stigmator | OL STIG (panel Alignment Panel for Maintenance); OL STIG (menu Maintenance) | Obj. (panel Alignment); OS (Obj. stigma) (menu Maintenance) | Objective Stigmator (panel Adjust); AIS: Objective Stigmator (menu Alignment) | Objective (panel Direct Alignments) | C12 (obj. stig) (panel Alignment); C12 (objective stigmator) (menu Instrument) |
+| Select for the X / Y knobs: Diffraction stigmator | IL STIG (panel Alignment Panel for Maintenance); IL STIG (menu Maintenance) | IL (panel Alignment); IS (IL stigma) (menu Maintenance) | Diffraction Stigmator (panel Adjust); AIS: Diffraction Stigmator (menu Alignment) | Diffraction (panel Direct Alignments) | Diff. stigmator (panel Alignment); Diffraction stigmator (menu Instrument) |
+| Select for the X / Y knobs: Gun tilt | GUN (panel Alignment Panel for Maintenance); DEF Select: GUN (menu Maintenance) | GT (Gun tilt) (panel Alignment); GT (Gun tilt) (menu Maintenance) | Gun Tilt (panel Adjust); Gun Alignment: Gun Tilt (menu Alignment) | Gun tilt (panel Direct Alignments) | Gun tilt (panel Alignment); Gun tilt (menu Instrument) |
+| Select for the X / Y knobs: Gun shift | GUN SHIFT (panel Alignment Panel for Maintenance); DEF Select: GUN SHIFT (menu Maintenance) | GS (Gun shift) (panel Alignment); GS (Gun shift) (menu Maintenance) | Gun Shift (panel Adjust); Gun Alignment: Gun Shift (menu Alignment) | Gun shift (panel Direct Alignments) | Gun shift (panel Alignment); Gun shift (menu Instrument) |
+| Select for the X / Y knobs: Condenser lens centre (C2) | CLA (panel Alignment Panel for Maintenance); DEF Select: CLA (menu Maintenance) | Cond. align (panel Alignment); CA (Cond. align) (menu Maintenance) | Condenser Centring (panel Adjust); Illumination: Condenser Centring (menu Alignment) | Condenser lens centering (panel Direct Alignments) | C2 centring (panel Alignment); C2 centring (menu Instrument) |
+| Select for the X / Y knobs: Beam tilt pivot point X | Compensator Tilt X (panel Alignment Panel for Maintenance); Compensator Tilt X (menu Maintenance) | Tilt pivot X (panel Alignment); Tilt pivot X (menu Maintenance) | Pivot Point X (panel Adjust); Illumination: Pivot Point X (menu Alignment) | Beam tilt pp X (panel Direct Alignments) | Pivot point X (panel Alignment); Pivot point X (menu Instrument) |
+| Select for the X / Y knobs: Beam tilt pivot point Y | Compensator Tilt Y (panel Alignment Panel for Maintenance); Compensator Tilt Y (menu Maintenance) | Tilt pivot Y (panel Alignment); Tilt pivot Y (menu Maintenance) | Pivot Point Y (panel Adjust); Illumination: Pivot Point Y (menu Alignment) | Beam tilt pp Y (panel Direct Alignments) | Pivot point Y (panel Alignment); Pivot point Y (menu Instrument) |
+| Select for the X / Y knobs: Rotation centre (beam tilt) | BRIGHT TILT (HT center) (panel Alignment Panel for Maintenance); BRIGHT TILT (HT center) (menu Maintenance) | MDL (Rot. center) (panel Alignment); MDL (Rot. center) (menu Maintenance) | Rotation Centre (panel Adjust); Rotation Centre (menu Alignment) | Rotation center (panel Direct Alignments) | Rotation centre (panel Alignment); Rotation centre (menu Instrument) |
+| Select for the X / Y knobs: Coma-free alignment X | COMA X (panel Alignment Panel for Maintenance); COMA X (menu Maintenance) | Coma free X (panel Alignment); Coma free X (menu Maintenance) | Coma-free X (panel Adjust); Coma-free X (menu Alignment) | Coma-free alignment X (panel Direct Alignments) | C21 (coma) X (panel Alignment); C21 (coma) X (menu Instrument) |
+| Select for the X / Y knobs: Coma-free alignment Y | COMA Y (panel Alignment Panel for Maintenance); COMA Y (menu Maintenance) | Coma free Y (panel Alignment); Coma free Y (menu Maintenance) | Coma-free Y (panel Adjust); Coma-free Y (menu Alignment) | Coma-free alignment Y (panel Direct Alignments) | C21 (coma) Y (panel Alignment); C21 (coma) Y (menu Instrument) |
+| Select for the X / Y knobs: Diffraction alignment (projector) | PLA (panel Alignment Panel for Maintenance); DEF Select: PLA (menu Maintenance) | Proj. align (panel Alignment); Proj. align (menu Maintenance) | Diffraction Shift (panel Adjust); Diffraction Shift (menu Alignment) | Diffraction alignment (panel Direct Alignments) | Projector shift (panel Alignment); Projector shift (menu Instrument) |
+| Wobbler off | OFF (panel Alignment Panel for Maintenance); Wobbler OFF (menu Maintenance) | Off (panel Alignment); Align Wobb: Off (menu Maintenance) | Off (panel Adjust); Wobble: Off (menu Alignment) | Off (panel Direct Alignments); Off (panel Stage2) | Off (panel Alignment); Wobbler: Off (menu Instrument) |
+| Wobbler image | IMAGE WOBB (panel Alignment Panel for Maintenance); IMAGE WOBB (menu Maintenance) | Image (panel Alignment); Align Wobb: Image (menu Maintenance) | Image (panel Adjust); Wobble: Image (menu Alignment) | Image (panel Direct Alignments); Image (panel Stage2) | Image (panel Alignment); Wobbler: Image (menu Instrument) |
+| Wobbler focus | FOCUS (panel Alignment Panel for Maintenance) | Focus (panel Alignment); Align Wobb: Focus (menu Maintenance) | Focus (panel Adjust); Wobble: Focus (menu Alignment) | Focus (panel Direct Alignments); Focus (panel Stage2) | Focus (panel Alignment); Wobbler: Focus (menu Instrument) |
+| Wobbler ht | HT WOBB (panel Alignment Panel for Maintenance); HT WOBB (menu Maintenance) | HV (panel Alignment); Align Wobb: HV (menu Maintenance) | HT (panel Adjust); Wobble: HT (menu Alignment) | HT (panel Direct Alignments); HT (panel Stage2) | HT (panel Alignment); Wobbler: HT (menu Instrument) |
+| Magnification range LM | LOW MAG (panel MAG / CAM L) | Low Mag (panel Magnification) | LM (panel Magnification) | LM (panel Magnification) | LM (panel Magnification) |
+| Magnification range Mi | Mi (panel MAG / CAM L) | Mi (panel Magnification) | Mi (panel Magnification) | Mi (panel Magnification) | Mi (panel Magnification) |
+| Magnification range SA | SA (panel MAG / CAM L) | SA (panel Magnification) | SA (panel Magnification) | SA (panel Magnification) | SA (panel Magnification) |
+| Magnification range Mh | Mh (panel MAG / CAM L) | High Mag (panel Magnification) | Mh (panel Magnification) | Mh (panel Magnification) | Mh (panel Magnification) |
+| Scan search: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Search Store (panel STEM) | Search Frame < (panel STEM Imaging) | − (panel Scan Control) |
+| Scan search: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Search Store (panel STEM) | Search Frame > (panel STEM Imaging) | + (panel Scan Control) |
+| Scan search: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) | ÷2 (panel Scan Control) |
+| Scan search: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) | ×2 (panel Scan Control) |
+| Scan preview: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Preview Store (panel STEM) | Preview Frame < (panel STEM Imaging) | − (panel Scan Control) |
+| Scan preview: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Preview Store (panel STEM) | Preview Frame > (panel STEM Imaging) | + (panel Scan Control) |
+| Scan preview: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) | ÷2 (panel Scan Control) |
+| Scan preview: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) | ×2 (panel Scan Control) |
+| Scan acquire: size down | ◀ (panel STEM SCAN) | ▼ (panel STEM scan) | − Grab Store (panel STEM) | Acquire Frame < (panel STEM Imaging) | − (panel Scan Control) |
+| Scan acquire: size up | ▶ (panel STEM SCAN) | ▲ (panel STEM scan) | + Grab Store (panel STEM) | Acquire Frame > (panel STEM Imaging) | + (panel Scan Control) |
+| Scan acquire: dwell ÷2 | ÷2 (panel STEM SCAN) | ÷2 (panel STEM scan) | ÷2 (panel STEM) | ÷2 (panel STEM Imaging) | ÷2 (panel Scan Control) |
+| Scan acquire: dwell ×2 | ×2 (panel STEM SCAN) | ×2 (panel STEM scan) | ×2 (panel STEM) | ×2 (panel STEM Imaging) | ×2 (panel Scan Control) |
+| Detector HAADF in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Detector BF in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Detector DF2 in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Detector DF4 in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Detector BF-S in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Detector DF-S in / out | IN / OUT (panel DETECTOR) | Insert/Retract (panel Signal) | In / Out (panel STEM Detectors) | Insert (panel STEM Detector) | Insert (panel Scan Channels) |
+| Main image: HAADF | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: BF | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: DF2 | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: DF4 | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: BF-S | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: DF-S | VIEW (panel DETECTOR) | Display (panel Signal) | Show (panel STEM Detectors) | Show (panel STEM Detector) | Show (panel Scan Channels) |
+| Main image: DPC | DPC (panel DETECTOR) | DPC (panel Signal) | DPC (panel STEM Detectors) | DPC (panel STEM Detector) | DPC (panel Scan Channels) |
+| Main image: iDPC | iDPC (panel DETECTOR) | iDPC (panel Signal) | iDPC (panel STEM Detectors) | iDPC (panel STEM Detector) | iDPC (panel Scan Channels) |
+| Main image: dDPC | dDPC (panel DETECTOR) | dDPC (panel Signal) | dDPC (panel STEM Detectors) | dDPC (panel STEM Detector) | dDPC (panel Scan Channels) |
+| DPC segments: DF4 | DF4 (panel DETECTOR) | DF4 (panel Signal) | DF4 (panel STEM Detectors) | DF4 (panel STEM Detector) | DF4 (panel Scan Channels) |
+| DPC segments: DF-S | DF-S (panel DETECTOR) | DF-S (panel Signal) | DF-S (panel STEM Detectors) | DF-S (panel STEM Detector) | DF-S (panel Scan Channels) |
+| DPC segments: BF-S | BF-S (panel DETECTOR) | BF-S (panel Signal) | BF-S (panel STEM Detectors) | BF-S (panel STEM Detector) | BF-S (panel Scan Channels) |
+| Aperture select C2 | CLA (panel Aperture) | Cond. (panel Movable aperture) | C2 (panel Apertures) | Adjust C2 (panel Apertures) | C2 (panel Apertures) |
+| C2 aperture in / out | — | — | — | Out (panel Apertures) | — |
+| C2 aperture size down | — | — | — | < (panel Apertures) | — |
+| C2 aperture size up | — | — | — | > (panel Apertures) | — |
+| Aperture select Objective | OLA (panel Aperture) | Obj. (panel Movable aperture) | Objective (panel Apertures) | Adjust Obj. (panel Apertures) | Objective (panel Apertures) |
+| Objective aperture in / out | — | — | — | Out (panel Apertures) | — |
+| Objective aperture size down | — | — | — | < (panel Apertures) | — |
+| Objective aperture size up | — | — | — | > (panel Apertures) | — |
+| Aperture select SA | SAA (panel Aperture) | SA (panel Movable aperture) | SA (panel Apertures) | Adjust SA (panel Apertures) | SA (panel Apertures) |
+| SA aperture in / out | — | — | — | Out (panel Apertures) | — |
+| SA aperture size down | — | — | — | < (panel Apertures) | — |
+| SA aperture size up | — | — | — | > (panel Apertures) | — |
+| Scripting | Scripting… (menu Tools) | Scripting… (menu Tools) | Scripting… (menu Tools) | Scripting… (menu Tools) | Scripting… (menu Tools) |
+| Ray diagram | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) | Ray diagram… (menu Tools) |
+| Alignment procedure (guided) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) | Alignment procedure (guided)… (menu Tools) |
+| Ground truth | Ground truth… (menu Tools) | Ground truth… (menu Tools) | Ground truth… (menu Tools) | Ground truth… (menu Tools) | Ground truth… (menu Tools) |
+| Twin settings (misalignment, drift, guide cues) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) | Twin settings (misalignment, drift, guide cues)… (menu Tools) |
+| Show panel: Alignment | Alignment Panel for Maintenance (menu View); Alignment… (menu Maintenance) | Alignment (menu View) | Adjust (menu View) | Direct Alignments (menu View) | Alignment (menu View); Alignment… (menu Instrument); Alignment (menu Window) |
+| Show panel: Apertures | Aperture (menu View); Aperture… (menu Maintenance) | Movable aperture… (menu Maintenance); Movable aperture (menu View) | Apertures (menu View); Apertures… (menu Settings) | Apertures (menu View) | Apertures (menu View); Apertures (menu Window) |
+| Show panel: Beam | Specimen / Beam (menu View) | Beam / Column valve (menu View) | Gun / Beam (menu View) | Beam Settings (menu View) | Column (menu View); Column (menu Window) |
+| Show panel: Camera | Camera View (menu View) | Camera (menu View) | Camera (menu View); Camera… (menu Settings) | Camera (menu View) | Camera Control (menu View); Camera Control (menu Window) |
+| Show panel: STEM detectors | DETECTOR (menu View); DETECTOR… (menu STEM) | Signal… (menu Function); Signal (menu View) | STEM Detectors (menu View); STEM Detectors… (menu Settings) | STEM Detector (menu View) | Scan Channels (menu View); Scan Channels (menu Window) |
+| Show panel: EDS | EDS (menu View); EDS… (menu STEM) | EDX… (menu Function); EDX (menu View) | EDX (menu View); EDX… (menu Settings) | EDS (menu View) | EDS (menu View); EDS (menu Window) |
+| Show panel: Focus | OBJ FOCUS (menu View) | Focus (menu View) | Focus (menu View) | Focus (menu View) | Focus (menu View); Focus (menu Window) |
+| Show panel: High tension / Gun | High Voltage Control (menu View) | HV/Filament operation (menu View) | Gun (menu View) | FEG Control (menu View) | Gun (menu View); Gun (menu Window) |
+| Show panel: Illumination | BRIGHTNESS / SPOT SIZE (menu View) | Brightness / Spot (menu View) | Illumination (menu View) | Intensity / Spot size (menu View) | Probe (menu View); Probe (menu Window) |
+| Show panel: Status | Main (menu View) | Information (menu View) | Vac (menu View) | Vacuum (menu View) | Info (menu View); Info (menu Window) |
+| Show panel: Magnification | MAG / CAM L (menu View) | Magnification (menu View) | Magnification (menu View) | Magnification (menu View) | Magnification (menu View); Magnification (menu Window) |
+| Show panel: Mode | Lens Mode (menu View) | Column mode control (menu View) | EM Mode (menu View) | Mode (menu View) | Optics Mode (menu View); Optics Mode (menu Window) |
+| Show panel: STEM scan | STEM SCAN (menu View); STEM SCAN… (menu STEM) | STEM scan… (menu Function); STEM scan (menu View) | STEM (menu View); STEM… (menu Settings) | STEM Imaging (menu View) | Scan Control (menu View); Scan Control (menu Window) |
+| Show panel: Stage | Stage (menu View) | Stage operation (menu View) | Goniometer (menu View); Goniometer… (menu Control) | Stage2 (menu View) | Stage (menu View); Stage (menu Window) |
 
 ## SEM
 

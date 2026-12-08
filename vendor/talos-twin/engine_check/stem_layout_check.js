@@ -18,7 +18,7 @@ const STEM_KEY = k => /^(stemMag|stemCl|stemRot|scan:|stemAcq|view:|stemBlank|st
 
 (async () => {
   const b = await chromium.launch();
-  const layouts = [["jeol", 0, 0], ["hitachi", 0, 0], ["zeiss", 0, 0], ["tfs", 0, 0], ["jeol", 0, 1], ["tfs", 0, 1]];
+  const layouts = [["jeol", 0, 0], ["hitachi", 0, 0], ["zeiss", 0, 0], ["tfs", 0, 0], ["nion", 0, 0], ["jeol", 0, 1], ["tfs", 0, 1]];
   for (let s = 1; s <= 8; s++) layouts.push(["random", s, s % 2]);
   let all = null;
   for (const [skin, seed, float] of layouts) {

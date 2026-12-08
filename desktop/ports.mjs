@@ -22,7 +22,7 @@ export const defaultPorts = Object.freeze({
 // STEM and EDS are offered on both and are not calibrated (2026-12-06, Meng).
 export const temInstruments = ['titan_3217', 'talos_f200x']
 // The layouts of the twin pages (vendor/*/web/uikit.js SKINS).
-export const twinLayouts = { tem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tfs', 'random'], sem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tescan', 'tfs', 'random'] }
+export const twinLayouts = { tem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tfs', 'nion', 'random'], sem: ['twin', 'jeol', 'hitachi', 'zeiss', 'tescan', 'tfs', 'random'] }
 export const viewFields = ['layout', 'float']
 export const portFields = { tem: ['api', 'page', 'workbench', 'mcp'], sem: ['api', 'page', 'workbench', 'mcp'] }
 

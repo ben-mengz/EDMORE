@@ -194,14 +194,13 @@ drift, guide cues)**, together with Simulate drift and New misalignment
 
 | Column stability | Specimen drift (nm/s) | Settling after a stage move (nm/s) | Random walk (nm/√s) | Thermal relaxation after a mag change | Lens hysteresis | HT drift (ppm/√min) | Gun drift (gun-tilt units/√min) |
 |---|---|---|---|---|---|---|---|
-| as started | 0.005 | 0.3 | 0 | none | × 1 | 0 | 0 |
 | perfect (no drift) | 0 | 0 | 0 | none | none | 0 | 0 |
-| slightly off | 0.003 | 0.2 | 0.005 | 3 nm, 120 s | × 0.5 | 0.05 | 0.002 |
+| slightly off (default) | 0.003 | 0.2 | 0.005 | 3 nm, 120 s | × 0.5 | 0.05 | 0.002 |
 | realistic (real Talos) | 0.005 | 0.3 | 0.02 | 10 nm, 180 s | × 1 | 0.15 | 0.005 |
 | poor | 0.01 | 0.5 | 0.05 | 25 nm, 240 s | × 1.8 | 0.4 | 0.015 |
 | very poor | 0.03 | 1 | 0.12 | 60 nm, 300 s | × 3 | 1 | 0.04 |
 
-*As started* is the twin's start-up state, as calibrated on the Talos. *Realistic* is what the real Talos F200X
+The twin starts at *slightly off* (settings file: `startup.column_stability`). *Realistic* is what the real Talos F200X
 showed: minutes of settling after a magnification change. Lens hysteresis × 1 means about 6 nm of objective focus,
 a few nm of C2 beam position and a few per mille of the field for the magnification.
 

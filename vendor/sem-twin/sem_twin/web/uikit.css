@@ -196,3 +196,49 @@ body.lv-dragging canvas, body.lv-dragging img, body.lv-dragging iframe { pointer
 .ux-float.lv-acqwin[hidden] { display: none }
 .ux-float.lv-acqwin > .lv-acq { flex: 1 1 0; border: 0; border-radius: 0; width: auto !important }
 .lv-acqtoggle[aria-pressed="true"] { border-color: var(--accent, #3b82f6) }
+
+/* ---- Nion Swift-like (an open-source Qt application; its look only): light grey workspace, docked utility panels
+   with a thin grey title, inspector sections with a disclosure triangle, label | white field rows, plain rounded
+   buttons, black display panels with a header strip, the Data Panel at the left */
+html.skin-nion { --accent:#2a7ae2 }
+.ux-col.v-nion { background: #e8e8e8; border-left: 1px solid #b5b5b5; padding: 0 }
+.ux-menubar.v-nion { background: #ececec; border-color: #b5b5b5; font: 13px -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif }
+.ux-menubar.v-nion .ux-mtop:hover { background: #2a7ae2; color: #fff }
+.v-nion.ux, .ux-float.v-nion .ux { color: #1d1d1d; font: 12px -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; background: #f4f4f4;
+  border-bottom: 1px solid #c8c8c8; margin: 0; padding: 0 0 6px }
+.ux-float.v-nion { background: #f4f4f4; border-color: #9a9a9a; box-shadow: 0 4px 16px rgba(0,0,0,.35) }
+.ux-float.v-nion .ux-ftitle { background: linear-gradient(#e4e4e4, #d0d0d0); color: #222; font-weight: 600; border-bottom: 1px solid #b5b5b5 }
+.ux-float.v-nion .ux-fclose { background: none; border: 0; color: #555 }
+.ux-float.v-nion .ux > .ttl { display: none }
+.v-nion .ttl { background: linear-gradient(#e2e2e2, #d6d6d6); border-bottom: 1px solid #c2c2c2; color: #222; padding: 3px 8px; font-weight: 600;
+  font-size: 12px; margin: 0 0 5px; cursor: pointer; user-select: none }
+.v-nion .ttl::before { content: "\25BE\00a0\00a0"; color: #666 }
+.v-nion.ux-fold > .ttl::before { content: "\25B8\00a0\00a0" }
+.v-nion.ux-fold > :not(.ttl):not(.ux-flap-any) { display: none !important }
+.v-nion .kv, .v-nion .pair, .v-nion .row, .v-nion .sel { padding: 0 8px }
+.v-nion .row { grid-template-columns: 104px 1fr 26px 26px }
+.v-nion .lab { color: #444 }
+.v-nion .v.fld { display: block; background: #fff; border: 1px solid #b9b9b9; border-radius: 3px; padding: 1px 5px; min-height: 18px; text-align: right;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.v-nion .kv .v.fld { flex: 1; max-width: 200px }
+.v-nion button { padding: 2px 8px; background: linear-gradient(#ffffff, #ececec); border: 1px solid #a8a8a8; border-radius: 4px; color: #1d1d1d }
+.v-nion button:hover { border-color: #7a7a7a }
+.ux-menubar.v-nion .ux-mtop, .ux-menubar.v-nion .ux-mlist button { background: none; border: 0; border-radius: 0; color: #111 }
+.ux-menubar.v-nion .ux-mtop { padding: 0 12px } .ux-menubar.v-nion .ux-mlist button { padding: 4px 22px }
+.ux-menubar.v-nion .ux-mlist button:hover { background: #2a7ae2; color: #fff }
+.v-nion.ux > .v.w, .v-nion.ux .w { display: block; padding: 0 8px; color: #555 }
+.v-nion button.on { background: linear-gradient(#5aa0f2, #2a7ae2); border-color: #1d5fb8; color: #fff }
+.v-nion .row button { padding: 1px 0 }
+.v-nion .row > .pair { grid-column: 2 / -1 }
+.v-nion input { background: #fff; color: #111; border: 1px solid #b9b9b9; border-radius: 3px }
+.v-nion .sel.list button { border-radius: 3px }
+/* the display panel: black, with Swift's thin header strip naming the data item */
+html.skin-nion .screen-frame { background: #000; padding-top: 26px }
+html.skin-nion .screen-frame::before { content: "Live view (Camera)"; position: absolute; top: 0; left: 0; right: 0; height: 21px; box-sizing: border-box;
+  padding: 3px 8px; font: 12px -apple-system, "Segoe UI", Arial, sans-serif; color: #222; background: linear-gradient(#e6e6e6, #d2d2d2);
+  border-bottom: 1px solid #a8a8a8; z-index: 2 }
+/* the Data Panel (image list): Swift's light list with thumbnails */
+html.skin-nion .lv-acq { background: #f4f4f4; border-color: #b5b5b5; border-radius: 0 }
+html.skin-nion .lv-acqhead { color: #222; background: linear-gradient(#e4e4e4, #d0d0d0); border-color: #b5b5b5; text-transform: none; letter-spacing: 0; font-size: 12px }
+html.skin-nion .lv-acqbtns button { color: #333; border-color: #a8a8a8 }
+html.skin-nion .lv-acqbody .gallery .empty { color: #555 }

@@ -1,6 +1,6 @@
 /* UI layouts of the TEM twin page (spec for uikit.js): the same microscope and the same controls, in different looks
    and places. Layouts: twin (the page's own), jeol (JEOL-like), hitachi (Hitachi-like), zeiss (Zeiss-like),
-   tfs (Thermo-like) and random (their panels mixed). ?float=1 adds floating panels (level 2). See uikit.js. */
+   tfs (Thermo-like), nion (Nion Swift-like) and random (their panels mixed). ?float=1 adds floating panels (level 2). See uikit.js. */
 (function () {
   const $ = id => document.getElementById(id);
   const press = id => { const e = $(id); if (e && !e.disabled) e.click(); };
@@ -99,6 +99,8 @@
   const SEL = (items, cls) => `<div class="sel ${cls || ""}">${items.map(([k, l]) => B("al:" + k, l, AL_NAME[k])).join("")}</div>`;
   const WOB = (lab, n) => `<div class="row"><span class="lab">${lab}</span><div class="pair">${["off", "image", "focus", "ht"].map((w, i) => B("wob:" + w, n[i], "Wobbler " + w)).join("")}</div></div>`;
   const CTL = (lab, dn, v, up, what, cls) => `<div class="row"><span class="lab">${lab}</span><div class="ctl">${B(dn, L, what + " down")}${V(v, cls || "box")}${B(up, R, what + " up")}</div></div>`;
+  // Nion Swift-like property row: label, field, − and + (as an inspector row)
+  const NR = (lab, dn, v, up, what) => `<div class="row"><span class="lab">${lab}</span>${V(v, "fld")}${B(dn, "&minus;", what + " down")}${B(up, "+", what + " up")}</div>`;
 
   // STEM (the page's STEM tab): scan, scanning detectors and EDS, on three more panels in every look. They press the
   // page's own STEM controls. Shown only when the instrument offers STEM (and EDS), as the page's STEM tab.
@@ -134,8 +136,9 @@
     hitachi: (lab, dn, v, up, what) => `<div class="row"><span class="lab">${lab}</span>${V(v, "fld")}${B(up, U, what + " up")}${B(dn, D, what + " down")}</div>`,
     zeiss: (lab, dn, v, up, what) => `<div class="kv"><span>${lab} =</span>${V(v)}</div><div class="pair">${B(dn, "&minus; " + lab, what + " down")}${B(up, "+ " + lab, what + " up")}</div>`,
     tfs: (lab, dn, v, up, what) => `<div class="kv"><span>${lab}</span>${V(v)}</div><div class="pair">${B(dn, lab + " &lt;", what + " down")}${B(up, lab + " &gt;", what + " up")}</div>`,
+    nion: (lab, dn, v, up, what) => NR(lab, dn, v, up, what),
   };
-  const LOOKBTNS = (look, lab, btns) => look === "jeol" || look === "hitachi"
+  const LOOKBTNS = (look, lab, btns) => look === "jeol" || look === "hitachi" || look === "nion"
     ? `<div class="row"><span class="lab">${lab}</span><div class="pair">${btns}</div></div>`
     : `${lab ? `<div class="kv"><span>${lab}</span></div>` : ""}<div class="pair">${btns}</div>`;
   const LOOKTTL = (look, g, t) => look === "tfs" ? T(g, t) : `<div class="ttl">${t}</div>`;
@@ -158,6 +161,11 @@
           size: "Frame", dwell: "Dwell", inout: "Insert", show: "Show", gain: "Contrast", off2: "Brightness", acb: "Auto C/B", autoc: "Display auto contrast",
           dpc: "DPC segments", dpcRot: "DPC rotation", edsIn: "Insert", live: "Live time", disp: "Dispersion", edsAcq: "Acquire", save: "Save .msa", log: "Log scale"},
   };
+  // Nion Swift-like: Swift's Scan Control panel (profiles Focus / Fast, Record, Stop) and its scan channels
+  STEM_WORDS.nion = {scan: "Scan Control", det: "Scan Channels", eds: "EDS", mag: "Mag", cl: "Camera length", rot: "Rotation (deg)", search: "Focus", preview: "Fast",
+    off: "Stop (park probe)", acq: "Record", view: ["Scan", "Ronchigram"], blank: "Blank", probe: "C2 (probe focus)", align: "Auto align", stop: "Stop",
+    size: "Size", dwell: "Time (µs)", inout: "Insert", show: "Show", gain: "Gain", off2: "Offset", acb: "Auto C/B", autoc: "Auto display",
+    dpc: "DPC segments", dpcRot: "DPC rotation", edsIn: "Insert", live: "Live time", disp: "eV/ch", edsAcq: "Acquire", save: "Save .msa", log: "Log"};
   const stemPanels = look => {
     const w = STEM_WORDS[look], row = LOOKROW[look], btns = (lab, b) => LOOKBTNS(look, lab, b), K = {search: w.search, preview: w.preview, acquire: w.acq};
     return {
@@ -237,6 +245,21 @@
       stage: () => `<div>${T("stage", "Stage2")}<div class="kv"><span>Position</span>${V("stage")}</div>${GO}${PAD}<div class="kv"><span>Z</span>${V("z")}</div><div class="pair">${B("zDn", "Z &lt;", "Stage Z down")}${B("zUp", "Z &gt;", "Stage Z up")}</div><div class="kv"><span>&alpha; tilt</span>${V("ta")}</div><div class="pair">${B("taDn", "&alpha; &lt;", "Tilt alpha down")}${B("taUp", "&alpha; &gt;", "Tilt alpha up")}</div><div class="kv"><span>&beta; tilt</span>${V("tb")}</div><div class="pair">${B("tbDn", "&beta; &lt;", "Tilt beta down")}${B("tbUp", "&beta; &gt;", "Tilt beta up")}${B("tilt0", "Reset Tilt", "Tilt alpha and beta to zero")}</div>${WOB("Wobbler", ["Off", "Image", "Focus", "HT"])}</div>`,
       camera: () => `<div>${T("camera", "Camera")}<div class="pair">${B("live", "Search")}${B("acq", "Acquire")}${B("fft", "Live FFT", "Live FFT")}</div><div class="kv"><span>Exposure time</span>${V("exp")}</div><div class="pair">${B("expDn", "Exp. &lt;", "Exposure time down")}${B("expUp", "Exp. &gt;", "Exposure time up")}</div><div class="kv"><span>Binning</span>${V("bin")}</div><div class="pair">${B("binDn", "Bin &lt;", "Binning down")}${B("binUp", "Bin &gt;", "Binning up")}</div><div class="kv"><span>Processing</span>${V("corr")}</div><div class="pair">${B("corr", "Processing", "Image correction")}${B("scrOut", "Screen Lift", "Screen up")}${B("scrIn", "Screen Down", "Screen down")}</div></div>`,
     },
+    // Nion Swift-like: Swift's inspector sections (a disclosure title, label | field | − +), camera / scan control
+    // panels as Swift's instrumentation; lens names after Nion's aberration notation (C10 defocus, C12 stigmator, C21 coma)
+    nion: {
+      info: () => `<div><div class="ttl">Info</div><div class="kv"><span>High tension</span>${V("ht")}</div><div class="kv"><span>Vacuum</span>${V("vac")}</div><div class="kv"><span>Mode</span>${V("mode")}</div></div>`,
+      gun: () => `<div><div class="ttl">Gun</div>${NR("HT", "htDn", "ht", "htUp", "High tension")}${NR("Gun setting", "fegDn", "feg", "fegUp", "Gun setting (FEG register)")}<div class="pair">${B("fegRecall", "Apply setting", "Apply the gun setting (FEG register)")}</div></div>`,
+      beam: () => `<div><div class="ttl">Column</div><div class="pair">${B("holder", "Sample in", "Insert or remove the specimen holder")}${B("dialog:spec", "Sample…", "Specimen exchange")}</div><div class="pair">${B("beam", "Beam on", "Beam on")}${B("valve", "Column valve", "Column valve")}</div></div>`,
+      mode: () => `<div><div class="ttl">Optics Mode</div><div class="pair">${B("img", "Image")}${B("diff", "Diffraction")}</div><div class="pair">${B("tem", "TEM")}${B("stem", "STEM")}</div><div class="pair">${B("norm", "Degauss lenses", "Normalize the lenses")}${B("bstop", "Beam stop", "Beam stop")}</div></div>`,
+      mag: () => `<div><div class="ttl">Magnification</div>${NR("Mag", "magDn", "mag", "magUp", "Magnification")}<div class="pair">${B("rng:LM", "LM", "Magnification range LM")}${B("rng:Mi", "Mi", "Magnification range Mi")}${B("rng:SA", "SA", "Magnification range SA")}${B("rng:Mh", "Mh", "Magnification range Mh")}</div><div data-diff>${NR("Camera length", "clDn", "cl", "clUp", "Camera length")}</div></div>`,
+      focus: () => `<div><div class="ttl">Focus</div>${NR("C10 (defocus)", "fDn", "focus", "fUp", "Defocus")}<div class="pair">${B("fStd", "Eucentric", "Standard focus")}${B("fine", "Fine", "Fine steps")}${B("coarse", "Coarse", "Coarse steps")}</div></div>`,
+      illum: () => `<div><div class="ttl">Probe</div>${NR("Spot", "spotDn", "spot", "spotUp", "Spot size")}${NR("C2 (beam size)", "brDn", "bright", "brUp", "Beam size")}</div>`,
+      align: () => `<div><div class="ttl">Alignment</div>${SEL([["bs", "Beam shift"], ["gun", "Gun tilt"], ["gshift", "Gun shift"], ["calign", "C2 centring"], ["ppx", "Pivot point X"], ["ppy", "Pivot point Y"], ["btilt", "Rotation centre"], ["cfx", "C21 (coma) X"], ["cfy", "C21 (coma) Y"], ["proj", "Projector shift"], ["c2stig", "C2 stigmator"], ["objstig", "C12 (obj. stig)"], ["dstig", "Diff. stigmator"]], "list")}<div class="kv"><span>${V("alName")}</span>${V("al", "fld")}</div>${XY("al", "Alignment")}${WOB("Wobbler", ["Off", "Image", "Focus", "HT"])}</div>`,
+      ap: () => `<div><div class="ttl">Apertures</div><div class="pair">${B("apSel:c2", "C2", "Condenser aperture")}${B("apSel:obj", "Objective", "Objective aperture")}${B("apSel:sa", "SA", "Selected area aperture")}</div>${NR("Size", "apSzDn", "apSize", "apSzUp", "Aperture size")}<div class="kv"><span>Position</span>${V("apv", "fld")}</div><div class="pair">${B("apIn", "Insert / retract", "Insert or retract the aperture")}</div>${XY("ap", "Aperture")}</div>`,
+      stage: () => `<div><div class="ttl">Stage</div><div class="kv"><span>Position</span>${V("stage", "fld")}</div>${GO}${PAD}${NR("Z", "zDn", "z", "zUp", "Stage Z")}${NR("α tilt", "taDn", "ta", "taUp", "Tilt alpha")}${NR("β tilt", "tbDn", "tb", "tbUp", "Tilt beta")}<div class="pair">${B("tilt0", "Zero tilt", "Tilt alpha and beta to zero")}</div></div>`,
+      camera: () => `<div><div class="ttl">Camera Control</div><div class="pair">${B("live", "View", "Live")}${B("acq", "Acquire")}${B("fft", "Live FFT", "Live FFT")}</div>${NR("Exposure", "expDn", "exp", "expUp", "Exposure time")}${NR("Binning", "binDn", "bin", "binUp", "Binning")}<div class="kv"><span>Processing</span>${V("corr", "fld")}</div><div class="pair">${B("corr", "Gain / dark ⇄ raw", "Image correction")}</div><div class="pair">${B("scrIn", "Screen in", "Screen down")}${B("scrOut", "Screen out", "Screen up")}</div></div>`,
+    },
   };
   for (const look of Object.keys(PANELS)) Object.assign(PANELS[look], stemPanels(look));
   // Thermo-like: the TEM UI's worksets (tabs over the control panels; the pop-up panel opens any other one)
@@ -260,6 +283,10 @@
   //    tab sheets Gun, TEM, Adjust, Vac; NavBoxes are "set to panel X Y knobs".
   //  Thermo Fisher TEM UI: no classic menu bar; worksets (tabs) over control panels, a pop-up panel for any other
   //    control panel, flap-outs (Stage2: Reset Holder, Wobbler), Direct Alignments, FEG Registers.
+  //  Nion Swift (open source, GPL-3.0; only its look is followed here, no code or assets): Data Panel at the left,
+  //    display panels in the middle, utility panels docked at the right and listed in the Window menu; inspector-like
+  //    sections (disclosure title, label | field rows); Camera Control and Scan Control panels of its instrumentation
+  //    (View / Acquire, scan profiles, Record); the lenses in Nion's aberration notation (C10, C12, C21).
   // Every look keeps one common entry, a View menu listing its panels by the maker's names, so that an agent always
   // finds the panels (floating ones too); the maker's own menus come beside it.
   const TITLES = {
@@ -274,6 +301,8 @@
     tfs: {info: "Vacuum", gun: "FEG Control", beam: "Beam Settings", mode: "Mode", mag: "Magnification", focus: "Focus",
           illum: "Intensity / Spot size", align: "Direct Alignments", ap: "Apertures", stage: "Stage2", camera: "Camera",
           scan: "STEM Imaging", det: "STEM Detector", eds: "EDS"},
+    nion: {info: "Info", gun: "Gun", beam: "Column", mode: "Optics Mode", mag: "Magnification", focus: "Focus", illum: "Probe",
+           align: "Alignment", ap: "Apertures", stage: "Stage", camera: "Camera Control", scan: "Scan Control", det: "Scan Channels", eds: "EDS"},
   };
   const OA = k => "open:align+al:" + k, OW = w => "open:align+wob:" + w;
   const views = (look, fmt) => ["info", "gun", "beam", "mode", "mag", "focus", "illum", "align", "ap", "stage", "camera", "scan", "det", "eds"].map(g => [fmt(TITLES[look][g]), "open:" + g]);
@@ -321,8 +350,20 @@
     ],
     // Thermo-like: no maker menus (worksets, the pop-up panel and flap-outs); only the common View menu
     tfs: () => [["View", views("tfs", t => t)]],
+    // Nion Swift-like: File, Processing, View, an instrument menu, and Window listing the panels (Swift lists its panels there)
+    nion: () => [
+      ["File", [["Specimen Exchange…", "dialog:spec"], ["Acquire (snap to the Data Panel)", "acq"]]],
+      ["Processing", [["Live FFT", "fft"]]],
+      ["View", views("nion", t => t)],
+      ["Instrument", [["Alignment…", "open:align"], "-", ["Beam shift", OA("bs")], ["Gun tilt", OA("gun")], ["Gun shift", OA("gshift")], ["C2 centring", OA("calign")],
+                      ["Pivot point X", OA("ppx")], ["Pivot point Y", OA("ppy")], ["Rotation centre", OA("btilt")], ["C21 (coma) X", OA("cfx")], ["C21 (coma) Y", OA("cfy")],
+                      ["Projector shift", OA("proj")], "-", ["C2 stigmator", OA("c2stig")], ["C12 (objective stigmator)", OA("objstig")], ["Diffraction stigmator", OA("dstig")], "-",
+                      ["Wobbler: Image", OW("image")], ["Wobbler: Focus", OW("focus")], ["Wobbler: HT", OW("ht")], ["Wobbler: Off", OW("off")], "-",
+                      ["Degauss lenses", "norm"], ["TEM", "tem"], ["STEM", "stem"]]],
+      ["Window", ["align", "ap", "camera", "beam", "eds", "focus", "gun", "info", "mag", "mode", "illum", "det", "scan", "stage"].map(g => [TITLES.nion[g], "open:" + g]).sort((a, b) => a[0].localeCompare(b[0]))],
+    ],
   };
-  const LOOK_NAMES = {jeol: "JEOL-like", hitachi: "Hitachi-like", zeiss: "Zeiss-like", tfs: "Thermo-like"};
+  const LOOK_NAMES = {jeol: "JEOL-like", hitachi: "Hitachi-like", zeiss: "Zeiss-like", tfs: "Thermo-like", nion: "Nion Swift-like"};
   const GROUP_IDS = ["info", "gun", "beam", "mode", "mag", "focus", "illum", "align", "ap", "stage", "camera", "scan", "det", "eds"];
 
   { const st = document.createElement("style");
@@ -344,7 +385,9 @@
     panels: PANELS,
     plans: {jeol: {side: "left"}, hitachi: {side: "left", bar: true},
             zeiss: {side: "right", order: ["mag", "focus", "illum", "align", "ap", "mode", "beam", "gun", "camera", "stage", "scan", "det", "eds", "info"], bar: true},
-            tfs: {side: "left", order: ["info", "gun", "beam", "illum", "mag", "focus", "align", "ap", "stage", "mode", "camera", "scan", "det", "eds"]}},
+            tfs: {side: "left", order: ["info", "gun", "beam", "illum", "mag", "focus", "align", "ap", "stage", "mode", "camera", "scan", "det", "eds"]},
+            // Swift's workspace: Data Panel at the left, display panels in the middle, the control panels at the right
+            nion: {side: "right", order: ["camera", "scan", "det", "eds", "info", "mode", "mag", "focus", "illum", "align", "stage", "ap", "gun", "beam"]}},
     // Thermo-like: the workset tabs choose which panels the column shows (as the worksets of the operator software)
     colHead: {tfs: () => `<div class="ux-worksets" role="tablist" aria-label="Worksets">${Object.keys(WORKSETS).map((w, i) => `<span role="tab" tabindex="0" data-ws="${w}" aria-selected="${i === 0}">${w}</span>`).join("")}</div>`},
     bars: {
@@ -514,6 +557,11 @@
     if (dx || dy) drag.f(dx * 0.35, -dy * 0.35);
   });
   ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => { drag = null; }));
+  // Nion Swift-like: a click on a section title folds the section (as the inspector's disclosure triangles)
+  document.addEventListener("click", e => {
+    const t = e.target.closest && e.target.closest(".v-nion.ux > .ttl, .ux-float .v-nion.ux > .ttl");
+    if (t && !e.target.closest("button")) t.parentElement.classList.toggle("ux-fold");
+  });
   // the stage map: a click moves the stage there (the map spans ±20 µm)
   document.addEventListener("click", e => {
     const mp = e.target.closest && e.target.closest("[data-map]");

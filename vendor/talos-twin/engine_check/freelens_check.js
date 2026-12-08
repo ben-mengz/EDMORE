@@ -3,7 +3,7 @@
 //   python -m tem_twin3 --engine python --no-browser --port 7544 --link-port 8790 --workbench-port 8791
 //   node engine_check/freelens_check.js http://127.0.0.1:8791/twin?link=8790 7544 <python with the AutoScript client>
 //
-// Opens one page per layout (twin, jeol, hitachi, zeiss, tfs, random; docked and floating), switches free lens control
+// Opens one page per layout (twin, jeol, hitachi, zeiss, tfs, nion, random; docked and floating), switches free lens control
 // on through AutoScript (twin.column) and checks on every page: the banner names level and seed and lists the lens
 // excitations the user set; the controls are locked (a TWIN_UI change does not reach the engine, AutoScript setters are
 // refused); each BM-Ceta acquisition reaches the live view, cropped to the spot; the page never receives the hidden column's parameters;
@@ -48,7 +48,7 @@ const as = (what, arg = "") => JSON.parse(execFileSync(py, ["-c", AS, port, what
   const b = await chromium.launch();
   const errors = [], seen = [];
   const layouts = [];
-  for (const skin of ["twin", "jeol", "hitachi", "zeiss", "tfs", "random"]) for (const float of [0, 1]) layouts.push({ skin, float });
+  for (const skin of ["twin", "jeol", "hitachi", "zeiss", "tfs", "nion", "random"]) for (const float of [0, 1]) layouts.push({ skin, float });
   const pages = [];
   for (const L of layouts) {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
