@@ -139,7 +139,8 @@ that file to model another ZEISS FE-SEM.
   sensitive and high kV sees buried material (Boughorbel et al., Microsc. Microanal. 18 S2, 2012), while the
   probe is larger at low kV. ET shadowing from the detector direction, and the four-segment aBSD (azimuths 45, 135,
   225, 315°, 62° elevation) with directional contrast and shadowing for shape-from-shading.
-- **Detectors**:
+- **Detectors** (also `aBSD`: the annular 4-segment backscatter detector, segment by `DP_ABSD_SEGMENT`, with hidden
+  segment gains):
   - InLens: SE1, edge and tilt contrast.
   - SE2: Everhart–Thornley, shadowing, SE2 haze over the Kanaya–Okayama range.
   - ESB: Z contrast, low signal.

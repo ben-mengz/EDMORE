@@ -91,3 +91,11 @@ Hackathon change (2026-12-04): emtwin column model.
   Böngeler & Desai (1987) and Paluszyński & Słówko (2005). Approach as in ARTIMAGEN (Cizmar et al. 2008, 2013) and
   the virtual rough samples of Villarrubia, Tondare & Vladár (SPIE 9778, 2016). Truth surfaces for scoring:
   `scene3d.truth_points`, mesh I/O `save_ply` / `load_mesh`.
+- Annular 4-segment BSD (`DP_DETECTOR_TYPE` aBSD; segment by `DP_ABSD_SEGMENT` A, B, C, D or A+B+C+D, a twin name not
+  confirmed on SmartSEM) with hidden segment gains and offsets (`TwinTruth`: bsd_gain, bsd_offset), from the 3-D
+  signal model; every frame is now blurred per pixel at its own defocus (also on the height-field stubs).
+- For the MLM3 challenges, where the twin is option A of one SmartSEM command set (the harness is option B):
+  `TwinLastTruth(fields)` (truth of the last grabbed frame with its per-pixel maps: material, height_nm, wd_true_m,
+  clean electrons, world_nm, normal), `TwinProbe(defocus_m)` (probe d50 now, with the hidden astigmatism),
+  `TwinSet("stage_error", bool)` (the calibrated stage error of moves, on by default), `stage_err_m` in `TwinTruth`.
+
