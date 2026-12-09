@@ -293,9 +293,10 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
 
     <!-- SPECIMEN -->
     <div class="sec ctl tabpanel" id="tab-spec" hidden>
-      <div class="cell wide"><label>Holder: three 12.7 mm stubs <span class="val" id="stubVal"></span></label>
-        <div class="row"><button class="btn" data-stub="45">Calibration grid · x 45 mm</button><button class="btn primary" data-stub="65">Tin balls on carbon · x 65 mm</button><button class="btn" data-stub="85">Au particles on carbon · x 85 mm</button></div>
-        <p class="note">Every point of a specimen is a function of its position, so a place looks the same whenever you return, at any magnification. Calibration grid: Si with 10 µm raised squares, a 500 nm Au dot array and a cross every 100 µm. Tin balls: 7 nm–8 µm, the classic resolution standard. Au: 5–60 nm particles in clusters.</p></div>
+      <div class="cell wide"><label>Holder: eight 12.7 mm stubs in two rows, pivot at the stub surface centre <span class="val" id="stubVal"></span></label>
+        <div class="row"><button class="btn" data-stub="45" data-y="65" data-i="1">Calibration grid · 45/65</button><button class="btn primary" data-stub="65" data-y="65" data-i="2">Tin balls on carbon · 65/65</button><button class="btn" data-stub="85" data-y="65" data-i="3">Au particles on carbon · 85/65</button><button class="btn" data-stub="105" data-y="65" data-i="4">Silk paper · 105/65</button></div>
+        <div class="row"><button class="btn" data-stub="45" data-y="45" data-i="5">SiO2 spheres (3-D) · 45/45</button><button class="btn" data-stub="65" data-y="45" data-i="6">MgO cubes (3-D) · 65/45</button><button class="btn" data-stub="85" data-y="45" data-i="7">Al2O3 fracture (3-D) · 85/45</button><button class="btn" data-stub="105" data-y="45" data-i="8">Pollen-like particles (3-D) · 105/45</button></div>
+        <p class="note">Every point of a specimen is a function of its position, so a place looks the same whenever you return, at any magnification. Calibration grid: Si with 10 µm raised squares, a 500 nm Au dot array and a cross every 100 µm. Tin balls: 7 nm–8 µm, the classic resolution standard. Au: 5–60 nm particles in clusters. Silk paper: a 3-D filament network. The second row holds fully 3-D specimens for tilt series: silica spheres (some with Au cores), MgO/Cu2O cubes 1–8 µm, an alumina fracture surface with ZrO2 grains, and polystyrene spheres covered with silica bumps. Tilt pivots about the centre of the stub surface, so off-centre points move and change working distance.</p></div>
       <div class="cell"><label>Specimen variant</label>
         <div class="row"><input type="number" id="seed" min="1" step="1" value="1"><button class="btn" id="seedSet">Use</button></div>
         <p class="note">Another random arrangement of the same specimens.</p></div>
@@ -617,7 +618,7 @@ $("go").onclick = () => moveStage(+$("sx").value, +$("sy").value, +$("sz").value
 $("stop").onclick = () => exec("CMD_STAGE_ABORT");
 document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm + +b.dataset.z, p.t, p.r); });
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm, +b.dataset.t, p.r); });
-document.querySelectorAll("[data-stub]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(+b.dataset.stub, 65, p.z_mm, p.t, p.r); });
+document.querySelectorAll("[data-stub]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(+b.dataset.stub, +(b.dataset.y || 65), p.z_mm, p.t, p.r); });
 $("seedSet").onclick = () => api("TwinSet", "specimen_seed", +$("seed").value);
 document.querySelectorAll("[data-wob]").forEach(b => b.onclick = () => api("TwinSet", "wobble", b.dataset.wob));
 // Focus wobbler (real microscope: SmartSEM's own, DP_WOBBLE) and the scan box that goes with it

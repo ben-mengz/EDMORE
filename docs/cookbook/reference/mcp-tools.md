@@ -122,7 +122,8 @@ collection angles, dwell, probe current, counts). With dpc=true: DF4 segments ->
 ### tem_twin · eds_spectrum
 
 Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
-the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time.
+the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time, and a
+plot of the spectrum.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -725,4 +726,4 @@ Twin only: move to the centre of a specimen stub on the holder.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
-| `stub` | `"calibration_grid"` \| `"tin_balls"` \| `"gold_on_carbon"` \| `"paper"` | required |  |
+| `stub` | `"calibration_grid"` \| `"tin_balls"` \| `"gold_on_carbon"` \| `"paper"` \| `"spheres"` \| `"cubes"` \| `"fracture"` \| `"pollen"` | required |  |

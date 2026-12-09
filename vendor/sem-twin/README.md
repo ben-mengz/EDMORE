@@ -117,11 +117,28 @@ that file to model another ZEISS FE-SEM.
     wobbler shows.
   - Stigmator centring (`AP_STIG_ALIGN_X/Y`, a name not confirmed on SmartSEM). The image moves when the
     stigmator changes, which the stigmator wobbler shows.
-- **Specimens** on a four-stub holder (calibration grid, tin balls, gold on carbon, silk paper), each a deterministic function of position, so you can revisit any spot at
-  any magnification:
-  - x = 45 mm: Si calibration grid (10 µm squares, 500 nm Au dots, 100 µm crosses)
-  - x = 65 mm: tin balls on carbon, 7 nm–8 µm
-  - x = 85 mm: Au nanoparticles on carbon
+- **Specimens** on an eight-stub holder in two rows (12.7 mm stubs), each a deterministic function of position, so you
+  can revisit any spot at any magnification. Coordinates are stage x/y in mm:
+  - 45/65: Si calibration grid (10 µm squares, 500 nm Au dots, 100 µm crosses)
+  - 65/65: tin balls on carbon, 7 nm–8 µm
+  - 85/65: Au nanoparticles on carbon
+  - 105/65: handmade silk paper (`paper.py`)
+  - 45/45: SiO2 spheres, 120–300 nm, in hexagonal domains with a partial second layer; 15 % have an Au core
+  - 65/45: MgO cubes 1–8 µm, lognormal sizes, corner-truncated, some Cu2O
+  - 85/45: fracture surface of polycrystalline Al2O3 (Voronoi grains 1–4 µm, intergranular facets, cleaved and
+    pulled-out grains, buried ZrO2 inclusions and ZrO2 grains on the facets)
+  - 105/45: "pollen": polystyrene spheres 0.5–0.9 µm covered with SiO2 bumps and 4 nm AuPd
+- **Fully 3-D specimens and stage tilt** (`scene3d.py`). The four second-row stubs are 3-D scenes, and any stub is
+  rendered through the same path when the stage is tilted or rotated. The beam is cast through the scene (spheres
+  and polyhedra are rasterised with a z-buffer, the fracture is walked cell by cell), so tilted views show sides,
+  occlusion and the larger depth range. The tilt and rotation axes pivot about the centre of the stub surface, so
+  a point off the centre moves sideways and changes working distance when the stage tilts. Every surface carries
+  a fine texture, which blurs with defocus like the rest of the image (per-pixel defocus from the local depth).
+  Signals: SE1 by the secant law, BSE by Reuter's η(Z) and Arnal's tilt law, weighted over an information depth of
+  0.15 × the Kanaya–Okayama range per layer (coating, body, buried core or inclusion). Low kV is therefore surface
+  sensitive and high kV sees buried material (Boughorbel et al., Microsc. Microanal. 18 S2, 2012), while the
+  probe is larger at low kV. ET shadowing from the detector direction, and the four-segment aBSD (azimuths 45, 135,
+  225, 315°, 62° elevation) with directional contrast and shadowing for shape-from-shading.
 - **Detectors**:
   - InLens: SE1, edge and tilt contrast.
   - SE2: Everhart–Thornley, shadowing, SE2 haze over the Kanaya–Okayama range.
@@ -161,7 +178,7 @@ that file to model another ZEISS FE-SEM.
 - **Detectors**: signal A, brightness and contrast, auto brightness/contrast.
 - **Scan**: magnification, scan speed, store resolution, freeze, beam shift, scan rotation.
 - **Stage**: X/Y pad, go to, Z, tilt.
-- **Specimen**: the four stubs and the specimen variant.
+- **Specimen**: the eight stubs and the specimen variant.
 - **Ray diagram**: see below.
 - **Auto functions**: the SmartSEM auto commands.
 - **Ground truth**: the hidden misalignments.

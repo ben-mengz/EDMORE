@@ -289,14 +289,16 @@ from sem_twin.workbench import function, Param
 
 
 @function("Sample", "{title}", twin_only=True,
-          stub=Param("tin_balls", choices=["calibration_grid", "tin_balls", "gold_on_carbon", "paper"]),
+          stub=Param("tin_balls", choices=["calibration_grid", "tin_balls", "gold_on_carbon", "paper",
+                                           "spheres", "cubes", "fracture", "pollen"]),
           seed=Param(1, 1, 1000, help="specimen variant"))
 def {slug}(ctx, stub="tin_balls", seed=1):
     """Choose a stub and a specimen variant."""
     ctx.twin("specimen_seed", seed)
-    x = {{"calibration_grid": 45e-3, "tin_balls": 65e-3, "gold_on_carbon": 85e-3, "paper": 105e-3}}[stub]
+    from sem_twin.specimen import STUBS
+    x, y = {{n: (sx * 1e-3, sy * 1e-3) for n, sx, sy, _r in STUBS}}[stub]
     _, _, _, z, t, r, m = ctx.m.GetStagePosition()
-    ctx.move_stage(x, 65e-3, z, t, r, m)
+    ctx.move_stage(x, y, z, t, r, m)
     return {{"stub": stub, "seed": seed}}
 ''',
 }
