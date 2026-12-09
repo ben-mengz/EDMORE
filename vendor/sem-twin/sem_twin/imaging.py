@@ -21,7 +21,8 @@ from . import specimen as spec
 from . import scene3d
 
 E = 1.602176634e-19
-DET_EFF = {"InLens": 0.5, "SE2": 0.3, "ESB": 0.05, "AsB": 0.2, "STEM": 0.5}
+DET_EFF = {"InLens": 0.5, "SE2": 0.3, "ESB": 0.05, "AsB": 0.2, "STEM": 0.5, "aBSD": 0.06}
+ABSD_SEGMENTS = ("A", "B", "C", "D")                 # annular 4-segment BSD below the pole piece: azimuth 45, 135, 225, 315 deg
 
 
 def reuter_eta(z):
@@ -154,7 +155,8 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
         truth.update(beam=False)
         return _to8(img, st), truth
     kv = st.volts / 1e3
-    use3d = _use_scene3d(st)
+    use3d = _use_scene3d(st) or st.detector == "aBSD"    # the aBSD segments come from the 3-D signal model
+    extra = {}
     if use3d:
         # 3-D specimens, or any specimen under stage tilt / rotation: cast the beam through the scene, with the
         # holder pivoting about the centre of the stub surface (scene3d.py)
@@ -162,7 +164,12 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
         h = gb.w
         mat = np.where((gb.coat > 0) & (gb.coat_t > 1.0), gb.coat, gb.body).astype(np.int8)
         sig = scene3d.signals(gb, kv, p_nm, A)
-        raw = np.asarray(sig.get(st.detector, sig["InLens"]), np.float32)
+        if st.detector == "aBSD":
+            raw = absd_signal(sig["BSD"], st)
+        else:
+            raw = np.asarray(sig.get(st.detector, sig["InLens"]), np.float32)
+        if gb.kind is not None and (gb.kind > 0).any():
+            extra = {"_world_nm": gb.p.astype(np.float32), "_normal": gb.n.astype(np.float32)}
         present = mat > 0
         rng_nm = float(np.median(scene3d.ko_range_nm(gb.body[present].astype(np.int64), kv))) if present.any() else 0.0
         wd_true = st.profile_z_top - st.stage["z"] - h * 1e-9
@@ -178,7 +185,7 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
     su, sv, ang, sx, sy = column.psf(st, defocus_c)
     if sx or sy:                                         # misaligned aperture: image moves with focus
         raw = _shift(raw, sx / pixel_m, -sy / pixel_m)
-    if use3d and height >= 8:
+    if height >= 8:                                       # every pixel blurred at its own defocus
         raw = _depth_blur(raw, wd_true, wd_set, st, column, pixel_m)
     elif abs(st.stage["t"]) > 0.5 and height >= 24:       # tilted: focus changes from top to bottom
         bands = 6
@@ -201,7 +208,8 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
     if k:                                              # calibrated: mean detected electrons = k x incident electrons
         present = raw[raw > 0]
         ne = st.current * st.dwell / E * float(k) / max(float(present.mean()) if present.size else 1.0, 1e-6)
-    ref = reference_level(st.detector, kv)
+    ref = reference_level("AsB" if st.detector == "aBSD" else st.detector, kv)
+    clean = np.clip(raw, 0, None) * ne                       # mean detected electrons per pixel (truth)
     if ne < 5e4:
         img = rng.poisson(np.clip(raw, 0, None) * ne).astype(np.float32) / ne
     else:
@@ -212,9 +220,27 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
                  psf_sigma_m=(su, sv), astig_deg=math.degrees(ang), aperture_image_shift_m=(sx, sy),
                  interaction_range_m=rng_nm * 1e-9, electrons_per_pixel=ne,
                  true_wd_m=float(np.median(centre)), stub=spec.stub_at(st.stage["x"] * 1e3, st.stage["y"] * 1e3))
+    truth.update(probe_d50_m=2.0 * math.sqrt(2.0 * math.log(2.0) * su * sv), detector=st.detector, eht_kv=kv,
+                 wd_reported_m=float(st.wd), probe_current_A=float(st.current), dwell_s=float(st.dwell),
+                 stage={k: float(v) for k, v in st.stage.items()})
     truth["_material"] = mat
     truth["_height_nm"] = h
+    truth["_wd_true_m"] = np.asarray(wd_true, np.float32)
+    truth["_clean"] = np.asarray(clean, np.float32)
+    truth.update(extra)
     return _to8(img, st), truth
+
+
+def absd_signal(bsd, st):
+    """The annular BSD (DP_ABSD_SEGMENT: one segment A-D, or their sum "A+B+C+D"), with the segments' hidden gains
+    and offsets (twin truth: bsd_gain, bsd_offset), as a calibration on flat ground or by segment pairs finds them."""
+    hid = getattr(st, "hidden", {}) or {}
+    g = hid.get("bsd_gain", (1.0, 1.0, 1.0, 1.0))
+    o = hid.get("bsd_offset", (0.0, 0.0, 0.0, 0.0))
+    seg = str(getattr(st, "absd_segment", "A+B+C+D")).upper().replace(" ", "")
+    use = [k for k, n in enumerate(ABSD_SEGMENTS) if n in seg] or [0, 1, 2, 3]
+    out = sum(g[k] * np.asarray(bsd[k], np.float32) + o[k] for k in use)
+    return np.asarray(out, np.float32) / len(use)
 
 
 def _use_scene3d(st):

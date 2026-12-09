@@ -25,7 +25,7 @@ calibration:
     scan_line_overhead_s: [0.000170665, 8.86419e-05, 0.000105054, 0.000141633, 0.000168831, 0.000234744, 0.000257913, 0.000306608,
       0.000306607, 0.000312373, 0.000312376, 0.000312383, 0.000312405, 0.000312429, 0.000312451, 0.000312734]
     magnification: {reference_width_mm: 1003.4, min: 1137.0, max: 17552700.0}
-    detectors: [InLens, SE2, ESB]
+    detectors: [InLens, SE2, ESB, aBSD]     # aBSD: twin addition (annular 4-segment BSD), not on the calibrated instrument
     default_detector: InLens
     apertures_um: [20.0, 7.0, 10.0, 15.0, 30.0, 60.0, 120.0]
     default_aperture: 1
