@@ -48,9 +48,13 @@ Typical workflow: microscope_status -> acquire_image at low magnification to fin
 (magnification 10-50 kx on a feature) -> align(check_only=true) to see what is out of tolerance -> align to
 correct -> set the working magnification -> auto_function("focus") -> acquire_image.
 
-The twin's holder has four stubs (go_to_stub): calibration_grid (Si squares, 10 µm pitch), tin_balls (tin spheres
-7 nm-8 µm on carbon, the resolution standard), gold_on_carbon (5-60 nm Au particles) and paper (silk paper: a 3-D
-fibre network with about 60 µm of relief).
+The twin's holder has eight stubs (go_to_stub). Row y = 65 mm: calibration_grid (Si squares, 10 µm pitch),
+tin_balls (tin spheres 7 nm-8 µm on carbon, the resolution standard), gold_on_carbon (5-60 nm Au particles) and paper
+(silk paper: a 3-D fibre network with about 60 µm of relief). Row y = 45 mm, fully 3-D (seen correctly under any
+stage tilt and rotation): spheres (190 nm silica spheres, some with gold cores), cubes (1-8 µm MgO / Cu2O cubes),
+fracture (alumina fracture surface, 1-4 µm grains, ZrO2 particles and inclusions) and pollen (raspberry particles:
+0.5-0.9 µm spheres with 50 nm bumps, Au/Pd coated). Stage tilt and rotation pivot about the centre of the stub
+surface: away from it the field moves and its WD changes when tilting.
 Field width = 114 mm / magnification. Depth of field ~ pixel size / convergence angle (about 4 mrad).
 Units: EHT kV, probe current pA, WD and stage x/y/z mm, focus changes µm, stigmators and alignments %,
 stage tilt / rotation degrees. Detectors: InLens (surface SE), SE2 (topography), ESB (material contrast), AsB, STEM.
@@ -471,13 +475,15 @@ def new_misalignment(seed: Annotated[Optional[int], Field(description="omit for 
 
 
 @mcp.tool
-def go_to_stub(stub: Literal["calibration_grid", "tin_balls", "gold_on_carbon", "paper"]) -> dict:
+def go_to_stub(stub: Literal["calibration_grid", "tin_balls", "gold_on_carbon", "paper",
+                             "spheres", "cubes", "fracture", "pollen"]) -> dict:
     """Twin only: move to the centre of a specimen stub on the holder."""
     _writable()
-    x = {"calibration_grid": 45.0, "tin_balls": 65.0, "gold_on_carbon": 85.0, "paper": 105.0}[stub]
+    from sem_twin.specimen import STUBS
+    x, y = {n: (sx, sy) for n, sx, sy, _r in STUBS}[stub]
     with _lock:
         _twin()
-    return move_stage(x_mm=x, y_mm=65.0)
+    return move_stage(x_mm=x, y_mm=y)
 
 
 # ----------------------------------------------------------------------------- Workbench functions as tools

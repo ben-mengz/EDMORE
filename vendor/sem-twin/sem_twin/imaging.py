@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 
 from . import specimen as spec
+from . import scene3d
 
 E = 1.602176634e-19
 DET_EFF = {"InLens": 0.5, "SE2": 0.3, "ESB": 0.05, "AsB": 0.2, "STEM": 0.5}
@@ -152,20 +153,34 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
         img = rng.normal(0.02, 0.01, (height, width)).astype(np.float32)
         truth.update(beam=False)
         return _to8(img, st), truth
-    h, mat = spec.evaluate(x, y, p_nm, seed=st.specimen_seed)
     kv = st.volts / 1e3
-    raw, rng_nm = detector_signal(st.detector, h, mat, p_nm, kv, st.stage["t"])   # yield per electron
-
-    # true working distance of every pixel (m): stage Z, specimen height, tilt
-    t = math.radians(st.stage["t"])
-    wd_true = st.profile_z_top - st.stage["z"] - h * 1e-9 - v * math.tan(t) * 1e-9
+    use3d = _use_scene3d(st)
+    if use3d:
+        # 3-D specimens, or any specimen under stage tilt / rotation: cast the beam through the scene, with the
+        # holder pivoting about the centre of the stub surface (scene3d.py)
+        gb, A = _gbuffer(st, width, height, pixel_m)
+        h = gb.w
+        mat = np.where((gb.coat > 0) & (gb.coat_t > 1.0), gb.coat, gb.body).astype(np.int8)
+        sig = scene3d.signals(gb, kv, p_nm, A)
+        raw = np.asarray(sig.get(st.detector, sig["InLens"]), np.float32)
+        present = mat > 0
+        rng_nm = float(np.median(scene3d.ko_range_nm(gb.body[present].astype(np.int64), kv))) if present.any() else 0.0
+        wd_true = st.profile_z_top - st.stage["z"] - h * 1e-9
+    else:
+        h, mat = spec.evaluate(x, y, p_nm, seed=st.specimen_seed)
+        raw, rng_nm = detector_signal(st.detector, h, mat, p_nm, kv, st.stage["t"])   # yield per electron
+        # true working distance of every pixel (m): stage Z, specimen height, tilt
+        t = math.radians(st.stage["t"])
+        wd_true = st.profile_z_top - st.stage["z"] - h * 1e-9 - v * math.tan(t) * 1e-9
     centre = wd_true[height // 3: 2 * height // 3, width // 3: 2 * width // 3]
     wd_set = st.wd + wd_offset
     defocus_c = wd_set - float(np.median(centre))
     su, sv, ang, sx, sy = column.psf(st, defocus_c)
     if sx or sy:                                         # misaligned aperture: image moves with focus
         raw = _shift(raw, sx / pixel_m, -sy / pixel_m)
-    if abs(st.stage["t"]) > 0.5 and height >= 24:       # tilted: focus changes from top to bottom
+    if use3d and height >= 8:
+        raw = _depth_blur(raw, wd_true, wd_set, st, column, pixel_m)
+    elif abs(st.stage["t"]) > 0.5 and height >= 24:       # tilted: focus changes from top to bottom
         bands = 6
         out = np.empty_like(raw)
         edges = np.linspace(0, height, bands + 1).astype(int)
@@ -200,6 +215,61 @@ def render(st, column, width, height, pixel_m, rng, wd_offset=0.0):
     truth["_material"] = mat
     truth["_height_nm"] = h
     return _to8(img, st), truth
+
+
+def _use_scene3d(st):
+    """3-D stubs always; the height-field stubs when the stage is tilted or rotated."""
+    x, y = st.stage["x"] * 1e9, st.stage["y"] * 1e9
+    name = scene3d.pivot_stub(x, y)[0]
+    return name in scene3d.STUBS3D or abs(st.stage["t"]) > 0.01 or abs(((st.stage["r"] + 180.0) % 360.0) - 180.0) > 0.01
+
+
+def _gbuffer(st, width, height, pixel_m):
+    """G-buffer of the present view (scene3d): scan rotation, beam shift, drift and stage error as in scan_grid."""
+    p = pixel_m * 1e9
+    cal = getattr(st, "cal", None) or {}
+    sc = cal.get("scan") or {}
+    rot = float(sc.get("rotation_sign", 1.0)) * (st.scanrot_deg if st.scanrot_on else 0.0)
+    phi = -math.radians(rot + float(sc.get("offset_deg", 0.0)))
+    c, s = math.cos(phi), math.sin(phi)
+    A = np.array([[c, -s], [s, c]])
+    if sc.get("mirror"):
+        A = A @ np.diag([1.0, -1.0])
+    b = cal.get("beam_shift_nm_per_pct") or [[100.0, 0.0], [0.0, 100.0]]
+    if cal.get("beam_shift_ref_field_um"):
+        f = pixel_m * width * 1e6 / float(cal["beam_shift_ref_field_um"])
+        b = [[b[0][0] * f, b[0][1] * f], [b[1][0] * f, b[1][1] * f]]
+    err = getattr(st, "stage_err", None) or [0.0, 0.0]
+    off = (b[0][0] * st.beamshift_x + b[0][1] * st.beamshift_y + st.drift[0] + err[0] * 1e9,
+           b[1][0] * st.beamshift_x + b[1][1] * st.beamshift_y + st.drift[1] + err[1] * 1e9)
+    X, Y = st.stage["x"] * 1e9, st.stage["y"] * 1e9
+    name, cx, cy = scene3d.pivot_stub(X, Y)
+    view = scene3d.View(stub=name, centre=(cx, cy), stage=(X, Y), tilt_deg=float(st.stage["t"]),
+                        rot_deg=float(sc.get("stage_r_sign", 1.0)) * float(st.stage["r"]), width=width, height=height,
+                        pixel_nm=p, A=A, off=off, seed=st.specimen_seed, detail_nm=p)
+    return scene3d.render_gbuffer(view), A
+
+
+def _depth_blur(raw, wd_true, wd_set, st, column, pixel_m, max_bins=10):
+    """Every pixel blurred by the probe at its own defocus (bins of working distance)."""
+    lo, hi = float(np.percentile(wd_true, 0.5)), float(np.percentile(wd_true, 99.5))
+    s_lo = max(column.psf(st, wd_set - lo)[:2]); s_hi = max(column.psf(st, wd_set - hi)[:2])
+    s_mid = max(column.psf(st, wd_set - 0.5 * (lo + hi))[:2])
+    spread = max(s_lo, s_hi, s_mid) / max(min(s_lo, s_hi, s_mid), 1e-12)
+    nb = 1 if spread < 1.3 else int(min(max_bins, max(2, math.ceil(math.log(spread) / math.log(1.3)))))
+    if nb == 1:
+        su, sv, ang, _, _ = column.psf(st, wd_set - 0.5 * (lo + hi))
+        return blur_ellipse(raw, su / pixel_m, sv / pixel_m, ang)
+    edges = np.linspace(lo, hi, nb + 1)
+    which = np.clip(np.searchsorted(edges, wd_true, side="right") - 1, 0, nb - 1)
+    out = np.empty_like(raw)
+    for k in range(nb):
+        sel = which == k
+        if not sel.any():
+            continue
+        su, sv, ang, _, _ = column.psf(st, wd_set - 0.5 * (edges[k] + edges[k + 1]))
+        out[sel] = blur_ellipse(raw, su / pixel_m, sv / pixel_m, ang)[sel]
+    return out
 
 
 def _shift(img, dx, dy):
