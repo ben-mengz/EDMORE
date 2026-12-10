@@ -37,10 +37,13 @@ Not on the microscope. Remove them before you run a script on the real instrumen
 
 | Key | What it does |
 |---|---|
+| `twin.camlog` | exposure log of the BM-Ceta (over-exposure, camera safety) |
 | `twin.msample` | multiscale specimens |
 | `twin.mexamples` | multiscale specimens |
 | `twin.mtruth` | multiscale specimens |
 | `twin.mdescribe` | multiscale specimens |
+| `twin.lod` | "twin.lod[=auto\|meso]": meso = never atoms, every frame fast |
+| `twin.diffraction` | "twin.diffraction[=progressive\|meso\|dynamical]": nano-beam patterns, two-beam at once, dynamical when ready |
 | `twin.classmap` | "twin.classmap[=<n>]": ground-truth region labels of the view (base64 uint8, n×n) |
 | `twin.metrics` | the hidden misalignments, as JSON (what an alignment should drive to zero) |
 | `twin.column` | free lens control of a hidden as-built column (column_mode.py) |

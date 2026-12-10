@@ -1081,12 +1081,13 @@ function updateRealism(t){
       thermKick(A); HYST.last.mag = S.mag; }
   } else { HYST.last = {dfc: S.dfc, bright: S.bright, mag: S.mag}; }
 }
-function viewOrigin(){
-  // specimen point (world nm) imaged at the screen centre
+function viewOrigin(asImaging){
+  // specimen point (world nm) imaged at the screen centre; asImaging: the point TEM imaging would show there, also in
+  // diffraction (the beam on the specimen as the user saw it in imaging)
   const t = tiltRad(), zE = (S.stage.z - (H ? H.z0 : 0))*1000, d = S.drift ? 1 : 0;
   // calibration (CAL, tem_twin3/calibration.py): the stage's hidden move error, the lateral walk of a stage-Z move and,
   // in imaging, the image shift (screen frame, so the picture moves by it as asked)
-  const se = S.calStage || {x: 0, y: 0}, zc = CAL.zCouple, is = CAL.imageShift && S.mode === "img" && !(S.stem && S.stem.on);
+  const se = S.calStage || {x: 0, y: 0}, zc = CAL.zCouple, is = CAL.imageShift && (S.mode === "img" || asImaging) && !(S.stem && S.stem.on);
   let ix = 0, iy = 0;
   if (is){ // the picture moves on the screen by isGain x (image shift turned by isRot); the view origin the other way
     const P = projParams(), g = CAL.isGain, r = CAL.isRot*Math.PI/180, px = S.proj.x*2500, py = S.proj.y*2500;
@@ -6662,7 +6663,8 @@ function twinOptics(){
   // selected area (illuminated disc or SA aperture), STEM scan centre
   const PJ = projParams(), SC = stemCentre(m), SA = (() => { const beamR = Math.max(m.Rill, 1); let r = beamR, c = m.Cnm;
     if (S.sa.in){ const sr = SAS[S.sa.size].d/2/LENS.Mobj*1000; if (sr < beamR){ r = sr; c = {x: m.saE.x*10/LENS.Mobj*1000, y: m.saE.y*10/LENS.Mobj*1000}; } }
-    return {r_nm: r, x_nm: VO.x + c.x, y_nm: VO.y + c.y}; })();
+    const VA = viewOrigin(true);      // where imaging showed the beam: the same specimen point in diffraction
+    return {r_nm: r, x_nm: VA.x + c.x, y_nm: VA.y + c.y}; })();
   const GEO = {view_origin_nm: [VO.x, VO.y], proj_rot_rad: PJ.rot, proj_k3: PJ.k3, proj_ks: PJ.ks, stage_deg: [S.stage.a || 0, S.stage.b || 0],
     spec_in: !!S.spec, lm: !!m.lm, stem_centre_nm: [SC.x, SC.y], sel_area: SA};
   return {...GEO, ht_kv: S.ht || 200, lam_nm: m.lam, df_nm: m.dfEff, Cs_nm: CS, C5_nm: C5, probe_Cs_nm: probeCs(), probe_C5_nm: probeC5(), A1_nm: hyp(m.ast), phiA1: Math.atan2(m.ast.y, m.ast.x)/2,
