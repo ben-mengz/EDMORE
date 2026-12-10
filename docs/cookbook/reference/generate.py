@@ -206,6 +206,8 @@ TWIN_KEYS = {
     "twin.randomize": "\"twin.randomize[=<seed>]\": a new, randomly misaligned column (reproducible with a seed)",
     "twin.classmap": "\"twin.classmap[=<n>]\": ground-truth region labels of the view (base64 uint8, n×n)",
     "twin.fullsim?": "whether the optional full simulation (emtwin) is available",
+    "twin.lod": "\"twin.lod[=auto|meso]\": level of detail of every image, diffraction pattern and STEM frame: auto (atoms from 660 kx on) or meso (never atoms, fast; also TEM_TWIN_FAST=1 at start)",
+    "twin.diffraction": "\"twin.diffraction[=progressive|meso|dynamical]\": nano-beam diffraction (disc up to 100 nm radius): two-beam at once and the dynamical multislice pattern from the background when ready, two-beam only, or wait for the dynamical one",
 }
 
 
