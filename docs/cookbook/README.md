@@ -59,8 +59,8 @@ tested yet**: an installer built on the developers' own Mac carries no download 
 ## Two things every recipe uses
 
 **The app's Python.** The app brings its own Python with everything the twins need: the AutoScript TEM client,
-`sem_twin.client`, `fastmcp`, numpy, Pillow and OpenCV. Control panel → **Twins & ports** → **Your own Python
-scripts** shows the command with its full path and a **Copy** button, for example:
+`sem_twin.client`, `fastmcp`, numpy, Pillow, OpenCV, websockets, JupyterLab, pytest, Playwright and pip.
+Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
 ```sh
 "/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/<id>/venv/bin/python" my_script.py
@@ -76,6 +76,24 @@ In PowerShell, a quoted path runs only with `&` in front of it. The path
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
 one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
 `runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).
+
+**Browser from Python (Playwright).** The app's Python has Playwright but no browser of its own. Use the Chrome or
+Edge on your computer, and download Playwright's Chromium only if you have neither:
+
+```python
+from playwright.sync_api import sync_playwright, Error
+
+def launch_browser(p):
+    for channel in ("chrome", "msedge"):          # the browser already on the computer
+        try:
+            return p.chromium.launch(channel=channel)
+        except Error:
+            pass
+    return p.chromium.launch()                    # needs: "<the app's python>" -m playwright install chromium
+```
+
+Other packages: `"<the app's python>" -m pip install <package>`. They stay until the next app update, which
+installs a fresh Python.
 
 **The ports.** The defaults are below. If you changed one under **Twins & ports**, change it in the examples too.
 

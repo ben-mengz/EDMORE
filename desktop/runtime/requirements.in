@@ -20,5 +20,10 @@ websockets>=12
 # Challenges run on this Python as well: their tests (pytest) and starter notebooks (JupyterLab).
 pytest
 jupyterlab
+# Notebooks that drive the twin pages in a browser (GUI challenge). No browser is bundled: launch with
+# channel="chrome" or "msedge" to use the one on the computer, or run `python -m playwright install chromium` once.
+playwright
+# pip itself, so `python -m pip install <package>` works in the app's Python (uv creates the venv without it).
+pip
 # The twins' MCP servers need fastmcp 4 (the SEM twin is tested with 4.1.1).
 fastmcp==4.1.1
