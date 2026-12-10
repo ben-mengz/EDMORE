@@ -152,7 +152,7 @@ class Column:
                         {"n": "200 µm", "d": 200, "ctr": 1.15}])
         self.AP0 = O(c2=clone(self.C2S), obj=clone(self.OBJS), sa=clone(self.SAS))
         self.XO = 45
-        self.LENS = O(Kc2=2.0e7, alpha50=1.6e-3, rProbe1=60, I150=25, walk=0.9e-3, astZ=1.9e5, gunShift=1500, pivot=100, zBeam=O(x=0.012, y=-0.008),
+        self.LENS = O(Kc2=2.0e7, alpha50=1.6e-3, rProbe1=20, I150=25, walk=0.9e-3, astZ=1.9e5, gunShift=1500, pivot=100, zBeam=O(x=0.012, y=-0.008),
                       cax=1000, gsC2=5, Mobj=25, lmField=2.5, Cc=1.4e6, dE=0.8, frame=0.2, lmIllum=40)
         self.CETA = O(name="BM-Ceta", display="Ceta 16M", native=4096, pixel_um=14, binnings=[1, 2, 4, 8])
         self.TEM_CLS = [250]
