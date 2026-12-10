@@ -8,10 +8,11 @@ x = 45, 65, 85, 105 mm, in two rows: y = 65 mm (height-field specimens) and y = 
 scene3d.py: spheres, cubes, fracture, pollen):
 
     45 mm  calibration grid  (Si with raised squares, 10 um pitch, and a 500 nm dot array)
-    65 mm  tin balls on carbon (resolution standard; balls from 7 nm to 8 um)
+    65 mm  tin balls on carbon (resolution standard; full spheres from 7 nm to 8 um, rendered in 3-D by scene3d.py)
     85 mm  gold nanoparticles on carbon (5 - 60 nm, with some clusters)
-   105 mm  handmade silk paper on carbon tape (paper.py): a 3-D network of 10-14 um silk filaments and fibrils over
-           open pores, about 60 um of relief, with striations and roughness down to about 10 nm. Images like the
+   105 mm  handmade silk paper on carbon tape (paper.py): a 3-D network of cylindrical 10-14 um silk filaments and
+           fibrils over open pores, about 60 um of relief, with striations and roughness down to about 10 nm; rendered
+           as cylinders in 3-D by scene3d.py (as a height field only below 500x, pixels over 2 um). Images like the
            SEM gallery of The Paper Project (https://paperproject.org/semgallery/semgallery4c.html).
 
 Each specimen seed (twin.specimen_seed) gives another sample of the same kind; the same seed gives the same sample.
@@ -227,7 +228,7 @@ def evaluate(x, y, pixel_nm, seed=1):
         hs = np.zeros_like(xs)
         ms = np.ones(xs.shape, dtype=np.int8)
         salt = seed * 1000 + 17 * k
-        if name in ("spheres", "cubes", "fracture", "pollen"):
+        if name in ("spheres", "cubes", "fracture", "pollen", "tin_balls", "paper"):        # solid 3-D (scene3d.py)
             from .scene3d import top_view
             hs, ms = top_view(name, xs, ys, pixel_nm, seed=seed)
             if whole:

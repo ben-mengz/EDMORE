@@ -374,9 +374,9 @@ Z steps (the twin refuses to bring the specimen within 0.5 mm of the pole piece)
 <img src="images/manual-sem-tab-scan.png" width="520" alt="SEM Scan tab">
 
 **Specimen.** The holder's eight 12.7 mm stubs in two rows (stage x/y in mm). Row y 65: calibration grid (45),
-tin balls on carbon (65), Au particles on carbon (85), silk paper (105). Row y 45, fully 3-D specimens for tilt
+tin balls on carbon (65, full spheres), Au particles on carbon (85), silk paper (105, cylindrical fibres). Row y 45, fully 3-D specimens for tilt
 series and 3-D reconstruction: SiO2 spheres with some Au cores (45), MgO cubes 1–8 µm (65), Al2O3 fracture surface
-(85), pollen-like polystyrene spheres covered with silica bumps (105). Tilt and rotation pivot about the centre of
+(85), pollen-like polystyrene spheres carrying small silica spheres (105). Every surface has a multiscale texture (fine roughness and a few larger bumps and pits). Tilt and rotation pivot about the centre of
 the stub surface, so a point off the centre moves and changes working distance when you tilt; **Specimen variant** gives another arrangement of the same specimens. Every point of a
 specimen is a function of its position, so a place looks the same whenever you come back.
 
