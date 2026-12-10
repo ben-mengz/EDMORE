@@ -428,7 +428,11 @@ class Column:
             if S.bright != HYST.last.bright:
                 d = S.bright - HYST.last.bright
                 k = sg(d)
-                HYST.c2 = O(x=8 * k * hk, y=-5 * k * hk)
+                # C2 hysteresis: the beam offset moves toward the side of the turning direction and saturates after
+                # 0.2 of intensity; a small reversal (a hand's jitter on the knob) moves it only a little. Before it
+                # jumped to the other side on any reversal: ~13 nm, the whole field at 2.95 Mx.
+                f = min(1, abs(d) / 0.2)
+                HYST.c2 = O(x=HYST.c2.x + (8 * k * hk - HYST.c2.x) * f, y=HYST.c2.y + (-5 * k * hk - HYST.c2.y) * f)
                 self.therm_kick(A * min(1, abs(d) / 5) * 0.3)
                 HYST.last.bright = S.bright
             if S.mag != HYST.last.mag:
