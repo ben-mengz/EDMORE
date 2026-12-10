@@ -1,6 +1,6 @@
 """
 Procedural model of handmade silk paper for SEM images: a 3-D network of long, gently curving silk filaments
-(10-14 um wide, slightly flattened), crossing over each other in several layers, with thin split-off fibrils, open
+(10-14 um wide, cylindrical), crossing over each other in several layers, with thin split-off fibrils, open
 pores down to the mounting tape, and a total relief of about 60 um.
 
 The model was made to give images like the SEM gallery of The Paper Project (100 % silk handmade paper at 100x,
@@ -65,14 +65,14 @@ def _fibres(x0, x1, y0, y1, seed):
                 amp, lam = 5 + 35 * r(6), 250 + 700 * r(7)
                 z0 = THICK_UM * r(8)
                 az, lz = 2 + 6 * r(9), 120 + 300 * r(10)
-                flat = 0.7 + 0.2 * r(11)
+                flat = 1.0 + 0 * r(11)                                             # cylinders
             else:           # fibril split off a filament
                 half = 15 + 130 * r(4)
                 rad = 0.3 + 1.2 * r(5) ** 2
                 amp, lam = 2 + 12 * r(6), 40 + 160 * r(7)
                 z0 = THICK_UM * r(8) + 4
                 az, lz = 1 + 3 * r(9), 40 + 120 * r(10)
-                flat = 0.9 + 0 * r(11)
+                flat = 1.0 + 0 * r(11)
             # keep only those whose extent can touch the box
             reach = half + amp + rad
             near = (cx + reach > x0) & (cx - reach < x1) & (cy + reach > y0) & (cy - reach < y1)

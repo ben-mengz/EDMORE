@@ -49,11 +49,11 @@ Typical workflow: microscope_status -> acquire_image at low magnification to fin
 correct -> set the working magnification -> auto_function("focus") -> acquire_image.
 
 The twin's holder has eight stubs (go_to_stub). Row y = 65 mm: calibration_grid (Si squares, 10 µm pitch),
-tin_balls (tin spheres 7 nm-8 µm on carbon, the resolution standard), gold_on_carbon (5-60 nm Au particles) and paper
-(silk paper: a 3-D fibre network with about 60 µm of relief). Row y = 45 mm, fully 3-D (seen correctly under any
+tin_balls (full tin spheres 7 nm-8 µm on carbon, the resolution standard), gold_on_carbon (5-60 nm Au particles) and paper
+(silk paper: a network of cylindrical fibres with about 60 µm of relief; both solid 3-D at any tilt). Row y = 45 mm, fully 3-D (seen correctly under any
 stage tilt and rotation): spheres (190 nm silica spheres, some with gold cores), cubes (1-8 µm MgO / Cu2O cubes),
 fracture (alumina fracture surface, 1-4 µm grains, ZrO2 particles and inclusions) and pollen (raspberry particles:
-0.5-0.9 µm spheres with 50 nm bumps, Au/Pd coated). Stage tilt and rotation pivot about the centre of the stub
+0.5-0.9 µm spheres carrying 50 nm spheres, Au/Pd coated). Stage tilt and rotation pivot about the centre of the stub
 surface: away from it the field moves and its WD changes when tilting.
 Field width = 114 mm / magnification. Depth of field ~ pixel size / convergence angle (about 4 mrad).
 Units: EHT kV, probe current pA, WD and stage x/y/z mm, focus changes µm, stigmators and alignments %,

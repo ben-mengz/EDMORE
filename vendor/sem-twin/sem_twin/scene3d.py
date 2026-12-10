@@ -11,13 +11,23 @@ seen from any direction:
     85 mm  fracture   intergranular fracture surface of alumina: 3-D Voronoi grains (0.8-4 um, by zone of the stub),
                       some cleaved (transgranular), some pulled out, ZrO2 particles on the facets and ZrO2 inclusions
                       below them
-   105 mm  pollen     raspberry particles: polystyrene spheres (0.4-0.9 um) covered with 40-70 nm silica bumps,
-                      sputter-coated with 4 nm Au/Pd, on carbon tape
+   105 mm  pollen     raspberry particles: nearly perfect polystyrene spheres (0.4-0.9 um) covered with nearly
+                      perfect 40-70 nm silica spheres, sputter-coated with 4 nm Au/Pd, on carbon tape
+
+Two stubs of the first row (y = 65 mm) are solid 3-D specimens as well (``SOLID``), the same at every tilt:
+
+    65 mm  tin_balls  full tin spheres (7 nm - 8 um) resting on carbon
+   105 mm  paper      silk paper: a network of cylindrical silk filaments and fibrils (paper.py), cylinders along
+                      gently curving centre lines, over open pores down to the mounting tape
+
+Model assumptions (the ground truth; a reconstruction recovers only what it sees): round objects are full spheres,
+fibres are cylinders, cubes are cubes, pollen are spheres carrying smaller spheres.
 
 Every specimen is a deterministic function of the stub, its seed and the position, so each region looks the same
-from every direction and at every magnification. Each surface carries a texture (displacement from 2 pixels
-upwards), so focus can be judged on it; the texture is part of the geometry and is blurred out of focus like the
-rest of the specimen.
+from every direction and at every magnification. Each surface carries a multiscale texture (``ms_texture``):
+fractal roughness from 2 pixels upwards plus a few larger, sparse bumps and pits (about 1/8 and 1/25 of the object),
+so focus can be judged on it at every magnification; the texture is part of the geometry and is blurred out of focus
+like the rest of the specimen.
 
 Geometry of the holder.  Specimen ("world") coordinates are nanometres in the holder frame; the stub surface is at
 z = 0.  The stage carries the holder; tilt (about the stage x axis) and rotation (about the stub normal) pivot about
@@ -68,7 +78,11 @@ STUBS3D = {          # name: (centre x mm, centre y mm, radius mm)
     "cubes": (65.0, 45.0, 6.35),
     "fracture": (85.0, 45.0, 6.35),
     "pollen": (105.0, 45.0, 6.35),
+    # first row: solid versions of the height-field specimens (full spheres, cylindrical fibres)
+    "tin_balls": (65.0, 65.0, 6.35),
+    "paper": (105.0, 65.0, 6.35),
 }
+SOLID = ("tin_balls", "paper")
 # material indices of specimen.MATERIALS
 VAC, C, SN, AU, SI, AL, SILK, SIO2, PS, AL2O3, ZRO2, AUPD, MGO, CU2O = range(14)
 EPS = 1e-9
@@ -129,6 +143,73 @@ def tri_noise(p, n, pixel_nm, salt, amp_at_100nm, lo=None, hi=None, octaves=6, a
                 out[sel] += amp * w[sel, ax] * _noise2(xi, yj, s, sk + 7 * ax)
         s *= 2.3
     return out
+
+
+def _tri1(p, n, scale, salt):
+    """One octave of tri-planar value noise in [-0.5, 0.5] at points p (N, 3) with normals n."""
+    out = np.zeros(len(p))
+    w = np.abs(n) ** 4
+    w /= w.sum(1, keepdims=True) + EPS
+    for ax, (i, j) in enumerate(((1, 2), (0, 2), (0, 1))):
+        sel = w[:, ax] > 0.02
+        if sel.any():
+            out[sel] += w[sel, ax] * _noise2(p[sel, i], p[sel, j], scale, salt + 7 * ax)
+    return out
+
+
+BIG = ((1 / 8.0, 0.20, 0.16), (1 / 25.0, 0.16, 0.14))   # larger features: (size / object, threshold, height / size)
+
+
+def _blobs(m, thr):
+    """Sparse smooth features from noise m in [-0.5, 0.5]: 0 below thr, rising to 1 at the noise maximum."""
+    b = np.clip((m - thr) / (0.45 - thr), 0.0, 1.0)
+    return b * b * (3 - 2 * b)
+
+
+def _bump_or_pit(m):
+    """Smooth sign field from noise m: mostly bumps (+1), some pits (-0.7), no sharp step between them."""
+    return 0.15 + 0.85 * np.tanh((m + 0.12) * 12.0)
+
+
+def ms_texture(p, n, pixel_nm, salt, amp_at_100nm, size_nm, hi=None, rel_clip=0.06, octaves=7):
+    """Multiscale surface texture (nm, along the normal) of an object of size size_nm: fractal roughness from 2
+    pixels up to `hi` (default a tenth of the object) plus a few larger, sparse features, bumps and pits of about
+    1/8 and 1/25 of the object (BIG), so every magnification has fine detail and some larger landmarks. The
+    displacement is clipped to rel_clip x size_nm: the object keeps its shape (a sphere stays nearly perfect)."""
+    if len(p) == 0:
+        return np.zeros(0)
+    if np.ndim(size_nm):                                # objects of different sizes: by size class (factor 1.5)
+        size_nm = np.asarray(size_nm, np.float64)
+        cls = np.round(np.log(np.maximum(size_nm, 1e-3)) / math.log(1.5)).astype(np.int64)
+        out = np.zeros(len(p))
+        for c in np.unique(cls):
+            m = cls == c
+            sz = float(np.median(size_nm[m]))
+            out[m] = ms_texture(p[m], n[m], pixel_nm, salt, amp_at_100nm, sz, hi, rel_clip, octaves)
+        return out
+    d = tri_noise(p, n, pixel_nm, salt, amp_at_100nm, hi=hi if hi is not None else 0.1 * size_nm, octaves=octaves)
+    for k, (f, thr, hgt) in enumerate(BIG):
+        fs = f * size_nm
+        if fs < 2.0 * pixel_nm:
+            continue
+        b = _blobs(_tri1(p, n, fs, salt + 977 + 31 * k), thr)
+        sign = _bump_or_pit(_tri1(p, n, 2.7 * fs, salt + 1999 + 31 * k))
+        d = d + hgt * fs * b * sign
+    return np.clip(d, -rel_clip * size_nm, rel_clip * size_nm)
+
+
+def ms_fbm(x, y, pixel_nm, salt, amp_at_100nm, size_nm, octaves=6):
+    """The same for a height field (substrates, tape): fractal roughness plus sparse bumps and pits of size_nm / 8
+    and size_nm / 25."""
+    h = spec.fbm(x, y, pixel_nm, salt, amp_at_100nm=amp_at_100nm, octaves=octaves)
+    for k, (f, thr, hgt) in enumerate(BIG):
+        fs = f * size_nm
+        if fs < 2.0 * pixel_nm:
+            continue
+        b = _blobs(_noise2(x, y, fs, salt + 977 + 31 * k), thr)
+        sign = _bump_or_pit(_noise2(x, y, 2.7 * fs, salt + 1999 + 31 * k))
+        h = h + hgt * fs * b * sign
+    return h
 
 
 # ===================================================================================== view geometry
@@ -351,8 +432,7 @@ def raster_spheres(view, gb, S, pixel_nm, chunk=3_000_000):
         loc = (pw_ - S["c"][k]) + (_u(S["salt"][k], salt=3)[:, None] * 4.0e4)
         nl = nwld
         amp = S.get("tex_amp", 0.6)
-        d = tri_noise(loc, nl, max(pixel_nm, view.detail_nm), 7, amp, hi=None, octaves=5)
-        d = np.clip(d, -0.08 * r[k], 0.08 * r[k])
+        d = ms_texture(loc, nl, max(pixel_nm, view.detail_nm), 7, amp, 2.0 * r[k], rel_clip=S.get("tex_clip", 0.03))
         dimg = img(d)
         gb.disp[upd] = dimg[upd]
 
@@ -451,8 +531,147 @@ def raster_polyhedra(view, gb, P, pixel_nm, chunk=2_000_000):
     if upd.any():
         loc = np.einsum("nij,ni->nj", P["R"][k], pw_ - P["c"][k]) + _u(P["salt"][k], salt=5)[:, None] * 2e5
         nl = np.einsum("nij,ni->nj", P["R"][k], nwld)
-        d = tri_noise(loc, nl, max(pixel_nm, view.detail_nm), 9, 1.2, octaves=6)
-        d = np.clip(d, -0.03 * P["half"][k], 0.03 * P["half"][k])
+        d = ms_texture(loc, nl, max(pixel_nm, view.detail_nm), 9, 2.5, 2.0 * P["half"][k], rel_clip=0.02)
+        gb.disp[upd] = img(d)[upd]
+
+
+def _quad_raster(Q, H, W):
+    """Pixels inside convex quadrilaterals Q (N, 4, 2) given in pixel coordinates (x = column j, y = row i, pixel
+    centres at integers): quad index and pixel (i, j), each pixel once per quad."""
+    N = len(Q)
+    e = np.zeros(0, np.int64)
+    if N == 0:
+        return e, e, e
+    y0 = np.clip(np.ceil(Q[..., 1].min(1)), 0, H - 1).astype(np.int64)
+    y1 = np.clip(np.floor(Q[..., 1].max(1)), 0, H - 1).astype(np.int64)
+    ok = (Q[..., 1].max(1) >= 0) & (Q[..., 1].min(1) <= H - 1) & (Q[..., 0].max(1) >= 0) & (Q[..., 0].min(1) <= W - 1)
+    nr = np.where(ok & (y1 >= y0), y1 - y0 + 1, 0)
+    tot = int(nr.sum())
+    if tot == 0:
+        return e, e, e
+    q = np.repeat(np.arange(N), nr)
+    row = y0[q] + (np.arange(tot) - np.repeat(np.cumsum(nr) - nr, nr))
+    yy = row.astype(np.float64)
+    xmin = np.full(tot, np.inf); xmax = np.full(tot, -np.inf)
+    for a in range(4):
+        P0, P1 = Q[q, a], Q[q, (a + 1) % 4]
+        dy = P1[:, 1] - P0[:, 1]
+        cross = ((yy - P0[:, 1]) * (yy - P1[:, 1]) <= 0) & (np.abs(dy) > 1e-12)
+        xc = P0[:, 0] + (yy - P0[:, 1]) * (P1[:, 0] - P0[:, 0]) / np.where(np.abs(dy) > 1e-12, dy, 1.0)
+        xmin = np.where(cross, np.minimum(xmin, xc), xmin)
+        xmax = np.where(cross, np.maximum(xmax, xc), xmax)
+    j0 = np.clip(np.ceil(xmin), 0, W - 1)
+    j1 = np.clip(np.floor(xmax), 0, W - 1)
+    good = np.isfinite(xmin) & (xmax >= 0) & (xmin <= W - 1) & (j1 >= j0)
+    q, row, j0, j1 = q[good], row[good], j0[good].astype(np.int64), j1[good].astype(np.int64)
+    nc = j1 - j0 + 1
+    tot = int(nc.sum())
+    if tot == 0:
+        return e, e, e
+    k = np.repeat(np.arange(len(q)), nc)
+    jj = j0[k] + (np.arange(tot) - np.repeat(np.cumsum(nc) - nc, nc))
+    return q[k], row[k], jj
+
+
+def raster_cylinders(view, gb, C, pixel_nm, chunk=3_000_000):
+    """Cylinder segments C: dict(a, b (N, 3) world axis end points, r (N,), ext (N,) overlap past both ends so the
+    segments of a bent fibre join without gaps, mat, chan, salt, s0 (N,) arc length of a along its fibre).
+    The first surface along the beam into the G-buffer."""
+    N = len(C["r"])
+    if N == 0:
+        return
+    H, W = gb.w.shape
+    p = view.pixel_nm
+    av, bv = view.to_view(C["a"]), view.to_view(C["b"])
+    L = np.linalg.norm(bv - av, axis=1)
+    e = (bv - av) / np.maximum(L, EPS)[:, None]
+    r, ext = C["r"], C["ext"]
+    # footprint: the projected segment, extended by ext and the end discs, widened by r (+1 pixel)
+    exy = np.hypot(e[:, 0], e[:, 1])
+    t2 = np.where(exy[:, None] > 1e-9, e[:, :2] / np.maximum(exy, 1e-9)[:, None], np.array([1.0, 0.0]))
+    n2 = np.column_stack([-t2[:, 1], t2[:, 0]])
+    lo = -(ext * exy + r * np.abs(e[:, 2]) + p)
+    hi = L * exy + ext * exy + r * np.abs(e[:, 2]) + p
+    wd = r + p
+    a2 = av[:, :2]
+    corners = np.stack([a2 + t2 * lo[:, None] - n2 * wd[:, None], a2 + t2 * hi[:, None] - n2 * wd[:, None],
+                        a2 + t2 * hi[:, None] + n2 * wd[:, None], a2 + t2 * lo[:, None] + n2 * wd[:, None]], 1)
+    Qpx = np.stack([corners[..., 0] / p + W / 2 - 0.5, H / 2 - 0.5 - corners[..., 1] / p], -1)
+    idx, ii, jj = _quad_raster(Qpx, H, W)
+    if len(idx) == 0:
+        return
+    best_w = np.full(H * W, -np.inf)
+    best_i = np.full(H * W, -1, np.int64)
+    for a_, b_ in _chunks(len(idx), chunk):
+        k, i_, j_ = idx[a_:b_], ii[a_:b_], jj[a_:b_]
+        q0 = np.column_stack([(j_ - W / 2 + 0.5) * p - av[k, 0], (H / 2 - i_ - 0.5) * p - av[k, 1], -av[k, 2]])
+        ek = e[k]
+        qe = (q0 * ek).sum(1)
+        A_ = 1.0 - ek[:, 2] ** 2
+        B_ = q0[:, 2] - qe * ek[:, 2]
+        C_ = (q0 * q0).sum(1) - qe * qe - r[k] ** 2
+        disc = B_ * B_ - A_ * C_
+        ok = (disc > 0) & (A_ > 1e-6)
+        w = (-B_ + np.sqrt(np.maximum(disc, 0))) / np.where(A_ > 1e-6, A_, 1.0)
+        s_ax = qe + w * ek[:, 2]
+        ok &= (s_ax >= -ext[k]) & (s_ax <= L[k] + ext[k])
+        k, i_, j_, w = k[ok], i_[ok], j_[ok], w[ok]               # w: the height of the hit (view frame)
+        pix = i_ * W + j_
+        win = _zbuffer(pix, w, N)
+        pw, ww, kw = pix[win], w[win], k[win]
+        better = ww > best_w[pw]
+        best_w[pw[better]] = ww[better]
+        best_i[pw[better]] = kw[better]
+    hit = best_i >= 0
+    if not hit.any():
+        return
+    pix = np.nonzero(hit)[0]
+    k = best_i[pix]
+    i_, j_ = pix // W, pix % W
+    u = (j_ - W / 2 + 0.5) * p
+    v = (H / 2 - i_ - 0.5) * p
+    Q = np.column_stack([u, v, best_w[pix]]) - av[k]
+    s_ax = (Q * e[k]).sum(1)
+    nv = Q - s_ax[:, None] * e[k]
+    nv /= np.linalg.norm(nv, axis=1, keepdims=True) + EPS
+    sel = np.zeros((H, W), bool); sel.flat[pix] = True
+    w_img = np.full((H, W), -np.inf); w_img.flat[pix] = best_w[pix]
+    Mv = view.M()
+    A = np.asarray(view.A)
+    q_ab = np.column_stack([u, v]) @ A.T + np.asarray(view.off)
+    q = np.column_stack([q_ab, best_w[pix]]) - view.shift()
+    c3 = np.array([view.centre[0], view.centre[1], 0.0])
+    pw_ = q @ Mv + c3
+    nwld = np.column_stack([nv[:, :2] @ A.T, nv[:, 2]]) @ Mv
+
+    def img(vals, dtype=np.float64, fill=0):
+        a = np.full((H, W), fill, dtype=dtype)
+        a.flat[pix] = vals
+        return a
+    n_img = np.zeros((H, W, 3)); n_img.reshape(-1, 3)[pix] = nv
+    p_img = np.zeros((H, W, 3)); p_img.reshape(-1, 3)[pix] = pw_
+    upd = gb.take(sel, w_img, n=n_img, body=img(C["mat"][k], np.int8), coat=img(0, np.int8), coat_t=img(0.0),
+                  bur=img(0, np.int8), bur_d=img(np.inf, fill=np.inf), bur_t=img(0.0), chan=img(C["chan"][k], fill=1.0),
+                  p=p_img, kind=img(2, np.int8))
+    if upd.any():
+        px_t = max(pixel_nm, view.detail_nm)
+        d = ms_texture(pw_, nwld, px_t, 11, C.get("tex_amp", 3.0), 2.0 * r[k], rel_clip=0.05)
+        # striations along the fibre: noise on (arc around the axis, length along it / 6)
+        ew = C["b"][k] - C["a"][k]
+        ew /= np.linalg.norm(ew, axis=1, keepdims=True) + EPS
+        e1 = np.cross(ew, np.array([0.0, 0.0, 1.0]))
+        e1 /= np.linalg.norm(e1, axis=1, keepdims=True) + EPS
+        e2 = np.cross(ew, e1)
+        phi = np.arctan2((nwld * e2).sum(1), (nwld * e1).sum(1))
+        arc = phi * r[k]
+        along = C["s0"][k] + ((pw_ - C["a"][k]) * ew).sum(1)
+        fid = C["salt"][k]
+        stri = np.zeros(len(k))
+        for f_ in np.unique(fid):                       # per fibre: its own noise, coordinates of moderate range
+            m = fid == f_
+            stri[m] = spec.fbm(arc[m], along[m] / 6.0, px_t, 23 + 7 * int(f_), amp_at_100nm=C.get("stri_amp", 4.0),
+                               octaves=6)
+        d = d + np.clip(stri, -0.03 * r[k], 0.03 * r[k])
         gb.disp[upd] = img(d)[upd]
 
 
@@ -615,7 +834,7 @@ def _cubes(view, seed, x0, x1, y0, y1, pixel_nm):
         Rf[:, 2, 2] = 1
         Rr = _rand_rot(_u(gx, gy, salt=s + 6), _u(gx, gy, salt=s + 7), _u(gx, gy, salt=s + 8))
         R = np.where(flat[:, None, None], Rf, Rr)
-        trunc = np.where(_u(gx, gy, salt=s + 9) < 0.35, 2.15 + 0.7 * _u(gx, gy, salt=s + 10), 3.0)
+        trunc = np.full(n, 3.0)                       # actual cubes (no truncated corners)
         half = edge / 2
         # lowest point of the (truncated) cube for the resting height
         ul = R[:, 2, :]                               # world z axis in the cube frame (rows of R)
@@ -670,7 +889,7 @@ def _pollen(view, seed, x0, x1, y0, y1, pixel_nm):
     coat = 4.0
     cores = dict(c=np.column_stack([cx, cy, cz]), r=R, mat=np.full(n, PS, np.int8), coat=np.full(n, AUPD, np.int8),
                  coat_t=np.full(n, coat), core_r=np.zeros(n), core_mat=np.zeros(n, np.int8), chan=np.ones(n),
-                 salt=(gx * 7919 + gy).astype(np.int64))
+                 salt=(gx * 7919 + gy).astype(np.int64), tex_amp=1.0, tex_clip=0.02)
     rho = 0.075 * R
     bumps = None
     if len(rho) and np.median(rho) >= 1.2 * pixel_nm:
@@ -687,7 +906,7 @@ def _pollen(view, seed, x0, x1, y0, y1, pixel_nm):
             # bumps facing the substrate are not seen; keep a margin for tilts up to 70 deg
             vis = U @ gview > -0.2
             U = U[vis]
-            rb = rho[k] * (1 + 0.15 * _gauss01(_u(np.arange(len(U)), gx[k], salt=s + 40)))
+            rb = rho[k] * (1 + 0.08 * _gauss01(_u(np.arange(len(U)), gx[k], salt=s + 40)))
             cs.append(cores["c"][k] + U * (R[k] + 0.25 * rb)[:, None])
             rs.append(rb)
             sal.append(np.full(len(U), k))
@@ -695,10 +914,100 @@ def _pollen(view, seed, x0, x1, y0, y1, pixel_nm):
         nb = len(r)
         bumps = dict(c=c, r=r, mat=np.full(nb, SIO2, np.int8), coat=np.full(nb, AUPD, np.int8), coat_t=np.full(nb, coat),
                      core_r=np.zeros(nb), core_mat=np.zeros(nb, np.int8), chan=np.ones(nb),
-                     salt=np.concatenate(sal).astype(np.int64) * 131 + 7, tex_amp=0.25)
+                     salt=np.concatenate(sal).astype(np.int64) * 131 + 7, tex_amp=0.5, tex_clip=0.03)
     else:
         cores["tex_amp"] = 6.0                          # bumps below the pixel: a bumpy texture on the cores
+        cores["tex_clip"] = 0.06
     return cores, bumps, Rm
+
+
+# ---------------------------------------------------------------- tin balls (full spheres)
+TIN_LEVELS = [(8000, 0.10), (2600, 0.18), (850, 0.30), (280, 0.40), (95, 0.45), (32, 0.45), (11, 0.45)]
+
+
+def _tin_balls(view, seed, x0, x1, y0, y1, pixel_nm):
+    """Full tin spheres resting on the carbon (the balls of specimen._balls: the same cells, sizes and positions),
+    one candidate per cell of each level; levels below 1.2 pixels are not drawn."""
+    salt = int(seed) * 1000 + 17 * 1
+    cs, rs, sal = [], [], []
+    for li, (r0, prob) in enumerate(TIN_LEVELS):
+        if r0 < 1.2 * pixel_nm:
+            continue
+        cell = 4.0 * r0
+        gx0, gx1 = int(math.floor(x0 / cell)) - 1, int(math.floor(x1 / cell)) + 1
+        gy0, gy1 = int(math.floor(y0 / cell)) - 1, int(math.floor(y1 / cell)) + 1
+        if (gx1 - gx0 + 1) * (gy1 - gy0 + 1) > 8_000_000:
+            continue
+        GX, GY = np.meshgrid(np.arange(gx0, gx1 + 1, dtype=np.int64), np.arange(gy0, gy1 + 1, dtype=np.int64))
+        GX, GY = GX.ravel(), GY.ravel()
+        s_ = salt + 7919 * li
+        f32 = lambda q: spec._hash(GX, GY, s_ + q).astype(np.float32).astype(np.float64)     # noqa: E731
+        keep = f32(0) < prob
+        rc = 0.25 * (0.55 + 0.9 * f32(1))
+        span = 1.0 - 2.0 * rc
+        cx = (GX + rc + span * f32(2)) * cell
+        cy = (GY + rc + span * f32(3)) * cell
+        r = rc * cell
+        cs.append(np.column_stack([cx, cy, r])[keep]); rs.append(r[keep])
+        sal.append((GX * 1000003 + GY * 31 + li)[keep])
+    if not rs:
+        return None
+    c = np.concatenate(cs); r = np.concatenate(rs); n = len(r)
+    return dict(c=c, r=r, mat=np.full(n, SN, np.int8), coat=np.zeros(n, np.int8), coat_t=np.zeros(n),
+                core_r=np.zeros(n), core_mat=np.zeros(n, np.int8), chan=1 + 0.04 * (_u(np.arange(n), salt=salt) - 0.5),
+                salt=np.concatenate(sal).astype(np.int64), tex_amp=3.0, tex_clip=0.04)
+
+
+# ---------------------------------------------------------------- silk paper (cylindrical fibres)
+PAPER_SOLID_MAX_PX = 2000.0          # coarser pixels: the paper as a height field (specimen._paper)
+
+
+def _paper_fibres(view, seed, x0, x1, y0, y1, pixel_nm):
+    """The filaments and fibrils of paper.py as cylinders along their centre lines (polylines fine enough that the
+    chords stay within a third of a pixel of the curve) and spheres closing their ends."""
+    from . import paper as pp
+    salt = int(seed) * 1000 + 17 * 3
+    fl = pp._fibres(x0 / 1e3, x1 / 1e3, y0 / 1e3, y1 / 1e3, salt)
+    A_, B_, R_, X_, S_, F_, caps, capr = [], [], [], [], [], [], [], []
+    for nf, f in enumerate(fl):
+        kind, rad = f[0], f[5] * 1e3
+        if rad < 0.7 * pixel_nm:
+            continue
+        amp, lam, az, lz = f[6], f[7], f[9], f[10]
+        rc = min(lam * lam / (4 * math.pi ** 2 * max(amp, 1e-6)), lz * lz / (4 * math.pi ** 2 * max(az, 1e-6)))   # um
+        L = float(np.clip(math.sqrt(8 * rc * 0.33 * pixel_nm / 1e3), 0.5, 25.0))
+        X, Y, Z, Sv = pp._polyline(f, L / 6.0)
+        P = np.column_stack([X, Y, Z]) * 1e3
+        a, b = P[:-1], P[1:]
+        reach = rad + 1e3
+        inb = ((np.maximum(a[:, 0], b[:, 0]) + reach > x0) & (np.minimum(a[:, 0], b[:, 0]) - reach < x1) &
+               (np.maximum(a[:, 1], b[:, 1]) + reach > y0) & (np.minimum(a[:, 1], b[:, 1]) - reach < y1))
+        if not inb.any():
+            continue
+        d = b - a
+        dn = d / (np.linalg.norm(d, axis=1, keepdims=True) + EPS)
+        cosang = np.clip((dn[1:] * dn[:-1]).sum(1), -1, 1) if len(dn) > 1 else np.ones(0)
+        th = float(np.arccos(cosang).max()) if len(cosang) else 0.0
+        ext = rad * math.tan(min(th, 1.0) / 2 + 1e-3) + pixel_nm
+        A_.append(a[inb]); B_.append(b[inb]); R_.append(np.full(inb.sum(), rad)); X_.append(np.full(inb.sum(), ext))
+        S_.append(Sv[:-1][inb] * 1e3); F_.append(np.full(inb.sum(), nf))
+        for e_ in (P[0], P[-1]):
+            if x0 - reach < e_[0] < x1 + reach and y0 - reach < e_[1] < y1 + reach:
+                caps.append(e_); capr.append(rad)
+    if not A_:
+        return None, None
+    n = sum(len(a) for a in A_)
+    fid = np.concatenate(F_)
+    C = dict(a=np.concatenate(A_), b=np.concatenate(B_), r=np.concatenate(R_), ext=np.concatenate(X_),
+             s0=np.concatenate(S_), mat=np.full(n, SILK, np.int8), chan=1 + 0.03 * (_u(fid, salt=salt) - 0.5),
+             salt=fid.astype(np.int64), tex_amp=3.0, stri_amp=5.0)
+    S = None
+    if caps:
+        m = len(caps)
+        S = dict(c=np.array(caps), r=np.array(capr), mat=np.full(m, SILK, np.int8), coat=np.zeros(m, np.int8),
+                 coat_t=np.zeros(m), core_r=np.zeros(m), core_mat=np.zeros(m, np.int8), chan=np.ones(m),
+                 salt=np.arange(m, dtype=np.int64) + salt, tex_amp=3.0, tex_clip=0.05)
+    return C, S
 
 
 # ---------------------------------------------------------------- fracture surface (3-D Voronoi grains)
@@ -913,7 +1222,8 @@ def render_gbuffer(view: View):
     cxs, cys = view.centre
     T = abs(view.tilt_deg)
     # what the rays see: the region of the stub between the lowest and highest point of the specimen
-    zmax = {"spheres": 600.0, "cubes": 2.6e4, "fracture": 1.2e4, "pollen": 3.5e3}.get(name, 2.0e4)
+    zmax = {"spheres": 600.0, "cubes": 2.6e4, "fracture": 1.2e4, "pollen": 3.5e3, "tin_balls": 2.5e4,
+            "paper": 8.0e4}.get(name, 2.0e4)
     margin = zmax * (1 + math.tan(math.radians(min(T, 80.0))))
     if name in STUBS3D:
         x0, x1, y0, y1 = _region(view, -2e3, zmax, margin)
@@ -950,7 +1260,7 @@ def render_gbuffer(view: View):
             S.update(coat=np.zeros(n, np.int8), coat_t=np.zeros(n), core_mat=np.full(n, AU, np.int8),
                      chan=1 + 0.03 * (_u(np.arange(n), salt=view.seed) - 0.5), salt=np.arange(n, dtype=np.int64) * 7 +
                      np.round(S["c"][:, 0] / 10).astype(np.int64) * 13 + np.round(S["c"][:, 1] / 10).astype(np.int64),
-                     tex_amp=0.35)
+                     tex_amp=0.8, tex_clip=0.03)
             raster_spheres(view, gb, S, px)
     elif name == "cubes":
         P, am = _cubes(view, view.seed, x0, x1, y0, y1, px)
@@ -962,6 +1272,17 @@ def render_gbuffer(view: View):
             raster_spheres(view, gb, cores, px)
             if bumps is not None:
                 raster_spheres(view, gb, bumps, px)
+    elif name == "tin_balls":
+        S = _tin_balls(view, view.seed, x0, x1, y0, y1, px)
+        if S is not None and len(S["r"]):
+            raster_spheres(view, gb, S, px)
+    elif name == "paper":
+        if px <= PAPER_SOLID_MAX_PX:
+            C, caps = _paper_fibres(view, view.seed, x0, x1, y0, y1, px)
+            if C is not None:
+                raster_cylinders(view, gb, C, px)
+            if caps is not None:
+                raster_spheres(view, gb, caps, px)
     elif name == "fracture":
         zone = int(_zone(np.array([view.stage[0]]), np.array([view.stage[1]]), view.seed + 4, 4)[0])
         fr = Fracture(view.seed, GRAIN[zone])
@@ -997,7 +1318,7 @@ def render_gbuffer(view: View):
             gb.take(np.ones((H, W), bool), w, n=nv.reshape(H, W, 3), body=np.full((H, W), AL2O3, np.int8),
                     p=pw.reshape(H, W, 3), bur=np.full((H, W), ZRO2, np.int8), bur_d=bur_d.reshape(H, W),
                     bur_t=bur_t.reshape(H, W), chan=chan.reshape(H, W), kind=np.full((H, W), 4, np.int8))
-            d_tex = tri_noise(pw, nrm, max(px, view.detail_nm), view.seed * 3 + 31, 0.8, hi=0.3 * fr.g, octaves=6)
+            d_tex = ms_texture(pw, nrm, max(px, view.detail_nm), view.seed * 3 + 31, 1.6, fr.g, hi=0.3 * fr.g, rel_clip=0.04)
             gb.disp[...] = d_tex.reshape(H, W)
             parts = _fracture_particles(fr, x0, x1, y0, y1, px)
             if parts is not None:
@@ -1019,7 +1340,8 @@ def _height_field(name, view, x, y, px):
         cx, cy = STUBS3D[name][0] * MM, STUBS3D[name][1] * MM
         inside = (x - cx) ** 2 + (y - cy) ** 2 < (STUBS3D[name][2] * MM) ** 2
         mat_s = _substrate_kind(name)[0]
-        h = spec.fbm(x, y, max(px, view.detail_nm), view.seed * 13 + 5, amp_at_100nm=0.6 if name == "spheres" else 2.5, octaves=5)
+        amp, size = {"spheres": (1.0, 2.0e3), "tin_balls": (2.5, 4.0e3), "paper": (3.0, 2.0e4)}.get(name, (3.0, 5.0e3))
+        h = ms_fbm(x, y, max(px, view.detail_nm), view.seed * 13 + 5, amp, size, octaves=5)
         # films where the objects are below the pixel (low magnification)
         film_h, film_m = _film(name, view, x, y, px)
         h = h + film_h
@@ -1054,6 +1376,13 @@ def _film(name, view, x, y, px):
         block = _u(cell.astype(np.int64), salt=view.seed * 3 + 1) - 0.5
         h = 1.2 * am + 0.8 * am * block + spec.fbm(x, y, px, view.seed + 11, amp_at_100nm=am / 25, octaves=6)
         return h, np.full(x.shape, MGO, np.int8)
+    if name == "paper":
+        from . import paper as pp
+        salt = int(view.seed) * 1000 + 17 * 3
+        if px > PAPER_SOLID_MAX_PX:                     # fibres of a few pixels: the height-field paper
+            return spec._paper(x, y, px, salt)
+        tape = pp.TAPE_UM * 1e3 + 400.0 * np.sin(x / 37e3 + salt) * np.cos(y / 53e3 - salt)
+        return tape, zeros.astype(np.int8)
     if name == "pollen":
         Rm = POLLEN_R[int(_zone(np.array([x.mean()]), np.array([y.mean()]), view.seed + 3, 4)[0])]
         if Rm >= 1.5 * px:
