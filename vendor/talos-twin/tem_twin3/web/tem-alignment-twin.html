@@ -323,7 +323,7 @@ body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility:
 
     <div class="sec ctl tabpanel" id="tab-illum" role="tabpanel" aria-label="Illumination" hidden>
       <div class="cell" data-cue="bright"><label for="bright">Brightness · Intensity (C2) <span class="val" id="brightVal"></span></label>
-        <input type="range" id="bright" min="-1000" max="1000" step="1" value="0" title="Drag, or use the mouse wheel / arrow keys for fine steps (each step changes the beam size by about 1 %)"></div>
+        <input type="range" id="bright" min="-1000" max="1000" step="any" value="0" title="Drag, or use the mouse wheel / arrow keys for fine steps (each step changes the beam size by about 1 %)"></div>
       <div class="padwrap" data-cue="bs" id="bsPad"><div class="padinfo"><span class="name">Beam shift</span><span class="val" id="bsVal"></span></div></div>
     </div>
 
@@ -2704,13 +2704,18 @@ function stepIntensity(count, coarse = UI.coarse, snap = false){
   const u = clamp((snap && k === 1 ? Math.round(position) : position) + count*(coarse ? 10 : 1)*k, -1000, 1000);
   S.bright = clamp(knobToBright(u), 0, 100); controlSync();
 }
-// The slider spans +-1000 knob steps of the current magnification around the current position (the whole knob below
-// ~100 kx) and recentres when it is let go, as the focus slider.
+// The slider always spans the whole knob (spread beam - crossover - spread beam), so it slides smoothly through
+// crossover. Above ~100 kx its middle is stretched: the slope there is knobScale() (1/3 at 1 Mx), the ends steeper,
+// so the part used at high magnification takes more of the slider. Slider position v and knob position u, -1000..1000:
+// u/1000 = x (k + (1 - k) x), x = v/1000 (sign kept).
+const sliderToKnob = v => { const k = knobScale(), x = Math.abs(v)/1000; return Math.sign(v)*1000*x*(k + (1 - k)*x); };
+const knobToSlider = u => { const k = knobScale(), y = Math.min(1, Math.abs(u)/1000);
+  const x = k >= 1 ? y : (-k + Math.sqrt(k*k + 4*(1 - k)*y))/(2*(1 - k)); return Math.sign(u)*1000*x; };
 UI.brightDrag = false;
 $("bright").addEventListener("pointerdown", () => { UI.brightDrag = true; });
 $("bright").addEventListener("change", () => { UI.brightDrag = false; sync(); });
 window.addEventListener("pointerup", () => { if (UI.brightDrag || UI.focusDrag){ UI.brightDrag = UI.focusDrag = false; setTimeout(sync, 0); } });
-$("bright").oninput = e => { S.bright = clamp(knobToBright(clamp(+e.target.value, -1000, 1000)), 0, 100); controlSync(); };
+$("bright").oninput = e => { S.bright = clamp(knobToBright(sliderToKnob(clamp(+e.target.value, -1000, 1000))), 0, 100); controlSync(); };
 $("bright").addEventListener("wheel", e => {
   e.preventDefault();
   stepIntensity(e.deltaY < 0 ? 1 : -1, UI.coarse, true);
@@ -2841,9 +2846,7 @@ function sync(){
   press($("valveBtn"), S.valves); $("valveBtn").textContent = S.valves ? "Open" : "Closed";
   press($("beamBtn"), S.beam); $("beamBtn").textContent = S.beam ? "Beam on" : "Beam off"; $("beamBtn").disabled = !S.ht;
   $("spot").value = S.spot;
-  if (!UI.brightDrag){ const u = brightToKnob(S.bright), k = knobScale();
-    if (k === 1){ $("bright").step = 1; $("bright").min = -1000; $("bright").max = 1000; $("bright").value = Math.round(u); }
-    else { $("bright").step = k; $("bright").min = u - 1000*k; $("bright").max = u + 1000*k; $("bright").value = u; } }
+  if (!UI.brightDrag) $("bright").value = knobToSlider(brightToKnob(S.bright));
   $("brightVal").textContent = S.bright.toFixed(3);
   const f3 = v => (v>=0?"+":"") + v.toFixed(3), fb = knobStep("bs", 0) < 0.01 ? f3 : f2, fs = knobStep("c2stig", 0) < 0.01 ? f3 : f2;
   $("bsVal").textContent = `x ${fb(S.bs.x)}  y ${fb(S.bs.y)}`;
