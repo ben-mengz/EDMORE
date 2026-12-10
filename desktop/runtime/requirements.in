@@ -1,11 +1,13 @@
 # Python runtime for the two digital twins and their own MCP servers (tem_twin3.mcp_server, sem_twin.mcp_server).
 # AutoScript wheels are installed separately from the app payload. lxml, cryptography, pillow and h5py are for them.
+# opencv-python (not -headless): checks look for the opencv-python distribution; both ship cv2, never install both.
+# Pinned: 5.1 wheels need macOS 15; 5.0.0.93 runs on macOS 13 (arm64) / 14 (x86_64), like the headless build before.
 numpy
 scipy
 pillow
 lxml
 cryptography
-opencv-python-headless
+opencv-python==5.0.0.93
 pyyaml
 h5py
 # emtwin (vendor/emtwin): numba ray tracing; matplotlib for its column diagrams.
