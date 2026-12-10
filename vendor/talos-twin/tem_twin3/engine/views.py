@@ -44,6 +44,16 @@ LOCKED_COMMANDS = ("set", "holder", "misalign", "randomize", "calibrate", "sampl
 NO_VIEW_EVENTS = ("msmap", "msimg", "mstilt", "mserr")     # answers to the engine's own multiscale requests
 
 
+def merge_patch(dst, src):
+    """Two diffs of S as one: nested objects merge, anything else (numbers, arrays, null) the newer value."""
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            merge_patch(dst[k], v)
+        else:
+            dst[k] = json.loads(json.dumps(v)) if isinstance(v, (dict, list)) else v
+    return dst
+
+
 class ViewHub:
     def __init__(self, link, host="127.0.0.1", port=8777, rate=8.0):
         self.link, self.engine = link, link.engine
@@ -55,6 +65,8 @@ class ViewHub:
         self._serving = threading.Event()
         self._kick = None
         self._stem_key = {}                       # ws -> key of the STEM live signals it has
+        self._pending, self._pending_acks = None, {}     # control changes not applied yet (merged), ws -> their seq
+        self._applier = None                      # the task applying them
         link.views = self
         from .. import column_mode                # free lens control: its state and images go to every page
         column_mode.listen(self.broadcast)
@@ -172,13 +184,11 @@ class ViewHub:
                     continue
                 kind = msg.get("type")
                 if kind == "set":
-                    await self._loop.run_in_executor(None, self._set, msg.get("patch") or {})
-                    if ws in self._views:
-                        self._views[ws]["ack"] = int(msg.get("seq") or 0)
-                    self._kick.set()
+                    self._queue_set(ws, msg.get("patch") or {}, int(msg.get("seq") or 0))
                 elif kind == "tick":
                     self._kick.set()
                 elif kind == "cmd":
+                    await self._flush_sets()              # the page's changes before the command, as it sent them
                     reply = await self._loop.run_in_executor(None, self._command, msg)
                     await ws.send(json.dumps(reply))
                     self._kick.set()
@@ -203,13 +213,41 @@ class ViewHub:
         if cal:
             await ws.send(json.dumps({"type": "calib", "patch": cal}))
 
+    # Control changes. A focus knob or slider sends a change per step (up to ~60 per second). Applying them one by one,
+    # each with its own frame, queued them behind each other: the live view showed the focus seconds late at high
+    # magnification. Changes that arrive while one is applied are merged and applied at once, without a frame of their
+    # own; the next view frame shows them (and acks every page's last change in it).
+    def _queue_set(self, ws, patch, seq):
+        self._pending = merge_patch(self._pending or {}, patch)
+        self._pending_acks[ws] = max(seq, self._pending_acks.get(ws, 0))
+        if self._applier is None or self._applier.done():
+            self._applier = asyncio.ensure_future(self._apply_sets())
+
+    async def _apply_sets(self):
+        while self._pending is not None:
+            patch, acks = self._pending, self._pending_acks
+            self._pending, self._pending_acks = None, {}
+            await self._loop.run_in_executor(None, self._set, patch)
+            for ws, seq in acks.items():
+                if ws in self._views:
+                    self._views[ws]["ack"] = max(seq, self._views[ws]["ack"])
+            self._kick.set()
+
+    async def _flush_sets(self):
+        while self._applier is not None and not self._applier.done():
+            await asyncio.shield(self._applier)
+
     def _set(self, patch):
         from .. import column_mode
         if column_mode.active():                  # free lens control: the twin's controls are locked
             log.info("view control change refused: free lens control is on")
             return
+        eng = self.engine
         try:
-            self.link.call("set", patch=patch)
+            with eng.lock:                        # the "set" command without its frame: the view frame follows
+                eng.col.vac_watch()
+                eng.col.set(patch)
+                eng.notify()
         except Exception as ex:                   # noqa: BLE001
             log.warning("view control change refused: %s", ex)
 
