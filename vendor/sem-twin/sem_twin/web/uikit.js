@@ -92,6 +92,12 @@
   let zTop = 60, moved = false;
   // a group is shown once: while its floating window is open its docked panel is out of the column
   const dockedPanel = g => document.querySelector(`#uxCol > .ux[data-group="${g}"]`);
+  // the top edge for floating windows: under the menu bar (a title bar under it could not be dragged)
+  const menuBottom = () => { const m = document.getElementById("uxMenu"); return m ? Math.round(m.getBoundingClientRect().bottom) : 0; };
+  function place(w, x, y) {
+    w.style.left = Math.round(Math.max(0, Math.min(innerWidth - Math.min(w.offsetWidth || 290, innerWidth), x))) + "px";
+    w.style.top = Math.round(Math.max(menuBottom() + 4, Math.min(innerHeight - 40, y))) + "px";
+  }
   function closeFloat(w) {
     w.hidden = true;
     const d = dockedPanel(w.dataset.group); if (d) d.classList.remove("ux-out");
@@ -99,22 +105,25 @@
   function floating(look, g, x, y) {
     let w = document.querySelector(`.ux-float[data-group="${g}"]`);
     const dp = dockedPanel(g); if (dp) dp.classList.add("ux-out");
-    if (w) { w.hidden = false; w.style.zIndex = ++zTop; return w; }
+    if (w) {
+      if (w.hidden && x != null) { w.hidden = false; place(w, x, y); }  // reopened: where the caller puts it
+      w.hidden = false; w.style.zIndex = ++zTop; return w; }
     w = document.createElement("div");
     w.className = "ux-float v-" + look; w.dataset.group = g;
     w.setAttribute("role", "dialog"); w.setAttribute("aria-label", gname(g, look));
     w.innerHTML = `<div class="ux-ftitle"><span>${gname(g, look)}</span><button class="ux-fclose" aria-label="Close ${gname(g, look)}">&#10005;</button></div>`;
     const body = panel(look, g); body.classList.add("ux-fbody");
     w.appendChild(body);
-    w.style.left = x + "px"; w.style.top = y + "px"; w.style.zIndex = ++zTop;
+    w.style.zIndex = ++zTop;
     document.body.appendChild(w);
+    place(w, x, y);
     const t = w.querySelector(".ux-ftitle");
     let d = null;
     t.addEventListener("pointerdown", e => { if (e.target.closest(".ux-fclose")) return;
       moved = true; d = [e.clientX - w.offsetLeft, e.clientY - w.offsetTop]; t.setPointerCapture(e.pointerId); w.style.zIndex = ++zTop; e.preventDefault(); });
     t.addEventListener("pointermove", e => { if (!d) return;
       w.style.left = Math.max(-w.offsetWidth + 40, Math.min(innerWidth - 40, e.clientX - d[0])) + "px";
-      w.style.top = Math.max(0, Math.min(innerHeight - 24, e.clientY - d[1])) + "px"; });
+      w.style.top = Math.max(menuBottom(), Math.min(innerHeight - 24, e.clientY - d[1])) + "px"; });
     ["pointerup", "pointercancel"].forEach(ev => t.addEventListener(ev, () => d = null));
     w.addEventListener("pointerdown", () => { w.style.zIndex = ++zTop; });
     w.querySelector(".ux-fclose").onclick = () => closeFloat(w);
@@ -171,11 +180,37 @@
       if (!docked.hidden) { docked.scrollIntoView({block: "nearest"}); docked.classList.remove("ux-flash"); void docked.offsetWidth; docked.classList.add("ux-flash"); return; }
     }
     const r = (document.getElementById("uxMenu") || document.body).getBoundingClientRect();
-    if (skin === "random") {                               // Random: a floating panel opens at a random place
-      floating(lookOf[g] || menuLook, g, Math.round(R() * Math.max(0, innerWidth - 320)), Math.round(r.bottom + R() * Math.max(0, innerHeight - r.bottom - 300)));
+    if (skin === "random") {                               // Random: a floating panel opens at a random place (not on the image list)
+      const acq = level2 && document.querySelector(".lv-acqwin:not([hidden])"), ar = acq && acq.getBoundingClientRect();
+      const x0 = ar && ar.left < innerWidth / 2 ? ar.right + 4 : 0, x1 = (ar && ar.left >= innerWidth / 2 ? ar.left - 4 : innerWidth) - 294;
+      floating(lookOf[g] || menuLook, g, Math.round(x0 + R() * Math.max(0, x1 - x0)), Math.round(r.bottom + R() * Math.max(0, innerHeight - r.bottom - 300)));
       return;
     }
+    if (level2) { const [x, y] = freeSpot(g); floating(lookOf[g] || menuLook, g, x, y); return; }
     floating(lookOf[g] || menuLook, g, 120 + 30 * (zTop % 8), r.bottom + 20 + 24 * (zTop % 8));
+  }
+  // level 2: where a panel opened from the menu goes: in the first column of panels at the layout's side where it fits
+  // below the open ones, else the next column inward (cascaded); never over the image list
+  let opened = 0;
+  function freeSpot(g) {
+    const side = (plan0 || {}).side || "left", W = innerWidth, top = menuBottom() + 4;
+    const bottom = innerHeight - (document.getElementById("uxBar") ? 44 : 4);
+    const w = document.querySelector(`.ux-float[data-group="${g}"]`);
+    let h = 300;
+    if (w) { const was = w.hidden; w.style.visibility = "hidden"; w.hidden = false; h = w.offsetHeight; w.hidden = was; w.style.visibility = ""; }
+    const acq = document.querySelector(".lv-acqwin:not([hidden])"), ar = acq && acq.getBoundingClientRect();
+    const open = [...document.querySelectorAll(".ux-float:not([hidden]):not(.lv-acqwin):not(.ux-page):not(.ux-about)")].filter(e => e !== w).map(e => e.getBoundingClientRect());
+    for (let c = 0; c < 4; c++) {
+      const x = side === "right" ? Math.max(0, W - 294 - 4 - 296 * c) : 4 + 296 * c;
+      if (ar && x < ar.right && x + 290 > ar.left) break;     // that column would be on the image list
+      const inCol = open.filter(r => Math.abs(r.left - x) < 40);
+      const y = inCol.length ? Math.max(...inCol.map(r => r.bottom)) + 4 : top;
+      if (y + Math.min(h, bottom - top) <= bottom) return [x, y];
+      if (c === 0) continue;
+      const k = opened++ % 6; return [side === "right" ? x - 24 * k : x + 24 * k, top + 24 * k];
+    }
+    const k = opened++ % 6, x = side === "right" ? W - 294 - 300 - 24 * k : 300 + 24 * k;
+    return [x, top + 24 * k];
   }
 
   // ------------------------------------------------------------------ classic menu bar
@@ -336,16 +371,23 @@
         if (w.offsetHeight + 4 <= room) room -= w.offsetHeight + 4; else closeFloat(w);
       });
     }
-    let c = 0, y = top;
+    // the panels from the layout's side inward, the image list at the other edge (the two sides of the live view):
+    // the columns stop before the image list; panels left over are cascaded in the last column
+    const lv = window.UIKIT && window.UIKIT.liveView, acqOn = !fit && lv && lv.floatShown;
+    const maxC = Math.max(0, Math.floor((W - (acqOn ? 272 : 0) - 4 - 290) / 296));
+    let c = 0, y = top, k = 0;
     floatOrder.forEach(g => {
       const w = document.querySelector(`.ux-float[data-group="${g}"]`);
       if (!w || w.hidden) return;
       const h = w.offsetHeight;
-      if (y > top && y + h > bottom) { c++; y = top; }
-      const x = 4 + 296 * c;
-      w.style.left = (side === "right" ? Math.max(0, W - 294 - x) : x) + "px"; w.style.top = y + "px";
-      w.style.zIndex = ++zTop; y += h + 4;
+      let x;
+      if (c < maxC && y > top && y + h > bottom) { c++; y = top; }
+      if (c === maxC && y > top && y + h > bottom) { x = 4 + 296 * c + 24 * (++k % 6); w.style.top = (top + 24 * (k % 6)) + "px"; }
+      else { x = 4 + 296 * c; w.style.top = y + "px"; y += h + 4; }
+      w.style.left = (side === "right" ? Math.max(0, W - 294 - x) : x) + "px";
+      w.style.zIndex = ++zTop;
     });
+    if (acqOn) lv.placeDefault();                             // the image list back to its place at the other edge
   }
 
   function refresh() {
@@ -419,19 +461,21 @@
           if (e.target.closest("button")) return;
           e.preventDefault(); t.setPointerCapture && t.setPointerCapture(e.pointerId);
           const x0 = e.clientX - win.offsetLeft, y0 = e.clientY - win.offsetTop; win.style.zIndex = ++zTop;
-          const mv = ev => { win.style.left = Math.max(0, ev.clientX - x0) + "px"; win.style.top = Math.max(26, ev.clientY - y0) + "px"; };
-          const up = () => { t.removeEventListener("pointermove", mv); saveWin(); };
+          const mv = ev => { win.style.left = Math.max(0, ev.clientX - x0) + "px"; win.style.top = Math.max(menuBottom(), ev.clientY - y0) + "px"; };
+          const up = () => { t.removeEventListener("pointermove", mv); userWin = true; saveWin(); };
           t.addEventListener("pointermove", mv); t.addEventListener("pointerup", up, {once: true});
         });
-        win.addEventListener("pointerdown", () => { win.style.zIndex = ++zTop; });
-        if (window.ResizeObserver) new ResizeObserver(() => saveWin()).observe(win);
+        win.addEventListener("pointerdown", e => { win.style.zIndex = ++zTop;
+          const b = win.getBoundingClientRect(); if (e.clientX > b.right - 18 && e.clientY > b.bottom - 18) userWin = true; });   // the resize corner
+        if (window.ResizeObserver) new ResizeObserver(() => { if (userWin) saveWin(); }).observe(win);
       } else {
         row.append(vbar, acq);
       }
     }
-    const saveWin = () => { if (win && !win.hidden && win.offsetWidth) store("acqFloat", [win.offsetLeft, win.offsetTop, win.offsetWidth, win.offsetHeight].join(",")); };
+    let userWin = false;
+    const saveWin = () => { if (win && !win.hidden && win.offsetWidth) store("acqFloatUser", [win.offsetLeft, win.offsetTop, win.offsetWidth, win.offsetHeight].join(",")); };
     const placeWin = () => {
-      const r = frame.getBoundingClientRect(), s = (load("acqFloat", "") || "").split(",").map(Number);
+      const r = frame.getBoundingClientRect(), s = (load("acqFloatUser", "") || "").split(",").map(Number);
       if (s.length === 4 && s.every(Number.isFinite) && s[0] < innerWidth - 40 && s[1] < innerHeight - 40) {
         [win.style.left, win.style.top, win.style.width, win.style.height] = s.map(v => v + "px");
       } else {
@@ -524,6 +568,8 @@
     if (win) [500, 1300].forEach(t => setTimeout(() => { if (!win.hidden) win.style.zIndex = ++zTop; }, t));
     window.UIKIT && (window.UIKIT.liveView = {layout, toggle: () => setShown(!shown), get shown() { return shown; },
       swap: () => acq && acq.querySelector(".lv-swap").click(), get side() { return acqSide; },
+      get floatShown() { return !!win && !win.hidden; },
+      placeDefault: () => { if (!win) return; store("acqFloatUser", null); userWin = false; placeWin(); },
       get height() { return box.offsetHeight; }, set height(v) { h = v == null ? null : clamp(v); store("liveHeight", h); layout(); }});
   }
 

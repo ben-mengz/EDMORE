@@ -203,3 +203,18 @@ def test_one_coarse_map_at_every_screen_resolution():
     finally:
         tb.deactivate(link)
         link.call("screen", n=256)
+
+
+def test_atomic_detail_does_not_depend_on_the_screen_resolution():
+    """A live image (field x MS_PAD) of the same field is atomic at 256, 512 and 1024 px, and so is a 4k acquisition;
+    1024 px used to stay meso up to ~2 Mx (v0.4.2 Windows test 3.11)."""
+    from tem_twin3.multiscale import build
+    from tem_twin3.multiscale.engine import LOD_ATOMIC, Engine
+    from tem_twin3.multiscale.wave import default_optics
+    from tem_twin3.engine.multi import MS_PAD
+    e = Engine(build("MgO_cubes_on_lacey"))
+    o = dict(default_optics(), ht_kv=300)
+    for field in (60.0, 34.0):
+        for n in (256, 512, 1024):
+            assert e.plan(o, MS_PAD * field, int(MS_PAD * n))[1] == LOD_ATOMIC, (field, n)
+        assert e.plan(o, field, 4096)[1] == LOD_ATOMIC, field

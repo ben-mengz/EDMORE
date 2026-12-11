@@ -134,10 +134,13 @@ class Engine:
         o_ = dict(optics, df_nm=abs(optics.get("df_nm", 0.0)) + 0.5 * field_nm * abs(math.sin(math.radians(max(map(abs, stage_deg))))))
         deloc = min(delocalisation_nm(o_, kres), field_nm)
         W = self.margin * box + 2 * deloc
+        # atomic sampling 0.025 nm for fine pixels, else (or when the window is too wide for it) 0.04 nm: a fine screen
+        # (1024 px, padded live field) must not fall back to meso where 512 px is atomic (v0.4.2 Windows test 3.11)
+        fine = px <= 0.08 and W / self.n_max <= 0.025
         if lod is None:
-            lod = LOD_ATOMIC if (px <= self.px_atomic and W / self.n_max <= (0.025 if px <= 0.08 else 0.04)) else LOD_MESO
+            lod = LOD_ATOMIC if (px <= self.px_atomic and W / self.n_max <= self.atomic_max_d) else LOD_MESO
         if lod == LOD_ATOMIC:
-            d = 0.025 if px <= 0.08 else 0.04                     # quantised: particle waves are cached per sampling
+            d = 0.025 if fine else self.atomic_max_d              # quantised: particle waves are cached per sampling
         else:
             d = px / 1.5 if px < 2.0 else px
         nw = good_size(W / d)

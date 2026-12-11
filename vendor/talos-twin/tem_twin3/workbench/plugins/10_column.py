@@ -19,7 +19,8 @@ def status(ctx):
         "column valves": str(m.vacuum.column_valves.state),
         "beam blanked": bool(o.is_beam_blanked),
         "projector mode": str(o.projector_mode),
-        "magnification": o.magnification.value.label,
+        **({"camera length": o.camera_length.value.label} if "diff" in str(o.projector_mode).lower()
+           else {"magnification": o.magnification.value.label}),     # diffraction: the projector sets a camera length
         "spot size": int(o.spot_size_index),
         "intensity (C2)": round(float(o.intensity), 4),
         "beam diameter (µm)": compat.beam_diameter_um(m),           # None on two-condenser columns (Talos)

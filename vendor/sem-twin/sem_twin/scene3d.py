@@ -72,6 +72,26 @@ import numpy as np
 
 from . import specimen as spec
 
+import threading as _threading
+
+# ---------------------------------------------------------------- cancelling a live-view frame (instrument.py)
+_cancel = _threading.local()
+
+
+class Cancelled(Exception):
+    """A newer live-view request: the frame being rendered is not needed any more."""
+
+
+def cancel_check(is_set):
+    """This thread's renders stop (Cancelled) once is_set() is true. Other threads (acquisitions) never stop."""
+    _cancel.f = is_set
+
+
+def check():
+    f = getattr(_cancel, "f", None)
+    if f is not None and f():
+        raise Cancelled()
+
 MM = 1e6
 STUBS3D = {          # name: (centre x mm, centre y mm, radius mm)
     "spheres": (45.0, 45.0, 6.35),
@@ -132,6 +152,7 @@ def tri_noise(p, n, pixel_nm, salt, amp_at_100nm, lo=None, hi=None, octaves=6, a
     for k in range(octaves):
         if hi is not None and s > hi:
             break
+        check()
         amp = amp_at_100nm * (s / 100.0) ** 0.6
         sk = salt + 131 * k
         for ax, (i, j) in enumerate(((1, 2), (0, 2), (0, 1))):
@@ -361,6 +382,7 @@ def _zbuffer(pix, w, nprim):
 
 def _chunks(n, size):
     for a in range(0, n, size):
+        check()
         yield a, min(n, a + size)
 
 
@@ -1128,6 +1150,7 @@ class Fracture:
         for _ in range(max_steps):
             if len(act) == 0:
                 break
+            check()
             ci = cur[act]
             ti = t[act]
             ca = self.get("c", ci)
@@ -1252,6 +1275,7 @@ def render_gbuffer(view: View):
         coat_img = np.where(mm == sub_mat, sub_coat, 0).astype(np.int8) if sub_coat else np.zeros((H, W), np.int8)
         gb.take(sel, w, body=mm.astype(np.int8), coat=coat_img, coat_t=np.where(coat_img > 0, sub_ct, 0.0),
                 p=np.column_stack([p[:, 0], p[:, 1], hh]).reshape(H, W, 3), kind=np.ones((H, W), np.int8))
+    check()
     # ---------------- 3-D primitives
     if name == "spheres":
         S, r0 = _spheres(view, view.seed, x0, x1, y0, y1, px)
