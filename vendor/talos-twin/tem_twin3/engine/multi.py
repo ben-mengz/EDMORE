@@ -40,7 +40,16 @@ def js(v):
         v = int(v)
     return str(v)
 
-N = 256
+from . import core as _core
+
+
+def _screen():
+    global N
+    N = _core.N                          # computed images are asked for at the live frame's resolution
+
+
+_screen()
+_core.SCREEN_HOOKS.append(_screen)
 FFT_PX = 0.0977                          # nm: pixel of the 1:1 camera region of interest (the page's FFT_PX)
 MS_SETTLE, MS_TIMEOUT, MS_MAPN, MS_MAPF = 300, 180000, 384, 2      # coarse map: 384² over 2× the field
 MAP_WAIT_S = 30.0
@@ -282,7 +291,7 @@ class Multi:
         best, bd = None, 1e9
         with self.lock:
             for t in self.tilts:
-                if t.tkey != k.tkey:
+                if t.tkey != k.tkey or t.data.size < N * N:     # (an image for a coarser screen resolution: not usable)
                     continue
                 d = max(abs(t.a - a), abs(t.b - b))
                 if d < bd:

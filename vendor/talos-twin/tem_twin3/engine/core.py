@@ -15,7 +15,29 @@ import time
 from .jsmath import O, obj, plain, clone, deep_merge, rng, polar, hash3, clamp, smooth, hyp, sub, sign, js_round
 
 RANGES = ["LM", "Mi", "SA", "Mh"]
-N, M, OFF = 256, 320, 32                 # screen px, specimen buffer px, margin
+N, M, OFF = 256, 320, 32                 # screen px, specimen buffer px, margin (set_screen changes them)
+SCREEN_SIZES = (256, 512, 1024)          # live-frame resolutions the user can choose (same field, finer pixels)
+SCREEN_HOOKS = []                        # callables run after set_screen: modules that keep grids of the screen size
+
+
+def screen_grid(n):
+    """(N, M, OFF) of an n x n live frame: the specimen buffer reaches 1.25 screen radii, as at 256 (320, margin 32)."""
+    return n, n * 5 // 4, n // 8
+
+
+def set_screen(n):
+    """The live frame's resolution: n x n pixels over the same field (pixel size 2R/n). Physics is per nm or mrad,
+    so only the sampling changes; 256 is the reference the golden checks use."""
+    global N, M, OFF
+    n = int(n)
+    if n not in SCREEN_SIZES:
+        raise ValueError("screen resolution %r: choose one of %s" % (n, ", ".join(map(str, SCREEN_SIZES))))
+    if n == N:
+        return False
+    N, M, OFF = screen_grid(n)
+    for f in list(SCREEN_HOOKS):
+        f()
+    return True
 E_PER_NA = 6.2415e9                      # electrons per second per nA
 
 MAG_TABLE_TALOS = {
