@@ -180,3 +180,26 @@ def test_startup_column_stability_is_slightly_off_and_keeps_the_misalignment():
     eng3 = ready(link3)
     main._apply_level(dict(st, alignment_level="poor"), link3, log)
     assert eng3.col.MIS.level == "poor"
+
+
+def test_one_coarse_map_at_every_screen_resolution():
+    """At 512 or 1024 px the coarse map (the preview model of a 256 px frame) is enough: before, a new map was asked
+    for every few seconds and each one cancelled the computed image, which never arrived (v0.4.2 Mac test 2.10)."""
+    clock = Clock()
+    link, sent, tb = _link(clock)
+    eng = ready(link)
+    link.set(mag=24, drift=False)
+    link.call("screen", n=1024)
+    try:
+        tb.activate("MgO_cubes_on_lacey", link)
+        mu = eng.spec.multi
+        for _ in range(4):
+            _view(eng)
+            clock.t += MS_SETTLE + 50
+            _wait(lambda: not mu.mapBusy and not mu.imgBusy, timeout=180)
+        _view(eng)
+        assert len([m for m in sent if m["type"] == "msmap"]) == 1
+        assert mu.state == "computed" and mu.img.n > 1024
+    finally:
+        tb.deactivate(link)
+        link.call("screen", n=256)

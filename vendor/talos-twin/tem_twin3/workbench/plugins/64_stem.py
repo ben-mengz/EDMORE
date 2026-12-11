@@ -240,9 +240,10 @@ def ronchigram(ctx, exposure=0.2, size=1024):
     aperture; a ring of infinite magnification appears close to focus (Cs). Talos guide, HR-STEM."""
     from autoscript_tem_microscope_client.enumerations import CameraType
     img = ctx.m.acquisition.acquire_camera_image(CameraType.BM_CETA, int(size), float(exposure))
+    cal = ceta.pixel_info(img)
     ctx.image(np.log1p(img.data.astype(float)), "Ronchigram (log) · CL %s" % ctx.m.optics.camera_length.value.label,
-              pixel_size=img.metadata.binary_result.pixel_size.x)
-    return {"pixel (mrad)": round(img.metadata.binary_result.pixel_size.x * 1e3, 4), "max counts": int(img.data.max())}
+              calibration=cal)
+    return {"pixel (mrad)": cal.get("pixel_size_mrad"), "pixel (1/nm)": cal.get("pixel_size_inv_nm"), "max counts": int(img.data.max())}
 
 
 @function("STEM", "STEM auto focus", detector=Param("HAADF", choices=DETS), size=Param(256, choices=[128, 256, 512]),

@@ -40,7 +40,13 @@ def _meta(img):
     md = img.metadata
     d = md.imaging_detectors[0] if md.imaging_detectors else None
     br = md.binary_result
-    out = {"size": img.data.shape[0], "dtype": str(img.data.dtype), "pixel size (nm)": round(br.pixel_size.x * 1e9, 5)}
+    out = {"size": img.data.shape[0], "dtype": str(img.data.dtype)}
+    cal = ceta.pixel_info(img)
+    if cal["projector_mode"] == "Diffraction":
+        out.update({"camera length (mm)": cal.get("camera_length_mm"), "pixel size (1/nm)": cal["pixel_size_inv_nm"],
+                    "pixel size (mrad)": cal.get("pixel_size_mrad")})
+    else:
+        out["pixel size (nm)"] = round(br.pixel_size.x * 1e9, 5)
     if d is not None:
         out.update({"readout area (native px)": "%dx%d at (%d, %d)" % (d.readout_area.width, d.readout_area.height,
                                                                          d.readout_area.left, d.readout_area.top),
@@ -89,15 +95,16 @@ def acquire(ctx, size=2048, exposure=1.0, readout_area="Full", frames=4, save_ti
     t0 = time.time()
     img = ctx.m.acquisition.acquire_camera_image_advanced(_settings(size, exposure, readout_area, frames))
     a = img.data
-    px = img.metadata.binary_result.pixel_size.x
-    ctx.image(a, "Ceta %d² · %g s · %s · %d frames" % (a.shape[0], exposure, readout_area, frames), pixel_size=px)
+    px = None if ceta.is_diffraction(img) else img.metadata.binary_result.pixel_size.x
+    ctx.image(a, "Ceta %d² · %g s · %s · %d frames" % (a.shape[0], exposure, readout_area, frames), pixel_size=px,
+              calibration=ceta.pixel_info(img))
     h, e = np.histogram(a, 256)
     ctx.plot((e[:-1] + e[1:]) / 2, [h], "histogram", "counts", "pixels", log_y=True)
     out = _meta(img)
     out["acquisition time (s)"] = round(time.time() - t0, 2)
     if save_tiff:
         path = str(ctx.data_dir / ("%s_ceta_%d.tif" % (time.strftime("%Y%m%d-%H%M%S"), a.shape[0])))
-        ceta.save_tiff(path, a, json.dumps(dict(out, readout_area=readout_area, frames_summed=frames)), px)
+        ceta.save_tiff(path, a, json.dumps(dict(out, readout_area=readout_area, frames_summed=frames)), px)   # px None in diffraction
         out["file"] = path
     return out
 
@@ -109,6 +116,7 @@ def series(ctx, n=10, size=1024, exposure=0.2, readout_area="Full", frames=1):
     """acquisition.acquire_camera_series_advanced(settings, n): n images, their sum, and the drift between frames."""
     imgs = ctx.m.acquisition.acquire_camera_series_advanced(_settings(size, exposure, readout_area, frames), int(n))
     stack = np.stack([i.data.astype(np.float64) for i in imgs])
+    diffraction = ceta.is_diffraction(imgs[0])
     px = imgs[0].metadata.binary_result.pixel_size.x
     shifts = [0.0]
     for k in range(1, len(stack)):
@@ -117,10 +125,12 @@ def series(ctx, n=10, size=1024, exposure=0.2, readout_area="Full", frames=1):
         j, i = np.unravel_index(np.argmax(c), c.shape)
         s = stack.shape[1]
         shifts.append(float(np.hypot((j + s // 2) % s - s // 2, (i + s // 2) % s - s // 2)) * px * 1e9)
-    ctx.image(stack.sum(0), "sum of %d frames" % len(stack), pixel_size=px)
+    unit = "1/nm" if diffraction else "nm"                       # 1e-9 x pixel_size: 1/nm in diffraction, nm otherwise
+    ctx.image(stack.sum(0), "sum of %d frames" % len(stack), pixel_size=None if diffraction else px,
+              calibration=ceta.pixel_info(imgs[0]))
     ctx.plot(np.arange(len(stack)), [stack.mean(axis=(1, 2))], "mean counts per image", "image", "counts")
-    ctx.plot(np.arange(len(stack)), [shifts], "shift from the previous image", "image", "nm")
-    return {"images": len(stack), "mean counts": round(float(stack.mean()), 2), "max shift (nm)": round(max(shifts), 3)}
+    ctx.plot(np.arange(len(stack)), [shifts], "shift from the previous image", "image", unit)
+    return {"images": len(stack), "mean counts": round(float(stack.mean()), 2), "max shift (%s)" % unit: round(max(shifts), 3)}
 
 
 @function("Camera", "Exposure check (saturation)", exposure=Param(1.0, 0.001, 10, unit="s"),

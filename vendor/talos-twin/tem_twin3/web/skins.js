@@ -383,6 +383,8 @@
              {id: "stage", title: "Stage"}, {id: "camera", title: "Camera"},
              {id: "scan", title: "STEM scan"}, {id: "det", title: "STEM detectors"}, {id: "eds", title: "EDS"}],
     panels: PANELS,
+    // floating panels (?float=1): the ones open at the start (most needed first: as many as fit in one column, placed in the layout's order)
+    floatOpen: ["camera", "mag", "focus", "mode", "beam"],
     plans: {jeol: {side: "left"}, hitachi: {side: "left", bar: true},
             zeiss: {side: "right", order: ["mag", "focus", "illum", "align", "ap", "mode", "beam", "gun", "camera", "stage", "scan", "det", "eds", "info"], bar: true},
             tfs: {side: "left", order: ["info", "gun", "beam", "illum", "mag", "focus", "align", "ap", "stage", "mode", "camera", "scan", "det", "eds"]},

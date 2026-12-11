@@ -194,7 +194,8 @@
           assistantModel: gpt-5-mini
           assistantReasoningEffort: low
           assistantMaxTokens: 2048
-          assistantTimeoutMs: 60000
+          # one assistant turn: twin acquisitions may take minutes (never cut short); the user can stop a turn
+          assistantTimeoutMs: 1800000
 
     - id: webserver
       disabled: !!js process.env.EDMORE_AUTH_WORKER === '1'

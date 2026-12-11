@@ -5,10 +5,11 @@
 
      ?skin=<layout>   twin (the page's own controls) | the vendor-like looks of the page | random
                       (the panels of the vendor-like looks mixed: look per group, order, side, bars; &seed=N)
-     ?float=1         level 2: every control group is a floating window (none docked), opened where the layout
-                      docks it (stacked from its side, then the next column). Floating windows are moved by their
-                      title bar, closed with x, reopened from the menu (View > ...) and put back by
-                      Window > Arrange floating panels.
+     ?float=1         level 2: every control group is a floating window (none docked). Only a few open at the start
+                      (SPEC.floatOpen, as many as fit in one column at the layout's side, where the docked column
+                      would be), so the live view stays free; the image list opens at the other side. The others
+                      open from the menu (View > ...). Floating windows are moved by their title bar, closed with x
+                      and put back by Window > Arrange floating panels.
      ?minsize=WxH     the page keeps at least this size, so a smaller window has to be scrolled
      ?title=...       window title
      ?layoutmenu=0    no layout pull-down: the layout is chosen before the page opens (the desktop app does this)
@@ -162,7 +163,7 @@
 
   // ------------------------------------------------------------------ open a control group: show its docked panel
   // (SPEC.reveal can switch a workset to it), else open it as a floating window
-  let menuLook = null, lookOf = {}, plan0 = null, floatOrder = [];
+  let menuLook = null, lookOf = {}, plan0 = null, floatOrder = [], floatOpen0 = [];
   function openGroup(g) {
     const docked = dockedPanel(g);
     if (docked && !docked.classList.contains("ux-out")) {
@@ -310,17 +311,31 @@
     // side in the layout's order (a panel that does not fit below the last one starts the next column inward).
     // Each one can be moved by its title bar and closed with x; View (or the maker's menus) opens it again and
     // Window > Arrange floating panels puts them all back in this arrangement.
-    floatGroups.forEach(g => floating(floatLooks[g], g, 0, 0));
-    arrange();
+    // Only the panels of SPEC.floatOpen open at the start (every panel if the page names none), and only as many as fit
+    // in that one column: the live view keeps the rest of the window (Meng, 2026-12-11: a dozen panels covered it).
+    floatOpen0 = SPEC.floatOpen || floatGroups;
+    floatGroups.forEach(g => { const w = floating(floatLooks[g], g, 0, 0); if (!floatOpen0.includes(g)) closeFloat(w); });
+    arrange(true);
     // again once the style sheet is in and the read-outs are filled (they change the sizes), unless a panel was moved
-    if (level2) cssReady.then(() => [0, 400, 1200].forEach(t => setTimeout(() => { if (!moved) arrange(); }, t)));
+    if (level2) cssReady.then(() => [0, 400, 1200].forEach(t => setTimeout(() => { if (!moved) arrange(true); }, t)));
   }
 
   // the docked arrangement of the floating panels (level 2): a column from the layout's side, then the next one
-  function arrange() {
+  // fit (the start): one column only, of the panels of SPEC.floatOpen in its order of priority as many as fit (the rest
+  // closed), placed in the layout's order; Window > Arrange: every open panel, in as many columns as needed
+  function arrange(fit) {
     const side = (plan0 || {}).side || "left", W = innerWidth;
     const top = ((document.getElementById("uxMenu") || document.body).getBoundingClientRect().bottom || 30) + 4;
     const bottom = innerHeight - (document.getElementById("uxBar") ? 44 : 4);
+    if (fit) {
+      let room = bottom - top;
+      floatOpen0.forEach(g => {
+        const w = document.querySelector(`.ux-float[data-group="${g}"]`);
+        if (!w) return;
+        floating(lookOf[g], g, 0, 0);                         // open, to measure it
+        if (w.offsetHeight + 4 <= room) room -= w.offsetHeight + 4; else closeFloat(w);
+      });
+    }
     let c = 0, y = top;
     floatOrder.forEach(g => {
       const w = document.querySelector(`.ux-float[data-group="${g}"]`);
@@ -420,13 +435,14 @@
       if (s.length === 4 && s.every(Number.isFinite) && s[0] < innerWidth - 40 && s[1] < innerHeight - 40) {
         [win.style.left, win.style.top, win.style.width, win.style.height] = s.map(v => v + "px");
       } else {
-        // the floating panels stack from the layout's side: the list opens at the other edge of the live view
-        // (Hitachi: at the bottom, as its Captured Images window)
+        // the floating panels stack from the layout's side: the list opens at the other edge of the window, in the room
+        // kept free for it (html.lv-acqpad-*), so it covers neither the panels nor the live view
+        // (Hitachi: in the lower part, as its Captured Images window)
         const w = 260, sp = acqSpec(), far = ((plan0 || {}).side || "left") === "right" ? "left" : "right";
-        const ht = Math.max(200, Math.min(innerHeight - r.top - 60, r.height) * (sp.corner ? 0.45 : 0.75));
-        const left = far === "left" ? r.left + 8 : r.right - w - 8;
-        win.style.left = Math.max(0, Math.min(innerWidth - w - 8, left)) + "px";
-        win.style.top = (sp.corner ? Math.max(30, Math.min(r.bottom, innerHeight - 50) - ht - 8) : Math.max(30, r.top + 8)) + "px";
+        const t0 = ((document.getElementById("uxMenu") || document.body).getBoundingClientRect().bottom || 30) + 4;
+        const room = Math.max(200, innerHeight - t0 - bottomBar() - 8), ht = sp.corner ? Math.max(200, room * 0.5) : room;
+        win.style.left = (far === "left" ? 4 : Math.max(0, innerWidth - w - 4)) + "px";
+        win.style.top = Math.round(t0 + room - ht) + "px";
         win.style.width = w + "px"; win.style.height = Math.round(ht) + "px";
       }
       win.style.zIndex = ++zTop;
@@ -453,7 +469,9 @@
     };
     function setShown(on) {
       shown = on; store("acqShown", on ? "1" : "0");
-      if (win) { win.hidden = !on; if (on) placeWin(); }
+      if (win) { win.hidden = !on; if (on) placeWin();
+        const far = ((plan0 || {}).side || "left") === "right" ? "left" : "right";
+        document.documentElement.classList.toggle("lv-acqpad-" + far, on); }
       else if (acq) { acq.hidden = vbar.hidden = !on; }
       if (toggle) toggle.setAttribute("aria-pressed", String(on));
       layout();
@@ -525,5 +543,5 @@
       out.push({act: b.dataset.menu, label: lab(b), where: "menu " + m.querySelector(".ux-mtop").textContent})));
     return out;
   }
-  window.UIKIT = {skin, level2, seed, inventory};
+  window.UIKIT = {skin, level2, seed, inventory, open: openGroup};
 })();

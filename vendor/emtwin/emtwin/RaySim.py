@@ -280,6 +280,16 @@ _E1, _E3, _E4, _E5, _E6, _E7 = (71.0 / 57600.0, -71.0 / 16695.0, 71.0 / 1920.0, 
 _C2, _C3, _C4, _C5 = 0.2, 0.3, 0.8, 8.0 / 9.0
 
 
+@njit(cache=True, error_model="numpy")
+def _lost(x, lim):
+    """|x| >= lim, or not a finite number. Compiled without fastmath: under fastmath the compiler may assume that no
+    value is NaN or infinite and drop the test (a lost ray then kept the step control busy for ever on macOS arm64)."""
+    return not (abs(x) < lim)
+
+
+DP_MAX_IT = 200000                 # step attempts per segment; a ray that needs more is lost (rays here need < 10^4)
+
+
 @njit(cache=True, fastmath=True, error_model="numpy")
 def _dp_segment(z, zend, s, dE, hmax, hst, rtol, atol_x, atol_v, rounds, phi0, steps, multis, wiens):
     """Adaptive DP5(4) from z to zend (zend > z) with max step hmax.  hst[0] carries
@@ -303,7 +313,8 @@ def _dp_segment(z, zend, s, dE, hmax, hst, rtol, atol_x, atol_v, rounds, phi0, s
     it = 0
     while zend - z > 1e-14 * (1.0 + abs(z)):
         it += 1
-        if it > 5000000:
+        if it > DP_MAX_IT:                         # stuck: the ray is lost (the caller stops it)
+            s[0] = np.nan
             break
         if z + h > zend:
             h = zend - z
@@ -338,12 +349,19 @@ def _dp_segment(z, zend, s, dE, hmax, hst, rtol, atol_x, atol_v, rounds, phi0, s
             sc = at + rtol * max(abs(s[i]), abs(y5[i]))
             err += (e / sc) * (e / sc)
         err = math.sqrt(err / 4.0)
+        if _lost(err, 1e300):                      # NaN / inf: the ray left the field region (lost)
+            s[0] = np.nan
+            break
         if err <= 1.0:
             z += h
             for i in range(4):
                 s[i] = y5[i]
                 k1[i] = k7[i]
             nacc += 1
+            # far outside the column (1000 x the limits trace_kernel checks after each segment): it cannot come back
+            if _lost(s[0], 1e3) or _lost(s[1], 1e3) or _lost(s[2], 1e4) or _lost(s[3], 1e4):
+                s[0] = np.nan
+                break
             if err == 0.0:
                 fac = 5.0
             else:

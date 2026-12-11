@@ -1058,13 +1058,20 @@ def acquire_flucam(t, size, exposure):
     e[(xx - size / 2 + 0.5) ** 2 + (yy - size / 2 + 0.5) ** 2 > (size / 2) ** 2] = 0
     img = np.clip(np.round(e + np.random.normal(0, 2.0, e.shape)), 0, 65535).astype(np.uint16)
     S = r["S"]
-    px_m = (2 * MAGS[S["mag"]][3] * 1e-9 if S["mode"] == "img" else 20 / tem_camera_length(S)) / size
+    px_m = (2 * MAGS[S["mag"]][3] * 1e-9 if S["mode"] == "img" else _per_m(20 / tem_camera_length(S), S)) / size
     meta = st.AdornedImageMetadata()
     meta.binary_result = md_mod.AdornedImageMetadataBinaryResult(pixel_size=P(px_m, px_m), bits_per_pixel=16, detector=FLUCAM,
                                                                  image_size=P(size, size))
     meta.imaging_detectors = [md_mod.AdornedImageMetadataImagingDetector(detector_name=FLUCAM, detector_type="Camera",
                                                                         exposure_time=float(exposure), inserted=True)]
     return st.AdornedImage(img, meta)
+
+
+def _per_m(field_rad, S):
+    """Diffraction pixel calibration as a real camera reports it: reciprocal space in 1/m (scattering angle divided by
+    the electron wavelength), so pixel_size is never a length in diffraction (1e-9 x value = 1/nm)."""
+    from .engine.core import lambda_nm
+    return field_rad / (lambda_nm(S["ht"]) * 1e-9)
 
 
 def _cam(t, S=None):
@@ -1147,10 +1154,10 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
         px_m = 2 * MAGS[S["mag"]][3] * 1e-9 * f / size
     elif (S.get("stem") or {}).get("on"):             # STEM: Ronchigram / CBED field set by the camera length
         cl_mm = profile["optics"]["camera_lengths_mm"][S["stem"]["cl"]]
-        px_m = 2 * STEM_SCREEN_MM / cl_mm * f / size
+        px_m = _per_m(2 * STEM_SCREEN_MM / cl_mm, S) * f / size
     else:
         cl_mm = tem_camera_length(S)
-        px_m = 20 / cl_mm * f / size                  # diffraction: radians per pixel (10 mm effective half field)
+        px_m = _per_m(20 / cl_mm, S) * f / size       # diffraction: 10 mm effective half field on the camera
     side = ceta.NATIVE * f
     meta = st.AdornedImageMetadata()
     meta.binary_result = md_mod.AdornedImageMetadataBinaryResult(

@@ -194,6 +194,9 @@ body.lv-dragging canvas, body.lv-dragging img, body.lv-dragging iframe { pointer
 /* floating panels: the image list is a floating window (title bar as the maker's floating panels), resizable at its corner */
 .ux-float.lv-acqwin { display: flex; flex-direction: column; resize: both; overflow: hidden; min-width: 180px; min-height: 160px; background: var(--panel, #1b1f24) }
 .ux-float.lv-acqwin[hidden] { display: none }
+/* floating panels: room for the image list at the side away from the panels, so it does not cover the live view */
+html.lv-acqpad-left body { padding-left: 272px }
+html.lv-acqpad-right body { padding-right: 272px }
 .ux-float.lv-acqwin > .lv-acq { flex: 1 1 0; border: 0; border-radius: 0; width: auto !important }
 .lv-acqtoggle[aria-pressed="true"] { border-color: var(--accent, #3b82f6) }
 

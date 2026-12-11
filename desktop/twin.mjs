@@ -31,7 +31,8 @@ export function twinPageUrl(root, linkPort, view) {
 // The page's UI layout menu (tem_twin3/web/uikit.js) reloads the page with another ?skin= (also float, seed, minsize).
 // That is the only navigation the twin window allows: same page, same link, only those parameters changed. The page
 // shows the same engine again.
-const LAYOUT_PARAMS = new Set(['skin', 'float', 'seed', 'minsize'])
+// px: the page's Screen resolution (256, 512, 1024), which reloads the page at the new size
+const LAYOUT_PARAMS = new Set(['skin', 'float', 'seed', 'minsize', 'px'])
 export function isLayoutChange(from, to) {
   let a, b
   try { a = new URL(from); b = new URL(to) } catch { return false }

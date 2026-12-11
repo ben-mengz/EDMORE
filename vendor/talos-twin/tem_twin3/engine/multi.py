@@ -52,6 +52,10 @@ _screen()
 _core.SCREEN_HOOKS.append(_screen)
 FFT_PX = 0.0977                          # nm: pixel of the 1:1 camera region of interest (the page's FFT_PX)
 MS_SETTLE, MS_TIMEOUT, MS_MAPN, MS_MAPF = 300, 180000, 384, 2      # coarse map: 384² over 2× the field
+# The coarse map is the preview model of a 256 px frame at every screen resolution: compared with the frame pixel of
+# 512 or 1024 it was never fine enough, so a new map was asked for every few seconds and each one cancelled the
+# computed image (endless "computing", v0.4.2 Mac test 2.10).
+MS_MAP_REF = 256
 MAP_WAIT_S = 30.0
 MS_PAD = 1.5                             # computed field / view field (margin for drift and small moves; Meng 2026-12-08)
 MS_RECENTRE = 0.5                        # ask for a recentred image once the view has used this part of the margin
@@ -157,13 +161,13 @@ class Multi:
                          fx(S.stage.b or 0, 2), fx(m.tau.x, 0), fx(m.tau.y, 0), js(m.lm)])
 
     def maps_wanted(self, m):
-        """msMaps: a map at least as fine as the frame pixel, covering the field with margin; one request in flight."""
+        """msMaps: a map at least as fine as the pixel of a 256 px frame (MS_MAP_REF), covering the field with margin; one request in flight."""
         col = self.col
         S = col.S
         with self.lock:
             self.optKey = self.opt_key(m)
             VO, field = col.view_origin(), col.stem_fov() if col.stem_on() else 2 * col.MAGS[S.mag].R
-            pxt = field / N
+            pxt = field / MS_MAP_REF
             ok = any(mp.k == self.optKey and mp.px <= 1.7 * pxt and mp.px >= pxt / 12 and
                      abs(VO.x - mp.cx) + 0.8 * field < (mp.n / 2 - 1) * mp.px and
                      abs(VO.y - mp.cy) + 0.8 * field < (mp.n / 2 - 1) * mp.px for mp in self.maps)
