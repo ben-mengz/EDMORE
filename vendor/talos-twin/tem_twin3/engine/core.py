@@ -152,7 +152,7 @@ class Column:
                         {"n": "200 µm", "d": 200, "ctr": 1.15}])
         self.AP0 = O(c2=clone(self.C2S), obj=clone(self.OBJS), sa=clone(self.SAS))
         self.XO = 45
-        self.LENS = O(Kc2=2.0e7, alpha50=1.6e-3, rProbe1=60, I150=25, walk=0.9e-3, astZ=1.9e5, gunShift=1500, pivot=100,
+        self.LENS = O(Kc2=2.0e7, alpha50=1.6e-3, rProbe1=5.1, I150=25, walk=0.9e-3, astZ=1.9e5, gunShift=1500, pivot=100, zBeam=O(x=0.012, y=-0.008),
                       cax=1000, gsC2=5, Mobj=25, lmField=2.5, Cc=1.4e6, dE=0.8, frame=0.2, lmIllum=40)
         self.CETA = O(name="BM-Ceta", display="Ceta 16M", native=4096, pixel_um=14, binnings=[1, 2, 4, 8])
         self.TEM_CLS = [250]
@@ -190,7 +190,7 @@ class Column:
         self.UI = O(apSel="c2", stig="c2", dir="gun", coarse=False, guide=True, truth=False)
         self.H, self.seed = None, 0
         self.AP_MECH, self.apInsertN = {}, 0
-        self.DRIFT = O(x=0, y=0, vx=0, vy=0, settle=0, t=0, last=O(x=0, y=0), rnd=None, ht=0, gun=O(x=0, y=0))
+        self.DRIFT = O(x=0, y=0, vx=0, vy=0, settle=0, t=0, last=O(x=0, y=0), lastZ=None, rnd=None, ht=0, gun=O(x=0, y=0))
         self.HYST = O(obj=0, c2=O(x=0, y=0), mag=O(x=0, y=0), last=O(dfc=0, bright=75, mag=0))
         self.THERM = O(x=0, y=0, gx=0, gy=0)
         self.MIS = O(level="", H0=None, start=None, creep=0.005, settleV=0.3, settleTau=30, walk=0,
@@ -386,6 +386,16 @@ class Column:
         if mvl > 0.5:                                               # nm/s along the move
             D.vx, D.vy, D.settle = MIS.settleV * mv.x / mvl, MIS.settleV * mv.y / mvl, 1
         D.last = O(x=S.stage.x, y=S.stage.y)
+        # a stage-Z move settles too (the goniometer's Z drive pushes the rod): drift along the column's own
+        # direction, more for a larger move, settling with the same tau as an X/Y move
+        if D.lastZ is None:
+            D.lastZ = S.stage.z
+        dzm = S.stage.z - D.lastZ
+        if abs(dzm) > 0.002:                                        # µm
+            th, v = hash3(self.seed & 0xffff, 7, 13) * 2 * math.pi, MIS.settleV * min(1, 0.3 + abs(dzm) / 0.5)
+            k = 1 if dzm > 0 else -1
+            D.vx, D.vy, D.settle = k * v * math.cos(th), k * v * math.sin(th), 1
+        D.lastZ = S.stage.z
         if S.drift and H:
             D.settle *= math.exp(-dt / MIS.settleTau)
             th = hash3(self.seed & 0xffff, 3, 9) * 2 * math.pi       # thermal drift
@@ -418,7 +428,11 @@ class Column:
             if S.bright != HYST.last.bright:
                 d = S.bright - HYST.last.bright
                 k = sg(d)
-                HYST.c2 = O(x=8 * k * hk, y=-5 * k * hk)
+                # C2 hysteresis: the beam offset moves toward the side of the turning direction and saturates after
+                # 0.2 of intensity; a small reversal (a hand's jitter on the knob) moves it only a little. Before it
+                # jumped to the other side on any reversal: ~13 nm, the whole field at 2.95 Mx.
+                f = min(1, abs(d) / 0.2)
+                HYST.c2 = O(x=HYST.c2.x + (8 * k * hk - HYST.c2.x) * f, y=HYST.c2.y + (-5 * k * hk - HYST.c2.y) * f)
                 self.therm_kick(A * min(1, abs(d) / 5) * 0.3)
                 HYST.last.bright = S.bright
             if S.mag != HYST.last.mag:
@@ -606,6 +620,9 @@ class Column:
             di = S.ishift * lmf * (S.bright - XO) / 100
             Cnm.x += 0.8 * di
             Cnm.y += 0.6 * di
+        if not st:                                                  # the illumination is not parallel to stage Z:
+            Cnm.x += zE * 1000 * L.zBeam.x                          # off the eucentric height the beam lands
+            Cnm.y += zE * 1000 * L.zBeam.y                          # elsewhere (nm per nm of Z)
         cax = self.c2_off_axis(gsE)
         if not st and S.ishift is None:
             di = L.cax * lmf * (S.bright - XO) / 100

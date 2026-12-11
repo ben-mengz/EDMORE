@@ -399,13 +399,17 @@ class Imaging:
                 sj = np.clip(_idx + OFF, 0, M - 1)
                 val = (REF.reshape(N, N) if REF is not None else spec.img[np.ix_(sj, si)]).astype(np.float64)
                 if REF is None and m.shadow > 0.001:
-                    sx, sy = m.C.x + dx * m.ig + wobShift, m.C.y + dy * m.ig
+                    # the specimen buffer reaches 1.25 screen radii: the projection is limited to |ig| <= 1.2 and fades
+                    # out where it would read outside the buffer (clamped reads drew flat bands and a square corner)
+                    ig = clamp(m.ig, -1.2, 1.2)
+                    sx, sy = m.C.x + dx * ig + wobShift, m.C.y + dy * ig
+                    wIn = np.clip((1.15 - np.maximum(np.abs(sx), np.abs(sy))) / 0.2, 0, 1)
                     fx = np.clip((sx + 1) * 128 - 0.5 + OFF, 0, M - 1.001)
                     fy = np.clip((1 - sy) * 128 - 0.5 + OFF, 0, M - 1.001)
                     x0, y0 = fx.astype(int), fy.astype(int)
                     ax, ay, T = fx - x0, fy - y0, spec.T.astype(np.float64)
                     tv = (T[y0, x0] * (1 - ax) + T[y0, x0 + 1] * ax) * (1 - ay) + (T[y0 + 1, x0] * (1 - ax) + T[y0 + 1, x0 + 1] * ax) * ay
-                    val = val + (tv - val) * m.shadow
+                    val = val + (tv - val) * m.shadow * wIn
                 I = m.I * mask * val
                 if stop:
                     I = np.where(np.hypot(dx + m.C.x - stop.x, dy + m.C.y - stop.y) > stop.r, I * 0.002, I)

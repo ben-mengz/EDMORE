@@ -323,7 +323,7 @@ body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility:
 
     <div class="sec ctl tabpanel" id="tab-illum" role="tabpanel" aria-label="Illumination" hidden>
       <div class="cell" data-cue="bright"><label for="bright">Brightness · Intensity (C2) <span class="val" id="brightVal"></span></label>
-        <input type="range" id="bright" min="-1000" max="1000" step="1" value="0" title="Drag, or use the mouse wheel / arrow keys for fine steps (each step changes the beam size by about 1 %)"></div>
+        <input type="range" id="bright" min="-1000" max="1000" step="any" value="0" title="Drag, or use the mouse wheel / arrow keys for fine steps (each step changes the beam size by about 1 %)"></div>
       <div class="padwrap" data-cue="bs" id="bsPad"><div class="padinfo"><span class="name">Beam shift</span><span class="val" id="bsVal"></span></div></div>
     </div>
 
@@ -787,12 +787,14 @@ let XO = 45; // Intensity value (0-100) at which the C2 crossover lies in the sp
 const LENS = {
   Kc2: 2.0e7,        // nm of crossover displacement per unit of Intensity (C2 excitation); 70 µm C2 -> ~25 µm max radius
   alpha50: 1.6e-3,   // rad: cone semi-angle at the crossover through a 50 µm C2 aperture (scales with diameter)
-  rProbe1: 60,       // nm: demagnified source radius at spot 1; x0.7 per spot step (C1 demagnification)
+  rProbe1: 5.1,      // nm: demagnified source radius at spot 1; x0.7 per spot step (C1 demagnification). Spot 3: 5 nm
+                     // crossover diameter, so the beam visibly converges inside the field at 1 Mx (55 nm); 60 made it ~60 nm
   I150: 25,          // nA at spot 1 through a 150 µm C2 aperture; x0.55 per spot step; scales with aperture area
   walk: 0.9e-3,      // rad of cone-axis tilt per C2-aperture unit (20 µm) off the axis
   astZ: 1.9e5,       // nm split of the two astigmatic line foci per condenser-stigmator unit
   gunShift: 1500,    // nm of beam displacement per gun-shift unit at spot 9 (scales (spot-1)/8; Talos p. 102)
   pivot: 100,        // nm of beam displacement per pivot-point unit per mrad of beam tilt (Talos p. 100)
+  zBeam: {x: 0.012, y: -0.008},   // nm of beam displacement at the specimen per nm of Z off the eucentric height (illumination ~14 mrad off the stage Z axis)
   cax: 1000,         // nm of crossover displacement per µm off the C2 lens axis per unit of intensity (MIS levels)
   gsC2: 5,           // µm the beam enters C2 off axis per gun-shift unit off its centre
   Mobj: 25,          // objective magnification into the SA plane (SA aperture field = d/2/Mobj)
@@ -945,7 +947,7 @@ const smooth = (a,b,x) => {const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 // Projector: the image (not the illumination, whose deflectors are calibrated to the screen) rotates between
 // magnification steps, with barrel/spiral distortion in LM and Mi.
 let ZOOM = null, roiFrame = -1, frameNo = 0;          // 1:1 camera view (see cameraRoi)
-const DRIFT = {x:0, y:0, vx:0, vy:0, settle:0, t:0, last:{x:0, y:0}, rnd: Math.random, ht: 0, gun: {x: 0, y: 0}};
+const DRIFT = {x:0, y:0, vx:0, vy:0, settle:0, t:0, last:{x:0, y:0}, lastZ: null, rnd: Math.random, ht: 0, gun: {x: 0, y: 0}};
 const HYST = {obj:0, c2:{x:0,y:0}, mag:{x:0,y:0}, last:{dfc:0, bright:75, mag:0}};
 function resetHyst(){ if (ENG.on && !ENG.applying){ engCmd("normalize"); return; } HYST.obj = 0; HYST.c2 = {x:0,y:0}; HYST.mag = {x:0,y:0}; }
 // Thermal relaxation: after a lens or magnification change the column warms or cools to a new state; the picture
@@ -1061,6 +1063,12 @@ function updateRealism(t){
   const mv = {x: S.stage.x - DRIFT.last.x, y: S.stage.y - DRIFT.last.y}, mvl = Math.hypot(mv.x, mv.y);
   if (mvl > 0.5){ DRIFT.vx = MIS.settleV*mv.x/mvl; DRIFT.vy = MIS.settleV*mv.y/mvl; DRIFT.settle = 1; }   // nm/s along the move
   DRIFT.last = {x: S.stage.x, y: S.stage.y};
+  // a stage-Z move settles too: drift along the column's own direction, more for a larger move
+  if (DRIFT.lastZ == null) DRIFT.lastZ = S.stage.z;
+  const dzm = S.stage.z - DRIFT.lastZ;
+  if (Math.abs(dzm) > 0.002){ const th = hash(seed & 0xffff, 7, 13)*2*Math.PI, v = MIS.settleV*Math.min(1, 0.3 + Math.abs(dzm)/0.5), k = dzm > 0 ? 1 : -1;
+    DRIFT.vx = k*v*Math.cos(th); DRIFT.vy = k*v*Math.sin(th); DRIFT.settle = 1; }
+  DRIFT.lastZ = S.stage.z;
   if (S.drift && H){
     DRIFT.settle *= Math.exp(-dt/MIS.settleTau);
     const th = hash(seed & 0xffff, 3, 9)*2*Math.PI;                                      // thermal drift (0.005 nm/s: 0.3 nm/min)
@@ -1075,7 +1083,8 @@ function updateRealism(t){
     }
     const sg = v => v > 0 ? 1 : -1, hk = MIS.hyst, A = MIS.therm.amp;
     if (S.dfc !== HYST.last.dfc){ const d = S.dfc - HYST.last.dfc; HYST.obj = 6*hk*sg(d); thermKick(A*Math.min(1, Math.abs(d)/5000)*0.3); HYST.last.dfc = S.dfc; }
-    if (S.bright !== HYST.last.bright){ const d = S.bright - HYST.last.bright, k = sg(d); HYST.c2 = {x: 8*k*hk, y: -5*k*hk};
+    if (S.bright !== HYST.last.bright){ const d = S.bright - HYST.last.bright, k = sg(d), f = Math.min(1, Math.abs(d)/0.2);   // C2 hysteresis saturates after 0.2 of intensity: a small reversal moves the beam only a little
+      HYST.c2 = {x: HYST.c2.x + (8*k*hk - HYST.c2.x)*f, y: HYST.c2.y + (-5*k*hk - HYST.c2.y)*f};
       thermKick(A*Math.min(1, Math.abs(d)/5)*0.3); HYST.last.bright = S.bright; }
     if (S.mag !== HYST.last.mag){ const k = sg(S.mag - HYST.last.mag); HYST.mag = {x: 4*k*hk*MAGS[S.mag].R/1000, y: 3*k*hk*MAGS[S.mag].R/1000};
       thermKick(A); HYST.last.mag = S.mag; }
@@ -1170,6 +1179,7 @@ function model(){
   // ishift null: the same effect from the misalignment. The beam passes the C2 lens off its axis by d (µm; the
   // condenser alignment S.calign compensates H.cax, the gun shift moves the entry point too): the lens deflects it by
   // d/f, so the crossover moves sideways by d x the change of C2 strength: LENS.cax nm per µm per unit of intensity.
+  if (!st){ Cnm.x += zE*1000*LENS.zBeam.x; Cnm.y += zE*1000*LENS.zBeam.y; }   // off the eucentric height the beam lands elsewhere
   const cax = c2OffAxis(gsE);
   if (!st && S.ishift == null){ const di = LENS.cax*lmf*(S.bright - XO)/100; Cnm.x += cax.x*di; Cnm.y += cax.y*di; }
   const C = {x: Cnm.x/R, y: Cnm.y/R};
@@ -1939,11 +1949,15 @@ function render(t){
           const si = clamp(Math.round(i + OFF + wobShift*128), 0, M-1), sj = clamp(j + OFF, 0, M-1);
           let val = REF ? REF[j*N+i] : spec.img[sj*M+si];
           if (!REF && m.shadow > 0.001){
-            const sx = m.C.x + dx*m.ig + wobShift, sy = m.C.y + dy*m.ig;
+            // shadow image: the specimen buffer reaches 1.25 screen radii, so the projection is limited to that
+            // (|ig| <= 1.2) and fades out where it would read outside the buffer (clamped reads drew flat bands and
+            // a square corner near crossover at high magnification)
+            const ig = clamp(m.ig, -1.2, 1.2), sx = m.C.x + dx*ig + wobShift, sy = m.C.y + dy*ig;
+            const out = Math.max(Math.abs(sx), Math.abs(sy)), wIn = clamp((1.15 - out)/0.2, 0, 1);
             const fx = clamp((sx+1)*128 - 0.5 + OFF, 0, M-1.001), fy = clamp((1-sy)*128 - 0.5 + OFF, 0, M-1.001);
             const x0 = fx|0, y0 = fy|0, ax = fx-x0, ay = fy-y0, T = spec.T, b = y0*M+x0;
             const tv = (T[b]*(1-ax) + T[b+1]*ax)*(1-ay) + (T[b+M]*(1-ax) + T[b+M+1]*ax)*ay;
-            val += (tv - val)*m.shadow;
+            val += (tv - val)*m.shadow*wIn;
           }
           I = m.I*mask*val;
           if (stop && Math.hypot(dx + m.C.x - stop.x, dy + m.C.y - stop.y) > stop.r) I *= 0.002;
@@ -2635,12 +2649,25 @@ function nudgeKey(padKey, dx, dy, coarse = UI.coarse){
   if (padKey === "dir"){ k = DIR_KEY[UI.dir] || UI.dir; if (k === "btilt" && UI.dir !== "btilt"){ dx *= 0.2; dy *= 0.2; } }
   nudge(k, dx, dy, coarse);
 }
+// Stage Z step (µm): 0.2 / 2 µm at low magnification; at high magnification twice the focus step (1 µm of Z is
+// 1000 nm of defocus), at least 5 nm. 1 Mx: 0.01 / 0.12 µm instead of 0.2 / 2 µm.
+function zStep(c){
+  const f = S.stem && S.stem.on ? stemFocusStep()*(c ? 10 : 1) : MAGS[S.mag].f[c];
+  return Math.min(c ? 2 : 0.2, Math.max(0.005, +(2*f/1000).toPrecision(2)));
+}
 let controlBatch = false, controlChanged = false;
 function controlSync(){ if (controlBatch) controlChanged = true; else sync(); }
 function nudge(k, dx, dy, coarse = UI.coarse){
   const c = coarse ? 1 : 0;
-  if (k === "stage"){ const st = (S.stem && S.stem.on ? stemFov()/2 : MAGS[S.mag].R)*(c ? 0.2 : 0.04); S.stage.x += dx*st; S.stage.y += dy*st; }
-  else if (k === "z"){ S.stage.z = +(S.stage.z + dx*(c ? 2 : 0.2)).toFixed(3); }
+  if (k === "stage"){ const st = (S.stem && S.stem.on ? stemFov()/2 : MAGS[S.mag].R)*(c ? 0.2 : 0.04);
+    // The stage arrows follow the screen: the image turns by the projector's rotation (Talos/Titan HM ~ -94 deg, LM
+    // ~ +95 deg, from the calibration), so a bare stage +X move runs nearly along the screen's Y. The arrow is turned
+    // back by that rotation, so that "right" moves the view right at any magnification. Stage X/Y and AutoScript
+    // moves stay in stage coordinates.
+    let mx = dx*st, my = dy*st;
+    if (!(S.stem && S.stem.on) && S.mode === "img"){ const P = projParams(), v = toSpec(mx, my, MAGS[S.mag].R, {rot: P.rot, k3: 0, ks: 0}); mx = v[0]; my = v[1]; }
+    S.stage.x += mx; S.stage.y += my; }
+  else if (k === "z"){ S.stage.z = +(S.stage.z + dx*zStep(c)).toFixed(3); }
   else if (k === "focus" && S.stem && S.stem.on){ S.dfc += dx*stemFocusStep()*(c ? 10 : 1); }
   else if (k === "stemI"){ S.bright = clamp(S.bright + dx*stemFocusStep()*(c ? 10 : 1)/STEM.kI, 0, 100); }
   else if (k === "focus"){ if (MAGS[S.mag].lm) S.dfLM += dx*MAGS[S.mag].f[c]; else S.dfc += dx*MAGS[S.mag].f[c]; }
@@ -2671,12 +2698,26 @@ $("spot").onchange = e => { S.spot = +e.target.value; sync(); };
 const KNOB_K = 8.5;
 const knobToBright = u => XO + Math.sign(u)*(u > 0 ? 100 - XO : XO)*Math.expm1(KNOB_K*Math.abs(u)/1000)/Math.expm1(KNOB_K);
 const brightToKnob = b => { const d = b - XO, side = d > 0 ? 100 - XO : XO; return Math.sign(d)*1000/KNOB_K*Math.log1p(Math.abs(d)/side*Math.expm1(KNOB_K)); };
+// Above ~100 kx the field is so small that the whole useful part of the knob (from a spread beam to crossover) is a
+// short stretch of it: there the knob and the slider take smaller steps, sqrt(half field / 250 nm), at least 1/4.
+const knobScale = () => (S.stem && S.stem.on) || MAGS[S.mag].lm ? 1 : clamp(Math.sqrt(MAGS[S.mag].R/250), 0.25, 1);
 function stepIntensity(count, coarse = UI.coarse, snap = false){
-  const position = brightToKnob(S.bright);
-  const u = clamp((snap ? Math.round(position) : position) + count*(coarse ? 10 : 1), -1000, 1000);
+  const position = brightToKnob(S.bright), k = knobScale();
+  const u = clamp((snap && k === 1 ? Math.round(position) : position) + count*(coarse ? 10 : 1)*k, -1000, 1000);
   S.bright = clamp(knobToBright(u), 0, 100); controlSync();
 }
-$("bright").oninput = e => { S.bright = clamp(knobToBright(+e.target.value), 0, 100); sync(); };
+// The slider always spans the whole knob (spread beam - crossover - spread beam), so it slides smoothly through
+// crossover. Above ~100 kx its middle is stretched: the slope there is knobScale() (1/3 at 1 Mx), the ends steeper,
+// so the part used at high magnification takes more of the slider. Slider position v and knob position u, -1000..1000:
+// u/1000 = x (k + (1 - k) x), x = v/1000 (sign kept).
+const sliderToKnob = v => { const k = knobScale(), x = Math.abs(v)/1000; return Math.sign(v)*1000*x*(k + (1 - k)*x); };
+const knobToSlider = u => { const k = knobScale(), y = Math.min(1, Math.abs(u)/1000);
+  const x = k >= 1 ? y : (-k + Math.sqrt(k*k + 4*(1 - k)*y))/(2*(1 - k)); return Math.sign(u)*1000*x; };
+UI.brightDrag = false;
+$("bright").addEventListener("pointerdown", () => { UI.brightDrag = true; });
+$("bright").addEventListener("change", () => { UI.brightDrag = false; sync(); });
+window.addEventListener("pointerup", () => { if (UI.brightDrag || UI.focusDrag){ UI.brightDrag = UI.focusDrag = false; setTimeout(sync, 0); } });
+$("bright").oninput = e => { S.bright = clamp(knobToBright(sliderToKnob(clamp(+e.target.value, -1000, 1000))), 0, 100); controlSync(); };
 $("bright").addEventListener("wheel", e => {
   e.preventDefault();
   stepIntensity(e.deltaY < 0 ? 1 : -1, UI.coarse, true);
@@ -2729,7 +2770,16 @@ $("magUp").onclick = () => setMag(S.mag + 1);
 $("magDown").onclick = () => setMag(S.mag - 1);
 $("mag").addEventListener("wheel", e => { e.preventDefault(); setMag(S.mag + (e.deltaY < 0 ? 1 : -1)); }, {passive: false});
 for (const sub of RANGES) $("rng" + sub).onclick = () => setMag(lastInRange[sub]);
-$("focus").oninput = e => { if (MAGS[S.mag].lm) S.dfLM = +e.target.value; else S.dfc = +e.target.value; sync(); };
+// Focus slider: like the focus knob, a window around the current focus whose width and step follow the magnification
+// (+-50 coarse steps, at most +-30 um; in LM +-3 mm), recentred when the slider is let go. A drag at 1 Mx no longer
+// throws the focus by tens of um; dragging again from the centre goes further.
+function focusWindow(){ const mg = MAGS[S.mag], lim = mg.lm ? 3e6 : 30000; return {lim, span: Math.min(lim, 50*mg.f[1]), step: mg.f[0]}; }
+UI.focusDrag = false;
+$("focus").addEventListener("pointerdown", () => { UI.focusDrag = true; });
+$("focus").addEventListener("change", () => { UI.focusDrag = false; sync(); });
+$("focus").oninput = e => { const v = clamp(+e.target.value, -focusWindow().lim, focusWindow().lim);
+  if (MAGS[S.mag].lm) S.dfLM = v; else S.dfc = v; controlSync(); };
+$("focus").addEventListener("wheel", e => { e.preventDefault(); nudge("focus", e.deltaY < 0 ? 1 : -1, 0); }, {passive: false});
 holdRepeat($("fUp"), () => nudge("focus", 1, 0));
 holdRepeat($("fDown"), () => nudge("focus", -1, 0));
 function standardFocus(){
@@ -2798,7 +2848,8 @@ function sync(){
   press($("valveBtn"), S.valves); $("valveBtn").textContent = S.valves ? "Open" : "Closed";
   press($("beamBtn"), S.beam); $("beamBtn").textContent = S.beam ? "Beam on" : "Beam off"; $("beamBtn").disabled = !S.ht;
   $("spot").value = S.spot;
-  $("bright").value = Math.round(brightToKnob(S.bright)); $("brightVal").textContent = S.bright.toFixed(3);
+  if (!UI.brightDrag) $("bright").value = knobToSlider(brightToKnob(S.bright));
+  $("brightVal").textContent = S.bright.toFixed(3);
   const f3 = v => (v>=0?"+":"") + v.toFixed(3), fb = knobStep("bs", 0) < 0.01 ? f3 : f2, fs = knobStep("c2stig", 0) < 0.01 ? f3 : f2;
   $("bsVal").textContent = `x ${fb(S.bs.x)}  y ${fb(S.bs.y)}`;
   const a = apObj();
@@ -2817,7 +2868,7 @@ function sync(){
   $("dirVal").textContent = `x ${mr?f1(dv.x):f2(dv.x)}  y ${mr?f1(dv.y):f2(dv.y)}${mr?" mrad":""}${DA_WOBBLE[UI.dir] ? " · wobbling" : ""}`;
   const us = v => Math.abs(v) >= 1000 ? (v/1000).toFixed(2)+" µm" : v.toFixed(1)+" nm";
   $("stageVal").textContent = `x ${us(S.stage.x)}  y ${us(S.stage.y)}`;
-  $("zVal").textContent = `${S.stage.z.toFixed(1)} µm`;
+  $("zVal").textContent = `${S.stage.z.toFixed(3)} µm · step ${(zStep(UI.coarse ? 1 : 0)*1000).toFixed(0)} nm`;
   $("tiltA").value = S.stage.a || 0; $("tiltAVal").textContent = `${(S.stage.a || 0).toFixed(1)}°`;
   $("tiltB").value = S.stage.b || 0; $("tiltBVal").textContent = `${(S.stage.b || 0).toFixed(1)}°`;
   press($("driftBtn2"), S.drift); $("driftBtn2").textContent = S.drift ? "On" : "Off";
@@ -2833,8 +2884,7 @@ function sync(){
     $("magDown").disabled = S.mag === 0; $("magUp").disabled = S.mag === MAGS.length - 1; }
   { const lm = MAGS[S.mag].lm, f = lm ? S.dfLM : S.dfc;
     $("focusName").textContent = lm ? "Diffraction lens · image focus (LM)" : "Objective focus";
-    $("focus").min = lm ? -3e6 : -30000; $("focus").max = lm ? 3e6 : 30000; $("focus").step = lm ? 1000 : 50;
-    $("focus").value = f; $("focusVal").textContent = Math.abs(f) >= 1e4 ? `${(f/1000).toFixed(1)} µm` : `${f.toFixed(0)} nm`; }
+    if (!UI.focusDrag){ const w = focusWindow(); $("focus").step = w.step; $("focus").min = f - w.span; $("focus").max = f + w.span; $("focus").value = f; } $("focusVal").textContent = Math.abs(f) >= 1e4 ? `${(f/1000).toFixed(1)} µm` : `${f.toFixed(0)} nm`; }
   $("wob").value = S.wob;
   if (S.display === "screen"){ S.display = "camera"; S.screen = "in"; }     // older scripts: TEM.set({display: "screen"})
   press($("scrIn"), onScreen()); press($("scrOut"), !onScreen());
@@ -5547,7 +5597,7 @@ function syncStem(){
     ` · probe FWHM <b>${pi.fwhm_nm < 1 ? (pi.fwhm_nm*1000).toPrecision(3) + " pm" : fmtLen(pi.fwhm_nm)}</b> · defocus ${P.df.toFixed(0)} nm` +
     (st.on && onScreen() && DET_ORDER.some(d => !STEM.dets[d].upper && stemUsable(d)) ? `<br><b>Lift the screen</b>: BF/DF2/DF4/Panther sit below it (HAADF works with the screen in).` : "");
   { const us = v => Math.abs(v) >= 1000 ? (v/1000).toFixed(2)+" µm" : v.toFixed(1)+" nm";
-    $("stemStageVal").textContent = `x ${us(S.stage.x)}  y ${us(S.stage.y)}`; $("stemZVal").textContent = `${S.stage.z.toFixed(2)} µm`;
+    $("stemStageVal").textContent = `x ${us(S.stage.x)}  y ${us(S.stage.y)}`; $("stemZVal").textContent = `${S.stage.z.toFixed(3)} µm`;
     $("stemFocVal").textContent = `objective ${S.dfc.toFixed(0)} nm · C2 ${(STEM.kI*(S.bright - XO)).toFixed(0)} nm · step ${stemFocusStep()} nm`; }
   $("stemPos").textContent = st.presets[st.scan] ? "scanning" : `beam parked at (${st.pos.x.toFixed(2)}, ${st.pos.y.toFixed(2)}) of the field · click the image to move it`;
   $("edsIn").textContent = st.eds.in ? "Inserted" : "Retracted"; press($("edsIn"), st.eds.in);
