@@ -4,7 +4,7 @@ import { lstat, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { installRuntime, readRuntimeState, releaseStaleProfileLink, RuntimeInstallError, runtimeLayout, runtimePaths, toolEnv } from '../runtime-install.mjs'
+import { installRuntime, readRuntimeState, releaseStaleProfileLink, RuntimeInstallError, runtimeLayout, runtimePaths, toolEnv, isolatePython } from '../runtime-install.mjs'
 
 const id = 'a'.repeat(16)
 
@@ -108,6 +108,13 @@ test('tools get the bundled Node first on PATH and no Electron or Node overrides
   assert.equal(env.ELECTRON_RUN_AS_NODE, undefined)
   assert.equal(env.NODE_OPTIONS, undefined)
   assert.equal(env.HOME, '/home/a')
+})
+
+test('a Python installed on the computer cannot redirect the app\'s Python', () => {
+  const env = isolatePython({ PythonHome: 'C:\\Anaconda3', PYTHONPATH: 'C:\\Anaconda3\\Lib', PYTHONSTARTUP: 'x.py', PYTHONUTF8: '1', HOME: '/h' })
+  assert.deepEqual(env, { PYTHONUTF8: '1', HOME: '/h', PYTHONNOUSERSITE: '1' })
+  const layout = runtimeLayout({ resources: '/app', dataDir: '/data', platform: 'darwin' })
+  assert.equal(toolEnv(layout, { PATH: '/usr/bin', PYTHONHOME: '/opt/conda' }).PYTHONHOME, undefined)
 })
 
 test('an invalid manifest id is refused before anything is deleted', async t => {

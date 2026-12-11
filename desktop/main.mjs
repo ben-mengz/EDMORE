@@ -12,7 +12,7 @@ import { SkillManager } from './skills.mjs'
 import { explain, messages } from './locale.mjs'
 import { trayTemplate } from './menus.mjs'
 import { loadDesktopConfig, isClientRoot } from './config.mjs'
-import { releaseStaleProfileLink, runtimeLayout, toolEnv } from './runtime-install.mjs'
+import { releaseStaleProfileLink, runtimeLayout, toolEnv, isolatePython } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
 import { isLayoutChange, isWorkbenchLink, TwinController } from './twin.mjs'
 import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
@@ -347,6 +347,8 @@ async function main() {
     // Installing a plugin runs the bundled pnpm; a fresh computer has no pnpm (or Node) of its own.
     process.env.EDMORE_PNPM_BIN = layout.pnpmBin
     // Windows spells the variable Path; toolEnv keeps whichever spelling the environment uses.
+    // Every Python the app starts (twins, MCP servers, Jupyter, the assistant's shell) inherits this environment.
+    isolatePython(process.env)
     const env = toolEnv(layout), key = Object.keys(env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
     process.env[key] = env[key]
   }
