@@ -3,7 +3,8 @@ Context passed to every workbench function as its first argument (ctx).
 
     ctx.m                    AutoScript TemMicroscopeClient (the twin, or a real microscope)
     ctx.acquire(exposure, size)      camera frame -> (numpy array of counts, pixel size in m)
-    ctx.image(a, title, pixel_size=None, log=False, cmap="gray")   show an image (numpy 2-D array)
+    ctx.image(a, title, pixel_size=None, log=False, cmap="gray", calibration=None)   show an image (numpy 2-D array;
+                             calibration = camera.pixel_info(img): nm, or 1/nm + mrad for a diffraction pattern)
     ctx.plot(x, ys, title, xlabel, ylabel, labels)                 show a line plot
     ctx.table(rows, title)   show a table (dict, or list of dicts)
     ctx.log(*args)           write to the output console
@@ -160,7 +161,7 @@ class Context:
     def progress(self, fraction, text=None):
         self._job.progress = (float(fraction), text)
 
-    def image(self, a, title="", pixel_size=None, log=False, cmap="gray", symmetric=False):
+    def image(self, a, title="", pixel_size=None, log=False, cmap="gray", symmetric=False, calibration=None):
         a = np.asarray(a)
         png = base64.b64encode(to_png(a, log=log, cmap=cmap, symmetric=symmetric)).decode()
         info = {"shape": list(a.shape)}
@@ -168,6 +169,10 @@ class Context:
             info.update(min=float(np.nanmin(a)), max=float(np.nanmax(a)), mean=float(np.nanmean(a)))
         if pixel_size:
             info["pixel_size_nm"] = float(pixel_size) * 1e9
+        if calibration:                              # camera.pixel_info: nm in imaging, 1/nm + mrad in diffraction
+            info.update({k: v for k, v in calibration.items() if v is not None})
+            if calibration.get("projector_mode") == "Diffraction":
+                info.pop("pixel_size_nm", None)
         self._job.add({"type": "image", "title": title, "png": png, "info": info})
 
     def plot(self, x, ys, title="", xlabel="", ylabel="", labels=None, log_y=False):

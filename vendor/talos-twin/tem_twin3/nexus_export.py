@@ -345,7 +345,7 @@ def template(data, meta, state, md, sample, instr, image_id=1):
     t[f"{V}/identifier_sample"] = str(sample.get("name") or "specimen")
     VI = f"{V}/instrument"
     stem = bool((state.get("optics") or {}).get("stem", {}).get("on")) or str(meta.get("mode")) == "STEM"
-    diff = str(meta.get("projector", "")).lower().startswith("diff") or meta.get("pixel_unit") == "mrad"
+    diff = str(meta.get("projector", "")).lower().startswith("diff") or meta.get("pixel_unit") in ("mrad", "1/nm")
     t[f"{VI}/ebeam_column/operation_mode"] = "stem" if stem else ("tem_diffraction" if diff else "tem_imaging")
     o = state.get("optics") or {}
     kv = _num(meta.get("high_tension_kV")) or _num(o.get("ht_kv")) or 200.0
@@ -443,8 +443,8 @@ def template(data, meta, state, md, sample, instr, image_id=1):
     t[f"{D}/real/@long_name"] = "Intensity (counts)"
     xi = (np.arange(n_i) - (n_i - 1) / 2) * pxs + (ci if unit == "nm" else 0.0)
     yj = ((n_j - 1) / 2 - np.arange(n_j)) * pxs + (cj if unit == "nm" else 0.0)      # rows run downwards, y up
-    ulab = "nm" if unit == "nm" else "mrad"
-    pos = "specimen x" if unit == "nm" else "scattering angle x"
+    ulab = unit if unit in ("nm", "1/nm") else "mrad"
+    pos = {"nm": "specimen x", "1/nm": "spatial frequency x"}.get(unit, "scattering angle x")
     t[f"{D}/AXISNAME[axis_i]"] = {"compress": xi.astype(np.float64), "strength": 4}
     t[f"{D}/AXISNAME[axis_i]/@long_name"] = f"{pos} ({ulab})"
     t[f"{D}/AXISNAME[axis_i]/@units"] = ulab

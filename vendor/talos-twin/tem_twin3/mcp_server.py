@@ -300,15 +300,23 @@ def acquire_image(
         px = img.metadata.binary_result.pixel_size.x
         if save_tiff:
             img.save(save_tiff)
+        from tem_twin3 import camera as ceta
+        cal = ceta.pixel_info(img)
+        diffraction = cal["projector_mode"] == "Diffraction"
+        if not diffraction:
+            cal["magnification"] = m.optics.magnification.value.label
+            cal["defocus_nm"] = _r(m.optics.defocus * 1e9, 1)
+        else:
+            cal["note"] = ("diffraction pattern: the calibration is reciprocal space (1/nm, mrad) at this camera length; "
+                           "magnification does not apply. Whether it is SAED or nano-beam depends on the illumination "
+                           "(parallel beam with an SA aperture vs. a small converged probe), see get_state")
         info = {
-            "size_px": int(a.shape[0]), "pixel_size_nm": _r(px * 1e9, 4), "field_of_view_nm": _r(px * a.shape[0] * 1e9, 1),
-            "magnification": m.optics.magnification.value.label, "projector_mode": str(m.optics.projector_mode),
-            "defocus_nm": _r(m.optics.defocus * 1e9, 1), "exposure_s": exposure_s,
+            "size_px": int(a.shape[0]), **cal, "exposure_s": exposure_s,
             "counts": {"mean": _r(a.mean(), 1), "std": _r(a.std(), 1), "min": int(a.min()), "max": int(a.max())},
             "readout_area": readout_area, "frames_summed": frames_summed, "dtype": str(img.data.dtype),
             "saturated_fraction": _r((a >= np.iinfo(img.data.dtype).max).mean(), 4),
         }
-        if fft:
+        if fft and not diffraction:
             info["fft_nyquist_per_nm"] = _r(1 / (2 * px * 1e9), 3)
         if save_tiff:
             info["saved"] = os.path.abspath(save_tiff)

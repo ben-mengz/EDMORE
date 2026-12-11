@@ -106,6 +106,42 @@ def expose(rate, exposure, binning, frames=1, corrected=True, model=None, rng=np
     return out, {"saturated_pixels": saturated, "clipped": int((counts >= top).sum()), "bits": 8 * np.dtype(dt).itemsize}
 
 
+def is_diffraction(img):
+    """True when a camera image was taken in diffraction (projector mode Diffraction): its pixel_size is then
+    reciprocal space in 1/m, not a length."""
+    try:
+        return "diff" in str(img.metadata.optics.projector_mode).lower()
+    except Exception:                                # noqa: BLE001
+        return False
+
+
+def wavelength_m(kv):
+    """Relativistic electron wavelength (m) at kv kilovolts."""
+    v = float(kv) * 1e3
+    return 1.2264262e-9 / np.sqrt(v * (1 + 0.97847573e-6 * v)) if v > 0 else None
+
+
+def pixel_info(img):
+    """Calibration of a camera image for people and models. Imaging: pixel_size_nm, field_of_view_nm. Diffraction:
+    camera length, pixel_size_inv_nm / field_of_view_inv_nm (reciprocal space, 1/nm) and the same in mrad; no
+    magnification and no length (the image is a diffraction pattern, whatever the beam: parallel, SAED or nano-beam)."""
+    md = img.metadata
+    px = float(md.binary_result.pixel_size.x)
+    n = int(img.data.shape[1])
+    if not is_diffraction(img):
+        return {"projector_mode": "Imaging", "pixel_size_nm": round(px * 1e9, 4), "field_of_view_nm": round(px * n * 1e9, 1)}
+    out = {"projector_mode": "Diffraction", "pixel_size_inv_nm": float("%.4g" % (px * 1e-9)),
+           "field_of_view_inv_nm": float("%.4g" % (px * n * 1e-9))}
+    cl = getattr(md.optics, "camera_length", None)
+    if cl:
+        out["camera_length_mm"] = round(float(cl) * 1e3, 1)
+    lam = wavelength_m((getattr(md.optics, "acceleration_voltage", 0) or 0) / 1e3)
+    if lam:
+        out["pixel_size_mrad"] = float("%.4g" % (px * lam * 1e3))
+        out["field_of_view_mrad"] = float("%.4g" % (px * n * lam * 1e3))
+    return out
+
+
 def save_tiff(path, a, description="", pixel_size_m=None):
     """Write a 16-bit (uint16) or 32-bit (int32) grayscale TIFF, uncompressed, metadata text in ImageDescription and
     the pixel size as resolution in pixels per cm (readable by ImageJ / Fiji, Velox exports use the same tags)."""
@@ -116,7 +152,7 @@ def save_tiff(path, a, description="", pixel_size_m=None):
     h, w = a.shape
     desc = (description or "").encode("utf-8") + b"\0"
     bps, fmt = (16, 1) if a.dtype == np.uint16 else (32, 2)
-    ppcm = int(round(0.01 / pixel_size_m)) if pixel_size_m else 1
+    ppcm = int(round(0.01 / pixel_size_m)) if pixel_size_m else 1          # diffraction: pass None (no length)
     n_tags = 14
     ifd = 8
     res = ifd + 2 + n_tags * 12 + 4

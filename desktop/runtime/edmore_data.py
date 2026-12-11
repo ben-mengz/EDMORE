@@ -507,13 +507,17 @@ def load_item(root, item_id, index=0):
     picture = Image.open(os.path.join(root, files[min(index, len(files) - 1)]))
     rgb = picture.mode not in ('L', 'I;16', 'I', 'F')
     array = np.array(picture.convert('RGB') if rgb else picture)
-    pixel = (record.get('info') or {}).get('pixel_size_nm')
+    info = record.get('info') or {}
+    units = 'nm'
+    pixel = info.get('pixel_size_nm')
+    if pixel in (None, '') and info.get('pixel_size_inv_nm') not in (None, ''):    # diffraction pattern: reciprocal space
+        pixel, units = info.get('pixel_size_inv_nm'), '1/nm'
     try:
         pixel = float(pixel) if pixel not in (None, '') else None
     except (TypeError, ValueError):
         pixel = None
-    axes = [{'name': 'y', 'size': array.shape[0], 'scale': pixel, 'offset': 0, 'units': 'nm' if pixel else ''},
-            {'name': 'x', 'size': array.shape[1], 'scale': pixel, 'offset': 0, 'units': 'nm' if pixel else ''}]
+    axes = [{'name': 'y', 'size': array.shape[0], 'scale': pixel, 'offset': 0, 'units': units if pixel else ''},
+            {'name': 'x', 'size': array.shape[1], 'scale': pixel, 'offset': 0, 'units': units if pixel else ''}]
     if rgb:
         axes.append({'name': 'colour', 'size': 3, 'scale': None, 'units': ''})
     metadata = {key: plain(value) for key, value in (record.get('info') or {}).items()}

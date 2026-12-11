@@ -92,4 +92,5 @@ test('a sandbox permission failure on Windows says what to do', async () => {
   const text = explainToolError('Error: SetNamedSecurityInfoW failed (Win32 5): grantWrite(F:\\data\\workspace)')
   assert.match(text, /cannot set permissions on F:\\data\\workspace: give your user full control of that folder/)
   assert.equal(explainToolError('ok'), 'ok')
+  assert.match(explainToolError('Error: [object Object]'), /stopped before the tool answered/)
 })

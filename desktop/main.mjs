@@ -11,6 +11,7 @@ import { PluginManager, resolvePluginSpec } from './plugins.mjs'
 import { SkillManager } from './skills.mjs'
 import { explain, messages } from './locale.mjs'
 import { trayTemplate } from './menus.mjs'
+import { aboutDetail } from './contributors.mjs'
 import { loadDesktopConfig, isClientRoot } from './config.mjs'
 import { releaseStaleProfileLink, runtimeLayout, toolEnv, isolatePython } from './runtime-install.mjs'
 import { ensureRuntime } from './setup.mjs'
@@ -49,7 +50,9 @@ function showPanel(tab = 'overview') {
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } })
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   panel.webContents.on('will-navigate', event => event.preventDefault())
-  panel.on('close', event => { if (!quitting) { event.preventDefault(); background() } })
+  // The red close button only hides the panel, like every other window; the Dock icon stays so a click on it brings
+  // back the window used last. 'Close Interface (Keep Menu Bar)' is the one that hides everything and the Dock icon.
+  panel.on('close', event => { if (!quitting) { event.preventDefault(); panel.hide() } })
   panel.webContents.once('did-finish-load', () => panel.webContents.send('edmore:tab', tab))
   void panel.loadURL(panelUrl)
 }
@@ -181,14 +184,22 @@ function publish() {
   if (process.platform === 'darwin') tray.setTitle(`MH3 · ${t(state.phase)}`)
   tray.setContextMenu(Menu.buildFromTemplate(trayTemplate(state, language, {
     action: name => void action(name), panel: () => showPanel(), tab: id => showPanel(id),
-    language: id => void changeLanguage(id), background, quit: () => app.quit(),
+    language: id => void changeLanguage(id), background, quit: () => app.quit(), about: showAbout,
     ...(twin ? { twin: () => void openTwin(twin) } : {}),
     ...(semTwin ? { semTwin: () => void openTwin(semTwin) } : {}),
   })))
 }
 
+function showAbout() {
+  const parent = BrowserWindow.getFocusedWindow()
+  const options = { type: 'info', title: t('about'), message: `${appName} ${app.getVersion()}`, detail: aboutDetail(), buttons: ['OK'] }
+  void (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options))
+}
+
 function applicationMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: appName, submenu: [
+    { id: 'about', label: t('about'), click: showAbout },
+    { type: 'separator' },
     { label: t('panel'), accelerator: 'CmdOrCtrl+,', click: () => showPanel() },
     { label: t('twins'), click: () => showPanel('twins') },
     { label: t('mcp'), click: () => showPanel('mcp') },

@@ -106,6 +106,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .scalebar{left:14px;bottom:12px;color:#fff;font:12px var(--mono)}
 .scalebar i{display:block;height:4px;background:#fff;margin-bottom:3px}
 .frz{right:12px;bottom:12px;font:600 12px var(--mono);color:var(--accent)}
+.calc{left:12px;bottom:12px;font:600 11.5px var(--mono);padding:2px 7px;border-radius:3px;background:rgba(0,0,0,.6);pointer-events:none}
+.calc.busy{color:#f5b041;border:1px solid #f5b041}.calc.prev{color:#c8d0d8;border:1px solid #8a96a3}.calc.done{color:#58d68d;border:1px solid #58d68d}
 .statusbar{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .statusbar b{color:var(--ink);font-weight:500}
 .link{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:5px 8px}
@@ -256,6 +258,8 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
     <div class="sec ctl tabpanel" id="tab-scan" data-title="Field of view" hidden>
       <div class="cell"><label for="rate">Scan speed</label><select id="rate"></select></div>
       <div class="cell"><label for="store">Store resolution</label><select id="store"></select></div>
+      <div class="cell"><label for="livePx">Live view resolution</label><select id="livePx"><option value="384">384 × 288</option><option value="768">768 × 576</option><option value="1536">1536 × 1152</option></select>
+        <span class="note">Pixels of the live view only. While the controls move a slow specimen shows a quick preview first; Acquire and Grab always use the store resolution at full quality.</span></div>
       <div class="cell"><label>Freeze</label>
         <div class="row"><button class="btn" id="unfreeze">Unfreeze</button><button class="btn" id="freezeEnd">Freeze (end of frame)</button><button class="btn" id="freezeNow">Freeze now</button></div></div>
       <div class="padwrap" id="bsPad"><div class="padinfo"><span class="name">Beam shift</span><span class="val" id="bsVal"></span>
@@ -294,7 +298,7 @@ dialog img{max-width:90vw;max-height:80vh;display:block}
     <!-- SPECIMEN -->
     <div class="sec ctl tabpanel" id="tab-spec" hidden>
       <div class="cell wide"><label>Holder: eight 12.7 mm stubs in two rows, pivot at the stub surface centre <span class="val" id="stubVal"></span></label>
-        <div class="row"><button class="btn" data-stub="45" data-y="65" data-i="1">Calibration grid · 45/65</button><button class="btn primary" data-stub="65" data-y="65" data-i="2">Tin balls on carbon · 65/65</button><button class="btn" data-stub="85" data-y="65" data-i="3">Au particles on carbon · 85/65</button><button class="btn" data-stub="105" data-y="65" data-i="4">Silk paper · 105/65</button></div>
+        <div class="row"><button class="btn" data-stub="45" data-y="65" data-i="1">Calibration grid · 45/65</button><button class="btn" data-stub="65" data-y="65" data-i="2">Tin balls on carbon · 65/65</button><button class="btn" data-stub="85" data-y="65" data-i="3">Au particles on carbon · 85/65</button><button class="btn" data-stub="105" data-y="65" data-i="4">Silk paper · 105/65</button></div>
         <div class="row"><button class="btn" data-stub="45" data-y="45" data-i="5">SiO2 spheres (3-D) · 45/45</button><button class="btn" data-stub="65" data-y="45" data-i="6">MgO cubes (3-D) · 65/45</button><button class="btn" data-stub="85" data-y="45" data-i="7">Al2O3 fracture (3-D) · 85/45</button><button class="btn" data-stub="105" data-y="45" data-i="8">Pollen-like particles (3-D) · 105/45</button></div>
         <p class="note">Every point of a specimen is a function of its position, so a place looks the same whenever you return, at any magnification. Calibration grid: Si with 10 µm raised squares, a 500 nm Au dot array and a cross every 100 µm. Tin balls: 7 nm–8 µm, the classic resolution standard. Au: 5–60 nm particles in clusters. Silk paper: a 3-D filament network. The second row holds fully 3-D specimens for tilt series: silica spheres (some with Au cores), MgO/Cu2O cubes 1–8 µm, an alumina fracture surface with ZrO2 grains, and polystyrene spheres covered with silica bumps. Tilt pivots about the centre of the stub surface, so off-centre points move and change working distance.</p></div>
       <div class="cell"><label>Specimen variant</label>
@@ -385,6 +389,7 @@ sem.TwinTruth()                             # twin only: ground truth</pre>
         <div class="meter"><div>probe current</div><div class="big" id="cur">–</div><div>pA</div></div>
         <div class="scalebar" id="scalebar"><i></i><span></span></div>
         <div class="frz" id="frz"></div>
+        <div class="calc" id="calc" hidden role="status" aria-live="polite"></div>
       </div>
     </div>
     <div class="row">
@@ -618,6 +623,7 @@ $("go").onclick = () => moveStage(+$("sx").value, +$("sy").value, +$("sz").value
 $("stop").onclick = () => exec("CMD_STAGE_ABORT");
 document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm + +b.dataset.z, p.t, p.r); });
 document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(p.x_mm, p.y_mm, p.z_mm, +b.dataset.t, p.r); });
+const STUB_NAMES = ["calibration_grid", "tin_balls", "gold_on_carbon", "paper", "spheres", "cubes", "fracture", "pollen"];   // data-i order, specimen.STUBS
 document.querySelectorAll("[data-stub]").forEach(b => b.onclick = () => { const p = S.stage; moveStage(+b.dataset.stub, +(b.dataset.y || 65), p.z_mm, p.t, p.r); });
 $("seedSet").onclick = () => api("TwinSet", "specimen_seed", +$("seed").value);
 document.querySelectorAll("[data-wob]").forEach(b => b.onclick = () => api("TwinSet", "wobble", b.dataset.wob));
@@ -693,7 +699,7 @@ $("logCopy").onclick = () => navigator.clipboard && navigator.clipboard.writeTex
 
 async function autoBC() {
   // look at the live frame, then put its 1-99 % range on 5-95 % grey with the twin's B/C mapping
-  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = "/live.jpg?w=256&t=" + Date.now(); });
+  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = "/live.jpg?w=256&full=1&t=" + Date.now(); });
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const g = c.getContext("2d"); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height).data, v = [];
@@ -712,12 +718,39 @@ async function autoBC() {
 
 // ------------------------------------------------------------------ live image
 const scr = $("screen");
-function nextFrame() {
-  const w = Math.min(1024, Math.max(320, Math.round($("box").clientWidth * Math.min(devicePixelRatio, 1.5) / 64) * 64));
-  scr.src = "/live.jpg?w=" + w + "&t=" + Date.now();
+// Live view resolution (4:3 like the store resolutions; remembered). Each frame says how it was made (X-Live-Mode):
+// "preview" (fewer pixels while the controls move on a slow specimen) or "full"; a frame that takes a while shows
+// "computing…" with the seconds so far, as on the TEM twin.
+const LIVE_SIZES = [384, 768, 1536], LIVE_KEY = "semTwin.livePx";
+let livePx = 768;
+try { const v = +localStorage.getItem(LIVE_KEY); if (LIVE_SIZES.includes(v)) livePx = v; } catch (e) {}
+$("livePx").value = String(livePx);
+$("livePx").onchange = e => { const v = +e.target.value; if (!LIVE_SIZES.includes(v)) return; livePx = v; try { localStorage.setItem(LIVE_KEY, String(v)); } catch (e) {} };
+const LV = {t0: 0, mode: "full", secs: 0, url: null};
+function liveBadge() {
+  const b = $("calc"); if (!b) return;
+  const busy = LV.t0 ? (performance.now() - LV.t0) / 1000 : 0;
+  let cls = "", txt = "";
+  if (busy > 0.5) { cls = "busy"; txt = `computing… ${busy.toFixed(1)} s`; }
+  else if (LV.mode === "preview") { cls = "prev"; txt = "preview"; }
+  else if (LV.mode === "full" && LV.secs >= 1) { cls = "done"; txt = `computed (${LV.secs.toFixed(1)} s)`; }
+  b.hidden = !txt; b.className = "calc " + cls; if (b.textContent !== txt) b.textContent = txt;
 }
-scr.onload = () => setTimeout(nextFrame, 30);
-scr.onerror = () => setTimeout(nextFrame, 1000);
+setInterval(liveBadge, 200);
+async function nextFrame() {
+  LV.t0 = performance.now();
+  let blob;
+  try {
+    const r = await fetch("/live.jpg?w=" + livePx + "&t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    LV.mode = r.headers.get("X-Live-Mode") || "full"; LV.secs = +(r.headers.get("X-Live-Seconds") || 0);
+    blob = await r.blob();
+  } catch (e) { LV.t0 = 0; setTimeout(nextFrame, 1000); return; }
+  const old = LV.url; LV.url = URL.createObjectURL(blob); scr.src = LV.url;
+  if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+}
+scr.onload = () => { LV.t0 = 0; liveBadge(); setTimeout(nextFrame, 30); };
+scr.onerror = () => { LV.t0 = 0; setTimeout(nextFrame, 1000); };
 nextFrame();
 // Mouse wheel on the REAL microscope: small steps, at most one change per interval, and only inside a window around
 // the values found when real mode was entered (the microscope's own limits apply as well).
@@ -990,6 +1023,7 @@ async function refresh() {
   $("stT").textContent = p.t.toFixed(1) + "°"; $("stBusy").textContent = s.stage_busy ? "moving…" : "";
   [["sx", p.x_mm, 4], ["sy", p.y_mm, 4], ["sz", p.z_mm, 3], ["st", p.t, 1], ["sr", p.r, 1]].forEach(([id, v, n]) => setIdle($(id), v.toFixed(n)));
   $("stubVal").textContent = s.stub.replace("_", " ");
+  document.querySelectorAll("[data-stub]").forEach(b => b.classList.toggle("primary", STUB_NAMES[+b.dataset.i - 1] === s.stub));   // highlight the stub the stage is on
   // auto
   const au = s.auto || {running: false, state: "idle", task: "", lines: [], result: "", error: "restart the twin to use the automatic routines", focus_calibration: "", grey_map: ""};
   $("autoBig").textContent = au.running ? (AUTO_NAMES[au.task] || au.task) + " running…" : au.state === "idle" ? "Idle" : (AUTO_NAMES[au.task] || au.task) + ": " + au.state;

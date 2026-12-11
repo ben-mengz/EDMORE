@@ -3872,8 +3872,10 @@ const CETA = {name: "BM-Ceta", display: "Ceta 16M", native: 4096, pixel_um: 14, 
 const CETA_MODEL = {counts_per_e: 30, full_well: 8000, read_noise: 0.5, bias: 200, dqe0: 0.55, mtf_f0: 0.515, gain_sigma: 0.03};
 const camGeom = key => {
   const md = S.cam.modes[key], f = CETA.areas[md.area] || 1, n = Math.round(CETA.native*f/md.bin);
-  const fieldNm = S.mode === "img" ? 2*MAGS[S.mag].R*f : diffField()*f;         // nm (image) or mrad (diffraction)
-  return {f, n, bin: md.bin, exp: md.exp, area: md.area, px: fieldNm/n, unit: S.mode === "img" ? "nm" : "mrad"};
+  if (S.mode === "img") return {f, n, bin: md.bin, exp: md.exp, area: md.area, px: 2*MAGS[S.mag].R*f/n, unit: "nm"};
+  // diffraction: reciprocal space, 1/nm per pixel (scattering angle / wavelength), as a real camera reports it
+  const mrad = diffField()*f/n;
+  return {f, n, bin: md.bin, exp: md.exp, area: md.area, px: mrad*1e-3/LAMBDA[S.ht], unit: "1/nm", mrad};
 };
 const camLive = () => S.cam.in && !onScreen() && S.cam.live !== "off" ? S.cam.modes[S.cam.live] : null;
 const liveExposure = () => { const md = camLive(); return md ? md.exp : LENS.frame; };
@@ -4069,6 +4071,7 @@ async function cetaAcquire(key = "acquire", progress = () => {}){
     detector: CETA.name, camera: CETA.display, mode: key, readout_area: g.area, binning: g.bin, exposure_s: g.exp,
     frames_summed: F, image_correction: corr ? "Dark and gain" : "Unprocessed", image_size: n,
     pixel_size: +g.px.toPrecision(5), pixel_unit: g.unit, field: +(g.px*n).toPrecision(5),
+    ...(g.mrad ? {pixel_size_mrad: +g.mrad.toPrecision(5)} : {}),
     projector: cl === null ? "Imaging" : "Diffraction", magnification: cl === null ? state.optics.mag : `camera length ${cl} mm`,
     camera_length_mm: cl, high_tension_kV: ht, spot, defocus_nm: Math.round(state.optics.df_nm),
     dose_e_per_A2: dose === null ? null : +dose.toFixed(2),
@@ -4162,7 +4165,7 @@ function ivDraw(){
     const nice = [1, 2, 5, 10].map(x => x*pw).reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a), L = nice/m.pixel_size*z;
     cx.strokeStyle = "rgba(235,240,245,.95)"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(20, Hh - 22); cx.lineTo(20 + L, Hh - 22); cx.stroke();
     cx.fillStyle = "rgba(235,240,245,.95)"; cx.font = "500 12px 'IBM Plex Mono', monospace"; cx.textAlign = "left";
-    cx.fillText(m.pixel_unit === "nm" ? fmtLen(nice) : nice + " mrad", 20, Hh - 30);
+    cx.fillText(m.pixel_unit === "nm" ? fmtLen(nice) : `${+nice.toPrecision(3)} ${m.pixel_unit || "mrad"}`, 20, Hh - 30);
   }
   $("ivZoom").textContent = VIEW.fft ? "FFT" : `${(z*100).toFixed(z < 0.1 ? 1 : 0)} %`;
 }
@@ -6604,6 +6607,9 @@ var MSV = {maps: [], img: null, roi: null, tilts: [], tiltNear: null, loading: n
              optKey: "", state: "coarse", err: "", spec: 0, examples: null, asked: false};
 window.MSV = MSV;                                        // inspection from the console / tests
 const MS_SETTLE = 300, MS_TIMEOUT = 180000, MS_MAPN = 384, MS_MAPF = 2;   // coarse map: 384² over 2× the field
+// the coarse map is the preview model of a 256 px frame at every screen resolution (finer frames: it was never fine
+// enough, so a new map was asked for again and again and each one cancelled the computed image)
+const MS_MAP_REF = 256;
 const msF32 = b => new Float32Array(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer);
 const msU8 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 function msWorld(wx, wy, px){
@@ -6632,9 +6638,9 @@ function msOptKey(m){
           m.tau.x.toFixed(0), m.tau.y.toFixed(0), m.lm].join("|");         // beam tilt to 1 mrad: alignments do not flood maps
 }
 function msMaps(m){
-  // a map at least as fine as the frame pixel, covering the field with margin; at most one request in flight
+  // a map at least as fine as the pixel of a 256 px frame, covering the field with margin; at most one request in flight
   MSV.optKey = msOptKey(m);
-  const VO = viewOrigin(), field = (S.stem && S.stem.on) ? stemFov() : 2*MAGS[S.mag].R, pxt = field/N;
+  const VO = viewOrigin(), field = (S.stem && S.stem.on) ? stemFov() : 2*MAGS[S.mag].R, pxt = field/MS_MAP_REF;
   const ok = MSV.maps.some(mp => mp.k === MSV.optKey && mp.px <= 1.7*pxt && mp.px >= pxt/12 &&
     Math.abs(VO.x - mp.cx) + 0.8*field < (mp.n/2 - 1)*mp.px && Math.abs(VO.y - mp.cy) + 0.8*field < (mp.n/2 - 1)*mp.px);
   if (ok || (MSV.mapBusy && performance.now() - MSV.mapBusy < MS_TIMEOUT) || !linkSend) return;

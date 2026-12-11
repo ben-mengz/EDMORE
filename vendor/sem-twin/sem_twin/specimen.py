@@ -119,7 +119,39 @@ class _Lattice:
         return cv2.remap(tab, cx, cy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
 
 
+def _cubic_w(t):
+    """cv2's bicubic weights (a = -0.75) for the 4 nodes around fraction t (as cv2.remap with float maps)."""
+    a = -0.75
+    u = t + 1.0
+    w0 = ((a * u - 5 * a) * u + 8 * a) * u - 4 * a
+    w1 = ((a + 2) * t - (a + 3)) * t * t + 1
+    v = 1.0 - t
+    w2 = ((a + 2) * v - (a + 3)) * v * v + 1
+    return w0, w1, w2, 1.0 - w0 - w1 - w2
+
+
+def _value_noise_sparse(x, y, scale, salt):
+    """_value_noise for points spread far apart (the visible surface of a 3-D object seen from a side plane): the hash
+    at the 4 x 4 lattice nodes of each point only, the same bicubic interpolation. The lattice under the points' bounding
+    box would have up to 1000 times more nodes than points (the slow live view of tilted 3-D stubs, v0.4.2 Mac test)."""
+    fx, fy = (np.asarray(x, np.float64) / scale).ravel(), (np.asarray(y, np.float64) / scale).ravel()
+    ix, iy = np.floor(fx), np.floor(fy)
+    wx, wy = _cubic_w(fx - ix), _cubic_w(fy - iy)
+    ix, iy = ix.astype(np.int64), iy.astype(np.int64)
+    out = np.zeros(fx.shape)
+    for j in range(4):
+        row = np.zeros(fx.shape)
+        for i in range(4):
+            row += wx[i] * _hash(ix + (i - 1), iy + (j - 1), salt).astype(np.float32)
+        out += wy[j] * row
+    return (out - 0.5).reshape(np.shape(x))
+
+
 def _value_noise(x, y, scale, salt):
+    if np.size(x):
+        nodes = (np.ptp(x) / scale + 6) * (np.ptp(y) / scale + 6)
+        if nodes > 16 * np.size(x):                      # scattered points: hash only the nodes they need
+            return _value_noise_sparse(x, y, scale, salt)
     lat = _Lattice(x, y, scale)
     return lat._back(lat.smooth(lat.table(salt)) - 0.5).astype(np.float64)
 

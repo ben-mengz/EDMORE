@@ -378,7 +378,7 @@ class GeminiSemTwin:
             truth = truth or t
         return out, truth
 
-    def live_jpeg(self, width=768, quality=80):
+    def live_jpeg(self, width=768, quality=80, preview=True):
         """Live view for the twin page: the frozen frame, or a TV-rate scan of the current state.
         With external scan on, SmartSEM does not scan: the page shows what the external scan records."""
         if self.real_mode and self.real is not None:
@@ -398,10 +398,55 @@ class GeminiSemTwin:
             frame = self.frame
         if frozen:
             img = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
-        else:
+            self.live_info = {"mode": "frozen", "seconds": 0.0, "width": width}
+        elif not preview:
             img, _ = self.render(width, height)
+        else:
+            img = self._live_frame(width, height)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
         return buf.tobytes()
+
+    # The live view of a slow scene (3-D stubs under tilt at high magnification: seconds per frame) as on the TEM
+    # twin: while the controls change it shows a preview computed with fewer pixels (scaled up), and once they are
+    # still the frame at the full live resolution, which then stays until something changes. Fast scenes render every
+    # frame as before. Acquisitions (Grab, the API, the Workbench) never come here: always full quality.
+    LIVE_BUDGET_S = 0.35                     # a preview takes about this long
+    _live_key = _live_full = None
+    _live_spp = 0.0                          # seconds per pixel of the last frame (estimate for the next one)
+    _live_full_s = 0.0                       # how long the computed frame took
+    live_info = {"mode": "full", "seconds": 0.0, "width": 0}
+
+    def _view_key(self, width, height):
+        """Everything the image depends on except the slow drift and the shot noise."""
+        with self.lock:
+            v = {k: val for k, val in vars(self.st).items() if k not in ("drift", "drift_v", "cal", "calls")}
+        return repr((width, height, sorted(v.items(), key=lambda kv: kv[0])))
+
+    def _live_frame(self, width, height):
+        key = self._view_key(width, height)
+        est = self._live_spp * width * height
+        still = key == self._live_key and self.st.wobble in ("off", False, None)    # the wobbler moves every frame
+        if still and self._live_full is not None and est > self.LIVE_BUDGET_S:
+            self.live_info = {"mode": "full", "seconds": self._live_full_s, "width": width, "cached": True}
+            return self._live_full                           # the computed frame stays while nothing changes
+        if est > self.LIVE_BUDGET_S and not still:           # moving: a quick preview
+            f = math.sqrt(self.LIVE_BUDGET_S / est)
+            pw = max(96, int(width * f) // 8 * 8)
+            ph = max(72, int(round(pw * height / width)))
+            t0 = time.time()
+            small, _ = self.render(pw, ph, pixel=self.field_width() / pw)
+            dt = time.time() - t0
+            self._live_spp = 0.5 * self._live_spp + 0.5 * dt / (pw * ph)
+            self._live_key, self._live_full = key, None
+            self.live_info = {"mode": "preview", "seconds": round(dt, 2), "width": pw}
+            return cv2.resize(small, (width, height), interpolation=cv2.INTER_LINEAR)
+        t0 = time.time()
+        img, _ = self.render(width, height)
+        dt = time.time() - t0
+        self._live_spp = dt / (width * height)
+        self._live_key, self._live_full, self._live_full_s = key, img, round(dt, 2)
+        self.live_info = {"mode": "full", "seconds": round(dt, 2), "width": width}
+        return img
 
     # ================================================================ SmartSEM Remote API
     def _log(self, text):

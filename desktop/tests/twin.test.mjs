@@ -218,6 +218,7 @@ test('the engine window follows the page\'s UI layout menu and nothing else', ()
   const page = 'file:///runtime/twin/tem_twin3/web/tem-alignment-twin.html?link=5001&link-host=127.0.0.1'
   assert.equal(isLayoutChange(page, `${page}&skin=zeiss`), true, 'a new skin')
   assert.equal(isLayoutChange(`${page}&skin=zeiss`, `${page}&skin=jeol&float=1&seed=3`), true, 'another skin, floating, fixed seed')
+  assert.equal(isLayoutChange(page, `${page}&px=1024`), true, 'another screen resolution')
   assert.equal(isLayoutChange(page, page.replace('link=5001', 'link=5002')), false, 'another link port')
   assert.equal(isLayoutChange(page, page.replace('tem-alignment-twin.html', 'other.html')), false, 'another page')
   assert.equal(isLayoutChange(page, 'https://example.com/?skin=zeiss'), false, 'another site')

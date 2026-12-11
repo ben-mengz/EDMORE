@@ -9,3 +9,21 @@ export const twinContributors = Object.freeze({
 // The contributors of a twin card: 'sem', or 'tem' with the chosen TEM instrument.
 export const contributorsOf = (twin, instrument = 'titan_3217') =>
   twin === 'sem' ? twinContributors.sem : (twinContributors[instrument] ?? twinContributors.titan_3217)
+
+const twinNames = Object.freeze({
+  titan_3217: 'TEM twin, Titan 300',
+  talos_f200x: 'TEM twin, Talos F200X',
+  sem: 'SEM twin, GeminiSEM 500',
+})
+
+// The app line of the About window (Meng's choice, 2026-12-11).
+export const appContributors = () => ['Meng Zhao', 'Manish Kumar', 'Christoph T. Koch']
+
+// The body of the About window: the app's author, then who built each twin.
+export const aboutDetail = () => [
+  `App: ${appContributors().join(', ')}`,
+  '',
+  ...Object.entries(twinNames).map(([id, name]) => `${name}: ${twinContributors[id].join(', ')}`),
+  '',
+  'A playground for the Microscopy Hackathon 3. Simulations only: it never drives a real microscope.',
+].join('\n')

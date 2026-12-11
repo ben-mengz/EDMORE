@@ -502,7 +502,7 @@ function renderItem(job, body, it){
     if (!job.imgs){ job.imgs = document.createElement("div"); job.imgs.className = "imgs"; body.appendChild(job.imgs); }
     const i = it.info || {};
     const fig = document.createElement("figure");
-    fig.innerHTML = `<img src="data:image/png;base64,${it.png}" alt="${esc(it.title)}"><figcaption>${esc(it.title)}<span>${(i.shape || []).join("×")}${i.pixel_size_nm ? " · " + (+i.pixel_size_nm).toPrecision(3) + " nm/px" : ""}${i.mean !== undefined ? " · mean " + (+i.mean).toPrecision(4) : ""}</span></figcaption>`;
+    fig.innerHTML = `<img src="data:image/png;base64,${it.png}" alt="${esc(it.title)}"><figcaption>${esc(it.title)}<span>${(i.shape || []).join("×")}${i.pixel_size_nm ? " · " + (+i.pixel_size_nm).toPrecision(3) + " nm/px" : i.pixel_size_inv_nm ? " · " + (+i.pixel_size_inv_nm).toPrecision(3) + " nm⁻¹/px" + (i.camera_length_mm ? " · CL " + i.camera_length_mm + " mm" : "") : ""}${i.mean !== undefined ? " · mean " + (+i.mean).toPrecision(4) : ""}</span></figcaption>`;
     fig.querySelector("img").onclick = () => { $("zoomImg").src = fig.querySelector("img").src; $("zoomDlg").showModal(); };
     job.imgs.appendChild(fig); return;
   }

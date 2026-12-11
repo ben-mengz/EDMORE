@@ -364,6 +364,8 @@ export function createDataPanel({ workspace, conversationCallIds = () => [] }) {
     if (!selected || selected.spectrum) return undefined
     const pixel = Number(selected.item.info?.pixel_size_nm)
     if (pixel > 0) return { size: pixel, units: 'nm' }
+    const reciprocal = Number(selected.item.info?.pixel_size_inv_nm) // a diffraction pattern: reciprocal space
+    if (reciprocal > 0) return { size: reciprocal, units: '1/nm' }
     if (selected.imported) {
       const kind = selected.item.data.kind, a = axes()
       const axis = kind === '4d' ? a[1] : kind === 'rgb' ? a[a.length - 2] : a[a.length - 1]

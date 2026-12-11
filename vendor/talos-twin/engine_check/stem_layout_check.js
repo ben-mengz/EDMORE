@@ -38,7 +38,8 @@ const STEM_KEY = k => /^(stemMag|stemCl|stemRot|scan:|stemAcq|view:|stemBlank|st
     const act = async a => p.evaluate(a => { const el = document.querySelector(`.ux [data-act="${a}"], .ux-float [data-act="${a}"]`); if (!el) return false; el.click(); return true; }, a);
     await act("stem"); await p.waitForFunction(() => TWIN_UI.S.stem.on, null, { timeout: 10000 }).catch(() => {});
     check(`${name}: STEM on from the Mode panel`, await p.evaluate(() => TWIN_UI.S.stem.on));
-    // float: open the closed STEM panels first (floating panels all start open)
+    // floating: only a few panels start open; open the STEM panels as the operator would (View menu)
+    if (float) await p.evaluate(() => ["scan", "det", "eds"].forEach(g => UIKIT.open(g)));
     // start from middle values, so that every step below can move (an earlier run may have left a limit)
     await p.evaluate(() => { const s = TWIN_UI.S.stem; s.mag = 12; s.cl = 8; s.presets.search.dwell = 4e-6; s.eds.live = 10; TWIN_UI.sync(); });
     await sleep(600);

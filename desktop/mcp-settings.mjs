@@ -27,10 +27,15 @@ export function publicMcp({ headers, env, profileConfig, ...row }) {
   return { ...row, secretConfigured: Boolean(row.secretConfigured || Object.keys(headers || {}).length || Object.keys(env || {}).length) }
 }
 
+// One MCP tool call may take this long (dsh-mcp-client's default is 60 s). A twin acquisition of a multiscale
+// specimen at full quality can take minutes, and acquisitions are never cut short (Meng, 2026-12-11); the user can
+// stop the turn at any time.
+export const MCP_TOOL_TIMEOUT_MS = 30 * 60_000
+
 export function mcpPatch(rows, prefix, workspace) {
   const entries = rows.filter(row => !row.profileId && row.kind !== 'edmore' && row.enabled).map(row => ({
     id: `${prefix}-mcp-${row.id}`, name: '@deepseek-ai/dsh-mcp-client', config: {
-      serverName: row.id, transport: row.transport, failOnStartupError: false,
+      serverName: row.id, transport: row.transport, failOnStartupError: false, toolCallTimeoutMs: MCP_TOOL_TIMEOUT_MS,
       ...(row.transport === 'stdio' ? { command: row.command, args: row.args, env: row.env, cwd: workspace } : { url: row.url, headers: row.headers }),
     },
   }))

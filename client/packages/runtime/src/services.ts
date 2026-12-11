@@ -1529,6 +1529,8 @@ export class EdmoreAgentLoopBridge {
 
 // The Windows shell sandbox reports a folder it cannot label as a bare Win32 error; say what to do instead.
 export function explainToolError(text: string): string {
+  // a tool stopped by the turn's cancellation reason ({ kind, reason }) reads "Error: [object Object]"
+  if (text.trim() === 'Error: [object Object]') return 'Error: stopped before the tool answered (the turn was cancelled or ran out of time)'
   return text.replace(/SetNamedSecurityInfoW failed \(Win32 5\): grantWrite\(([^)]+)\)/g, (raw, folder: string) =>
     `${raw}. The app cannot set permissions on ${folder}: give your user full control of that folder, or choose a project folder under your user folder.`)
 }
