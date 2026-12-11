@@ -100,7 +100,8 @@ instrument:
 
   optics:
     gun: FEG
-    # Preserve the instrument's step order within each range.
+    # Preserve the instrument's step order within each range. Mh really goes up to 2.95 Mx and then back down to
+    # 7300 x on the Titan (Meng, 2026-12-10): keep it.
     preserve_magnification_order: true
     magnifications:
       LM: [27.5, 35, 45, 55, 71, 90, 115, 140, 180, 230, 290, 360, 460, 580, 740, 930]

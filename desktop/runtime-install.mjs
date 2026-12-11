@@ -66,8 +66,20 @@ export async function releaseStaleProfileLink(dshHome, client) {
   return false
 }
 
+// A Python installed on the computer (Anaconda, python.org) can leave these set system-wide. PYTHONHOME makes the
+// app's venv load another Python's standard library (Christoph, Windows 10 + Anaconda: `import ctypes` came from
+// Anaconda3\Lib and its _ctypes DLL failed, fastmcp then reported "server support is not installed"), PYTHONPATH and
+// the user site folder put foreign packages ahead of the locked ones. The app's Python ignores all of them.
+export const foreignPythonVariables = ['PYTHONHOME', 'PYTHONPATH', 'PYTHONSTARTUP', 'PYTHONUSERBASE', 'PYTHONEXECUTABLE', 'PYTHONPLATLIBDIR', 'PYTHONSAFEPATH']
+
+export function isolatePython(env) {
+  for (const key of Object.keys(env)) if (foreignPythonVariables.includes(key.toUpperCase())) delete env[key]
+  env.PYTHONNOUSERSITE = '1'
+  return env
+}
+
 export function toolEnv(layout, base = process.env) {
-  const env = Object.fromEntries(Object.entries(base).filter(([key]) => !['NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE'].includes(key)))
+  const env = isolatePython(Object.fromEntries(Object.entries(base).filter(([key]) => !['NODE_OPTIONS', 'ELECTRON_RUN_AS_NODE'].includes(key))))
   const key = Object.keys(env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
   env[key] = [dirname(layout.nodeBin), layout.pnpmBin, env[key]].filter(Boolean).join(delimiter)
   return env
