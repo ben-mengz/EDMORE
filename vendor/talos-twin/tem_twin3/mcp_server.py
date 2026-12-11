@@ -155,6 +155,22 @@ def _mag_info(v):
     return {"label": v.label, "nominal": float(v.nominal), "range": v.magnification_sub_mode, "objective_lens_mode": v.objective_lens_mode}
 
 
+def _cl_info(v):
+    return {"label": v.label, "camera_length_mm": _r(float(v.nominal) * 1e3, 1)}
+
+
+def _in_diffraction(o):
+    """TEM diffraction (projector mode Diffraction): the projector sets a camera length, magnification does not apply."""
+    try:
+        return "diff" in str(o.projector_mode).lower()
+    except Exception:                                # noqa: BLE001
+        return False
+
+
+_DIFF_NOTE = ("diffraction mode: the projector sets a camera length; magnification does not apply here (it returns "
+              "when you switch back to Imaging). Calibrations are reciprocal space (1/nm, mrad).")
+
+
 _AP_ATTR = {"C2": "C2", "Objective": "objective", "SA": "SA"}     # AutoScript attribute names
 
 
@@ -204,7 +220,8 @@ def microscope_status() -> dict:
             "beam_blanked": bool(o.is_beam_blanked),
             "column_valves": str(m.vacuum.column_valves.state),
             "projector_mode": str(o.projector_mode),
-            "magnification": _mag_info(o.magnification.value),
+            **({"camera_length": _cl_info(o.camera_length.value), "note": _DIFF_NOTE} if _in_diffraction(o)
+               else {"magnification": _mag_info(o.magnification.value)}),
             "spot_size": int(o.spot_size_index),
             "intensity": _r(o.intensity),
             "defocus_nm": _r(o.defocus * 1e9, 1),
@@ -227,10 +244,15 @@ def microscope_status() -> dict:
 
 
 @mcp.tool(annotations={"readOnlyHint": True})
-def list_magnifications(range: Annotated[Optional[Literal["LM", "Mi", "SA", "Mh"]], Field(description="only this range")] = None) -> list:
-    """Available magnification steps, in order: LM (objective lens nearly off), Mi, SA, Mh (Talos ranges)."""
+def list_magnifications(range: Annotated[Optional[Literal["LM", "Mi", "SA", "Mh"]], Field(description="only this range")] = None) -> list | dict:
+    """Available magnification steps, in order: LM (objective lens nearly off), Mi, SA, Mh (Talos ranges). In
+    diffraction mode: the available camera lengths instead."""
     with _lock, _quiet():
-        vals = _scope().optics.magnification.available_values
+        o = _scope().optics
+        if _in_diffraction(o):
+            return {"projector_mode": "Diffraction", "note": _DIFF_NOTE, "camera_length": _cl_info(o.camera_length.value),
+                    "camera_lengths": [_cl_info(v) for v in o.camera_length.available_values]}
+        vals = o.magnification.available_values
         return [_mag_info(v) for v in vals if range is None or v.magnification_sub_mode == range]
 
 
@@ -521,11 +543,26 @@ def measure_beam() -> dict:
 def set_magnification(
     nominal: Annotated[Optional[float], Field(description="target magnification, e.g. 20000 or 250000; nearest step is used")] = None,
     steps: Annotated[Optional[int], Field(description="relative change in knob clicks, e.g. +1 or -3")] = None,
+    camera_length_mm: Annotated[Optional[float], Field(description="diffraction mode only: camera length in mm; nearest available length is used")] = None,
 ) -> dict:
-    """Set the magnification to the nearest available step, or step up/down by a number of clicks."""
+    """Set the magnification to the nearest available step, or step up/down by a number of clicks. In diffraction
+    mode the same knob sets the camera length: use camera_length_mm or steps (nominal is refused there)."""
     _writable()
     with _lock, _quiet():
         o = _scope().optics
+        if _in_diffraction(o):
+            cl = o.camera_length
+            if camera_length_mm is not None:
+                cl.value = min(cl.available_values, key=lambda v: abs(math.log(v.nominal / max(camera_length_mm * 1e-3, 1e-6))))
+            elif steps is not None:
+                cl.increase(int(steps))
+            else:
+                raise ValueError("In diffraction mode the magnification does not apply: give camera_length_mm (see "
+                                 "list_magnifications for the camera lengths) or steps, or switch to Imaging with "
+                                 "set_optics(projector_mode='Imaging') first.")
+            return {"projector_mode": "Diffraction", "camera_length": _cl_info(cl.value)}
+        if camera_length_mm is not None and nominal is None and steps is None:
+            raise ValueError("camera_length_mm applies in diffraction mode only; switch with set_optics(projector_mode='Diffraction').")
         if steps is not None:
             o.magnification.increase(int(steps))
         elif nominal is not None:
@@ -564,8 +601,13 @@ def set_optics(
             o.reset_defocus()
         if projector_mode is not None:
             o.projector_mode = projector_mode
-        return {"intensity": _r(o.intensity), "spot_size": int(o.spot_size_index), "defocus_nm": _r(o.defocus * 1e9, 1),
-                "projector_mode": str(o.projector_mode)}
+        out = {"intensity": _r(o.intensity), "spot_size": int(o.spot_size_index), "defocus_nm": _r(o.defocus * 1e9, 1),
+               "projector_mode": str(o.projector_mode)}
+        if _in_diffraction(o):
+            out["camera_length"] = _cl_info(o.camera_length.value)
+        else:
+            out["magnification"] = o.magnification.value.label
+        return out
 
 
 @mcp.tool

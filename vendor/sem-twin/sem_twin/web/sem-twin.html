@@ -726,12 +726,15 @@ let livePx = 768;
 try { const v = +localStorage.getItem(LIVE_KEY); if (LIVE_SIZES.includes(v)) livePx = v; } catch (e) {}
 $("livePx").value = String(livePx);
 $("livePx").onchange = e => { const v = +e.target.value; if (!LIVE_SIZES.includes(v)) return; livePx = v; try { localStorage.setItem(LIVE_KEY, String(v)); } catch (e) {} };
-const LV = {t0: 0, mode: "full", secs: 0, url: null};
+// "computing": the server computes the full frame in the background (newest setting wins) and sends the preview
+// meanwhile; X-Live-Busy says for how long.
+const LV = {t0: 0, mode: "full", secs: 0, busy: 0, busyAt: 0, url: null};
 function liveBadge() {
   const b = $("calc"); if (!b) return;
-  const busy = LV.t0 ? (performance.now() - LV.t0) / 1000 : 0;
+  const wait = LV.t0 ? (performance.now() - LV.t0) / 1000 : 0;
+  const busy = LV.mode === "computing" ? LV.busy + (performance.now() - LV.busyAt) / 1000 : wait;
   let cls = "", txt = "";
-  if (busy > 0.5) { cls = "busy"; txt = `computing… ${busy.toFixed(1)} s`; }
+  if (LV.mode === "computing" || busy > 0.5) { cls = "busy"; txt = `computing… ${busy.toFixed(1)} s`; }
   else if (LV.mode === "preview") { cls = "prev"; txt = "preview"; }
   else if (LV.mode === "full" && LV.secs >= 1) { cls = "done"; txt = `computed (${LV.secs.toFixed(1)} s)`; }
   b.hidden = !txt; b.className = "calc " + cls; if (b.textContent !== txt) b.textContent = txt;
@@ -744,12 +747,13 @@ async function nextFrame() {
     const r = await fetch("/live.jpg?w=" + livePx + "&t=" + Date.now(), {cache: "no-store"});
     if (!r.ok) throw new Error(r.status);
     LV.mode = r.headers.get("X-Live-Mode") || "full"; LV.secs = +(r.headers.get("X-Live-Seconds") || 0);
+    LV.busy = +(r.headers.get("X-Live-Busy") || 0); LV.busyAt = performance.now();
     blob = await r.blob();
   } catch (e) { LV.t0 = 0; setTimeout(nextFrame, 1000); return; }
   const old = LV.url; LV.url = URL.createObjectURL(blob); scr.src = LV.url;
   if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
 }
-scr.onload = () => { LV.t0 = 0; liveBadge(); setTimeout(nextFrame, 30); };
+scr.onload = () => { LV.t0 = 0; liveBadge(); setTimeout(nextFrame, LV.mode === "computing" ? 200 : 30); };
 scr.onerror = () => { LV.t0 = 0; setTimeout(nextFrame, 1000); };
 nextFrame();
 // Mouse wheel on the REAL microscope: small steps, at most one change per interval, and only inside a window around

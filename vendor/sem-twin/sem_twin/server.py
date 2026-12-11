@@ -161,10 +161,14 @@ class _Http(BaseHTTPRequestHandler):
                            "text/css" if u.path.endswith(".css") else "text/javascript")
             elif u.path == "/live.jpg":
                 w = min(max(int(q.get("w", ["768"])[0]), 128), 1536)
-                body = self.twin.live_jpeg(w, preview=q.get("full", ["0"])[0] != "1")
-                info = getattr(self.twin, "live_info", None) or {}
+                full = q.get("full", ["0"])[0] == "1"
+                if hasattr(self.twin, "live_jpeg_info"):
+                    body, info = self.twin.live_jpeg_info(w, preview=not full)
+                else:
+                    body, info = self.twin.live_jpeg(w), {}
                 self._send(body, "image/jpeg", headers={"X-Live-Mode": info.get("mode", "full"),
-                                                        "X-Live-Seconds": str(info.get("seconds", 0.0))})
+                                                        "X-Live-Seconds": str(info.get("seconds", 0.0)),
+                                                        "X-Live-Busy": str(info.get("busy", 0.0))})
             elif u.path == "/status":
                 st = self.twin.TwinStatus()
                 st.update(self.extra)

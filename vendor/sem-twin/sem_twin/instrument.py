@@ -34,6 +34,7 @@ import yaml
 from . import calibration
 from . import catalog as C
 from . import imaging
+from . import scene3d
 from .column import Column  # noqa: F401  (first-order model; emtwin_column.make_column chooses)
 from .emtwin_column import make_column
 from .autotune import Tuner
@@ -52,6 +53,14 @@ def load_profile(name_or_path="geminisem_500"):
         prof = yaml.safe_load(f)
     prof["_file"] = str(p)
     return calibration.apply(prof)     # the calibration to the real SEM the profile names (calibration.py)
+
+
+class O_(dict):
+    """A dict with attribute access (the live view's state)."""
+    __getattr__ = dict.__getitem__
+
+    def __setattr__(self, k, v):
+        self[k] = v
 
 
 class State:
@@ -342,18 +351,19 @@ class GeminiSemTwin:
         st.frozen, st.freeze_pending = True, False
 
     # ================================================================ rendering
-    def render(self, width, height, pixel=None, wd_offset=None):
+    def render(self, width, height, pixel=None, wd_offset=None, reuse=False):
         with self.lock:
             st = copy.deepcopy(self.st)
             if st.beam_blanked:
                 st.blanked = True
             pixel = pixel or self.field_width() / width
             off = self._wobble(st) if wd_offset is None else wd_offset
-        img, truth = imaging.render(st, self.col, width, height, pixel, self.rng, wd_offset=off)
+        img, truth = imaging.render(st, self.col, width, height, pixel, self.rng, wd_offset=off, reuse=reuse)
         self.last_truth = truth
         return img, truth
 
     def render_store(self):
+        self._live_preempt()                                      # an acquisition goes first (never cancelled itself)
         w, h = self.store_wh()
         if w * h > MAX_RENDER:
             raise C.ApiError(C.API_E_GRAB_FAIL, "store resolution above the twin's limit")
@@ -381,16 +391,22 @@ class GeminiSemTwin:
     def live_jpeg(self, width=768, quality=80, preview=True):
         """Live view for the twin page: the frozen frame, or a TV-rate scan of the current state.
         With external scan on, SmartSEM does not scan: the page shows what the external scan records."""
+        return self.live_jpeg_info(width, quality, preview)[0]
+
+    def live_jpeg_info(self, width=768, quality=80, preview=True):
+        """live_jpeg and how the frame was made: {"mode": "full" | "preview" | "computing" | "frozen", "seconds",
+        "busy": seconds the computed frame has been computing}."""
+        info = {"mode": "full", "seconds": 0.0}
         if self.real_mode and self.real is not None:
-            return self.ext.live_jpeg(width, quality) if self.ext.running else self.real.live_jpeg(width, quality)
+            return (self.ext.live_jpeg(width, quality) if self.ext.running else self.real.live_jpeg(width, quality)), info
         if self.hub:                                  # the device is not connected to the microscope: nothing to show
             img = np.full((int(round(width * 0.75)), width), 24, np.uint8)
             cv2.putText(img, "not connected to the microscope", (20, img.shape[0] // 2), cv2.FONT_HERSHEY_SIMPLEX,
                         width / 900.0, 160, 1, cv2.LINE_AA)
             ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
-            return buf.tobytes()
+            return buf.tobytes(), info
         if self.st.ext_scan or (self.ext.backend == "sem" and (self.ext.running or self.ext.frames)):
-            return self.ext.live_jpeg(width, quality)
+            return self.ext.live_jpeg(width, quality), info
         w, h = self.store_wh()
         height = int(round(width * h / w))
         with self.lock:
@@ -398,23 +414,37 @@ class GeminiSemTwin:
             frame = self.frame
         if frozen:
             img = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)
-            self.live_info = {"mode": "frozen", "seconds": 0.0, "width": width}
+            info = {"mode": "frozen", "seconds": 0.0}
         elif not preview:
             img, _ = self.render(width, height)
         else:
-            img = self._live_frame(width, height)
+            img, info = self._live_frame(width, height)
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality])
-        return buf.tobytes()
+        return buf.tobytes(), info
 
-    # The live view of a slow scene (3-D stubs under tilt at high magnification: seconds per frame) as on the TEM
-    # twin: while the controls change it shows a preview computed with fewer pixels (scaled up), and once they are
-    # still the frame at the full live resolution, which then stays until something changes. Fast scenes render every
-    # frame as before. Acquisitions (Grab, the API, the Workbench) never come here: always full quality.
+    # ------------------------------------------------------------------ live view of slow scenes
+    # As the TEM twin's live view (tem_twin3/engine/multi.py + multiscale/twin_bridge.py): 3-D stubs under tilt at
+    # high magnification take seconds per frame, so the live view never waits for one.
+    #   - Fast scenes (a frame within LIVE_BUDGET_S) are scanned every frame, as before.
+    #   - While the controls change, a preview with fewer pixels (scaled up) is shown, computed once per setting.
+    #   - Once the controls have been still for LIVE_SETTLE_S, the frame at the full live resolution is asked for. One
+    #     worker thread computes it; the newest request wins: a request for another setting cancels the frame being
+    #     computed (scene3d.Cancelled, polled inside the rendering), so a burst of changes computes only the last one.
+    #     The preview stays on the screen meanwhile ("computing"); the computed frame then stays until something changes.
+    #   - Focus, stigmation and the wobbler do not change what the scan sees, only the probe: as the TEM twin reuses the
+    #     exit wave for a focal series, the scan geometry of the computed frame is kept (imaging.geometry_key) and every
+    #     focus step is then a full frame at once (only the blur is computed), so the user sees every intermediate state.
+    #     A frame being computed is not cancelled by a focus change either: its geometry serves the new focus too.
+    #   - An acquisition (Grab, the API, the Workbench) cancels the live frame being computed and is never cancelled
+    #     itself, never reuses a kept geometry: always computed at full quality for the present settings.
     LIVE_BUDGET_S = 0.35                     # a preview takes about this long
-    _live_key = _live_full = None
-    _live_spp = 0.0                          # seconds per pixel of the last frame (estimate for the next one)
-    _live_full_s = 0.0                       # how long the computed frame took
-    live_info = {"mode": "full", "seconds": 0.0, "width": 0}
+    LIVE_SETTLE_S = 0.3                      # controls still this long: the full frame is asked for
+
+    def _live_init(self):
+        if getattr(self, "_lv", None) is not None:
+            return
+        self._lv = O_(lock=threading.Condition(), key=None, since=0.0, spp=0.0, prev=None, full=None,
+                      job=None, running=None, cancel=threading.Event(), thread=None)
 
     def _view_key(self, width, height):
         """Everything the image depends on except the slow drift and the shot noise."""
@@ -422,31 +452,125 @@ class GeminiSemTwin:
             v = {k: val for k, val in vars(self.st).items() if k not in ("drift", "drift_v", "cal", "calls")}
         return repr((width, height, sorted(v.items(), key=lambda kv: kv[0])))
 
+    def _geom_key(self, width, height):
+        """The scan geometry of the present view (imaging.geometry_key)."""
+        with self.lock:
+            st = copy.deepcopy(self.st)
+            px = self.field_width() / width
+        return imaging.geometry_key(st, width, height, px * float((getattr(st, "cal", None) or {}).get("field_scale", 1.0)))
+
+    def _live_preempt(self):
+        """An acquisition: the live frame being computed gives way (it is asked for again afterwards)."""
+        lv = getattr(self, "_lv", None)
+        if lv is not None:
+            with lv.lock:
+                if lv.running is not None:
+                    lv.cancel.set()
+
     def _live_frame(self, width, height):
-        key = self._view_key(width, height)
-        est = self._live_spp * width * height
-        still = key == self._live_key and self.st.wobble in ("off", False, None)    # the wobbler moves every frame
-        if still and self._live_full is not None and est > self.LIVE_BUDGET_S:
-            self.live_info = {"mode": "full", "seconds": self._live_full_s, "width": width, "cached": True}
-            return self._live_full                           # the computed frame stays while nothing changes
-        if est > self.LIVE_BUDGET_S and not still:           # moving: a quick preview
-            f = math.sqrt(self.LIVE_BUDGET_S / est)
-            pw = max(96, int(width * f) // 8 * 8)
+        self._live_init()
+        lv = self._lv
+        key, now = self._view_key(width, height), time.time()
+        wob = self.st.wobble not in ("off", False, None)          # the wobbler changes the image every frame
+        with lv.lock:
+            if key != lv.key:                                    # another setting: wait until it is still
+                lv.key, lv.since = key, now
+            if lv.full is not None and lv.full[0] == key and not wob:
+                return lv.full[1], {"mode": "full", "seconds": lv.full[2]}
+            est = lv.spp * width * height
+            if lv.spp == 0.0 and imaging._use_scene3d(self.st):   # a 3-D scene, cost not known yet: preview first
+                est = 1e9
+            busy = lv.running is not None or lv.job is not None
+        if not (est <= self.LIVE_BUDGET_S and not busy):         # slow: is the geometry of this view computed already?
+            with self.lock:
+                st = copy.deepcopy(self.st)
+            if imaging.geometry_cached(st, width, height, self.field_width() / width):
+                t0 = time.time()                                 # only the probe changed: a full frame at once
+                img, _ = self.render(width, height, reuse=True)
+                dt = time.time() - t0
+                with lv.lock:
+                    if lv.key == key and not wob:
+                        lv.full = (key, img, round(dt, 2))
+                return img, {"mode": "full", "seconds": round(dt, 2)}
+        if est <= self.LIVE_BUDGET_S and not busy:               # a fast scene: scan every frame
+            t0 = time.time()
+            img, _ = self.render(width, height)
+            dt = time.time() - t0
+            with lv.lock:
+                lv.spp = dt / (width * height)
+                if dt > self.LIVE_BUDGET_S and lv.key == key:    # it was slow after all: keep it as the computed frame
+                    lv.full = (key, img, round(dt, 2))
+            return img, {"mode": "full", "seconds": round(dt, 2)}
+        # a slow scene: the preview of this setting (computed once), and the full frame in the background
+        with lv.lock:
+            prev = lv.prev if lv.prev is not None and lv.prev[0] == key and not wob else None
+        if prev is None:
+            f = math.sqrt(self.LIVE_BUDGET_S / max(est, 1e-9))
+            pw = max(96, min(width, int(width * f) // 8 * 8))
             ph = max(72, int(round(pw * height / width)))
             t0 = time.time()
-            small, _ = self.render(pw, ph, pixel=self.field_width() / pw)
+            small, _ = self.render(pw, ph, pixel=self.field_width() / pw, reuse=True)
             dt = time.time() - t0
-            self._live_spp = 0.5 * self._live_spp + 0.5 * dt / (pw * ph)
-            self._live_key, self._live_full = key, None
-            self.live_info = {"mode": "preview", "seconds": round(dt, 2), "width": pw}
-            return cv2.resize(small, (width, height), interpolation=cv2.INTER_LINEAR)
-        t0 = time.time()
-        img, _ = self.render(width, height)
-        dt = time.time() - t0
-        self._live_spp = dt / (width * height)
-        self._live_key, self._live_full, self._live_full_s = key, img, round(dt, 2)
-        self.live_info = {"mode": "full", "seconds": round(dt, 2), "width": width}
-        return img
+            img = cv2.resize(small, (width, height), interpolation=cv2.INTER_LINEAR) if pw != width else small
+            with lv.lock:
+                lv.prev = (key, img, round(dt, 2))
+                if pw * ph > 0 and dt > 0.05:                    # keep the cost estimate current
+                    lv.spp = max(lv.spp, dt / (pw * ph))
+            prev = lv.prev
+        with lv.lock:
+            if not wob and time.time() - lv.since >= self.LIVE_SETTLE_S:
+                self._live_ask(key, width, height)
+            run = lv.running
+            computing = run is not None and run[0] == key
+            info = {"mode": "computing" if computing else "preview", "seconds": prev[2],
+                    "busy": round(time.time() - run[3], 1) if computing else 0.0}
+        return prev[1], info
+
+    def _live_ask(self, key, width, height):
+        """Ask for the full frame of this setting (lock held): newest wins."""
+        lv = self._lv
+        if (lv.running is not None and lv.running[0] == key) or (lv.job is not None and lv.job[0] == key):
+            return
+        lv.job = (key, width, height)
+        if lv.running is not None and lv.running[4] != self._geom_key(width, height):
+            lv.cancel.set()                                      # a frame of another view: cancel it (not for focus)
+        if lv.thread is None or not lv.thread.is_alive():
+            lv.thread = threading.Thread(target=self._live_work, daemon=True, name="sem-live")
+            lv.thread.start()
+        lv.lock.notify_all()
+
+    def _live_work(self):
+        lv = self._lv
+        scene3d.cancel_check(lv.cancel.is_set)                  # only this thread's renders can be cancelled
+        while True:
+            with lv.lock:
+                while lv.job is None:
+                    lv.lock.wait()
+                key, width, height = lv.job
+                lv.job = None
+                lv.cancel.clear()
+                lv.running = (key, width, height, time.time(), self._geom_key(width, height))
+            try:
+                if key != self._view_key(width, height):        # changed while it waited
+                    continue
+                with self.lock:
+                    st = copy.deepcopy(self.st)
+                kept = imaging.geometry_cached(st, width, height, self.field_width() / width)
+                t0 = time.time()
+                img, _ = self.render(width, height, reuse=True)
+                dt = time.time() - t0
+                with lv.lock:
+                    if not kept:                                 # the cost of a whole frame
+                        lv.spp = dt / (width * height)
+                    if lv.key == key:
+                        lv.full = (key, img, round(dt, 2))
+            except scene3d.Cancelled:
+                pass
+            except Exception:                                    # never let the live view kill the worker
+                logging.getLogger("sem_twin").exception("live frame failed")
+            finally:
+                with lv.lock:
+                    lv.running = None
 
     # ================================================================ SmartSEM Remote API
     def _log(self, text):

@@ -18,6 +18,7 @@ PORT = 8300
 
 sem = EmApiCtrl("127.0.0.1", PORT)
 sem.InitialiseRemoting()
+sem.Execute("CMD_UNFREEZE_ALL")                    # a frozen image would be grabbed as it is: scan live first
 
 
 def get(name):
