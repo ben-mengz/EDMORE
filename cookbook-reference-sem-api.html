@@ -129,9 +129,19 @@
 <td>The scan generator inside the twin: action &quot;start&quot;, &quot;stop&quot; or &quot;set&quot; (params: nx, ny, dwell_s, samples_per_pixel, discard_samples, flyback_nx, fov_fraction). Returns its status. action &quot;backend&quot; with {&quot;backend&quot;: &quot;twin&quot;} or {&quot;backend&quot;: &quot;sem&quot;, &quot;confirm&quot;: &quot;real microscope&quot;} chooses between the simulated microscope and the REAL one (NI card Dev1 + SmartSEM on this PC).</td>
 </tr>
 <tr>
+<td><code>TwinLastTruth(fields=None)</code></td>
+<td>yes</td>
+<td>Truth of the last grabbed (or frozen) image, with its per-pixel maps (twin only): scalars, and the arrays material, height_nm, wd_true_m (true WD of every pixel), clean (mean detected electrons per pixel, before noise), and on 3-D scenes world_nm and normal, as base64 of a compressed .npz (key &quot;npz_b64&quot;).</td>
+</tr>
+<tr>
 <td><code>TwinMode(mode=None, confirm=None)</code></td>
 <td>-</td>
 <td>Which microscope the page drives. In the Microscopy Hackathon app this is always &quot;twin&quot;: the app carries no code that reaches a real microscope (vendor/sem-twin/PROVENANCE.md).</td>
+</tr>
+<tr>
+<td><code>TwinProbe(defocus_m=(0.0,))</code></td>
+<td>yes</td>
+<td>Probe d50 (m) of the present state at the given defocus values (m), with the hidden astigmatism and the aperture as they are (twin only): the scorer&#39;s measure of whether a pixel was in focus.</td>
 </tr>
 <tr>
 <td><code>TwinRandomize(seed=None)</code></td>
@@ -146,7 +156,7 @@
 <tr>
 <td><code>TwinSet(key, value)</code></td>
 <td>yes</td>
-<td>Twin switches: wobble (focus wobbler), drift, time_scale, specimen_seed.</td>
+<td>Twin switches: wobble (focus wobbler), drift, time_scale, specimen_seed, stage_error.</td>
 </tr>
 <tr>
 <td><code>TwinSnapshot(auto=None)</code></td>

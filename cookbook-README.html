@@ -105,8 +105,8 @@ only <strong>Don&#39;t run</strong>. Select <strong>More info</strong>:</p>
 tested yet</strong>: an installer built on the developers&#39; own Mac carries no download flag, so macOS did not block it.</p>
 <h2 id="two-things-every-recipe-uses">Two things every recipe uses</h2>
 <p><strong>The app&#39;s Python.</strong> The app brings its own Python with everything the twins need: the AutoScript TEM client,
-<code>sem_twin.client</code>, <code>fastmcp</code>, numpy, Pillow and OpenCV. Control panel → <strong>Twins &amp; ports</strong> → <strong>Your own Python
-scripts</strong> shows the command with its full path and a <strong>Copy</strong> button, for example:</p>
+<code>sem_twin.client</code>, <code>fastmcp</code>, numpy, Pillow, OpenCV, websockets, JupyterLab, pytest, Playwright and pip.
+Control panel → <strong>Twins &amp; ports</strong> → <strong>Your own Python scripts</strong> shows the command with its full path and a <strong>Copy</strong> button, for example:</p>
 <pre><code class="language-sh">&quot;/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/&lt;id&gt;/venv/bin/python&quot; my_script.py
 </code></pre>
 <p>On Windows the path ends in <code>venv\Scripts\python.exe</code> and <strong>Copy</strong> puts PowerShell&#39;s <code>&amp;</code> in front of it:</p>
@@ -116,6 +116,20 @@ scripts</strong> shows the command with its full path and a <strong>Copy</strong
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
 one file with no dependencies (<code>sem_twin/client.py</code>), <code>fastmcp</code> is on PyPI, and the AutoScript wheels are in the app&#39;s
 <code>runtime/&lt;id&gt;/twin/wheels</code> folder (Thermo Fisher licence: keep them in your group).</p>
+<p><strong>Browser from Python (Playwright).</strong> The app&#39;s Python has Playwright but no browser of its own. Use the Chrome or
+Edge on your computer, and download Playwright&#39;s Chromium only if you have neither:</p>
+<pre><code class="language-python">from playwright.sync_api import sync_playwright, Error
+
+def launch_browser(p):
+    for channel in (&quot;chrome&quot;, &quot;msedge&quot;):          # the browser already on the computer
+        try:
+            return p.chromium.launch(channel=channel)
+        except Error:
+            pass
+    return p.chromium.launch()                    # needs: &quot;&lt;the app&#39;s python&gt;&quot; -m playwright install chromium
+</code></pre>
+<p>Other packages: <code>&quot;&lt;the app&#39;s python&gt;&quot; -m pip install &lt;package&gt;</code>. They stay until the next app update, which
+installs a fresh Python.</p>
 <p><strong>The ports.</strong> The defaults are below. If you changed one under <strong>Twins &amp; ports</strong>, change it in the examples too.</p>
 <table>
 <thead>

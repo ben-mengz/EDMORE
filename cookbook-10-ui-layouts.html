@@ -26,7 +26,7 @@ tools and the Workbench see the same microscope whatever the page looks like.</p
 </thead>
 <tbody><tr>
 <td>TEM</td>
-<td>TEM Twin (the page&#39;s own), JEOL-like, Hitachi-like, Zeiss-like, Thermo-like, Random</td>
+<td>TEM Twin (the page&#39;s own), JEOL-like, Hitachi-like, Zeiss-like, Thermo-like, Nion Swift-like, Random</td>
 </tr>
 <tr>
 <td>SEM</td>
@@ -156,7 +156,9 @@ profile without STEM or EDS hides them, and its TEM / STEM keys, as the page hid
 </tbody></table>
 <p>Each maker&#39;s layout also has its own menus, after its operator software: JEOL-like <strong>File</strong>, <strong>Maintenance</strong>
 (Alignment Panel for Maintenance) and <strong>STEM</strong>, Hitachi-like <strong>Maintenance</strong> and <strong>Function</strong>, Zeiss-like <strong>Control</strong>,
-<strong>Alignment</strong> and <strong>Settings</strong>, and none for Thermo-like, which works with worksets and its pop-up panel. On the SEM,
+<strong>Alignment</strong> and <strong>Settings</strong>, none for Thermo-like, which works with worksets and its pop-up panel, and Nion
+Swift-like <strong>File</strong>, <strong>Processing</strong>, <strong>Instrument</strong> (alignments, stigmators, wobbler) and <strong>Window</strong>, which lists the
+panels as Swift&#39;s Window menu does. On the SEM,
 JEOL-like (after SEM Center) has <strong>Column</strong>, <strong>Alignment</strong>, <strong>Scan</strong> and <strong>Stage</strong>, Hitachi-like (after PC-SEM)
 <strong>Operation</strong>, <strong>Alignment</strong>, <strong>Stage</strong> and <strong>Vacuum</strong>, Zeiss-like (after SmartSEM) <strong>Beam</strong>, <strong>Detection</strong>,
 <strong>Scanning</strong>, <strong>Image</strong>, <strong>Stage</strong>, <strong>Vacuum</strong> and <strong>Tools</strong> (auto functions, Goto Panel), Tescan-like (after Essence)
@@ -166,7 +168,13 @@ layout keeps one common <strong>View</strong> menu listing its panels under that
 called, and the sources: <a href="cookbook-10-ui-layouts-controls.html">the control table</a> (TEM and SEM).</p>
 <p>An X / Y control has four arrows and a knob in the middle that is dragged, like the multifunction knobs of a real
 column; Fine / Coarse sets the step. The Thermo-like layout shows its panels in worksets (Setup, Search, Tune, Alignment,
-Camera, STEM), as the operator software does.</p>
+Camera, STEM), as the operator software does. The Nion Swift-like layout (TEM only) follows the look of Nion Swift, the
+open-source acquisition and analysis program: the <strong>Data Panel</strong> with the acquired images at the left, the live view as
+a black display panel with a header strip in the middle, and the control panels docked at the right as Swift&#39;s
+inspector sections (click a section title to fold it). Camera Control and Scan Control are named as in Swift&#39;s
+instrumentation (View / Acquire; scan profiles Focus and Fast, Record), and the lenses use Nion&#39;s aberration names
+(C10 defocus, C12 objective stigmator, C21 coma). Only the look is followed: Swift is GPL-3.0, and no Swift code or
+artwork is in the twin.</p>
 <p><strong>Tools</strong> has only what the twin has and a microscope does not, each in a window that holds the page&#39;s own controls:
 <strong>Specimen exchange</strong> (choose and build the specimen; also under <strong>File</strong> and next to the holder button), <strong>Twin
 settings</strong> (new misalignment and the column stability, simulated drift, guide cues, ray view, segmentation, Python
@@ -234,6 +242,12 @@ move it by the title, resize it at its corner), opened at the edge of the live v
 <td>right</td>
 </tr>
 <tr>
+<td>Nion Swift-like</td>
+<td>Data Panel (Swift&#39;s Data Panel, left of the workspace)</td>
+<td>Window</td>
+<td>left</td>
+</tr>
+<tr>
 <td>Random</td>
 <td>the name of the menu bar&#39;s maker</td>
 <td>that maker&#39;s menu</td>
@@ -267,6 +281,10 @@ image list beside the live view (nothing acquired yet).</p>
 <tr>
 <td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-tfs.png" alt="Thermo-like"> Thermo-like</td>
 <td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-random.png" alt="Random, seed 7"> Random (seed 7)</td>
+</tr>
+<tr>
+<td><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/layout-tem-nion.png" alt="Nion Swift-like"> Nion Swift-like (2026-12-08, beam on, one image acquired)</td>
+<td></td>
 </tr>
 </tbody></table>
 <h3 id="sem">SEM</h3>
@@ -313,7 +331,7 @@ address, and has the <strong>UI layout: ...</strong> pull-down at the top right:
 </thead>
 <tbody><tr>
 <td><code>?skin=&lt;layout&gt;</code></td>
-<td><code>twin</code>, <code>random</code>, or a look: <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tfs</code> (TEM); <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tescan</code>, <code>tfs</code> (SEM)</td>
+<td><code>twin</code>, <code>random</code>, or a look: <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tfs</code>, <code>nion</code> (TEM); <code>jeol</code>, <code>hitachi</code>, <code>zeiss</code>, <code>tescan</code>, <code>tfs</code> (SEM)</td>
 </tr>
 <tr>
 <td><code>&amp;seed=N</code></td>

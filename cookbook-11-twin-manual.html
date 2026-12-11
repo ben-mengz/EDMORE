@@ -255,16 +255,6 @@ drift, guide cues)</strong>, together with Simulate drift and New misalignment
 </tr>
 </thead>
 <tbody><tr>
-<td>as started</td>
-<td>0.005</td>
-<td>0.3</td>
-<td>0</td>
-<td>none</td>
-<td>× 1</td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
 <td>perfect (no drift)</td>
 <td>0</td>
 <td>0</td>
@@ -275,7 +265,7 @@ drift, guide cues)</strong>, together with Simulate drift and New misalignment
 <td>0</td>
 </tr>
 <tr>
-<td>slightly off</td>
+<td>slightly off (default)</td>
 <td>0.003</td>
 <td>0.2</td>
 <td>0.005</td>
@@ -315,7 +305,7 @@ drift, guide cues)</strong>, together with Simulate drift and New misalignment
 <td>0.04</td>
 </tr>
 </tbody></table>
-<p><em>As started</em> is the twin&#39;s start-up state, as calibrated on the Talos. <em>Realistic</em> is what the real Talos F200X
+<p>The twin starts at <em>slightly off</em> (settings file: <code>startup.column_stability</code>). <em>Realistic</em> is what the real Talos F200X
 showed: minutes of settling after a magnification change. Lens hysteresis × 1 means about 6 nm of objective focus,
 a few nm of C2 beam position and a few per mille of the field for the magnification.</p>
 <p>How far the column itself is off is a separate thing: <strong>New misalignment</strong> draws a new misaligned column, and the
@@ -557,8 +547,11 @@ Z steps (the twin refuses to bring the specimen within 0.5 mm of the pole piece)
 (end of frame, now) and unfreeze, beam shift; detector (InLens, SE2, ESB), brightness, contrast and <strong>Auto</strong>.</p>
 <img src="cookbook/images/manual-sem-tab-scan.png" width="520" alt="SEM Scan tab">
 
-<p><strong>Specimen.</strong> The holder&#39;s three 12.7 mm stubs: calibration grid (x 45 mm), tin balls on carbon (x 65 mm), Au
-particles on carbon (x 85 mm); <strong>Specimen variant</strong> gives another arrangement of the same specimens. Every point of a
+<p><strong>Specimen.</strong> The holder&#39;s eight 12.7 mm stubs in two rows (stage x/y in mm). Row y 65: calibration grid (45),
+tin balls on carbon (65, full spheres), Au particles on carbon (85), silk paper (105, cylindrical fibres). Row y 45, fully 3-D specimens for tilt
+series and 3-D reconstruction: SiO2 spheres with some Au cores (45), MgO cubes 1–8 µm (65), Al2O3 fracture surface
+(85), pollen-like polystyrene spheres carrying small silica spheres (105). Every surface has a multiscale texture (fine roughness and a few larger bumps and pits). Tilt and rotation pivot about the centre of
+the stub surface, so a point off the centre moves and changes working distance when you tilt; <strong>Specimen variant</strong> gives another arrangement of the same specimens. Every point of a
 specimen is a function of its position, so a place looks the same whenever you come back.</p>
 <img src="cookbook/images/manual-sem-tab-spec.png" width="520" alt="SEM Specimen tab">
 

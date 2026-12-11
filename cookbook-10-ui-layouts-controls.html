@@ -44,11 +44,16 @@ have one maker&#39;s structure with item names drawn from the makers per item.</
 <td>Thermo Fisher TEM UI (Talos, Titan)</td>
 <td>no maker menus: worksets Setup, Search, Tune, Alignment, Camera, STEM (STEM Imaging, STEM Detector, EDS); the pop-up panel opens any control panel; Direct Alignments; FEG Control / FEG Registers (Set); Stage2 with the wobbler</td>
 </tr>
+<tr>
+<td>Nion Swift-like</td>
+<td>Nion Swift (open-source acquisition and analysis program; its instrumentation panels)</td>
+<td>Data Panel at the left, display panel in the middle, control panels docked at the right as inspector sections that fold; menus File, Processing (Live FFT), Instrument (alignments, stigmators, wobbler) and Window (the panels, as Swift lists them); Camera Control (View, Acquire), Scan Control (profiles Focus / Fast, Record), Scan Channels; lens names in Nion&#39;s aberration notation (C10, C12, C21). Look only, no Swift code (GPL-3.0)</td>
+</tr>
 </tbody></table>
 <p>Every layout also has a <strong>View</strong> menu that lists its panels under the maker&#39;s names (WinTEM has a View menu; the JEOL,
 Hitachi and Thermo software list their windows differently, so there it is the one common entry, and a panel can
 always be found), and the twin&#39;s own <strong>Tools</strong>,
-<strong>Window</strong> and <strong>Help</strong>. Not confirmed from a manual and so guessed: the exact JEOL File menu, the Hitachi alignment
+<strong>Window</strong> and <strong>Help</strong>. Not confirmed from a manual and so guessed: the Nion Swift-like Instrument menu and the column panels (Swift itself has no lens control panels; Nion&#39;s column software is not public), the exact JEOL File menu, the Hitachi alignment
 items other than BH and MDL, the order of the makers&#39; menu items, and the makers&#39; names of the STEM and EDS panels
 and their keys (no STEM manual of any maker was at hand).</p>
 <table>
@@ -59,6 +64,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <th>Hitachi-like</th>
 <th>Zeiss-like</th>
 <th>Thermo-like</th>
+<th>Nion Swift-like</th>
 </tr>
 </thead>
 <tbody><tr>
@@ -67,6 +73,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel HV/Filament operation)</td>
 <td>− HT (panel Gun)</td>
 <td>HT &lt; (panel FEG Control)</td>
+<td>− (panel Gun)</td>
 </tr>
 <tr>
 <td>High tension up</td>
@@ -74,6 +81,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel HV/Filament operation)</td>
 <td>+ HT (panel Gun)</td>
 <td>HT &gt; (panel FEG Control)</td>
+<td>+ (panel Gun)</td>
 </tr>
 <tr>
 <td>FEG register: previous</td>
@@ -81,6 +89,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel HV/Filament operation)</td>
 <td>&lt; (panel Gun)</td>
 <td>&lt; (panel FEG Control)</td>
+<td>− (panel Gun)</td>
 </tr>
 <tr>
 <td>FEG register: next</td>
@@ -88,6 +97,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel HV/Filament operation)</td>
 <td>&gt; (panel Gun)</td>
 <td>&gt; (panel FEG Control)</td>
+<td>+ (panel Gun)</td>
 </tr>
 <tr>
 <td>FEG register: recall</td>
@@ -95,6 +105,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Recall (panel HV/Filament operation)</td>
 <td>Restore (panel Gun)</td>
 <td>Set (panel FEG Control)</td>
+<td>Apply setting (panel Gun)</td>
 </tr>
 <tr>
 <td>Specimen holder in / out</td>
@@ -102,6 +113,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Beam / Column valve)</td>
 <td>Holder (panel Gun / Beam); Holder (status bar); Holder (menu Control)</td>
 <td>Holder Out (panel Beam Settings)</td>
+<td>Sample in (panel Column)</td>
 </tr>
 <tr>
 <td>Specimen exchange</td>
@@ -109,6 +121,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Specimen… (panel Beam / Column valve); Specimen… (menu File); Specimen exchange… (menu Tools)</td>
 <td>Specimen… (panel Gun / Beam); Specimen… (menu File); Specimen exchange… (menu Tools)</td>
 <td>Sample Exchange… (panel Beam Settings); Specimen exchange… (menu Tools)</td>
+<td>Sample… (panel Column); Specimen Exchange… (menu File); Specimen exchange… (menu Tools)</td>
 </tr>
 <tr>
 <td>Beam on / off</td>
@@ -116,6 +129,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>On (panel Beam / Column valve)</td>
 <td>Filament On (panel Gun / Beam); Beam (status bar); Filament On (menu Control)</td>
 <td>Beam (panel Beam Settings)</td>
+<td>Beam on (panel Column)</td>
 </tr>
 <tr>
 <td>Column valves</td>
@@ -123,6 +137,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Open/Close (panel Beam / Column valve)</td>
 <td>Column Valves (panel Gun / Beam); Valves (status bar); Column Valves (menu Control)</td>
 <td>Col. Valves Closed (panel Beam Settings)</td>
+<td>Column valve (panel Column)</td>
 </tr>
 <tr>
 <td>Imaging mode</td>
@@ -130,6 +145,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Zoom-1 (panel Column mode control); ZM1 (status bar)</td>
 <td>Image (panel EM Mode); Image (menu Control)</td>
 <td>Imaging (panel Mode)</td>
+<td>Image (panel Optics Mode)</td>
 </tr>
 <tr>
 <td>Diffraction mode</td>
@@ -137,6 +153,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Diff (panel Column mode control)</td>
 <td>Diffraction (panel EM Mode); Diffraction (menu Control)</td>
 <td>Diffraction (panel Mode)</td>
+<td>Diffraction (panel Optics Mode)</td>
 </tr>
 <tr>
 <td>TEM</td>
@@ -144,6 +161,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>TEM (panel Column mode control)</td>
 <td>TEM (panel EM Mode); TEM (menu Control)</td>
 <td>TEM (panel Mode)</td>
+<td>TEM (panel Optics Mode); TEM (menu Instrument)</td>
 </tr>
 <tr>
 <td>STEM</td>
@@ -151,6 +169,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Scan (panel Column mode control)</td>
 <td>STEM (panel EM Mode); STEM (menu Control)</td>
 <td>STEM (panel Mode)</td>
+<td>STEM (panel Optics Mode); STEM (menu Instrument)</td>
 </tr>
 <tr>
 <td>Normalize lenses</td>
@@ -158,6 +177,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Lens reset (panel Column mode control); Lens reset (menu Maintenance)</td>
 <td>Lens Normalise (panel EM Mode); Lens Normalise (menu Control)</td>
 <td>Normalize All (panel Mode)</td>
+<td>Degauss lenses (panel Optics Mode); Degauss lenses (menu Instrument)</td>
 </tr>
 <tr>
 <td>Beam stop</td>
@@ -165,6 +185,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Beam stopper (panel Column mode control)</td>
 <td>Beam Stop (panel EM Mode); Beam Stop (menu Control)</td>
 <td>Beam Stop (panel Mode)</td>
+<td>Beam stop (panel Optics Mode)</td>
 </tr>
 <tr>
 <td>Magnification down</td>
@@ -172,6 +193,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Magnification); LMag (status bar)</td>
 <td>− Mag (panel Magnification); Mag− (toolbar)</td>
 <td>&lt; (panel Magnification)</td>
+<td>− (panel Magnification)</td>
 </tr>
 <tr>
 <td>Magnification up</td>
@@ -179,6 +201,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Magnification)</td>
 <td>+ Mag (panel Magnification); Mag+ (toolbar)</td>
 <td>&gt; (panel Magnification)</td>
+<td>+ (panel Magnification)</td>
 </tr>
 <tr>
 <td>Camera length down</td>
@@ -186,6 +209,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Magnification)</td>
 <td>− CL (panel Magnification)</td>
 <td>CL &lt; (panel Magnification)</td>
+<td>− (panel Magnification)</td>
 </tr>
 <tr>
 <td>Camera length up</td>
@@ -193,6 +217,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Magnification)</td>
 <td>+ CL (panel Magnification)</td>
 <td>CL &gt; (panel Magnification)</td>
+<td>+ (panel Magnification)</td>
 </tr>
 <tr>
 <td>Focus down</td>
@@ -200,6 +225,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Focus)</td>
 <td>− Focus (panel Focus)</td>
 <td>&lt; (panel Focus)</td>
+<td>− (panel Focus)</td>
 </tr>
 <tr>
 <td>Focus up</td>
@@ -207,6 +233,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Focus)</td>
 <td>+ Focus (panel Focus)</td>
 <td>&gt; (panel Focus)</td>
+<td>+ (panel Focus)</td>
 </tr>
 <tr>
 <td>Standard (eucentric) focus</td>
@@ -214,10 +241,12 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Std (panel Focus); STD (status bar)</td>
 <td>Reset (panel Focus); Foc (toolbar)</td>
 <td>Eucentric Focus (panel Focus)</td>
+<td>Eucentric (panel Focus)</td>
 </tr>
 <tr>
 <td>Fine steps</td>
 <td>FINE (panel OBJ FOCUS)</td>
+<td>Fine (panel Focus)</td>
 <td>Fine (panel Focus)</td>
 <td>Fine (panel Focus)</td>
 <td>Fine (panel Focus)</td>
@@ -228,6 +257,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Coarse (panel Focus)</td>
 <td>Coarse (panel Focus)</td>
 <td>Coarse (panel Focus)</td>
+<td>Coarse (panel Focus)</td>
 </tr>
 <tr>
 <td>Spot size down</td>
@@ -235,6 +265,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Brightness / Spot)</td>
 <td>− Spot (panel Illumination)</td>
 <td>Spot &lt; (panel Intensity / Spot size)</td>
+<td>− (panel Probe)</td>
 </tr>
 <tr>
 <td>Spot size up</td>
@@ -242,6 +273,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Brightness / Spot)</td>
 <td>+ Spot (panel Illumination)</td>
 <td>Spot &gt; (panel Intensity / Spot size)</td>
+<td>+ (panel Probe)</td>
 </tr>
 <tr>
 <td>Intensity: smaller beam</td>
@@ -249,6 +281,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Brightness / Spot)</td>
 <td>− Illum. (panel Illumination)</td>
 <td>Int. &lt; (panel Intensity / Spot size)</td>
+<td>− (panel Probe)</td>
 </tr>
 <tr>
 <td>Intensity: larger beam</td>
@@ -256,6 +289,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Brightness / Spot)</td>
 <td>+ Illum. (panel Illumination)</td>
 <td>Int. &gt; (panel Intensity / Spot size)</td>
+<td>+ (panel Probe)</td>
 </tr>
 <tr>
 <td>Alignment knob X −</td>
@@ -263,6 +297,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>◀ (panel Alignment)</td>
 <td>◀ (panel Adjust)</td>
 <td>◀ (panel Direct Alignments)</td>
+<td>◀ (panel Alignment)</td>
 </tr>
 <tr>
 <td>Alignment knob X +</td>
@@ -270,6 +305,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▶ (panel Alignment)</td>
 <td>▶ (panel Adjust)</td>
 <td>▶ (panel Direct Alignments)</td>
+<td>▶ (panel Alignment)</td>
 </tr>
 <tr>
 <td>Alignment knob Y +</td>
@@ -277,6 +313,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Alignment)</td>
 <td>▲ (panel Adjust)</td>
 <td>▲ (panel Direct Alignments)</td>
+<td>▲ (panel Alignment)</td>
 </tr>
 <tr>
 <td>Alignment knob Y −</td>
@@ -284,11 +321,13 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Alignment)</td>
 <td>▼ (panel Adjust)</td>
 <td>▼ (panel Direct Alignments)</td>
+<td>▼ (panel Alignment)</td>
 </tr>
 <tr>
 <td>Aperture X −</td>
 <td>◀ (panel Aperture)</td>
 <td>◀ (panel Movable aperture)</td>
+<td>◀ (panel Apertures)</td>
 <td>◀ (panel Apertures)</td>
 <td>◀ (panel Apertures)</td>
 </tr>
@@ -298,11 +337,13 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▶ (panel Movable aperture)</td>
 <td>▶ (panel Apertures)</td>
 <td>▶ (panel Apertures)</td>
+<td>▶ (panel Apertures)</td>
 </tr>
 <tr>
 <td>Aperture Y +</td>
 <td>▲ (panel Aperture)</td>
 <td>▲ (panel Movable aperture)</td>
+<td>▲ (panel Apertures)</td>
 <td>▲ (panel Apertures)</td>
 <td>▲ (panel Apertures)</td>
 </tr>
@@ -312,6 +353,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Movable aperture)</td>
 <td>▼ (panel Apertures)</td>
 <td>▼ (panel Apertures)</td>
+<td>▼ (panel Apertures)</td>
 </tr>
 <tr>
 <td>Aperture in / out (selected)</td>
@@ -319,6 +361,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>In/Out (panel Movable aperture)</td>
 <td>In / Out (panel Apertures)</td>
 <td>—</td>
+<td>Insert / retract (panel Apertures)</td>
 </tr>
 <tr>
 <td>Aperture size down (selected)</td>
@@ -326,6 +369,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Movable aperture)</td>
 <td>− Size (panel Apertures)</td>
 <td>—</td>
+<td>− (panel Apertures)</td>
 </tr>
 <tr>
 <td>Aperture size up (selected)</td>
@@ -333,6 +377,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Movable aperture)</td>
 <td>+ Size (panel Apertures)</td>
 <td>—</td>
+<td>+ (panel Apertures)</td>
 </tr>
 <tr>
 <td>Stage X −</td>
@@ -340,6 +385,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>◀ (panel Stage2)</td>
+<td>◀ (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage X +</td>
@@ -347,6 +393,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>▶ (panel Stage2)</td>
+<td>▶ (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage Y +</td>
@@ -354,6 +401,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>▲ (panel Stage2)</td>
+<td>▲ (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage Y −</td>
@@ -361,6 +409,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>▼ (panel Stage2)</td>
+<td>▼ (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage to centre</td>
@@ -368,6 +417,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Reset (panel Stage operation)</td>
 <td>—</td>
 <td>⌂ (panel Stage2)</td>
+<td>⌂ (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage go to X / Y</td>
@@ -375,6 +425,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Start (panel Stage operation)</td>
 <td>Go (panel Goniometer)</td>
 <td>Go (panel Stage2)</td>
+<td>Go (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage Z down</td>
@@ -382,6 +433,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Stage operation)</td>
 <td>− Z (panel Goniometer)</td>
 <td>Z &lt; (panel Stage2)</td>
+<td>− (panel Stage)</td>
 </tr>
 <tr>
 <td>Stage Z up</td>
@@ -389,6 +441,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Stage operation)</td>
 <td>+ Z (panel Goniometer)</td>
 <td>Z &gt; (panel Stage2)</td>
+<td>+ (panel Stage)</td>
 </tr>
 <tr>
 <td>Tilt α down</td>
@@ -396,6 +449,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Stage operation)</td>
 <td>− α (panel Goniometer)</td>
 <td>α &lt; (panel Stage2)</td>
+<td>− (panel Stage)</td>
 </tr>
 <tr>
 <td>Tilt α up</td>
@@ -403,6 +457,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Stage operation)</td>
 <td>+ α (panel Goniometer)</td>
 <td>α &gt; (panel Stage2)</td>
+<td>+ (panel Stage)</td>
 </tr>
 <tr>
 <td>Tilt β down</td>
@@ -410,6 +465,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Stage operation)</td>
 <td>− β (panel Goniometer)</td>
 <td>β &lt; (panel Stage2)</td>
+<td>− (panel Stage)</td>
 </tr>
 <tr>
 <td>Tilt β up</td>
@@ -417,6 +473,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Stage operation)</td>
 <td>+ β (panel Goniometer)</td>
 <td>β &gt; (panel Stage2)</td>
+<td>+ (panel Stage)</td>
 </tr>
 <tr>
 <td>Tilt α = β = 0</td>
@@ -424,6 +481,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Tilt reset (panel Stage operation)</td>
 <td>Zero Tilt (panel Goniometer)</td>
 <td>Reset Tilt (panel Stage2)</td>
+<td>Zero tilt (panel Stage)</td>
 </tr>
 <tr>
 <td>Camera live</td>
@@ -431,6 +489,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Run (panel Camera); RUN (status bar); Run (menu Function)</td>
 <td>Live (panel Camera); Live (toolbar)</td>
 <td>Search (panel Camera)</td>
+<td>View (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Acquire image</td>
@@ -438,6 +497,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Save (panel Camera); SAVE (status bar); Save file setting… / Save (menu File); Save (menu Function)</td>
 <td>Acquire (panel Camera); Grab (toolbar); Save Image (menu File)</td>
 <td>Acquire (panel Camera)</td>
+<td>Acquire (panel Camera Control); Acquire (snap to the Data Panel) (menu File)</td>
 </tr>
 <tr>
 <td>Live FFT</td>
@@ -445,11 +505,13 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>FFT (panel Camera); FFT (menu Function)</td>
 <td>FFT (panel Camera)</td>
 <td>Live FFT (panel Camera)</td>
+<td>Live FFT (panel Camera Control); Live FFT (menu Processing)</td>
 </tr>
 <tr>
 <td>Screen up / down</td>
 <td>—</td>
 <td>Screen / Main (panel Camera); SCRN (status bar); Screen / Main camera (menu Function)</td>
+<td>—</td>
 <td>—</td>
 <td>—</td>
 </tr>
@@ -459,6 +521,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>Screen Down (panel Camera)</td>
 <td>Screen Down (panel Camera)</td>
+<td>Screen in (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Screen up</td>
@@ -466,6 +529,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>Screen Up (panel Camera)</td>
 <td>Screen Lift (panel Camera)</td>
+<td>Screen out (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Exposure time down</td>
@@ -473,6 +537,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Camera)</td>
 <td>− Exp. (panel Camera)</td>
 <td>Exp. &lt; (panel Camera)</td>
+<td>− (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Exposure time up</td>
@@ -480,6 +545,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Camera)</td>
 <td>+ Exp. (panel Camera)</td>
 <td>Exp. &gt; (panel Camera)</td>
+<td>+ (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Binning down</td>
@@ -487,6 +553,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Camera)</td>
 <td>− Bin (panel Camera)</td>
 <td>Bin &lt; (panel Camera)</td>
+<td>− (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Binning up</td>
@@ -494,6 +561,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Camera)</td>
 <td>+ Bin (panel Camera)</td>
 <td>Bin &gt; (panel Camera)</td>
+<td>+ (panel Camera Control)</td>
 </tr>
 <tr>
 <td>Image correction</td>
@@ -501,6 +569,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Change (panel Camera)</td>
 <td>Correction (panel Camera)</td>
 <td>Processing (panel Camera)</td>
+<td>Gain / dark ⇄ raw (panel Camera Control)</td>
 </tr>
 <tr>
 <td>STEM magnification down</td>
@@ -508,6 +577,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− STEM Mag (panel STEM)</td>
 <td>Mag &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM magnification up</td>
@@ -515,6 +585,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ STEM Mag (panel STEM)</td>
 <td>Mag &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM camera length down</td>
@@ -522,6 +593,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− CL (panel STEM)</td>
 <td>CL &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM camera length up</td>
@@ -529,6 +601,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ CL (panel STEM)</td>
 <td>CL &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan rotation −</td>
@@ -536,6 +609,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− Scan Rot (panel STEM)</td>
 <td>Rotation &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan rotation +</td>
@@ -543,6 +617,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ Scan Rot (panel STEM)</td>
 <td>Rotation &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan: search</td>
@@ -550,6 +625,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Fast (panel STEM scan)</td>
 <td>Search (panel STEM)</td>
 <td>Search (panel STEM Imaging)</td>
+<td>Focus (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan: preview</td>
@@ -557,6 +633,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Slow (panel STEM scan)</td>
 <td>Preview (panel STEM)</td>
 <td>Preview (panel STEM Imaging)</td>
+<td>Fast (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan stop (park the beam)</td>
@@ -564,6 +641,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Spot (park) (panel STEM scan)</td>
 <td>Spot Mode (panel STEM)</td>
 <td>Stop (park beam) (panel STEM Imaging)</td>
+<td>Stop (park probe) (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM acquire (all shown detectors)</td>
@@ -571,6 +649,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Capture (panel STEM scan); Capture (STEM) (menu Function)</td>
 <td>Grab (panel STEM)</td>
 <td>Acquire (panel STEM Imaging)</td>
+<td>Record (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Main view: scan image</td>
@@ -578,6 +657,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Scan image (panel STEM scan)</td>
 <td>STEM Image (panel STEM)</td>
 <td>Scan (panel STEM Imaging)</td>
+<td>Scan (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Main view: screen / camera</td>
@@ -585,6 +665,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Screen (panel STEM scan)</td>
 <td>Screen (panel STEM)</td>
 <td>Flu screen (panel STEM Imaging)</td>
+<td>Ronchigram (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM beam blank</td>
@@ -592,6 +673,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Blank (panel STEM scan)</td>
 <td>Blank (panel STEM)</td>
 <td>Blank (panel STEM Imaging)</td>
+<td>Blank (panel Scan Control)</td>
 </tr>
 <tr>
 <td>C2 probe focus down</td>
@@ -599,6 +681,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>− (panel STEM scan)</td>
 <td>− (panel STEM)</td>
 <td>− (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>C2 probe focus up</td>
@@ -606,6 +689,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>+ (panel STEM scan)</td>
 <td>+ (panel STEM)</td>
 <td>+ (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM auto align</td>
@@ -613,6 +697,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Auto align (panel STEM scan)</td>
 <td>Auto Align (panel STEM)</td>
 <td>STEM auto align (panel STEM Imaging)</td>
+<td>Auto align (panel Scan Control)</td>
 </tr>
 <tr>
 <td>STEM auto align stop</td>
@@ -620,6 +705,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Stop (panel STEM scan)</td>
 <td>Stop (panel STEM)</td>
 <td>Stop (panel STEM Imaging)</td>
+<td>Stop (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Detector gain down</td>
@@ -627,6 +713,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Signal)</td>
 <td>− Contrast (panel STEM Detectors)</td>
 <td>Contrast &lt; (panel STEM Detector)</td>
+<td>− (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector gain up</td>
@@ -634,6 +721,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Signal)</td>
 <td>+ Contrast (panel STEM Detectors)</td>
 <td>Contrast &gt; (panel STEM Detector)</td>
+<td>+ (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector offset down</td>
@@ -641,6 +729,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Signal)</td>
 <td>− Brightness (panel STEM Detectors)</td>
 <td>Brightness &lt; (panel STEM Detector)</td>
+<td>− (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector offset up</td>
@@ -648,6 +737,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Signal)</td>
 <td>+ Brightness (panel STEM Detectors)</td>
 <td>Brightness &gt; (panel STEM Detector)</td>
+<td>+ (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector auto contrast / brightness</td>
@@ -655,6 +745,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>ABCC (panel Signal)</td>
 <td>ABC (panel STEM Detectors)</td>
 <td>Auto C/B (panel STEM Detector)</td>
+<td>Auto C/B (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Display auto contrast</td>
@@ -662,6 +753,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Auto display (panel Signal)</td>
 <td>Auto Display (panel STEM Detectors)</td>
 <td>Display auto contrast (panel STEM Detector)</td>
+<td>Auto display (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>DPC rotation −</td>
@@ -669,6 +761,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel Signal)</td>
 <td>− DPC Rot (panel STEM Detectors)</td>
 <td>DPC rotation &lt; (panel STEM Detector)</td>
+<td>− (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>DPC rotation +</td>
@@ -676,12 +769,14 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel Signal)</td>
 <td>+ DPC Rot (panel STEM Detectors)</td>
 <td>DPC rotation &gt; (panel STEM Detector)</td>
+<td>+ (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>EDS detector in / out</td>
 <td>IN / OUT (panel EDS)</td>
 <td>Insert/Retract (panel EDX)</td>
 <td>In / Out (panel EDX)</td>
+<td>Insert (panel EDS)</td>
 <td>Insert (panel EDS)</td>
 </tr>
 <tr>
@@ -690,6 +785,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel EDX)</td>
 <td>− Live Time (panel EDX)</td>
 <td>Live time &lt; (panel EDS)</td>
+<td>− (panel EDS)</td>
 </tr>
 <tr>
 <td>EDS live time up</td>
@@ -697,6 +793,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel EDX)</td>
 <td>+ Live Time (panel EDX)</td>
 <td>Live time &gt; (panel EDS)</td>
+<td>+ (panel EDS)</td>
 </tr>
 <tr>
 <td>EDS dispersion down</td>
@@ -704,6 +801,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel EDX)</td>
 <td>− eV/ch (panel EDX)</td>
 <td>Dispersion &lt; (panel EDS)</td>
+<td>− (panel EDS)</td>
 </tr>
 <tr>
 <td>EDS dispersion up</td>
@@ -711,12 +809,14 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel EDX)</td>
 <td>+ eV/ch (panel EDX)</td>
 <td>Dispersion &gt; (panel EDS)</td>
+<td>+ (panel EDS)</td>
 </tr>
 <tr>
 <td>EDS acquire spectrum</td>
 <td>START (panel EDS)</td>
 <td>Start (panel EDX)</td>
 <td>Acquire (panel EDX)</td>
+<td>Acquire (panel EDS)</td>
 <td>Acquire (panel EDS)</td>
 </tr>
 <tr>
@@ -725,6 +825,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Save .msa (panel EDX)</td>
 <td>Save .msa (panel EDX)</td>
 <td>Save .msa (panel EDS)</td>
+<td>Save .msa (panel EDS)</td>
 </tr>
 <tr>
 <td>EDS log scale</td>
@@ -732,6 +833,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Log (panel EDX)</td>
 <td>Log (panel EDX)</td>
 <td>Log scale (panel EDS)</td>
+<td>Log (panel EDS)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Beam shift</td>
@@ -739,6 +841,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>BH (Beam horizontal) (panel Alignment); BH (Beam horizontal) (menu Maintenance)</td>
 <td>Illumination Shift (panel Adjust); Illumination: Shift (menu Alignment)</td>
 <td>Done (panel Direct Alignments); None (panel Direct Alignments)</td>
+<td>Beam shift (panel Alignment); Beam shift (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Condenser stigmator</td>
@@ -746,6 +849,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Cond. (panel Alignment); CS (Cond. stigma) (menu Maintenance)</td>
 <td>Condenser Stigmator (panel Adjust); AIS: Condenser Stigmator (menu Alignment)</td>
 <td>Condenser (panel Direct Alignments)</td>
+<td>C2 stigmator (panel Alignment); C2 stigmator (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Objective stigmator</td>
@@ -753,6 +857,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Obj. (panel Alignment); OS (Obj. stigma) (menu Maintenance)</td>
 <td>Objective Stigmator (panel Adjust); AIS: Objective Stigmator (menu Alignment)</td>
 <td>Objective (panel Direct Alignments)</td>
+<td>C12 (obj. stig) (panel Alignment); C12 (objective stigmator) (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Diffraction stigmator</td>
@@ -760,6 +865,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>IL (panel Alignment); IS (IL stigma) (menu Maintenance)</td>
 <td>Diffraction Stigmator (panel Adjust); AIS: Diffraction Stigmator (menu Alignment)</td>
 <td>Diffraction (panel Direct Alignments)</td>
+<td>Diff. stigmator (panel Alignment); Diffraction stigmator (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Gun tilt</td>
@@ -767,6 +873,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>GT (Gun tilt) (panel Alignment); GT (Gun tilt) (menu Maintenance)</td>
 <td>Gun Tilt (panel Adjust); Gun Alignment: Gun Tilt (menu Alignment)</td>
 <td>Gun tilt (panel Direct Alignments)</td>
+<td>Gun tilt (panel Alignment); Gun tilt (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Gun shift</td>
@@ -774,6 +881,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>GS (Gun shift) (panel Alignment); GS (Gun shift) (menu Maintenance)</td>
 <td>Gun Shift (panel Adjust); Gun Alignment: Gun Shift (menu Alignment)</td>
 <td>Gun shift (panel Direct Alignments)</td>
+<td>Gun shift (panel Alignment); Gun shift (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Condenser lens centre (C2)</td>
@@ -781,6 +889,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Cond. align (panel Alignment); CA (Cond. align) (menu Maintenance)</td>
 <td>Condenser Centring (panel Adjust); Illumination: Condenser Centring (menu Alignment)</td>
 <td>Condenser lens centering (panel Direct Alignments)</td>
+<td>C2 centring (panel Alignment); C2 centring (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Beam tilt pivot point X</td>
@@ -788,6 +897,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Tilt pivot X (panel Alignment); Tilt pivot X (menu Maintenance)</td>
 <td>Pivot Point X (panel Adjust); Illumination: Pivot Point X (menu Alignment)</td>
 <td>Beam tilt pp X (panel Direct Alignments)</td>
+<td>Pivot point X (panel Alignment); Pivot point X (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Beam tilt pivot point Y</td>
@@ -795,6 +905,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Tilt pivot Y (panel Alignment); Tilt pivot Y (menu Maintenance)</td>
 <td>Pivot Point Y (panel Adjust); Illumination: Pivot Point Y (menu Alignment)</td>
 <td>Beam tilt pp Y (panel Direct Alignments)</td>
+<td>Pivot point Y (panel Alignment); Pivot point Y (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Rotation centre (beam tilt)</td>
@@ -802,6 +913,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>MDL (Rot. center) (panel Alignment); MDL (Rot. center) (menu Maintenance)</td>
 <td>Rotation Centre (panel Adjust); Rotation Centre (menu Alignment)</td>
 <td>Rotation center (panel Direct Alignments)</td>
+<td>Rotation centre (panel Alignment); Rotation centre (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Coma-free alignment X</td>
@@ -809,6 +921,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Coma free X (panel Alignment); Coma free X (menu Maintenance)</td>
 <td>Coma-free X (panel Adjust); Coma-free X (menu Alignment)</td>
 <td>Coma-free alignment X (panel Direct Alignments)</td>
+<td>C21 (coma) X (panel Alignment); C21 (coma) X (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Coma-free alignment Y</td>
@@ -816,6 +929,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Coma free Y (panel Alignment); Coma free Y (menu Maintenance)</td>
 <td>Coma-free Y (panel Adjust); Coma-free Y (menu Alignment)</td>
 <td>Coma-free alignment Y (panel Direct Alignments)</td>
+<td>C21 (coma) Y (panel Alignment); C21 (coma) Y (menu Instrument)</td>
 </tr>
 <tr>
 <td>Select for the X / Y knobs: Diffraction alignment (projector)</td>
@@ -823,6 +937,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Proj. align (panel Alignment); Proj. align (menu Maintenance)</td>
 <td>Diffraction Shift (panel Adjust); Diffraction Shift (menu Alignment)</td>
 <td>Diffraction alignment (panel Direct Alignments)</td>
+<td>Projector shift (panel Alignment); Projector shift (menu Instrument)</td>
 </tr>
 <tr>
 <td>Wobbler off</td>
@@ -830,6 +945,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Off (panel Alignment); Align Wobb: Off (menu Maintenance)</td>
 <td>Off (panel Adjust); Wobble: Off (menu Alignment)</td>
 <td>Off (panel Direct Alignments); Off (panel Stage2)</td>
+<td>Off (panel Alignment); Wobbler: Off (menu Instrument)</td>
 </tr>
 <tr>
 <td>Wobbler image</td>
@@ -837,6 +953,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Image (panel Alignment); Align Wobb: Image (menu Maintenance)</td>
 <td>Image (panel Adjust); Wobble: Image (menu Alignment)</td>
 <td>Image (panel Direct Alignments); Image (panel Stage2)</td>
+<td>Image (panel Alignment); Wobbler: Image (menu Instrument)</td>
 </tr>
 <tr>
 <td>Wobbler focus</td>
@@ -844,6 +961,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Focus (panel Alignment); Align Wobb: Focus (menu Maintenance)</td>
 <td>Focus (panel Adjust); Wobble: Focus (menu Alignment)</td>
 <td>Focus (panel Direct Alignments); Focus (panel Stage2)</td>
+<td>Focus (panel Alignment); Wobbler: Focus (menu Instrument)</td>
 </tr>
 <tr>
 <td>Wobbler ht</td>
@@ -851,6 +969,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>HV (panel Alignment); Align Wobb: HV (menu Maintenance)</td>
 <td>HT (panel Adjust); Wobble: HT (menu Alignment)</td>
 <td>HT (panel Direct Alignments); HT (panel Stage2)</td>
+<td>HT (panel Alignment); Wobbler: HT (menu Instrument)</td>
 </tr>
 <tr>
 <td>Magnification range LM</td>
@@ -858,10 +977,12 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Low Mag (panel Magnification)</td>
 <td>LM (panel Magnification)</td>
 <td>LM (panel Magnification)</td>
+<td>LM (panel Magnification)</td>
 </tr>
 <tr>
 <td>Magnification range Mi</td>
 <td>Mi (panel MAG / CAM L)</td>
+<td>Mi (panel Magnification)</td>
 <td>Mi (panel Magnification)</td>
 <td>Mi (panel Magnification)</td>
 <td>Mi (panel Magnification)</td>
@@ -872,11 +993,13 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>SA (panel Magnification)</td>
 <td>SA (panel Magnification)</td>
 <td>SA (panel Magnification)</td>
+<td>SA (panel Magnification)</td>
 </tr>
 <tr>
 <td>Magnification range Mh</td>
 <td>Mh (panel MAG / CAM L)</td>
 <td>High Mag (panel Magnification)</td>
+<td>Mh (panel Magnification)</td>
 <td>Mh (panel Magnification)</td>
 <td>Mh (panel Magnification)</td>
 </tr>
@@ -886,6 +1009,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− Search Store (panel STEM)</td>
 <td>Search Frame &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan search: size up</td>
@@ -893,6 +1017,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ Search Store (panel STEM)</td>
 <td>Search Frame &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan search: dwell ÷2</td>
@@ -900,6 +1025,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>÷2 (panel STEM scan)</td>
 <td>÷2 (panel STEM)</td>
 <td>÷2 (panel STEM Imaging)</td>
+<td>÷2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan search: dwell ×2</td>
@@ -907,6 +1033,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>×2 (panel STEM scan)</td>
 <td>×2 (panel STEM)</td>
 <td>×2 (panel STEM Imaging)</td>
+<td>×2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan preview: size down</td>
@@ -914,6 +1041,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− Preview Store (panel STEM)</td>
 <td>Preview Frame &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan preview: size up</td>
@@ -921,6 +1049,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ Preview Store (panel STEM)</td>
 <td>Preview Frame &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan preview: dwell ÷2</td>
@@ -928,6 +1057,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>÷2 (panel STEM scan)</td>
 <td>÷2 (panel STEM)</td>
 <td>÷2 (panel STEM Imaging)</td>
+<td>÷2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan preview: dwell ×2</td>
@@ -935,6 +1065,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>×2 (panel STEM scan)</td>
 <td>×2 (panel STEM)</td>
 <td>×2 (panel STEM Imaging)</td>
+<td>×2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan acquire: size down</td>
@@ -942,6 +1073,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▼ (panel STEM scan)</td>
 <td>− Grab Store (panel STEM)</td>
 <td>Acquire Frame &lt; (panel STEM Imaging)</td>
+<td>− (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan acquire: size up</td>
@@ -949,6 +1081,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>▲ (panel STEM scan)</td>
 <td>+ Grab Store (panel STEM)</td>
 <td>Acquire Frame &gt; (panel STEM Imaging)</td>
+<td>+ (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan acquire: dwell ÷2</td>
@@ -956,6 +1089,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>÷2 (panel STEM scan)</td>
 <td>÷2 (panel STEM)</td>
 <td>÷2 (panel STEM Imaging)</td>
+<td>÷2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Scan acquire: dwell ×2</td>
@@ -963,6 +1097,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>×2 (panel STEM scan)</td>
 <td>×2 (panel STEM)</td>
 <td>×2 (panel STEM Imaging)</td>
+<td>×2 (panel Scan Control)</td>
 </tr>
 <tr>
 <td>Detector HAADF in / out</td>
@@ -970,6 +1105,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector BF in / out</td>
@@ -977,6 +1113,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector DF2 in / out</td>
@@ -984,6 +1121,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector DF4 in / out</td>
@@ -991,6 +1129,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector BF-S in / out</td>
@@ -998,6 +1137,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Detector DF-S in / out</td>
@@ -1005,6 +1145,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Insert/Retract (panel Signal)</td>
 <td>In / Out (panel STEM Detectors)</td>
 <td>Insert (panel STEM Detector)</td>
+<td>Insert (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: HAADF</td>
@@ -1012,6 +1153,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: BF</td>
@@ -1019,6 +1161,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: DF2</td>
@@ -1026,6 +1169,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: DF4</td>
@@ -1033,6 +1177,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: BF-S</td>
@@ -1040,6 +1185,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: DF-S</td>
@@ -1047,6 +1193,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Display (panel Signal)</td>
 <td>Show (panel STEM Detectors)</td>
 <td>Show (panel STEM Detector)</td>
+<td>Show (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: DPC</td>
@@ -1054,6 +1201,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>DPC (panel Signal)</td>
 <td>DPC (panel STEM Detectors)</td>
 <td>DPC (panel STEM Detector)</td>
+<td>DPC (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: iDPC</td>
@@ -1061,6 +1209,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>iDPC (panel Signal)</td>
 <td>iDPC (panel STEM Detectors)</td>
 <td>iDPC (panel STEM Detector)</td>
+<td>iDPC (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Main image: dDPC</td>
@@ -1068,6 +1217,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>dDPC (panel Signal)</td>
 <td>dDPC (panel STEM Detectors)</td>
 <td>dDPC (panel STEM Detector)</td>
+<td>dDPC (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>DPC segments: DF4</td>
@@ -1075,6 +1225,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>DF4 (panel Signal)</td>
 <td>DF4 (panel STEM Detectors)</td>
 <td>DF4 (panel STEM Detector)</td>
+<td>DF4 (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>DPC segments: DF-S</td>
@@ -1082,6 +1233,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>DF-S (panel Signal)</td>
 <td>DF-S (panel STEM Detectors)</td>
 <td>DF-S (panel STEM Detector)</td>
+<td>DF-S (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>DPC segments: BF-S</td>
@@ -1089,6 +1241,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>BF-S (panel Signal)</td>
 <td>BF-S (panel STEM Detectors)</td>
 <td>BF-S (panel STEM Detector)</td>
+<td>BF-S (panel Scan Channels)</td>
 </tr>
 <tr>
 <td>Aperture select C2</td>
@@ -1096,6 +1249,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Cond. (panel Movable aperture)</td>
 <td>C2 (panel Apertures)</td>
 <td>Adjust C2 (panel Apertures)</td>
+<td>C2 (panel Apertures)</td>
 </tr>
 <tr>
 <td>C2 aperture in / out</td>
@@ -1103,6 +1257,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>Out (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>C2 aperture size down</td>
@@ -1110,6 +1265,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&lt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>C2 aperture size up</td>
@@ -1117,6 +1273,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&gt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>Aperture select Objective</td>
@@ -1124,6 +1281,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Obj. (panel Movable aperture)</td>
 <td>Objective (panel Apertures)</td>
 <td>Adjust Obj. (panel Apertures)</td>
+<td>Objective (panel Apertures)</td>
 </tr>
 <tr>
 <td>Objective aperture in / out</td>
@@ -1131,6 +1289,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>Out (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>Objective aperture size down</td>
@@ -1138,6 +1297,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&lt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>Objective aperture size up</td>
@@ -1145,6 +1305,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&gt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>Aperture select SA</td>
@@ -1152,6 +1313,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>SA (panel Movable aperture)</td>
 <td>SA (panel Apertures)</td>
 <td>Adjust SA (panel Apertures)</td>
+<td>SA (panel Apertures)</td>
 </tr>
 <tr>
 <td>SA aperture in / out</td>
@@ -1159,6 +1321,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>Out (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>SA aperture size down</td>
@@ -1166,6 +1329,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&lt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>SA aperture size up</td>
@@ -1173,9 +1337,11 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>—</td>
 <td>—</td>
 <td>&gt; (panel Apertures)</td>
+<td>—</td>
 </tr>
 <tr>
 <td>Scripting</td>
+<td>Scripting… (menu Tools)</td>
 <td>Scripting… (menu Tools)</td>
 <td>Scripting… (menu Tools)</td>
 <td>Scripting… (menu Tools)</td>
@@ -1187,9 +1353,11 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Ray diagram… (menu Tools)</td>
 <td>Ray diagram… (menu Tools)</td>
 <td>Ray diagram… (menu Tools)</td>
+<td>Ray diagram… (menu Tools)</td>
 </tr>
 <tr>
 <td>Alignment procedure (guided)</td>
+<td>Alignment procedure (guided)… (menu Tools)</td>
 <td>Alignment procedure (guided)… (menu Tools)</td>
 <td>Alignment procedure (guided)… (menu Tools)</td>
 <td>Alignment procedure (guided)… (menu Tools)</td>
@@ -1201,9 +1369,11 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Ground truth… (menu Tools)</td>
 <td>Ground truth… (menu Tools)</td>
 <td>Ground truth… (menu Tools)</td>
+<td>Ground truth… (menu Tools)</td>
 </tr>
 <tr>
 <td>Twin settings (misalignment, drift, guide cues)</td>
+<td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
 <td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
 <td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
 <td>Twin settings (misalignment, drift, guide cues)… (menu Tools)</td>
@@ -1215,6 +1385,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Alignment (menu View)</td>
 <td>Adjust (menu View)</td>
 <td>Direct Alignments (menu View)</td>
+<td>Alignment (menu View); Alignment… (menu Instrument); Alignment (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Apertures</td>
@@ -1222,6 +1393,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Movable aperture… (menu Maintenance); Movable aperture (menu View)</td>
 <td>Apertures (menu View); Apertures… (menu Settings)</td>
 <td>Apertures (menu View)</td>
+<td>Apertures (menu View); Apertures (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Beam</td>
@@ -1229,6 +1401,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Beam / Column valve (menu View)</td>
 <td>Gun / Beam (menu View)</td>
 <td>Beam Settings (menu View)</td>
+<td>Column (menu View); Column (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Camera</td>
@@ -1236,6 +1409,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Camera (menu View)</td>
 <td>Camera (menu View); Camera… (menu Settings)</td>
 <td>Camera (menu View)</td>
+<td>Camera Control (menu View); Camera Control (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: STEM detectors</td>
@@ -1243,6 +1417,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Signal… (menu Function); Signal (menu View)</td>
 <td>STEM Detectors (menu View); STEM Detectors… (menu Settings)</td>
 <td>STEM Detector (menu View)</td>
+<td>Scan Channels (menu View); Scan Channels (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: EDS</td>
@@ -1250,6 +1425,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>EDX… (menu Function); EDX (menu View)</td>
 <td>EDX (menu View); EDX… (menu Settings)</td>
 <td>EDS (menu View)</td>
+<td>EDS (menu View); EDS (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Focus</td>
@@ -1257,6 +1433,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Focus (menu View)</td>
 <td>Focus (menu View)</td>
 <td>Focus (menu View)</td>
+<td>Focus (menu View); Focus (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: High tension / Gun</td>
@@ -1264,6 +1441,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>HV/Filament operation (menu View)</td>
 <td>Gun (menu View)</td>
 <td>FEG Control (menu View)</td>
+<td>Gun (menu View); Gun (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Illumination</td>
@@ -1271,6 +1449,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Brightness / Spot (menu View)</td>
 <td>Illumination (menu View)</td>
 <td>Intensity / Spot size (menu View)</td>
+<td>Probe (menu View); Probe (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Status</td>
@@ -1278,6 +1457,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Information (menu View)</td>
 <td>Vac (menu View)</td>
 <td>Vacuum (menu View)</td>
+<td>Info (menu View); Info (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Magnification</td>
@@ -1285,6 +1465,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Magnification (menu View)</td>
 <td>Magnification (menu View)</td>
 <td>Magnification (menu View)</td>
+<td>Magnification (menu View); Magnification (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Mode</td>
@@ -1292,6 +1473,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Column mode control (menu View)</td>
 <td>EM Mode (menu View)</td>
 <td>Mode (menu View)</td>
+<td>Optics Mode (menu View); Optics Mode (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: STEM scan</td>
@@ -1299,6 +1481,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>STEM scan… (menu Function); STEM scan (menu View)</td>
 <td>STEM (menu View); STEM… (menu Settings)</td>
 <td>STEM Imaging (menu View)</td>
+<td>Scan Control (menu View); Scan Control (menu Window)</td>
 </tr>
 <tr>
 <td>Show panel: Stage</td>
@@ -1306,6 +1489,7 @@ and their keys (no STEM manual of any maker was at hand).</p>
 <td>Stage operation (menu View)</td>
 <td>Goniometer (menu View); Goniometer… (menu Control)</td>
 <td>Stage2 (menu View)</td>
+<td>Stage (menu View); Stage (menu Window)</td>
 </tr>
 </tbody></table>
 <h2 id="sem">SEM</h2>

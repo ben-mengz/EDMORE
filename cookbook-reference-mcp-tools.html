@@ -337,7 +337,8 @@ collection angles, dwell, probe current, counts). With dpc=true: DF4 segments -&
 <p><a id="tem-twin-eds-spectrum"></a></p>
 <h3 id="tem_twin--eds_spectrum">tem_twin · eds_spectrum</h3>
 <p>Super-X EDS spectrum (acquire_spectrum): at the parked probe (beam_x/beam_y) or from the scanned field. Returns
-the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time.</p>
+the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time, and a
+plot of the spectrum.</p>
 <table>
 <thead>
 <tr>
@@ -1656,7 +1657,7 @@ with any argument the probe for those settings, computed without changing the tw
 </thead>
 <tbody><tr>
 <td><code>stub</code></td>
-<td><code>&quot;calibration_grid&quot;</code> | <code>&quot;tin_balls&quot;</code> | <code>&quot;gold_on_carbon&quot;</code> | <code>&quot;paper&quot;</code></td>
+<td><code>&quot;calibration_grid&quot;</code> | <code>&quot;tin_balls&quot;</code> | <code>&quot;gold_on_carbon&quot;</code> | <code>&quot;paper&quot;</code> | <code>&quot;spheres&quot;</code> | <code>&quot;cubes&quot;</code> | <code>&quot;fracture&quot;</code> | <code>&quot;pollen&quot;</code></td>
 <td>required</td>
 <td></td>
 </tr>
