@@ -145,6 +145,12 @@ class EmApiCtrl:
     def TwinTruth(self):
         return self._call("TwinTruth")
 
+    def TwinLastTruth(self, fields=None):
+        return self._call("TwinLastTruth", fields)
+
+    def TwinProbe(self, defocus_m=(0.0,)):
+        return self._call("TwinProbe", list(defocus_m))
+
     def TwinColumn(self, settings=None):
         """Probe-forming column (emtwin): present state, or {"kv", "aperture", "high_current", "condenser" |
         "current_A", "wd_mm", "defocus_nm", "astig_nm"} without changing the twin."""

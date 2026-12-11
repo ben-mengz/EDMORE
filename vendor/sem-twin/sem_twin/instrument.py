@@ -80,6 +80,7 @@ class State:
         self.brightness = 50.0
         self.contrast = 50.0
         self.detector = prof["default_detector"]
+        self.absd_segment = "A+B+C+D"                   # DP_ABSD_SEGMENT: A, B, C, D or A+B+C+D
         self.blanked = False
         self.gun_valve_open = True                        # column chamber valve (gun / column isolation): beam path
         self.ext_scan = False                              # DP_EXT_SCAN_CONTROL: the scan comes from outside
@@ -186,7 +187,9 @@ class GeminiSemTwin:
         with self.lock:
             self._hid_base = {"stig_x": r.uniform(-6, 6), "stig_y": r.uniform(-6, 6),
                               "ap_x": r.uniform(-12, 12), "ap_y": r.uniform(-12, 12),
-                              "sa_x": r.uniform(-15, 15), "sa_y": r.uniform(-15, 15)}
+                              "sa_x": r.uniform(-15, 15), "sa_y": r.uniform(-15, 15),
+                              "bsd_gain": [r.uniform(0.8, 1.2) for _ in range(4)],
+                              "bsd_offset": [r.uniform(-0.02, 0.02) for _ in range(4)]}
             self._hid_seed = r.randrange(1 << 30)
             self._refresh_hidden()
         return seed
@@ -199,7 +202,8 @@ class GeminiSemTwin:
         b = self._hid_base
         self.st.hidden = {"stig_x": b["stig_x"] + r2.uniform(-1.5, 1.5), "stig_y": b["stig_y"] + r2.uniform(-1.5, 1.5),
                           "ap_x": b["ap_x"] * 0.4 + r.uniform(-8, 8), "ap_y": b["ap_y"] * 0.4 + r.uniform(-8, 8),
-                          "sa_x": b["sa_x"], "sa_y": b["sa_y"]}    # stigmator centring (stig alignment X / Y)
+                          "sa_x": b["sa_x"], "sa_y": b["sa_y"],    # stigmator centring (stig alignment X / Y)
+                          "bsd_gain": b["bsd_gain"], "bsd_offset": b["bsd_offset"]}   # aBSD segments A-D
 
     # ================================================================ derived quantities
     def store_wh(self, idx=None):
@@ -309,7 +313,7 @@ class GeminiSemTwin:
         an axis that reverses loses its backlash. Hidden: GetStagePosition reads as asked, the picture shows it."""
         sc = self.resp.get("stage") or {}
         frm, self._stage_from = self._stage_from, None
-        if not sc or frm is None:
+        if not sc or frm is None or not getattr(self, "stage_error_enabled", True):
             return
         for i, k in enumerate(("x", "y")):
             d = self.st.stage[k] - frm[k]
@@ -525,6 +529,7 @@ class GeminiSemTwin:
             "DP_AUTO_FN_STATUS": lambda: "Busy" if st.auto_fn != "Off" else "Idle",
             "DP_STAGE_IS": lambda: "Busy" if st.stage_target is not None else "Idle",
             "DP_DETECTOR_TYPE": lambda: st.detector,
+            "DP_ABSD_SEGMENT": lambda: st.absd_segment,
             "DP_DETECTOR_CHANNEL": lambda: "A",
             "DP_TWIN_COLUMN_MODEL": lambda: getattr(self.col, "model", "first-order"),
         }
@@ -705,6 +710,11 @@ class GeminiSemTwin:
         elif n == "DP_DETECTOR_TYPE":
             dets = self.prof["detectors"]
             st.detector = dets[self._index(value, dets, len(dets))]
+        elif n == "DP_ABSD_SEGMENT":                         # twin name (not confirmed on SmartSEM): aBSD segment(s)
+            v = str(value).upper().replace(" ", "")
+            if v not in ("A", "B", "C", "D", "A+B+C+D"):
+                raise C.ApiError(C.API_E_SET_BAD_VALUE)
+            st.absd_segment = v
         elif n in C.AP or n in C.DP:
             raise C.ApiError(C.API_E_SET_BAD_PARAMETER)
         else:
@@ -978,10 +988,48 @@ class GeminiSemTwin:
                      hidden_stig_centring=[st.hidden["sa_x"], st.hidden["sa_y"]],
                      residual_stig_centring=[st.hidden["sa_x"] + st.stig_align_x, st.hidden["sa_y"] + st.stig_align_y],
                      depth_of_field_m=self.pixel_size() / max(self.col.alpha(st.aperture, st.wd), 1e-6),
-                     drift_nm=list(st.drift), specimen_seed=st.specimen_seed,
+                     drift_nm=list(st.drift), specimen_seed=st.specimen_seed, stage_err_m=list(st.stage_err),
+                     bsd_gain=list(st.hidden.get("bsd_gain", [1.0] * 4)), bsd_offset=list(st.hidden.get("bsd_offset", [0.0] * 4)),
                      stub=__import__("sem_twin.specimen", fromlist=["stub_at"]).stub_at(st.stage["x"] * 1e3,
                                                                                        st.stage["y"] * 1e3))
         return t
+
+    def TwinLastTruth(self, fields=None):
+        """Truth of the last grabbed (or frozen) image, with its per-pixel maps (twin only): scalars, and the arrays
+        material, height_nm, wd_true_m (true WD of every pixel), clean (mean detected electrons per pixel, before
+        noise), and on 3-D scenes world_nm and normal, as base64 of a compressed .npz (key "npz_b64")."""
+        import base64
+        import io
+        if self.real_mode:
+            return {"real": True}
+        with self.lock:
+            t = self.frame_truth or self.last_truth or {}
+            out = {k: v for k, v in t.items() if not k.startswith("_")}
+            arrs = {k[1:]: v for k, v in t.items() if k.startswith("_") and isinstance(v, np.ndarray)}
+        if fields:
+            arrs = {k: v for k, v in arrs.items() if k in fields}
+        buf = io.BytesIO()
+        np.savez_compressed(buf, **arrs)
+        out["npz_b64"] = base64.b64encode(buf.getvalue()).decode()
+        out["arrays"] = sorted(arrs)
+        from . import specimen as _spec
+        out["materials"] = [_spec.MATERIALS[i][0] for i in range(len(_spec.MATERIALS))]   # names of the material codes
+        out.setdefault("wd_reported_m", float(self.st.wd))
+        out["wd_offset_m"] = 0.0                     # the twin's AP_WD is where the probe is focused
+        return out
+
+    def TwinProbe(self, defocus_m=(0.0,)):
+        """Probe d50 (m) of the present state at the given defocus values (m), with the hidden astigmatism and the
+        aperture as they are (twin only): the scorer's measure of whether a pixel was in focus."""
+        if self.real_mode:
+            return {"real": True}
+        with self.lock:
+            st = copy.deepcopy(self.st)
+        d = []
+        for dz in defocus_m:
+            su, sv = self.col.psf(st, float(dz))[:2]
+            d.append(2.0 * math.sqrt(2.0 * math.log(2.0) * su * sv))
+        return {"defocus_m": [float(x) for x in defocus_m], "d50_m": d}
 
     def TwinColumn(self, settings=None):
         """The probe-forming column (twin only, not on the microscope).
@@ -1264,7 +1312,7 @@ class GeminiSemTwin:
         return C.OK
 
     def TwinSet(self, key, value):
-        """Twin switches: wobble (focus wobbler), drift, time_scale, specimen_seed."""
+        """Twin switches: wobble (focus wobbler), drift, time_scale, specimen_seed, stage_error."""
         if self.real_mode:
             return C.API_E_SET_STATE_FAIL            # these exist only in the simulation
         with self.lock:
@@ -1281,6 +1329,10 @@ class GeminiSemTwin:
                 self.time_scale = float(value)
             elif key == "specimen_seed":
                 self.st.specimen_seed = int(value)
+            elif key == "stage_error":                 # the calibrated stage error of moves (on by default)
+                self.stage_error_enabled = bool(value)
+                if not value:
+                    self.st.stage_err = [0.0, 0.0]
             else:
                 return C.API_E_SET_TRANSLATE_FAIL
         return C.OK
