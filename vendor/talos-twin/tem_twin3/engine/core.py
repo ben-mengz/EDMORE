@@ -502,13 +502,14 @@ class Column:
         self.SL.key = ""
         self.sync()
 
-    def view_origin(self):
-        """Specimen point (world nm) imaged at the screen centre."""
+    def view_origin(self, as_imaging=False):
+        """Specimen point (world nm) imaged at the screen centre. as_imaging: the point that TEM imaging would show
+        there, also in diffraction (the image shift counts): the beam on the specimen as the user saw it in imaging."""
         S, H, CAL, D, HY, TH = self.S, self.H, self.CAL, self.DRIFT, self.HYST, self.THERM
         t, zE, d = self.tilt_rad(), (S.stage.z - (H.z0 if H else 0)) * 1000, 1 if S.drift else 0
         se, zc = S.get("calStage") or O(x=0, y=0), CAL.zCouple
         ix = iy = 0
-        if CAL.imageShift and S.mode == "img" and not self.stem_on():
+        if CAL.imageShift and (S.mode == "img" or as_imaging) and not self.stem_on():
             P, g, r = self.proj_params(), CAL.isGain, CAL.isRot * math.pi / 180
             px, py = S.proj.x * 2500, S.proj.y * 2500
             mx, my = g * (px * math.cos(r) - py * math.sin(r)), g * (px * math.sin(r) + py * math.cos(r))

@@ -7,7 +7,9 @@ illumination (beam shape, intensity, apertures, alignment state).  The AutoScrip
 frame by the specimen image computed here for exactly the same field of view, optics and stage position:
 
     camera image   = page frame (vacuum: electrons per pixel)  ×  engine.image(...)          (TEM imaging)
-    diffraction    = page frame (vacuum: the transmitted disc) ⊛ spots / halos of the specimen (TEM diffraction)
+    diffraction    = page frame (vacuum: the transmitted disc) ⊛ spots / halos of the specimen (TEM diffraction):
+                     two-beam (mesoscale) at once; for a nano-beam (illuminated disc up to 100 nm radius) the dynamical
+                     multislice pattern is computed in the background and replaces it when ready (twin.diffraction)
     STEM signals   = engine.stem(...) for the page's probe, scan field and detector angles     (STEM)
 
 Hooks (three short calls in handlers.py / stem_handlers.py): camera_rate(), stem_signals(), configuration().
@@ -35,6 +37,19 @@ SA_SIZES_UM = [10, 40, 100, 200]
 MOBJ = 25.0
 
 _state = {"specimen": None, "engine": None, "saved_sample": None, "last": None, "enabled": True}
+
+
+def _env_fast():
+    import os
+    return os.environ.get("TEM_TWIN_FAST", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+# levels of detail: lod "auto" (atoms from 660 kx on) or "meso" (never atoms: images, diffraction and STEM stay with
+# the fast mesoscale models); diffraction "progressive" (two-beam now, dynamical when ready), "meso" or "dynamical"
+_mode = {"lod": "meso" if _env_fast() else "auto", "diffraction": "progressive"}
+_dyn = {"cache": None, "todo": None, "busy": None, "thread": None, "engine": None, "spec_key": None, "done": 0, "failed": 0}
+_dyn_cv = threading.Condition()
+DYN_CACHE = 24
 _lock = threading.Lock()
 _engine_lock = threading.RLock()        # one computation at a time (AutoScript acquisitions and live-view requests)
 
@@ -53,11 +68,21 @@ def status():
             "last": _state.get("last")}
 
 
+def fast_only():
+    """True when every computation is limited to the mesoscale models (twin.lod=meso or TEM_TWIN_FAST=1)."""
+    return _mode["lod"] == "meso"
+
+
+def diffraction_mode():
+    return "meso" if fast_only() else _mode["diffraction"]
+
+
 def activate(spec, link=None, **engine_kw):
     """Make `spec` (Specimen, spec dict, JSON string or name of an example) the twin's specimen.  With a link to the
     twin page, the page's own specimen is replaced by vacuum (and restored by deactivate())."""
     sp = spec if isinstance(spec, Specimen) else build(spec)
     _prefetch.update(tkey=None, todo=[], done=set())
+    _dyn_reset()
     with _lock:
         _state["specimen"] = sp
         _state["engine"] = Engine(sp, **engine_kw)
@@ -121,7 +146,7 @@ def camera_rate(link, rate, info, frac, size, half_fov_nm):
         field = 2 * half_fov_nm * frac
         with _engine_lock:
             r = eng.image(o, centre, field, size, rot_rad=rot, k3=k3, ks=ks, stage_deg=stage, truth=True,
-                          keep_wave=not _lean())
+                          keep_wave=not _lean(), **({"lod": "meso"} if fast_only() else {}))
         _state["last"] = {"kind": "image", "field_nm": field, "n": size, "centre_nm": centre, "lod": r["lod"],
                           "px_nm": r["px_nm"], "seconds": r["seconds"], "objects": r.get("objects")}
         _state["last_maps"] = {k: r[k] for k in ("labels", "instance", "thickness_nm") if k in r}
@@ -130,15 +155,161 @@ def camera_rate(link, rate, info, frac, size, half_fov_nm):
     sa = o.get("sel_area") or {}
     radius = float(sa.get("r_nm") or 1000.0)
     c = (float(sa.get("x_nm", centre[0])), float(sa.get("y_nm", centre[1])))
-    field_mrad = 80.0 * frac
+    from .. import instrument
+    field_mrad = 2e4 / float(instrument.tem_camera_length(S)) * frac     # the page's field: 2 × 10 mm / camera length
+    # the beam stop shadows the page frame (× 0.01): the beam shape without it, the shadow on the pattern afterwards
+    stop = _stop_factor(size, frac) if S.get("stop") else None
+    if stop is not None:
+        rate = rate / stop
     tot = float(rate.sum())
     if tot <= 0:
         return rate
-    with _engine_lock:
-        d = eng.diffraction(o, c, radius, size, field_mrad, stage, psf=rate)
+    mode = diffraction_mode()
+    key = _dyn_key(o, c, radius, stage, size, field_mrad)
+    d, pending = None, False
+    if mode != "meso" and radius <= _nano_nm():
+        hit = _dyn_get(key)
+        if hit is None and mode == "dynamical":
+            with _engine_lock:
+                hit = eng.diffraction_dynamical(o, c, radius, size, field_mrad, stage)
+            if hit is not None:
+                _dyn_put(key, hit)
+        if hit is not None:
+            d = dict(hit, pattern=_convolve_beam(hit["pattern"], rate, size))
+        elif mode == "progressive":
+            pending = _dyn_submit(key, (dict(o), c, radius, size, field_mrad, stage))
+    if d is None:
+        with _engine_lock:
+            d = eng.diffraction(o, c, radius, size, field_mrad, stage, psf=rate)
     _state["last"] = {"kind": "diffraction", "radius_nm": radius, "centre_nm": c, "transmitted": d["transmitted"],
-                      "spots": d["spots"]}
-    return np.clip(d["pattern"], 0, None) * tot
+                      "spots": d.get("spots"), "model": d.get("model"), "dynamical_pending": pending,
+                      "diffraction_mode": mode}
+    P = np.clip(d["pattern"], 0, None) * tot
+    return P * stop if stop is not None else P
+
+
+def _stop_mask(n, frac):
+    """The beam stop's shadow on an n × n camera frame covering frac of the screen (the page's stopHit: a rod from the
+    bottom edge with a round tip at the centre; screen units of 1/40 of the screen radius)."""
+    c = (np.arange(n) - n / 2 + 0.5) / (n / 2) * frac * 40
+    U, V = np.meshgrid(c, c)
+    px, py = U, -V
+    return ((np.abs(px) < 1.3) & (py < 0)) | (np.hypot(px, py) < 2.6)
+
+
+def _stop_factor(size, frac):
+    """The beam stop's transmission on the camera frame exactly as the page frame has it: on the 256-px live frame
+    (× 0.01 in the shadow), cropped to the readout area and resized like the frame itself (handlers.acquire_image)."""
+    import cv2
+    m = np.where(_stop_mask(256, 1.0), 0.01, 1.0).astype(np.float32)
+    c = int(round(256 * frac)); c0 = (256 - c) // 2
+    crop = m[c0:c0 + c, c0:c0 + c]
+    f = cv2.resize(crop, (size, size), interpolation=cv2.INTER_LINEAR if size >= c else cv2.INTER_AREA)
+    return np.clip(f, 0.01, 1.0).astype(np.float64)
+
+
+def _nano_nm():
+    from .engine import NANO_BEAM_NM
+    return NANO_BEAM_NM
+
+
+def _convolve_beam(P, rate, n):
+    from .engine import _beam_kernel
+    ker, h = _beam_kernel(rate, n)
+    if ker is None:
+        return P
+    from scipy.signal import fftconvolve
+    return np.clip(fftconvolve(P, ker, mode="same"), 0, None)
+
+
+def _dyn_key(o, c, radius, stage, size, field_mrad):
+    tau = o.get("tau_mrad") or (0.0, 0.0)
+    return (float(c[0]), float(c[1]), float(radius), float(stage[0]), float(stage[1]), int(size), float(field_mrad),
+            float(o.get("ht_kv", 200)), float(tau[0]), float(tau[1]))
+
+
+def _same(a, b):
+    """Two nano-beam settings give the same pattern: same camera grid and high tension, beam within a tenth of its
+    radius (at least 0.5 nm: specimen drift), radius within 5 %, tilt within 0.02 deg, beam tilt within 0.05 mrad."""
+    if a is None or b is None or a[5:8] != b[5:8]:
+        return False
+    tol = max(0.5, 0.1 * a[2])
+    return (math.hypot(a[0] - b[0], a[1] - b[1]) <= tol and abs(a[2] - b[2]) <= 0.05 * a[2]
+            and abs(a[3] - b[3]) <= 0.02 and abs(a[4] - b[4]) <= 0.02 and abs(a[8] - b[8]) <= 0.05 and abs(a[9] - b[9]) <= 0.05)
+
+
+def _dyn_reset():
+    with _dyn_cv:
+        from collections import OrderedDict
+        _dyn.update(cache=OrderedDict(), todo=None, engine=None, spec_key=None)
+
+
+def _dyn_get(key):
+    with _dyn_cv:
+        c = _dyn["cache"]
+        if not c:
+            return None
+        k = next((k for k in reversed(c) if _same(key, k)), None)
+        if k is None:
+            return None
+        c.move_to_end(k)
+        return c[k]
+
+
+def _dyn_put(key, d):
+    with _dyn_cv:
+        if _dyn["cache"] is None:
+            _dyn_reset()
+        _dyn["cache"][key] = d
+        while len(_dyn["cache"]) > DYN_CACHE:
+            _dyn["cache"].popitem(last=False)
+
+
+def _dyn_submit(key, job):
+    """Queue the dynamical pattern of the latest nano-beam setting (only the latest: older requests are dropped)."""
+    with _dyn_cv:
+        if _same(_dyn["busy"], key):
+            return True
+        _dyn["todo"] = (key, job, _state["specimen"])
+        _dyn_cv.notify()
+        if _dyn["thread"] is None or not _dyn["thread"].is_alive():
+            _dyn["thread"] = threading.Thread(target=_dyn_work, daemon=True, name="multiscale-dynamical-diffraction")
+            _dyn["thread"].start()
+    return True
+
+
+def _dyn_work():
+    """Background worker: its own engine on its own copy of the specimen, so that acquisitions are never blocked."""
+    while True:
+        with _dyn_cv:
+            while _dyn["todo"] is None:
+                _dyn_cv.wait()
+            key, job, sp = _dyn["todo"]
+            _dyn["todo"] = None
+            _dyn["busy"] = key
+        try:
+            if sp is not None and sp is _state["specimen"] and not fast_only():
+                if _dyn["spec_key"] is not sp:
+                    _dyn["engine"] = Engine(build(sp.spec))
+                    _dyn["spec_key"] = sp
+                o, c, radius, size, field_mrad, stage = job
+                d = _dyn["engine"].diffraction_dynamical(o, c, radius, size, field_mrad, stage)
+                if d is not None and sp is _state["specimen"]:
+                    _dyn_put(key, d)
+                    _dyn["done"] += 1
+        except Exception as ex:                       # never let the worker die
+            _dyn["failed"] += 1
+            log.warning("dynamical diffraction failed: %s", ex)
+        finally:
+            with _dyn_cv:
+                _dyn["busy"] = None
+
+
+def dynamical_status():
+    with _dyn_cv:
+        return {"mode": diffraction_mode(), "lod": _mode["lod"], "cached": len(_dyn["cache"] or {}),
+                "busy": _dyn["busy"] is not None, "queued": _dyn["todo"] is not None, "done": _dyn["done"],
+                "failed": _dyn["failed"]}
 
 
 def stem_signals(link, r, channels, region=None):
@@ -166,7 +337,7 @@ def stem_signals(link, r, channels, region=None):
     dets = {ch: tuple(r["angles"].get(ch, (0.0, 0.0))) for ch in channels}
     _preempt()
     with _engine_lock:
-        res = eng.stem(o, (float(sc[0]), float(sc[1])), fov, n, rot, stage, dets)
+        res = eng.stem(o, (float(sc[0]), float(sc[1])), fov, n, rot, stage, dets, **({"lod": "meso"} if fast_only() else {}))
     E = dict(r["E"])
     for ch in channels:
         a = res["E"].get(ch)
@@ -191,7 +362,29 @@ def configuration(t, key):
     twin.mtruth[=<json>]         ground truth: {"region_nm": [x0, y0, x1, y1]} for a region, otherwise the current
                                  field of view (objects + labels of the last image, base64 uint8)
     twin.mdescribe               full description of the active specimen
+    twin.lod[=auto|meso]         level of detail: auto (atoms from 660 kx on) or meso (never atoms: every image,
+                                 diffraction pattern and STEM frame from the fast mesoscale models; also
+                                 TEM_TWIN_FAST=1 at start)
+    twin.diffraction[=progressive|meso|dynamical]
+                                 nano-beam diffraction (illuminated disc up to 100 nm radius): progressive (default:
+                                 two-beam at once, the dynamical multislice pattern from the background as soon as it
+                                 is ready, for the same beam, position and tilt), meso (two-beam only) or dynamical
+                                 (wait for the multislice pattern); answers the mode and the background status
     Returns None for other keys (the caller continues with its own keys)."""
+    if key.startswith("twin.lod"):
+        if "=" in key:
+            v = key.split("=", 1)[1].strip().lower()
+            if v not in ("auto", "meso"):
+                raise ValueError("twin.lod=auto|meso")
+            _mode["lod"] = v
+        return json.dumps(dynamical_status())
+    if key.startswith("twin.diffraction"):
+        if "=" in key:
+            v = key.split("=", 1)[1].strip().lower()
+            if v not in ("progressive", "meso", "dynamical"):
+                raise ValueError("twin.diffraction=progressive|meso|dynamical")
+            _mode["diffraction"] = v
+        return json.dumps(dynamical_status())
     if key == "twin.mexamples":
         return json.dumps({k: v.get("name", k) for k, v in EXAMPLES.items()})
     if key == "twin.mdescribe":
@@ -437,7 +630,7 @@ def _page_image(msg):
     k3, ks = (0.0, 0.0) if msg.get("roi") else (float(o.get("proj_k3", 0.0)), float(o.get("proj_ks", 0.0)))
     with _engine_lock:
         r = eng.image(o, (cx, cy), float(msg["field"]), n, rot_rad=rot, k3=k3, ks=ks, stage_deg=o.get("stage_deg") or (0, 0),
-                      truth=False, **({"lod": "meso"} if _lean() else {}))
+                      truth=False, **({"lod": "meso"} if _lean() or fast_only() else {}))
     st = o.get("stage_deg") or (0, 0)
     return {"type": "msimg", "key": msg.get("key"), "tkey": msg.get("tkey"), "a": round(float(st[0]), 6), "b": round(float(st[1]), 6),
             "roi": bool(msg.get("roi")), "n": n, "lod": r["lod"],
@@ -449,7 +642,7 @@ def _plan_prefetch(link, msg):
     step = float(msg.get("tilt_step", 0) or 0)
     ring = int(msg.get("tilt_ring", 1) or 0)
     tkey = msg.get("tkey")
-    if step <= 0 or ring <= 0 or not tkey or _lean():
+    if step <= 0 or ring <= 0 or not tkey or _lean() or fast_only():
         _prefetch["todo"] = []
         return
     a, b = (float(v) for v in (msg["optics"].get("stage_deg") or (0.0, 0.0)))

@@ -236,7 +236,17 @@ def _(t, key):
     "twin.sample[=<json>|default]" -> read or replace the specimen; "twin.column[=<json>]" -> free lens control
     of a hidden as-built column (column_mode.py)."""
     import json
+    if key.startswith("twin.camlog"):              # exposure log of the BM-Ceta (over-exposure, camera safety)
+        if key.endswith("=reset"):
+            CAMLOG.clear()
+        return json.dumps({"limits": camera_limits(), "frames": CAMLOG[-2000:]})
     if key.startswith(("twin.msample", "twin.mexamples", "twin.mtruth", "twin.mdescribe")):   # multiscale specimens
+        from .multiscale import twin_bridge
+        return twin_bridge.configuration(t, key)
+    if key.startswith("twin.lod"):                 # "twin.lod[=auto|meso]": meso = never atoms, every frame fast
+        from .multiscale import twin_bridge
+        return twin_bridge.configuration(t, key)
+    if key.startswith("twin.diffraction"):         # "twin.diffraction[=progressive|meso|dynamical]": nano-beam patterns, two-beam at once, dynamical when ready
         from .multiscale import twin_bridge
         return twin_bridge.configuration(t, key)
     if key.startswith("twin.classmap") and _multiscale() is not None:
@@ -1165,7 +1175,41 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
     t.last_camera = {"size": size, "readout_area": area, "binning": b, "exposure_time": float(exposure), "frames": frames,
                      "correction": "Dark and gain" if corrected else "Unprocessed",
                      "exit_wave": (ew["name"] if ew else None), **stats}
+    _log_exposure(S, rate, float(exposure), b, frames, model, stats, cl_mm)
     return st.AdornedImage(img, meta)
+
+
+CAMLOG = []                         # every BM-Ceta acquisition: dose and over-exposure (twin.camlog)
+DAMAGE_E_PER_PX_S = 1.0e5           # twin value: dose rate per native pixel above which the scintillator is at risk
+
+
+_CAM_MODEL = {}
+
+
+def camera_limits():
+    m = dict(ceta.MODEL, **_CAM_MODEL)
+    return {"full_well_e_per_native_px_frame": m["full_well"] / m["counts_per_e"],
+            "damage_e_per_native_px_s": DAMAGE_E_PER_PX_S,
+            "note": "over-exposed: some pixel above the full well in a frame (saturated); damage risk: a dose rate "
+                    "above damage_e_per_native_px_s anywhere on the camera (twin values)"}
+
+
+def _log_exposure(S, rate, exposure, b, frames, model, stats, cl_mm):
+    """Record one BM-Ceta acquisition: peak dose per native pixel and frame against the full well, peak dose rate."""
+    _CAM_MODEL.update(model)
+    rmax = float(np.max(rate)) if rate.size else 0.0             # electrons / s per output pixel
+    native = float(b * b)
+    well = model["full_well"] / model["counts_per_e"]           # electrons per native pixel and frame
+    peak = rmax * exposure / max(frames, 1) / native
+    rate_px = rmax / native
+    CAMLOG.append({"time": round(time.time(), 2), "mode": "diffraction" if S["mode"] != "img" else "imaging",
+                   "stem": bool((S.get("stem") or {}).get("on")), "magnification": None if S["mode"] != "img" else float(MAGS[S["mag"]][0]),
+                   "camera_length_mm": cl_mm, "exposure_s": exposure, "frames": int(frames), "binning": int(b),
+                   "peak_e_per_native_px_frame": round(peak, 3), "full_well_fraction": round(peak / well, 4),
+                   "peak_rate_e_per_native_px_s": round(rate_px, 2), "saturated_pixels": int(stats.get("saturated_pixels", 0)),
+                   "overexposed": bool(stats.get("saturated_pixels", 0) > 0 or peak > well),
+                   "damage_risk": bool(rate_px > DAMAGE_E_PER_PX_S)})
+    del CAMLOG[:-5000]
 
 
 def _column_camera_image(t, size, exposure):

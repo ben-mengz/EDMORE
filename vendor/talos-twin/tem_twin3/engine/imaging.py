@@ -689,6 +689,9 @@ class Imaging:
                     "in": bool(sd and sd["in"]) and (not D.get("panther") or bool(st.panther)) and (d == "HAADF" or not self.on_screen())}
         beamR = max(m.Rill, 1)
         r, c = beamR, m.Cnm
+        # the illuminated / selected area on the specimen: where imaging showed it (the image shift moves the picture
+        # of the specimen under the beam in imaging, so diffraction takes the same specimen point)
+        VA = col.view_origin(as_imaging=True)
         if S.sa["in"]:
             sr = col.SAS[S.sa.size].d / 2 / col.LENS.Mobj * 1000
             if sr < beamR:
@@ -696,7 +699,7 @@ class Imaging:
         return {
             "view_origin_nm": [VO.x, VO.y], "proj_rot_rad": PJ.rot, "proj_k3": PJ.k3, "proj_ks": PJ.ks,
             "stage_deg": [S.stage.a or 0, S.stage.b or 0], "spec_in": bool(S.spec), "lm": bool(m.lm),
-            "stem_centre_nm": [SC.x, SC.y], "sel_area": {"r_nm": r, "x_nm": VO.x + c.x, "y_nm": VO.y + c.y},
+            "stem_centre_nm": [SC.x, SC.y], "sel_area": {"r_nm": r, "x_nm": VA.x + c.x, "y_nm": VA.y + c.y},
             "ht_kv": S.ht or 200, "lam_nm": m.lam, "df_nm": m.dfEff, "Cs_nm": col.CS, "C5_nm": col.C5,
             "probe_Cs_nm": col.PCS if col.PCS is not None else col.CS, "probe_C5_nm": col.PC5 if col.PC5 is not None else col.C5,
             "A1_nm": hyp(m.ast), "phiA1": math.atan2(m.ast.y, m.ast.x) / 2, "A2_nm": hyp(m.a2) if m.a2 else 0,

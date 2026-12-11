@@ -4,7 +4,7 @@ import numpy as np
 from sem_twin.specimen import STUBS as _STUBS
 from sem_twin.workbench import function, Param
 
-STUBS = {name: x_mm * 1e-3 for name, x_mm, _y, _r in _STUBS}      # every stub of the holder, paper included
+STUBS = {name: (x_mm * 1e-3, y_mm * 1e-3) for name, x_mm, y_mm, _r in _STUBS}   # every stub of the holder (two rows)
 
 
 @function("Sample", "Go to stub", twin_only=True, stub=Param("tin_balls", choices=list(STUBS)),
@@ -12,7 +12,7 @@ STUBS = {name: x_mm * 1e-3 for name, x_mm, _y, _r in _STUBS}      # every stub o
 def go_to_stub(ctx, stub="tin_balls", seed=1):
     ctx.twin("specimen_seed", seed)
     _, _, z, t, r, m = ctx.stage()
-    ctx.move_stage(STUBS[stub], 65e-3, z, t, r, m)
+    ctx.move_stage(STUBS[stub][0], STUBS[stub][1], z, t, r, m)
     return {"stub": stub, "seed": seed}
 
 

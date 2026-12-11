@@ -56,7 +56,7 @@ scan_rate_dwell_s: [5.0e-8, 1.0e-7, 2.0e-7, 4.0e-7, 8.0e-7, 1.6e-6, 3.2e-6, 6.4e
                     1.024e-4, 2.048e-4, 4.096e-4, 8.192e-4, 1.6384e-3]
 default_scan_rate: 5
 
-detectors: [InLens, SE2, ESB, AsB, STEM]        # DP_DETECTOR_TYPE values the twin offers
+detectors: [InLens, SE2, ESB, AsB, STEM, aBSD]  # DP_DETECTOR_TYPE values the twin offers (aBSD: annular 4-segment BSD)
 default_detector: InLens
 
 stage:                          # GeminiSEM 500, 6-axis motorized stage (SmartSEM: metres, degrees)

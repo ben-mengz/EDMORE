@@ -79,3 +79,23 @@ Hackathon change (2026-12-04): emtwin column model.
 - Stage error: the calibrated scale error (scale_mean 0.89, sigma 0.23, measured on short moves) now applies to the
   first 0.1 mm of a move only (response.stage.scale_range_m); a longer move ends within a few micrometres
   (long_move_sigma_m, 2 um). Before, a move between stubs (20 mm) could land 2-5 mm off, on the holder.
+- Fully 3-D specimens (`sem_twin/scene3d.py`, new) on a second row of stubs at y = 45 mm: SiO2 spheres (some with Au
+  cores), MgO/Cu2O cubes, a polycrystalline Al2O3 fracture surface (Voronoi grains with ZrO2 inclusions) and
+  pollen-like PS spheres covered with SiO2 bumps; materials 7-13 in `specimen.py`. The beam is cast through the
+  scene, so stage tilt and rotation show sides, occlusion and the depth range; the tilt and rotation pivot about the
+  centre of the stub surface. Tilted or rotated views of the first-row stubs use the same path. Every surface has a
+  fine texture; per-pixel defocus from the local depth (`imaging._depth_blur`). Signal models: SE1 secant law
+  (Seiler 1983; Reimer 1993), BSE η(Z) after Reuter and the tilt law of Arnal et al. (1969), depth weighting over
+  0.15 × the Kanaya–Okayama range (Goldstein et al. 2018), so low kV is surface sensitive and high kV sees buried
+  layers (Boughorbel et al., Microsc. Microanal. 18 S2, 560, 2012); ET shadowing; four-segment aBSD after Reimer,
+  Böngeler & Desai (1987) and Paluszyński & Słówko (2005). Approach as in ARTIMAGEN (Cizmar et al. 2008, 2013) and
+  the virtual rough samples of Villarrubia, Tondare & Vladár (SPIE 9778, 2016). Truth surfaces for scoring:
+  `scene3d.truth_points`, mesh I/O `save_ply` / `load_mesh`.
+- Annular 4-segment BSD (`DP_DETECTOR_TYPE` aBSD; segment by `DP_ABSD_SEGMENT` A, B, C, D or A+B+C+D, a twin name not
+  confirmed on SmartSEM) with hidden segment gains and offsets (`TwinTruth`: bsd_gain, bsd_offset), from the 3-D
+  signal model; every frame is now blurred per pixel at its own defocus (also on the height-field stubs).
+- For the MLM3 challenges, where the twin is option A of one SmartSEM command set (the harness is option B):
+  `TwinLastTruth(fields)` (truth of the last grabbed frame with its per-pixel maps: material, height_nm, wd_true_m,
+  clean electrons, world_nm, normal), `TwinProbe(defocus_m)` (probe d50 now, with the hidden astigmatism),
+  `TwinSet("stage_error", bool)` (the calibrated stage error of moves, on by default), `stage_err_m` in `TwinTruth`.
+

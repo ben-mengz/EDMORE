@@ -1,16 +1,18 @@
 """
-Procedural specimens on a four-stub holder.  Every point of the specimen is a pure function of its position (and
+Procedural specimens on an eight-stub holder.  Every point of the specimen is a pure function of its position (and
 the specimen seed), so a region looks the same whenever it is revisited, at any magnification, and every image has
 its ground truth (height and material per pixel).
 
-World coordinates are nanometres in the stage frame.  The holder carries four 12.7 mm stubs at stage
-x = 45, 65, 85, 105 mm, y = 65 mm:
+World coordinates are nanometres in the stage frame.  The holder carries eight 12.7 mm stubs, at stage
+x = 45, 65, 85, 105 mm, in two rows: y = 65 mm (height-field specimens) and y = 45 mm (fully 3-D specimens, see
+scene3d.py: spheres, cubes, fracture, pollen):
 
     45 mm  calibration grid  (Si with raised squares, 10 um pitch, and a 500 nm dot array)
-    65 mm  tin balls on carbon (resolution standard; balls from 7 nm to 8 um)
+    65 mm  tin balls on carbon (resolution standard; full spheres from 7 nm to 8 um, rendered in 3-D by scene3d.py)
     85 mm  gold nanoparticles on carbon (5 - 60 nm, with some clusters)
-   105 mm  handmade silk paper on carbon tape (paper.py): a 3-D network of 10-14 um silk filaments and fibrils over
-           open pores, about 60 um of relief, with striations and roughness down to about 10 nm. Images like the
+   105 mm  handmade silk paper on carbon tape (paper.py): a 3-D network of cylindrical 10-14 um silk filaments and
+           fibrils over open pores, about 60 um of relief, with striations and roughness down to about 10 nm; rendered
+           as cylinders in 3-D by scene3d.py (as a height field only below 500x, pixels over 2 um). Images like the
            SEM gallery of The Paper Project (https://paperproject.org/semgallery/semgallery4c.html).
 
 Each specimen seed (twin.specimen_seed) gives another sample of the same kind; the same seed gives the same sample.
@@ -32,6 +34,14 @@ MATERIALS = {
     4: ("Si", 14, 28.1, 2.33, 1.15),
     5: ("Al", 13, 27.0, 2.7, 1.1),
     6: ("silk", 6.5, 13.0, 1.35, 1.1),      # fibroin (C, H, N, O); mean Z and A
+    # 3-D specimens (scene3d.py); compounds: mass-weighted mean Z and A
+    7: ("SiO2", 10.8, 21.6, 2.2, 1.3),
+    8: ("polystyrene", 5.6, 11.1, 1.05, 0.9),
+    9: ("Al2O3", 10.65, 21.3, 3.95, 1.25),
+    10: ("ZrO2", 31.7, 66.0, 5.7, 1.35),
+    11: ("AuPd", 66.0, 158.0, 15.0, 1.6),
+    12: ("MgO", 10.4, 20.9, 3.58, 1.25),
+    13: ("Cu2O", 26.6, 57.8, 6.0, 1.3),
 }
 MAT_Z = np.array([MATERIALS[i][1] for i in range(len(MATERIALS))], dtype=np.float64)
 MAT_A = np.array([MATERIALS[i][2] for i in range(len(MATERIALS))], dtype=np.float64)
@@ -43,6 +53,11 @@ STUBS = [  # (name, centre x mm, centre y mm, radius mm)
     ("tin_balls", 65.0, 65.0, 6.35),
     ("gold_on_carbon", 85.0, 65.0, 6.35),
     ("paper", 105.0, 65.0, 6.35),
+    # second row: fully 3-D specimens (scene3d.py), seen correctly under any stage tilt and rotation
+    ("spheres", 45.0, 45.0, 6.35),
+    ("cubes", 65.0, 45.0, 6.35),
+    ("fracture", 85.0, 45.0, 6.35),
+    ("pollen", 105.0, 45.0, 6.35),
 ]
 HOLDER_DROP_NM = 2.0 * MM
 
@@ -213,6 +228,13 @@ def evaluate(x, y, pixel_nm, seed=1):
         hs = np.zeros_like(xs)
         ms = np.ones(xs.shape, dtype=np.int8)
         salt = seed * 1000 + 17 * k
+        if name in ("spheres", "cubes", "fracture", "pollen", "tin_balls", "paper"):        # solid 3-D (scene3d.py)
+            from .scene3d import top_view
+            hs, ms = top_view(name, xs, ys, pixel_nm, seed=seed)
+            if whole:
+                return hs, ms
+            h[on], mat[on] = hs, ms
+            continue
         if name == "calibration_grid":
             hs += fbm(xs, ys, pixel_nm, salt, amp_at_100nm=0.4, octaves=4)
             _grid(xs, ys, pixel_nm, hs, ms)

@@ -32,7 +32,52 @@ except Exception:                                      # pragma: no cover
     ndi = None
 
 
+NANO_BEAM_NM = 100.0               # illuminated discs up to this radius: columns through single particles
 MAX_DIFF_PARTICLES = 1500          # particles taken into a diffraction pattern (a representative part of a large disc)
+
+
+def _beam_kernel(psf, n):
+    """The beam shape (psf, n × n, centred at n // 2) normalised to 1 and cut to its support: (kernel, half size),
+    or (None, 0) without a psf."""
+    if psf is None:
+        return None, 0
+    psf = np.clip(np.asarray(psf, float), 0, None)
+    tot = psf.sum()
+    if tot <= 0:
+        return None, 0
+    c = n // 2
+    ii, jj = np.nonzero(psf > psf.max() * 1e-4)
+    h = int(max(np.abs(ii - c).max(), np.abs(jj - c).max())) + 1
+    h = min(h, c - 1)
+    k = psf[c - h:c + h + 1, c - h:c + h + 1]
+    return k / k.sum(), h
+
+
+def _paste_spots(n, spots, pxm, ker, h):
+    """Spots (θx, θy mrad, intensity) on the n × n grid, each a copy of the beam kernel: pasted where it lies instead of
+    one convolution of the whole frame (the frame can be 4096 px: seconds per FFT)."""
+    P = np.zeros((n, n), np.float64)
+    if not spots:
+        return P
+    S = np.array(spots)
+    u = S[:, 0] / pxm + (n - 1) / 2
+    v = -S[:, 1] / pxm + (n - 1) / 2
+    ok = (u >= 0) & (u < n - 1) & (v >= 0) & (v < n - 1)
+    u, v, w = u[ok], v[ok], S[ok, 2]
+    i0, j0 = np.floor(v).astype(int), np.floor(u).astype(int)
+    fy, fx = v - i0, u - j0
+    D = np.zeros((n, n), np.float64)
+    for di, dj, ww in ((0, 0, (1 - fx) * (1 - fy)), (0, 1, fx * (1 - fy)), (1, 0, (1 - fx) * fy), (1, 1, fx * fy)):
+        np.add.at(D, (i0 + di, j0 + dj), w * ww)
+    if ker is None:
+        return D
+    if (2 * h + 1) ** 2 * np.count_nonzero(D) > 4 * n * n * math.log2(n):       # a wide beam on many spots: FFT
+        from scipy.signal import fftconvolve
+        return fftconvolve(D, ker, mode="same")
+    for i, j in zip(*np.nonzero(D)):
+        a, b, c_, d_ = max(0, i - h), min(n, i + h + 1), max(0, j - h), min(n, j + h + 1)
+        P[a:b, c_:d_] += D[i, j] * ker[a - i + h:b - i + h, c_ - j + h:d_ - j + h]
+    return P
 
 
 def _probe_conv(obj, P_levels):
@@ -158,11 +203,13 @@ class Engine:
     # ------------------------------------------------------------------ diffraction
     def diffraction(self, optics, centre_nm, radius_nm, n=256, field_mrad=80.0, stage_deg=(0.0, 0.0), psf=None,
                     samples=24, halo=True):
-        """Selected-area diffraction pattern (n × n, rows downwards) over field_mrad (full width) of the disc of
-        radius radius_nm around centre_nm: Bragg spots of crystals, grains and particles (dynamical two-beam
-        intensities), diffuse halos of amorphous material, and the transmitted beam.  psf: the shape of the
-        transmitted beam on the same pixel grid (e.g. the twin's vacuum frame); every spot is a copy of it.
-        Returns {"pattern" (fractions of the incident intensity per pixel), "transmitted", "scattered"}."""
+        """Selected-area or nano-beam diffraction pattern (n × n, rows downwards) over field_mrad (full width) of the
+        disc of radius radius_nm around centre_nm, from the mesoscale models (fast, well below a second): Bragg spots of
+        crystals, grains and particles as dynamical two-beam intensities (Howie-Whelan columns sampled over the
+        illuminated disc), diffuse halos of amorphous material, and the transmitted beam.  See diffraction_dynamical()
+        for the multislice pattern of a small illuminated disc.  psf: the shape of the transmitted beam on the same
+        pixel grid (e.g. the twin's vacuum frame); every spot is a copy of it.
+        Returns {"pattern" (fractions of the incident intensity per pixel), "transmitted", "scattered", "model"}."""
         from . import components as C
         sp = self.specimen
         kv = float(optics.get("ht_kv", 200))
@@ -173,8 +220,9 @@ class Engine:
         tau = optics.get("tau_mrad", (0, 0))
         spots = []                                    # (θx mrad, θy mrad, intensity fraction)
         halos = []                                    # (material, thickness-weighted area fraction)
-        # sample the illuminated disc
-        m = samples
+        # sample the illuminated disc (finer for a nano-beam: the columns through single particles)
+        nano = radius_nm <= NANO_BEAM_NM
+        m = max(samples, 64) if nano else samples
         g = (np.arange(m) + 0.5) / m * 2 - 1
         GX, GY = np.meshgrid(g, g)
         inside = GX * GX + GY * GY <= 1
@@ -229,6 +277,45 @@ class Engine:
                     w = (np.abs(pg) ** 2).sum(0) * w_pt
                     th = Gb[:, :2] * lam * 1e3 + np.array(tau)
                     spots += [(x_, y_, c) for (x_, y_), c in zip(th, w) if c > 1e-7]
+            elif isinstance(comp, C.Particles) and nano:
+                # nano-beam: two-beam columns through every particle at the sample points of the disc
+                parts = comp.in_rect(centre_nm[0] - radius_nm - 60, centre_nm[1] - radius_nm - 60,
+                                     centre_nm[0] + radius_nm + 60, centre_nm[1] + radius_nm + 60)
+                for p in parts:
+                    near = np.hypot(X - p.x, Y - p.y) <= 0.5 * p.extent + 0.5
+                    if not near.any():
+                        continue
+                    Rb = R_stage @ p.R
+                    Xs, Ys = X[near] - p.x, Y[near] - p.y
+                    tr = np.ones(int(near.sum()))
+                    for role, body, minus in comp._bodies(p):
+                        tt = body.rotated(Rb).thickness(Xs, Ys)
+                        if minus is not None:
+                            tt = tt - minus.rotated(Rb).thickness(Xs, Ys)
+                        tt = np.clip(tt, 0, None) * path
+                        if not np.any(tt > 0.05):
+                            continue
+                        mat = p.pop.shell_mat if role == "shell" else p.pop.mat
+                        if mat.kind != "crystal":
+                            tr *= np.exp(-tt / mat.elastic_mfp_nm(kv))
+                            halos.append((mat, float(np.sum(tt)) * w_pt))
+                            continue
+                        Rcr = Rb @ p.pop.R_sc if (role != "shell" or getattr(p.pop, "epitaxial", True)) else Rb
+                        rs = reflection_set(mat, kv)
+                        Gb = rs.beam_frame(Rcr)
+                        on = tt > 0.05
+                        idx = rs.active(Gb, tau, t_max=float(tt.max()))
+                        if len(idx) == 0:
+                            continue
+                        s_ = np.repeat(rs.excitation(Gb, tau)[None, idx], int(on.sum()), 0)
+                        p0, pg = rs.amplitudes(idx, s_, tt[on])
+                        sub = np.ones(len(tt))
+                        sub[on] = np.abs(p0) ** 2
+                        tr *= sub
+                        w = (np.abs(pg) ** 2).sum(0) * w_pt
+                        th = Gb[idx, :2] * lam * 1e3 + np.array(tau)
+                        spots += [(a, b, c) for (a, b), c in zip(th, w) if c > 1e-8]
+                    trans[near] *= tr
             elif isinstance(comp, C.Particles):
                 # a large illuminated disc holds very many particles: a representative central part of it, weighted up
                 area = math.pi * radius_nm ** 2
@@ -244,7 +331,7 @@ class Engine:
                     ext = max(p.extent, 1.0)
                     a_proj = min(vol / max(ext * 0.6, 0.3), ext * ext)
                     tmean = vol / a_proj
-                    frac = a_proj / area * up
+                    frac = min(a_proj, area) / area * up
                     if mat.kind != "crystal":
                         halos.append((mat, tmean * frac))
                         continue
@@ -256,42 +343,94 @@ class Engine:
                     halos.append((mat, 0.0))
         trans[opaque] = 0.0
         T = float(trans.mean())
-        # render on the pixel grid (rows downwards)
-        P = np.zeros((n, n), np.float64)
-        if spots:
-            S = np.array(spots)
-            u = S[:, 0] / pxm + (n - 1) / 2
-            v = -S[:, 1] / pxm + (n - 1) / 2
-            ok = (u >= 0) & (u < n - 1) & (v >= 0) & (v < n - 1)
-            u, v, w = u[ok], v[ok], S[ok, 2]
-            i0, j0 = np.floor(v).astype(int), np.floor(u).astype(int)
-            fy, fx = v - i0, u - j0
-            for di, dj, ww in ((0, 0, (1 - fx) * (1 - fy)), (0, 1, fx * (1 - fy)), (1, 0, (1 - fx) * fy), (1, 1, fx * fy)):
-                np.add.at(P, (i0 + di, j0 + dj), w * ww)
-        if halo:
-            c = (np.arange(n) - (n - 1) / 2) * pxm
-            QX, QY = np.meshgrid(c, -c)
-            QX, QY = QX - tau[0], QY - tau[1]
+        ker, h = _beam_kernel(psf, n)
+        P = _paste_spots(n, spots, pxm, ker, h)
+        if halo and any(tw > 0 and mat.kind != "crystal" for mat, tw in halos):
+            # the halos are smooth: computed on at most 512 × 512 pixels and interpolated
+            nh = min(n, 512)
+            ph = field_mrad / nh
+            # centred on the transmitted beam: the beam's own centre on the camera when its shape is given (the
+            # projector may put the pattern off the camera centre), else the beam tilt
+            if ker is not None:
+                ps_ = np.clip(np.asarray(psf, float), 0, None)
+                col_, row_ = ps_.sum(0), ps_.sum(1)
+                wsum = col_.sum()
+                ox = ((np.arange(n) * col_).sum() / wsum - (n - 1) / 2) * pxm
+                oy = -((np.arange(n) * row_).sum() / wsum - (n - 1) / 2) * pxm
+            else:
+                ox, oy = tau[0], tau[1]
+            c = (np.arange(nh) - (nh - 1) / 2) * ph
+            QX, QY = np.meshgrid(c - ox, -c - oy)
             k = np.hypot(QX, QY) * 1e-3 / lam                  # 1/nm
             from .wave import amorphous_halo
+            H = np.zeros((nh, nh))
             for mat, tw in halos:
                 if tw <= 0 or mat.kind == "crystal":
                     continue
-                Ik = sig * sig * tw * amorphous_halo(mat, k)    # per (1/nm)² of reciprocal space
-                P += Ik * (pxm * 1e-3 / lam) ** 2 * (1 - np.mean(opaque))
-        if psf is not None:
-            psf = np.asarray(psf, float)
-            tot = psf.sum()
-            if tot > 0:
-                ker = psf / tot
-                # convolution with the beam shape, the kernel centred at the pattern centre
-                K = np.fft.ifftshift(ker)
-                P = np.real(np.fft.ifft2(np.fft.fft2(P) * np.fft.fft2(K)))
-                P = np.clip(P, 0, None) + T * ker
+                H += sig * sig * tw * amorphous_halo(mat, k)    # per (1/nm)² of reciprocal space
+            H *= (pxm * 1e-3 / lam) ** 2 * (1 - np.mean(opaque))
+            if nh != n:
+                import cv2
+                H = cv2.resize(H.astype(np.float32), (n, n), interpolation=cv2.INTER_LINEAR)
+            P += H
+        P = np.clip(P, 0, None)
+        if ker is not None:                            # the transmitted beam: the beam itself, where it is
+            ps = np.clip(np.asarray(psf, float), 0, None)
+            P += T * ps / ps.sum()
         else:
             P[(n - 1) // 2 + int(round(-tau[1] / pxm)) % n, (n - 1) // 2 + int(round(tau[0] / pxm)) % n] += T
         return {"pattern": P.astype(np.float32), "transmitted": T, "scattered": float(P.sum() - T), "mrad_per_px": pxm,
-                "spots": len(spots)}
+                "spots": len(spots), "model": "two-beam (mesoscale)"}
+
+    def diffraction_dynamical(self, optics, centre_nm, radius_nm, n=256, field_mrad=80.0, stage_deg=(0.0, 0.0),
+                              psf=None, max_window_px=2048):
+        """Dynamical (multislice) diffraction pattern of a small illuminated disc (a nano-beam on a particle): the
+        atomic exit wave of the disc (all atoms, the same multislice as the HRTEM images), Fourier transformed, on the
+        pattern grid of diffraction(), convolved with the beam shape psf.  Returns None if the disc needs a window of
+        more than max_window_px pixels (use diffraction() there).  Takes seconds to a minute."""
+        t0 = time.time()
+        kv = float(optics.get("ht_kv", 200))
+        lam = cr.wavelength_A(kv) / 10
+        tau = optics.get("tau_mrad", (0, 0))
+        th_max = 0.75 * field_mrad * 1e-3                       # the corners of the pattern, with a margin
+        d = min(0.025, lam / (2 * th_max))
+        nw = good_size(max(2.5 * radius_nm, 8.0) / d)
+        if nw > max_window_px:
+            return None
+        win = Window(0.0, 0.0, nw, d)
+        ctx = RenderContext(optics, centre_nm, win, d, LOD_ATOMIC, stage_deg, seed=self.specimen.seed, truth=False,
+                            atom_budget=self.atom_budget)
+        r = self.specimen.render_window(ctx)
+        psi = r["psi"]
+        c = (np.arange(nw) - (nw - 1) / 2) * d
+        RR = np.hypot(*np.meshgrid(c, c))
+        A = np.clip((radius_nm - RR) / d + 0.5, 0, 1)
+        F = np.fft.fftshift(fft2(psi * A))
+        I = (np.abs(F) ** 2 / (nw * nw * max(float((A * A).sum()), 1e-9))).astype(np.float64)
+        # FFT pixel -> pattern pixel (rows downwards, y up)
+        dth = lam / (nw * d) * 1e3                              # mrad per FFT pixel
+        pxm = field_mrad / n
+        q = (np.arange(nw) - nw // 2) * dth
+        QX, QY = np.meshgrid(q + tau[0], q + tau[1])
+        u = QX / pxm + (n - 1) / 2
+        v = -QY / pxm + (n - 1) / 2
+        P = np.zeros((n, n))
+        ok = (u >= 0) & (u < n - 1) & (v >= 0) & (v < n - 1)
+        u, v, w = u[ok], v[ok], I[ok]
+        i0, j0 = np.floor(v).astype(int), np.floor(u).astype(int)
+        fy, fx = v - i0, u - j0
+        for di, dj, ww in ((0, 0, (1 - fx) * (1 - fy)), (0, 1, fx * (1 - fy)), (1, 0, (1 - fx) * fy), (1, 1, fx * fy)):
+            P += np.bincount((i0 + di) * n + (j0 + dj), weights=w * ww, minlength=n * n).reshape(n, n)
+        if psf is not None:
+            ker, h = _beam_kernel(psf, n)
+            if ker is not None:
+                from scipy.signal import fftconvolve
+                P = np.clip(fftconvolve(P, ker, mode="same"), 0, None)
+        inc = r.get("inc")
+        T = float(I[nw // 2 - 2:nw // 2 + 3, nw // 2 - 2:nw // 2 + 3].sum())
+        return {"pattern": P.astype(np.float32), "transmitted": T, "scattered": float(P.sum() - T),
+                "mrad_per_px": pxm, "model": "dynamical (multislice)", "window_px": nw, "seconds": round(time.time() - t0, 2),
+                "incoherent_ignored": bool(inc is not None)}
 
     # ------------------------------------------------------------------ STEM
     def stem(self, optics, centre_nm, fov_nm, n, rot_rad=0.0, stage_deg=(0.0, 0.0), detectors=None, lod=None):
