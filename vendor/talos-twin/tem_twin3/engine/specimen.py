@@ -12,7 +12,16 @@ import numpy as np
 from .multi import Multi
 from .waves import Waves
 from .jsmath import O, clamp, hash3, js_round
-from .core import M, N
+from . import core as _core
+
+
+def _screen():
+    global N, M, HN
+    N, M, HN = _core.N, _core.M, _core.N // 2
+
+
+_screen()
+_core.SCREEN_HOOKS.append(_screen)
 
 M32 = 0xFFFFFFFF
 MS_PX = 0.5                               # nm: below this pixel size crystal films are imaged by multislice
@@ -405,7 +414,7 @@ class Specimen:
         col = self.col
         S, SAMPLE = col.S, col.SAMPLE
         P = col.proj_params()
-        px = R / 128
+        px = R / HN
         crystal_bf = S.spec and SAMPLE.film.type == "crystal" and S.obj["in"] and not col.MAGS[S.mag].lm and px >= MS_PX
         self.BF_TABLE = (self.waves.bf_table() if self.waves.on else self.bf_table()) if crystal_bf else None
         if not S.spec:

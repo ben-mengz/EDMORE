@@ -1048,7 +1048,7 @@ def acquire_flucam(t, size, exposure):
         raise TwinApiError("Flucam sizes: 256, 512, 1024")
     r = t.link.call("acquire", flucam=True)
     frame = np.frombuffer(base64.b64decode(r["data"]), dtype=np.float32).reshape(r["h"], r["w"]).astype(np.float32)
-    rate = cv2.resize(np.clip(frame, 0, None), (size, size), interpolation=cv2.INTER_LINEAR) * (256 / size) ** 2
+    rate = cv2.resize(np.clip(frame, 0, None), (size, size), interpolation=cv2.INTER_LINEAR) * (frame.shape[0] / size) ** 2
     ms = _multiscale()
     if ms is not None:
         rate = ms.camera_rate(t.link, rate, r, 1.0, size, MAGS[r["S"]["mag"]][3])
@@ -1080,7 +1080,7 @@ def _cam(t, S=None):
 def acquire_image(t, camera, size, exposure, readout=None, frames=None):
     """BM-Ceta acquisition: readout area (Full/Half/Quarter, centred), binning = area / size, frames summed (AutoScript
     frame_combining; default: the page's Frames summed setting), image correction from the page (dark + gain or
-    unprocessed). Fine detail beyond the 256-px live frame comes from the page (camera_detail)."""
+    unprocessed). Fine detail beyond the live frame (256, 512 or 1024 px) comes from the page (camera_detail)."""
     if camera == FLUCAM:
         return acquire_flucam(t, size, exposure)
     if camera != CAMERA:
@@ -1109,8 +1109,9 @@ def acquire_image(t, camera, size, exposure, readout=None, frames=None):
         raise TwinApiError(str(ex))
     frames = int(frames or cam["frames"] or 1)
     f = ceta.AREAS[area]
-    frame, info = t.link.frame()                     # electrons per second per live-frame pixel (256 x 256, full field)
-    c = int(round(256 * f)); c0 = (256 - c) // 2
+    frame, info = t.link.frame()                     # electrons per second per live-frame pixel (n x n, full field)
+    nf = frame.shape[0]                              # the screen resolution the user chose (256, 512 or 1024)
+    c = int(round(nf * f)); c0 = (nf - c) // 2
     crop = np.clip(frame[c0:c0 + c, c0:c0 + c], 0, None).astype(np.float32)
     rate = cv2.resize(crop, (size, size), interpolation=cv2.INTER_LINEAR if size >= c else cv2.INTER_AREA) * (c / size) ** 2
     nd = min(size, 2048)
