@@ -119,6 +119,15 @@ h2 { font-size: clamp(36px, 5.6vw, 64px); line-height: 1.06; letter-spacing: -.0
 .card.ref { justify-content: center; background: var(--grad); color: #fff; }
 .card.ref span, .card.ref p { color: rgba(255, 255, 255, .85); }
 
+/* specimens */
+.kicker { max-width: 1080px; margin: 48px auto 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: var(--muted); text-transform: uppercase; }
+.samples { max-width: 1080px; margin: 16px auto 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.samples figure { margin: 0; }
+.samples img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; cursor: zoom-in; box-shadow: var(--shadow); display: block; background: #111; }
+.samples figcaption { margin-top: 8px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.samples figcaption b { display: block; color: var(--ink); font-size: 14px; font-weight: 600; }
+@media (max-width: 820px) { .samples { grid-template-columns: repeat(2, 1fr); } }
+
 /* gallery and layouts */
 .gallery { max-width: 1080px; margin: 48px auto 0; columns: 3 300px; column-gap: 16px; }
 .gallery img { width: 100%; margin: 0 0 16px; border-radius: 16px; cursor: zoom-in; break-inside: avoid; box-shadow: var(--shadow); }
