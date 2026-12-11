@@ -34,6 +34,7 @@ import numpy as np
 import websockets
 from websockets.exceptions import ConnectionClosed
 
+from . import core as _core
 from .jsmath import plain
 from .link import finite
 
@@ -98,7 +99,9 @@ class ViewHub:
 
     async def _serve(self):
         self._kick = asyncio.Event()
-        async with websockets.serve(self._on_client, self.host, self.port, max_size=64 * 2**20):
+        # no per-message compression: the pages are on this machine, and deflating the frames (5 MB at 1024 px)
+        # took longer than computing them
+        async with websockets.serve(self._on_client, self.host, self.port, max_size=64 * 2**20, compression=None):
             log.info("Twin pages can view the engine on ws://%s:%d", self.host, self.port)
             self._serving.set()
             await self._frames()
@@ -130,6 +133,7 @@ class ViewHub:
             except Exception:                     # noqa: BLE001 - keep serving the views
                 log.exception("view frame failed")
                 continue
+            sends = []
             for ws, ack in acks.items():
                 if ws not in self._views:
                     continue
@@ -138,10 +142,16 @@ class ViewHub:
                 if stem and self._stem_key.get(ws) != stem["key"]:
                     msg["stem"] = stem
                     self._stem_key[ws] = stem["key"]
-                try:
-                    await ws.send(json.dumps(msg))
-                except Exception:                 # noqa: BLE001
-                    pass
+                sends.append(self._send_one(ws, json.dumps(msg)))
+            # all views at once: a slow one (a hidden tab) must not hold back the others; frames of 1024 px are 5 MB
+            await asyncio.gather(*sends)
+
+    @staticmethod
+    async def _send_one(ws, data):
+        try:
+            await ws.send(data)
+        except Exception:                         # noqa: BLE001
+            pass
 
     def _render(self):
         eng = self.engine
@@ -151,7 +161,7 @@ class ViewHub:
             col, img = eng.col, eng.img
             snap = col.snapshot()
             on = img.beam_on()
-            out = {"type": "frame", "clean": base64.b64encode(np.ascontiguousarray(img.clean, dtype=np.float32).tobytes()).decode("ascii"),
+            out = {"type": "frame", "n": _core.N, "clean": base64.b64encode(np.ascontiguousarray(img.clean, dtype=np.float32).tobytes()).decode("ascii"),
                    "current": img.screenCurrent if on else 0, "S": snap["S"], "H": snap["H"], "seed": snap["seed"],
                    "drift": snap["drift"], "hyst": snap["hyst"], "therm": snap["therm"], "mis": snap["mis"],
                    "vacuum": snap["vacuum"], "airlock": col.VAC.airlock, "sample": snap["sample"], "t": eng.now()}

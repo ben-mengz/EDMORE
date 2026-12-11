@@ -460,8 +460,10 @@ body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility:
         <label for="disp" style="margin-top:4px">Display</label>
         <select id="disp"></select>
         <input type="range" id="fluSens" min="-3" max="3" step="0.05" value="0" aria-label="SmartCam sensitivity (manual)" hidden></div>
+      <div class="cell" data-cue="res"><label>Screen resolution <span class="val" id="resVal"></span></label>
+        <div class="seg" role="radiogroup" aria-label="Screen resolution" title="Pixels of the live screen / camera view over the same field. More pixels show finer detail and cost more computing time."><button class="btn" role="radio" data-px="256">256 × 256</button><button class="btn" role="radio" data-px="512">512 × 512</button><button class="btn" role="radio" data-px="1024">1024 × 1024</button></div></div>
       <div class="cell" data-cue="view"><label for="view">Camera view</label>
-        <select id="view" title="The live view has 256 pixels; lattice fringes need the camera's own pixels (25 nm field around the centre)"><option value="full">Full field</option><option value="auto">Auto · 1:1 camera pixels at Mh</option><option value="pixel">1:1 camera pixels (high-res range)</option></select></div>
+        <select id="view" title="The live view has 256 to 1024 pixels (Screen resolution); lattice fringes need the camera's own pixels (25 nm field around the centre)"><option value="full">Full field</option><option value="auto">Auto · 1:1 camera pixels at Mh</option><option value="pixel">1:1 camera pixels (high-res range)</option></select></div>
       <div class="grid2">
         <div class="cell" data-cue="wob"><label for="wob">Wobbler</label>
           <select id="wob"><option value="off">Off</option><option value="image">Image (eucentric)</option><option value="focus">Focus (rot. centre)</option><option value="ht">HT (voltage centre)</option></select></div>
@@ -843,7 +845,17 @@ function setSample(spec){
 setSample(null);
 const sigmaE = kv => { const lam = (LAMBDA[kv] || LAMBDA[200]), mc2 = 511, e = kv || 200;
                        return 2*Math.PI/(lam*e*1000)*(mc2 + e)/(2*mc2 + e); };   // interaction constant, rad/(V nm)
-const N = 256, M = 320, OFF = 32; // screen px, specimen buffer px, margin
+// Screen resolution: the live frame has N x N pixels over the same field (256, 512 or 1024; the user picks it in the
+// Fluorescent screen panel). Every buffer below is made for it, so a change reloads the page (?px=N); a view of the
+// Python engine asks the engine first, which then gives every view and client frames of that size. 256 is the
+// reference size of the golden checks; the physics is per nm or mrad, so only the sampling changes.
+const SCREEN_SIZES = [256, 512, 1024], SCREEN_KEY = "temTwin.screenPx";
+const N = (() => {
+  const q = +new URLSearchParams(location.search).get("px");
+  let saved = 0; try { saved = +localStorage.getItem(SCREEN_KEY); } catch (e) {}
+  return SCREEN_SIZES.includes(q) ? q : SCREEN_SIZES.includes(saved) ? saved : 256;
+})();
+const M = N*5/4, OFF = N/8, HN = N/2; // screen px, specimen buffer px (1.25 screen radii), margin, half screen
 
 // ---------------- state ----------------
 const S = {
@@ -1452,7 +1464,7 @@ function geometry(ox, oy, R){
   const key = [ox.toFixed(3), oy.toFixed(3), R, S.spec, SAMPLE_VER, S.stage.a, S.stage.b, P.rot.toFixed(4), P.k3, S.ht,
                SAMPLE.film.type === "crystal" ? [S.obj.in, S.obj.size, S.btilt.x.toFixed(1), S.btilt.y.toFixed(1)].join(",") : "", EW_VER].join("|");
   if (specCache.has(key)) return specCache.get(key);
-  const px = R/128, T = new Float32Array(M*M);
+  const px = R/HN, T = new Float32Array(M*M);
   BF_TABLE = (S.spec && SAMPLE.film.type === "crystal" && S.obj.in && !MAGS[S.mag].lm && px >= MS_PX) ? (EWAVE ? ewBfTable() : bfTable()) : null;
   if (!S.spec) T.fill(1);
   else for (let j=0;j<M;j++){
@@ -1526,7 +1538,7 @@ const NH = 256;
 // of the field shows its edge fringes at the opposite edge too (straight stripes along the field border, where there is
 // nothing). The live view therefore computes on a grid twice the field (128 px of real specimen on every side, more
 // than the delocalisation at the usual defocus) and shows its centre. Camera tiles keep 256 px and their own overlap.
-const NHL = 512;
+const NHL = 2*N;
 function exitWave(ox, oy, px, n = NH){
   const P = Object.assign(projParams(), {k3: 0, ks: 0});
   const key = [n, ox.toFixed(4), oy.toFixed(4), px, S.spec, SAMPLE_VER, S.ht, S.stage.a, S.stage.b, P.rot.toFixed(4),
@@ -1707,10 +1719,12 @@ function ewBfTable(){
   return {dz, frac};
 }
 function hrImage(m, df, pxOverride, cx, cy, n = NHL){
-  const R = MAGS[S.mag].R, px = pxOverride || R/128, lam = m.lam;
+  const R = MAGS[S.mag].R, px = pxOverride || R/HN, lam = m.lam;
   const VO = viewOrigin(), tw = S.wob === "ht" ? m.tauV : m.tau;
   const oxr = (cx ?? VO.x) + df*tw.x*1e-3, oyr = (cy ?? VO.y) + df*tw.y*1e-3;   // off-axis rotation centre: image walks with focus
-  const ox = Math.round(oxr/px)*px, oy = Math.round(oyr/px)*px;
+  // the exit wave sits on a grid snapped to 256-px pixels (recomputed as often, in nm, at any screen resolution)
+  const qs = pxOverride ? px : px*N/256;
+  const ox = Math.round(oxr/qs)*qs, oy = Math.round(oyr/qs)*qs;
   const sdx = oxr - ox, sdy = oyr - oy;                                           // sub-pixel remainder, applied as a phase ramp
   const W = exitWave(ox, oy, px, n);
   const A = hyp(m.ast), phiA = Math.atan2(m.ast.y, m.ast.x)/2;
@@ -1761,7 +1775,8 @@ function specimenImage(m, dfExtra){
   if (MAGS[S.mag].hr) return hrImage(m, df);
   const VO = viewOrigin(), tw = S.wob === "ht" ? m.tauV : m.tau;
   const ox = VO.x + df*tw.x*1e-3, oy = VO.y + df*tw.y*1e-3;
-  const g = geometry(Math.round(ox/(R/128)*4)/4*(R/128), Math.round(oy/(R/128)*4)/4*(R/128), R);
+  const q4 = R/128/4;                                        // quarter of a 256-px pixel, at any screen resolution
+  const g = geometry(Math.round(ox/q4)*q4, Math.round(oy/q4)*q4, R);
   // LM (Talos guide Table 7): objective nearly off; the diffraction lens focuses the image (dfLM), the SA aperture
   // forms the contrast and the diffraction stigmator corrects the image astigmatism.
   const lm = m.lm, saPass = hyp(m.saE)*10 < SAS[S.sa.size].d/2;
@@ -1777,12 +1792,12 @@ function specimenImage(m, dfExtra){
     for (let i=0;i<T.length;i++) t2[i] = contrast.pass ? Math.max(0.02, 1-(1-T[i])*contrast.ctr) : 0.03 + (1-T[i])*0.85;
     T = t2;
   }
-  const k = 0.004/g.px;
-  const sx = Math.min(40, Math.abs(df + astg.x)*k + 0.35), sy = Math.min(40, Math.abs(df - astg.x)*k + 0.35);
+  const k = 0.004/g.px, cap = 40*N/256;                     // blur radii in pixels; the cap is the same in nm at any resolution
+  const sx = Math.min(cap, Math.abs(df + astg.x)*k + 0.35), sy = Math.min(cap, Math.abs(df - astg.x)*k + 0.35);
   let out = boxBlur(T, sx, sy);
   const fr = clamp(-df/4000, -0.7, 0.7)*0.4;
   if (Math.abs(fr) > 0.02){
-    const b2 = boxBlur(out, 1.6, 1.6), o2 = new Float32Array(out.length);
+    const b2 = boxBlur(out, 1.6*N/256, 1.6*N/256), o2 = new Float32Array(out.length);
     for (let i=0;i<out.length;i++) o2[i] = Math.max(0, out[i] + fr*(out[i]-b2[i]));
     out = o2;
   }
@@ -1881,8 +1896,9 @@ const offCtx = off.getContext("2d");
 const imgData = offCtx.createImageData(N, N);
 const raw = new Float32Array(N*N);  // detector intensity before display mapping, used by observe()
 const inCircle = new Uint8Array(N*N);
-for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const u=(i+0.5)/128-1, v=(j+0.5)/128-1; inCircle[j*N+i] = u*u+v*v <= 1 ? 1 : 0; }
-const fftCv = document.getElementById("fft"), fftCtx = fftCv.getContext("2d");
+for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const u=(i+0.5)/HN-1, v=(j+0.5)/HN-1; inCircle[j*N+i] = u*u+v*v <= 1 ? 1 : 0; }
+const fftCv = document.getElementById("fft"); fftCv.width = fftCv.height = N;
+const fftCtx = fftCv.getContext("2d");
 let lastObs = null, frameWaiters = [], screenCurrent = 0, dispRange = [0,1];
 let noiseSeed = 1;
 const sample = new Float32Array(Math.ceil(N*N/3));
@@ -1935,9 +1951,9 @@ function render(t){
   const pa = pixArea();                                                         // pixel area: µm² or mrad²
   const ePer = pa*liveExposure()*E_PER_NA;                                      // electrons per unit intensity per frame (camera mode exposure)
   for (let j=0;j<N;j++){
-    const v = (j+0.5)/128 - 1;
+    const v = (j+0.5)/HN - 1;
     for (let i=0;i<N;i++){
-      const u = (i+0.5)/128 - 1, idx = j*N+i;
+      const u = (i+0.5)/HN - 1, idx = j*N+i;
       if (screen && !inCircle[idx]){ raw[idx] = 0; continue; }
       let I = 0;
       if (on){
@@ -1947,7 +1963,7 @@ function render(t){
           const q = Math.sqrt((xr/m.rA)*(xr/m.rA) + (yr/m.rB)*(yr/m.rB));
           let mask = 1/(1+Math.exp((q-1)*kEdge));
           if (!S.c2.in && q > 1) mask += 0.06*Math.exp(-(q-1)*3);
-          const si = clamp(Math.round(i + OFF + wobShift*128), 0, M-1), sj = clamp(j + OFF, 0, M-1);
+          const si = clamp(Math.round(i + OFF + wobShift*HN), 0, M-1), sj = clamp(j + OFF, 0, M-1);
           let val = REF ? REF[j*N+i] : spec.img[sj*M+si];
           if (!REF && m.shadow > 0.001){
             // shadow image: the specimen buffer reaches 1.25 screen radii, so the projection is limited to that
@@ -1955,7 +1971,7 @@ function render(t){
             // a square corner near crossover at high magnification)
             const ig = clamp(m.ig, -1.2, 1.2), sx = m.C.x + dx*ig + wobShift, sy = m.C.y + dy*ig;
             const out = Math.max(Math.abs(sx), Math.abs(sy)), wIn = clamp((1.15 - out)/0.2, 0, 1);
-            const fx = clamp((sx+1)*128 - 0.5 + OFF, 0, M-1.001), fy = clamp((1-sy)*128 - 0.5 + OFF, 0, M-1.001);
+            const fx = clamp((sx+1)*HN - 0.5 + OFF, 0, M-1.001), fy = clamp((1-sy)*HN - 0.5 + OFF, 0, M-1.001);
             const x0 = fx|0, y0 = fy|0, ax = fx-x0, ay = fy-y0, T = spec.T, b = y0*M+x0;
             const tv = (T[b]*(1-ax) + T[b+1]*ax)*(1-ay) + (T[b+M]*(1-ax) + T[b+M+1]*ax)*ay;
             val += (tv - val)*m.shadow*wIn;
@@ -2270,10 +2286,10 @@ function observe(){
   if (peak <= 1e-12) return (lastObs = {current:0, centroid:{x:0,y:0}, radius:0, ellipticity:0, angle:0});
   const thr = 0.25*peak;
   let s=0, sx=0, sy=0;
-  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ if (raw[j*N+i] < thr) continue; const u=(i+0.5)/128-1, v=-((j+0.5)/128-1); s++; sx+=u; sy+=v; }
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ if (raw[j*N+i] < thr) continue; const u=(i+0.5)/HN-1, v=-((j+0.5)/HN-1); s++; sx+=u; sy+=v; }
   const cx = sx/s, cy = sy/s;
   let xx=0, yy=0, xy=0;
-  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ if (raw[j*N+i] < thr) continue; const u=(i+0.5)/128-1-cx, v=-((j+0.5)/128-1)-cy; xx+=u*u; yy+=v*v; xy+=u*v; }
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ if (raw[j*N+i] < thr) continue; const u=(i+0.5)/HN-1-cx, v=-((j+0.5)/HN-1)-cy; xx+=u*u; yy+=v*v; xy+=u*v; }
   xx/=s; yy/=s; xy/=s;
   const tr = xx+yy, det = xx*yy-xy*xy, disc = Math.sqrt(Math.max(0, tr*tr/4-det));
   const l1 = tr/2+disc, l2 = Math.max(1e-9, tr/2-disc);
@@ -2317,7 +2333,7 @@ function classMap(n){
 }
 function classMapArray(n){
   n = clamp(n|0 || 256, 16, 1024);
-  const m = model(), R = MAGS[S.mag].R, P = projParams(), px = R/128, s = N/n;
+  const m = model(), R = MAGS[S.mag].R, P = projParams(), px = R/HN, s = N/n;
   const VO = viewOrigin(), tw = S.wob === "ht" ? m.tauV : m.tau, df = m.dfEff;
   const ox = VO.x + df*tw.x*1e-3, oy = VO.y + df*tw.y*1e-3;
   const on = S.ht > 0 && S.beam && S.valves && S.mode === "img";
@@ -2325,13 +2341,13 @@ function classMapArray(n){
   const pName = SAMPLE.particles ? SAMPLE.particles.name : null;
   const lab = new Uint8Array(n*n);
   for (let j=0;j<n;j++){
-    const v = (j+0.5)*s/128 - 1;
+    const v = (j+0.5)*s/HN - 1;
     for (let i=0;i<n;i++){
-      const u = (i+0.5)*s/128 - 1, dx = u - m.C.x, dy = -v - m.C.y;
+      const u = (i+0.5)*s/HN - 1, dx = u - m.C.x, dy = -v - m.C.y;
       const xr = dx*cosT + dy*sinT, yr = -dx*sinT + dy*cosT;
       if (!on || Math.hypot(xr/m.rA, yr/m.rB) > 1){ lab[j*n+i] = 0; continue; }
       if (!S.spec){ lab[j*n+i] = 1; continue; }
-      const [sx, sy] = toSpec(((i+0.5)*s - 128)*px, -((j+0.5)*s - 128)*px, R, P);
+      const [sx, sy] = toSpec(((i+0.5)*s - HN)*px, -((j+0.5)*s - HN)*px, R, P);
       world(ox + sx, oy + sy, px);
       lab[j*n+i] = _opq ? 4 : ((pName && _cls.startsWith(pName)) || _cls === "particle") ? 3
                  : (_cls === "hole (vacuum)" || _cls === "vacuum" || _cls === "outside the grid") ? 1 : 2;
@@ -2801,6 +2817,20 @@ function setScreen(pos){
   controlSync();
 }
 $("scrIn").onclick = () => setScreen("in");
+// screen resolution: a new size reloads the page with buffers of that size (a view asks the engine first)
+function screenReload(n){ const u = new URL(location.href); u.searchParams.set("px", n); location.replace(u.href); }
+function screenPick(n){
+  n = +n;
+  if (!SCREEN_SIZES.includes(n) || n === N) return;
+  try { localStorage.setItem(SCREEN_KEY, String(n)); } catch (e) {}
+  log(`Screen resolution ${n} × ${n}: reloading the view`);
+  if (!ENG.on) return screenReload(n);                          // the page computes: it restarts at the new size
+  ENG.screenPending = true;
+  engCmd("screen", {n}).then(() => screenReload(n), () => { ENG.screenPending = false; });
+}
+document.querySelectorAll("[data-px]").forEach(b => { press(b, +b.dataset.px === N); b.setAttribute("aria-checked", +b.dataset.px === N ? "true" : "false");
+  b.onclick = () => screenPick(b.dataset.px); });
+$("resVal").textContent = `${N}²`;
 $("scrOut").onclick = () => setScreen("out");
 $("view").onchange = e => { S.view = e.target.value; sync(); };
 $("wob").onchange = e => { S.wob = e.target.value; sync(); };
@@ -2985,7 +3015,7 @@ $("acqBtn").onclick = () => {
 
 function regionAtCentre(){
   if (!S.spec) return "no specimen";
-  const px = MAGS[S.mag].hr ? MAGS[S.mag].R/128 : 1;
+  const px = MAGS[S.mag].hr ? MAGS[S.mag].R/HN : 1;
   const VO = viewOrigin(); world(VO.x, VO.y, Math.min(px, 1));
   return _cls;
 }
@@ -3019,10 +3049,11 @@ function truthTable(){
 
 // ---------------- main loop ----------------
 let dirty = true, lastT = 0, uiT = 0;
+let renderMs = 0;   // how long the last animation frame took: large screens (1024 px) animate the shot noise less often
 function loop(t){
   const animating = S.beam && S.ht;
-  if (dirty || (animating && t - lastT > 45)){
-    render(t); dirty = false; lastT = t;
+  if (dirty || (animating && t - lastT > Math.max(45, 3*renderMs))){
+    const t0 = performance.now(); render(t); renderMs = performance.now() - t0; dirty = false; lastT = t;
   }
   if (t - uiT > 200){ uiT = t; vacWatch(); vacUI(); checkSteps(); statusBar(); truthTable(); }
   if (typeof drawColumn === "function" && (rayDock.on || !$("tab-rays").hidden) && t - colT > 70){
@@ -3178,12 +3209,12 @@ async function grab(){
   await frame(); await frame();
   return Float32Array.from(raw);
 }
-const HANN128 = (() => { const w = new Float64Array(128); for (let i=0;i<128;i++) w[i] = 0.5 - 0.5*Math.cos(2*Math.PI*(i+0.5)/128); return w; })();
+const HANN128 = (() => { const w = new Float64Array(HN); for (let i=0;i<HN;i++) w[i] = 0.5 - 0.5*Math.cos(2*Math.PI*(i+0.5)/HN); return w; })();   // central half (128 px at 256)
 const HANN256 = (() => { const w = new Float64Array(N); for (let i=0;i<N;i++) w[i] = 0.5 - 0.5*Math.cos(2*Math.PI*(i+0.5)/N); return w; })();
 
-// Shift (pixels, x right, y up) that moves the content of frame a onto frame b; phase correlation of the central 128².
+// Shift (pixels, x right, y up) that moves the content of frame a onto frame b; phase correlation of the central half.
 function imageShift(a, b){
-  const n = 128, o = (N - n)/2;
+  const n = HN, o = (N - n)/2;
   const ar = new Float64Array(n*n), ai = new Float64Array(n*n), br = new Float64Array(n*n), bi = new Float64Array(n*n);
   let ma = 0, mb = 0;
   for (let j=0;j<n;j++) for (let i=0;i<n;i++){ const q = (j+o)*N + i + o; ma += a[q]; mb += b[q]; }
@@ -3465,7 +3496,7 @@ const ALIGN_STEPS = [
          let peak = 0; for (let q=0;q<N*N;q++) if (raw[q] > peak) peak = raw[q];
          if (peak <= 1e-12) return null;
          let w = 0, sx = 0, sy = 0;
-         for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = raw[j*N+i] - 0.5*peak; if (e <= 0) continue; w += e; sx += e*((i+0.5)/128-1); sy -= e*((j+0.5)/128-1); }
+         for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = raw[j*N+i] - 0.5*peak; if (e <= 0) continue; w += e; sx += e*((i+0.5)/HN-1); sy -= e*((j+0.5)/HN-1); }
          return [sx/w, sy/w];
        };
        let c = await spot();
@@ -3610,7 +3641,7 @@ async function centralSpot(){
   let peak = 0; for (let q=0;q<N*N;q++) if (raw[q] > peak) peak = raw[q];
   if (peak <= 1e-12) return null;
   let w = 0, sx = 0, sy = 0;
-  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = raw[j*N+i] - 0.5*peak; if (e <= 0) continue; w += e; sx += e*((i+0.5)/128-1); sy -= e*((j+0.5)/128-1); }
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = raw[j*N+i] - 0.5*peak; if (e <= 0) continue; w += e; sx += e*((i+0.5)/HN-1); sy -= e*((j+0.5)/HN-1); }
   return [sx/w, sy/w];
 }
 // the disc an aperture lets through: the frame divided by a reference frame taken with the aperture out (the aperture's
@@ -3631,10 +3662,10 @@ async function apertureDisc(ref){
   let n = 0, nv = 0, sx = 0, sy = 0, ti = 0, tout = 0;
   for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const q = j*N+i; if (!(ref[q] > floor)) continue; nv++;
     const t = b[q]/ref[q];                                     // transmission: ~1 inside the aperture, ~0 outside
-    if (t > 0.5){ n++; sx += (i+0.5)/128-1; sy += 1-(j+0.5)/128; ti += t; } else tout += t; }   // edge at half transmission
+    if (t > 0.5){ n++; sx += (i+0.5)/HN-1; sy += 1-(j+0.5)/HN; ti += t; } else tout += t; }   // edge at half transmission
   const frac = n/(N*N);
   if (frac < 0.002 || frac > 0.85 || nv - n < 50 || ti/n < 0.7 || tout/(nv - n) > 0.25) return null;
-  return {c: [sx/n, sy/n], r: Math.sqrt(frac*N*N/Math.PI)/128, frac};
+  return {c: [sx/n, sy/n], r: Math.sqrt(frac*N*N/Math.PI)/HN, frac};
 }
 // move an aperture (S.obj / S.sa) until measure() reaches target; 2x2 response from probe steps
 async function centreAperture(ap, measure, target, r, fix, tol, label, probe){
@@ -3846,9 +3877,9 @@ const camGeom = key => {
 };
 const camLive = () => S.cam.in && !onScreen() && S.cam.live !== "off" ? S.cam.modes[S.cam.live] : null;
 const liveExposure = () => { const md = camLive(); return md ? md.exp : LENS.frame; };
-// counts per native pixel and frame for a live-frame intensity (raw units): pa*E_PER_NA = e/s per 256-px pixel,
-// which covers (4096/256)² native pixels of the full sensor
-const nativeCounts = (I, pa, md) => I*pa*E_PER_NA*md.exp*(S.cam.model.counts_per_e)/256/S.cam.frames;
+// counts per native pixel and frame for a live-frame intensity (raw units): pa*E_PER_NA = e/s per live-frame pixel,
+// which covers (4096/N)² native pixels of the full sensor
+const nativeCounts = (I, pa, md) => I*pa*E_PER_NA*md.exp*(S.cam.model.counts_per_e)/((4096/N)*(4096/N))/S.cam.frames;
 function randn(){ let u = 0, v = 0; while (u === 0) u = Math.random(); v = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
 function poisson(l){
   if (l <= 0) return 0;
@@ -3922,13 +3953,14 @@ async function cameraDetail(n, f, progress){
   if (mg.hr){
     // 256-px tiles are periodic (FFT): keep only their central part (stride 192 px) so the edges do not show
     const Pr = {rot: P.rot, k3: 0, ks: 0}, OV = 32, ST = NH - 2*OV, nt = Math.ceil(n/ST);
+    const b0 = ((OV - ((NH - N)/2 - OFF)) % NH + NH) % NH;     // buffer index of grid index OV (OV + OFF at N = 256)
     for (let b=0;b<nt;b++){
       for (let c=0;c<nt;c++){
         const x0 = c*ST, y0 = b*ST;                             // output block [x0, x0+ST) x [y0, y0+ST)
         const [dx, dy] = toSpec((x0 + ST/2 - n/2)*px, (n/2 - (y0 + ST/2))*px, 1, Pr);   // block centre on the specimen
         const h = hrImage(m, m.dfEff, px, VO.x + dx, VO.y + dy, NH);
         for (let j=0;j<ST && y0+j<n;j++){
-          const o = (y0+j)*n + x0, q = (j+OV+OFF)*M + OV + OFF;
+          const o = (y0+j)*n + x0, q = (j+b0)*M + b0;
           for (let i=0;i<ST && x0+i<n;i++) out[o+i] = h.img[q+i];
         }
       }
@@ -4667,7 +4699,21 @@ function engEvent(msg){
   if (msg.type === "freelens"){ flEvent(msg); return true; }
   return false;
 }
+// A view's buffers have N x N pixels. The first frame of another size: this page's choice goes to the engine (the
+// engine starts at 256 px); later ones: another view chose that size, so this page reloads at it.
+function engScreen(msg){
+  if (!msg.n || msg.n === N){ ENG.screenAsked = true; return false; }
+  if (ENG.screenPending) return true;
+  if (!ENG.screenAsked){
+    ENG.screenAsked = ENG.screenPending = true;
+    engCmd("screen", {n: N}).then(() => { ENG.screenPending = false; }, () => screenReload(msg.n));
+    return true;
+  }
+  screenReload(msg.n);
+  return true;
+}
 function engFrame(msg){
+  if (engScreen(msg)) return;
   ENG.clean = engF32(msg.clean); ENG.current = msg.current; ENG.vac = msg.vacuum;
   if (!H) H = engClone(msg.H); else engAssign(H, msg.H);
   seed = msg.seed; engAssign(DRIFT, msg.drift); engAssign(HYST, msg.hyst); engAssign(THERM, msg.therm);
@@ -5434,8 +5480,8 @@ function stemPattern(m){
   const dth = 2*Th/N;
   STEM_LAT = true;
   try {
-    for (let j=0;j<N;j++){ const v = (j + 0.5)/128 - 1;
-      for (let i=0;i<N;i++){ const uu = (i + 0.5)/128 - 1, q = j*N + i;
+    for (let j=0;j<N;j++){ const v = (j + 0.5)/HN - 1;
+      for (let i=0;i<N;i++){ const uu = (i + 0.5)/HN - 1, q = j*N + i;
         const X = uu*Th, Y = -v*Th;                                   // detector plane (mrad)
         const dx = X - delta.x, dy = Y - delta.y, sx = dx*cr - dy*sr, sy = dx*sr + dy*cr;   // specimen frame
         let val = 0;
@@ -5978,7 +6024,7 @@ async function discCentre(){
   let pk = 0; for (let q=0;q<N*N;q++) if (I[q] > pk) pk = I[q];
   if (pk <= 0) return null;
   const Th = stemScreenHalf(); let w = 0, sx = 0, sy = 0;
-  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = I[j*N + i] - 0.5*pk; if (e <= 0) continue; w += e; sx += e*((i + 0.5)/128 - 1)*Th; sy -= e*((j + 0.5)/128 - 1)*Th; }
+  for (let j=0;j<N;j++) for (let i=0;i<N;i++){ const e = I[j*N + i] - 0.5*pk; if (e <= 0) continue; w += e; sx += e*((i + 0.5)/HN - 1)*Th; sy -= e*((j + 0.5)/HN - 1)*Th; }
   return w ? [sx/w, sy/w] : null;
 }
 async function stemCentreDisc(fix){
@@ -6610,7 +6656,7 @@ function msRequest(m, df, roi){
   const k = msImageKey(m, df, roi), now = performance.now(), slot = roi ? "roi" : "img", busy = roi ? "roiBusy" : "imgBusy";
   const kk = roi ? "roiKey" : "key", since = roi ? "roiSince" : "since";
   if (k.key !== MSV[kk]){ MSV[kk] = k.key; MSV[since] = now; }
-  const have = MSV[slot] && MSV[slot].key === k.key ? MSV[slot].data : null;
+  const have = MSV[slot] && MSV[slot].key === k.key && MSV[slot].data.length === N*N ? MSV[slot].data : null;   // (and for this screen size)
   if (!have && linkSend && now - MSV[since] > MS_SETTLE && !(MSV[busy] && now - MSV[busy] < MS_TIMEOUT)){
     MSV[busy] = now;
     const o = twinOptics(); o.df_nm = df;
@@ -6631,7 +6677,7 @@ function msNearTilt(m, df){
   const k = msImageKey(m, df, false), a = S.stage.a || 0, b = S.stage.b || 0, step = msTiltStep().step;
   let best = null, bd = 1e9;
   for (const t of MSV.tilts){
-    if (t.tkey !== k.tkey) continue;
+    if (t.tkey !== k.tkey || t.data.length < N*N) continue;     // (an image for a coarser screen resolution: not usable)
     const d = Math.max(Math.abs(t.a - a), Math.abs(t.b - b));
     if (d < bd){ bd = d; best = t; }
   }

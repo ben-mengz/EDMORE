@@ -11,18 +11,43 @@ import math
 import numpy as np
 
 from .jsmath import O, clamp, hyp, sub, sign, smooth, js_round
-from .core import N, M, OFF, E_PER_NA, DA_WOBBLE, DET_ORDER
+from . import core as _core
+from .core import E_PER_NA, DA_WOBBLE, DET_ORDER
 from .multi import SERVER_PARTICLE
 from .stem import Stem
 from .specimen import Specimen, MS_PX, hash_np, vnoise_np, OUTSIDE, RIM, BAR, HOLE, VAC, CLUSTER, PARTICLE
 
-NH, NHL = 256, 512            # high-resolution grids: camera tiles, live view (twice the field, see the page)
+NH = 256                      # high-resolution grid of the camera tiles
 FFT_PX = 0.0977               # nm: pixel of the 1:1 camera region of interest
 
-_idx = np.arange(N)
-U = ((_idx + 0.5) / 128 - 1)[None, :] * np.ones((N, 1))       # screen coordinates of the pixel centres, x right
-V = ((_idx + 0.5) / 128 - 1)[:, None] * np.ones((1, N))       # y down (the page's v)
-IN_CIRCLE = U * U + V * V <= 1
+
+def _screen():
+    """Grids of the live frame (core.N x core.N): rebound when the user chooses another screen resolution."""
+    global N, M, OFF, HN, NHL, _idx, U, V, IN_CIRCLE
+    N, M, OFF = _core.N, _core.M, _core.OFF
+    HN, NHL = N // 2, 2 * N     # half the screen in pixels; live high-resolution grid (twice the field, see the page)
+    _idx = np.arange(N)
+    U = ((_idx + 0.5) / HN - 1)[None, :] * np.ones((N, 1))    # screen coordinates of the pixel centres, x right
+    V = ((_idx + 0.5) / HN - 1)[:, None] * np.ones((1, N))    # y down (the page's v)
+    IN_CIRCLE = U * U + V * V <= 1
+
+
+_screen()
+_core.SCREEN_HOOKS.append(_screen)
+
+
+def _ifft2(a):
+    """Inverse FFT; grids above 512 px (screens of 512 and 1024 px) on every core."""
+    if a.shape[0] > 512:
+        try:
+            import scipy.fft
+            return scipy.fft.ifft2(a, workers=-1)
+        except ImportError:
+            pass
+    return np.fft.ifft2(a)
+
+
+_LCG = [np.ones(0, dtype=np.uint64), np.zeros(0, dtype=np.uint64)]
 
 
 def stop_hit(px, py):
@@ -42,12 +67,25 @@ def circle_overlap(r1, r2, d):
 
 def lcg_noise(seed, count):
     """The page's per-pixel noise generator: count numbers in [0, 1) after seed (ns = ns*1664525 + 1013904223)."""
-    out = np.empty(count, dtype=np.float64)
-    ns = seed
-    for k in range(count):
-        ns = (ns * 1664525 + 1013904223) & 0xFFFFFFFF
-        out[k] = ns
-    return out / 4294967296, ns
+    # x_k = a^k x_0 + c (1 + a + ... + a^(k-1)) mod 2^32, in wrapping uint64 (2^32 divides 2^64): exactly the loop's values
+    if count <= 0:
+        return np.empty(0, dtype=np.float64), seed
+    A, Sm = _LCG
+    if A.size < count:
+        n = max(count, 2 * A.size, 1 << 16)
+        A = np.empty(n, dtype=np.uint64)
+        A[0] = 1664525
+        k = 1
+        while k < n:                                      # a^(k+1..2k) = a^(1..k) * a^k
+            m = min(k, n - k)
+            A[k:k + m] = A[:m] * A[k - 1]
+            k += m
+        A &= np.uint64(0xFFFFFFFF)                        # A[k] = a^(k+1)
+        Sm = np.cumsum(np.concatenate(([np.uint64(1)], A[:-1])), dtype=np.uint64)    # Sm[k] = 1 + a + ... + a^k
+        _LCG[:] = [A, Sm]
+    with np.errstate(over="ignore"):
+        x = (A[:count] * np.uint64(seed) + np.uint64(1013904223) * Sm[:count]) & np.uint64(0xFFFFFFFF)
+    return x.astype(np.float64) / 4294967296, int(x[-1])
 
 
 class Imaging:
@@ -64,7 +102,11 @@ class Imaging:
         self.lastObs = None
         self.stem = Stem(col, self.spec, self.on_screen)
         self.wave_cache, self.opt_cache, self.spec_cache = {}, {}, {}
-        col.caches += [self.wave_cache, self.opt_cache, self.spec_cache]
+        col.caches += [self.wave_cache, self.opt_cache, self.spec_cache, self]
+        self.ctf_key = self.ctf = None                      # the last exit wave x transfer function (hr_image)
+
+    def clear(self):                                        # a column cache: col.clear_caches()
+        self.ctf_key = self.ctf = None
 
     @staticmethod
     def _put(cache, key, value, size=6):
@@ -100,10 +142,11 @@ class Imaging:
         self._put(self.spec_cache, key, g)
         return g
 
-    def exit_wave(self, ox, oy, px, n=NH):
+    def exit_wave(self, ox, oy, px, n=None):
         """FFT of the specimen's exit wave on an n x n grid of px nm around (ox, oy), and its transmission map."""
         col, spec = self.col, self.spec
         S, SAMPLE = col.S, col.SAMPLE
+        n = n or NH
         P = col.proj_params()
         P.k3 = P.ks = 0
         crystal = SAMPLE.film.type == "crystal"
@@ -139,16 +182,20 @@ class Imaging:
         self._put(self.wave_cache, key, W)
         return W
 
-    def hr_image(self, m, df, pxOverride=None, cx=None, cy=None, n=NHL):
+    def hr_image(self, m, df, pxOverride=None, cx=None, cy=None, n=None):
         """High magnification: exit wave x contrast transfer function (aberrations, envelopes, objective aperture)."""
         col = self.col
         S = col.S
         R = col.MAGS[S.mag].R
-        px, lam = pxOverride or R / 128, m.lam
+        n = n or NHL
+        px, lam = pxOverride or R / HN, m.lam
         VO, tw = col.view_origin(), (m.tauV if S.wob == "ht" else m.tau)
         oxr = (VO.x if cx is None else cx) + df * tw.x * 1e-3     # off-axis rotation centre: image walks with focus
         oyr = (VO.y if cy is None else cy) + df * tw.y * 1e-3
-        ox, oy = js_round(oxr / px) * px, js_round(oyr / px) * px
+        # the exit wave sits on a grid snapped to 256-px pixels (any screen resolution: it is recomputed as often, in
+        # nm, as at 256 px while the specimen drifts); the remainder is applied as a phase ramp
+        q = px * N / 256 if pxOverride is None else px
+        ox, oy = js_round(oxr / q) * q, js_round(oyr / q) * q
         sdx, sdy = oxr - ox, oyr - oy                           # sub-pixel remainder, applied as a phase ramp
         W = self.exit_wave(ox, oy, px, n)
         A, phiA = hyp(m.ast), math.atan2(m.ast.y, m.ast.x) / 2
@@ -157,6 +204,25 @@ class Imaging:
                f"{S.obj.y:.2f}", f"{m.tau.x:.3f}", f"{m.tau.y:.3f}", f"{m.illum:.2e}", S.ht, f"{sdx:.4f}", f"{sdy:.4f}")
         if key in self.opt_cache:
             return self.opt_cache[key]
+        # exit wave x transfer function without the sub-pixel ramp: kept while only the drift moves the image
+        tkey = key[:-2]
+        if self.ctf_key != tkey:
+            self.ctf_key, self.ctf = tkey, self._transfer(m, df, n, px, W, A, phiA, A2, phiA2)
+        F, kk = self.ctf
+        if sdx or sdy:                                          # the ramp exp(2 pi i (kx sdx + ky sdy)), separable
+            F = F * np.exp(2j * math.pi * kk * sdx)[None, :] * np.exp(-2j * math.pi * kk * sdy)[:, None]
+        psi = _ifft2(F)
+        c0 = (n - N) // 2 - OFF
+        sel = (np.arange(M) + c0) & (n - 1)
+        cut = psi[np.ix_(sel, sel)]
+        res = O(img=(cut.real ** 2 + cut.imag ** 2).astype(np.float32), T=W.T, df=df, px=px)
+        self._put(self.opt_cache, key, res)
+        return res
+
+    def _transfer(self, m, df, n, px, W, A, phiA, A2, phiA2):
+        """FFT of the exit wave times the transfer function (aberrations, envelopes, objective aperture) on the n x n
+        grid, computed only where something passes; and the grid's spatial frequencies (1/nm)."""
+        col, S, lam = self.col, self.col.S, m.lam
         CS, C5 = col.CS, col.C5
         dk, ofx, ofy, r2 = 1 / (n * px), m.objE.x - m.tau.x, m.objE.y - m.tau.y, m.objR * m.objR
         a, delta, l3 = m.illum, m.delta, lam * lam * lam
@@ -172,6 +238,8 @@ class Imaging:
         keep = et <= 14                                         # temporal envelope < 1e-6: nothing passes
         if S.obj["in"]:
             keep &= (kx * lam * 1000 - ofx) ** 2 + (ky * lam * 1000 - ofy) ** 2 <= r2
+        at = np.nonzero(keep)
+        kx, ky, k2, et = kx[at], ky[at], k2[at], et[at]
         k, phk = np.sqrt(k2), np.arctan2(ky, kx)
         d = df + A * np.cos(2 * (phk - phiA))
         kt = kx * tx + ky * ty
@@ -181,15 +249,9 @@ class Imaging:
              + 2 * math.pi * lam * (Pr * (kx * kx - ky * ky) + 2 * Pi * kx * ky)
              + (math.pi / 3) * C5 * l3 * lam * lam * k2 * k2 * k2)
         sp = math.pi * a * (CS * lam * lam * k2 * k + d * k + C5 * l3 * lam * k2 * k2 * k)
-        env = np.exp(-sp * sp - et)
-        xs = x - 2 * math.pi * (kx * sdx + ky * sdy)
-        psi = np.fft.ifft2(np.where(keep, W.fft * env * np.exp(-1j * xs), 0))
-        c0 = (n - N) // 2 - OFF
-        sel = (np.arange(M) + c0) & (n - 1)
-        full = psi.real ** 2 + psi.imag ** 2
-        res = O(img=full[np.ix_(sel, sel)].astype(np.float32), T=W.T, df=df, px=px)
-        self._put(self.opt_cache, key, res)
-        return res
+        F = np.zeros((n, n), dtype=np.complex128)
+        F[at] = W.fft[at] * np.exp(-sp * sp - et) * np.exp(-1j * x)
+        return F, kk
 
     def specimen_image(self, m, dfExtra=0):
         col, spec = self.col, self.spec
@@ -200,7 +262,8 @@ class Imaging:
             return self.hr_image(m, df)
         VO, tw = col.view_origin(), (m.tauV if S.wob == "ht" else m.tau)
         ox, oy = VO.x + df * tw.x * 1e-3, VO.y + df * tw.y * 1e-3
-        g = self.geometry(js_round(ox / (R / 128) * 4) / 4 * (R / 128), js_round(oy / (R / 128) * 4) / 4 * (R / 128), R)
+        q = R / 128 / 4                                     # quarter of a 256-px pixel, at any screen resolution
+        g = self.geometry(js_round(ox / q) * q, js_round(oy / q) * q, R)
         # LM: the diffraction lens focuses the image (dfLM), the SA aperture forms the contrast and the diffraction
         # stigmator corrects the image astigmatism
         lm, saPass = m.lm, hyp(m.saE) * 10 < col.SAS[S.sa.size].d / 2
@@ -218,12 +281,12 @@ class Imaging:
         if contrast and S.spec and not (col.SAMPLE.film.type == "crystal" and not lm and contrast.ok):
             T64 = T.astype(np.float64)
             T = (np.maximum(0.02, 1 - (1 - T64) * contrast.ctr) if contrast.ok else 0.03 + (1 - T64) * 0.85).astype(np.float32)
-        k = 0.004 / g.px
-        sx, sy = min(40, abs(df + astg.x) * k + 0.35), min(40, abs(df - astg.x) * k + 0.35)
+        k, cap = 0.004 / g.px, 40 * N / 256                # blur radii in pixels; the cap is the same in nm at any resolution
+        sx, sy = min(cap, abs(df + astg.x) * k + 0.35), min(cap, abs(df - astg.x) * k + 0.35)
         out = spec.box_blur(T, sx, sy)
         fr = clamp(-df / 4000, -0.7, 0.7) * 0.4
         if abs(fr) > 0.02:
-            b2 = spec.box_blur(out, 1.6, 1.6)
+            b2 = spec.box_blur(out, 1.6 * N / 256, 1.6 * N / 256)
             o64 = out.astype(np.float64)
             out = np.maximum(0, o64 + fr * (o64 - b2.astype(np.float64))).astype(np.float32)
         res = O(img=out, T=g.T, df=df, px=g.px)
@@ -395,7 +458,7 @@ class Imaging:
                     mask = 1 / (1 + np.exp((q - 1) * kEdge))
                 if not S.c2["in"]:
                     mask = np.where(q > 1, mask + 0.06 * np.exp(-(q - 1) * 3), mask)
-                si = np.clip(np.floor(_idx + OFF + wobShift * 128 + 0.5).astype(int), 0, M - 1)
+                si = np.clip(np.floor(_idx + OFF + wobShift * HN + 0.5).astype(int), 0, M - 1)
                 sj = np.clip(_idx + OFF, 0, M - 1)
                 val = (REF.reshape(N, N) if REF is not None else spec.img[np.ix_(sj, si)]).astype(np.float64)
                 if REF is None and m.shadow > 0.001:
@@ -404,8 +467,8 @@ class Imaging:
                     ig = clamp(m.ig, -1.2, 1.2)
                     sx, sy = m.C.x + dx * ig + wobShift, m.C.y + dy * ig
                     wIn = np.clip((1.15 - np.maximum(np.abs(sx), np.abs(sy))) / 0.2, 0, 1)
-                    fx = np.clip((sx + 1) * 128 - 0.5 + OFF, 0, M - 1.001)
-                    fy = np.clip((1 - sy) * 128 - 0.5 + OFF, 0, M - 1.001)
+                    fx = np.clip((sx + 1) * HN - 0.5 + OFF, 0, M - 1.001)
+                    fy = np.clip((1 - sy) * HN - 0.5 + OFF, 0, M - 1.001)
                     x0, y0 = fx.astype(int), fy.astype(int)
                     ax, ay, T = fx - x0, fy - y0, spec.T.astype(np.float64)
                     tv = (T[y0, x0] * (1 - ax) + T[y0, x0 + 1] * ax) * (1 - ay) + (T[y0 + 1, x0] * (1 - ax) + T[y0 + 1, x0 + 1] * ax) * ay
@@ -416,6 +479,7 @@ class Imaging:
                 if rings:
                     r = np.hypot(dx, dy)
                     ang = np.arctan2(dy, dx)
+                    turn = (ang + math.pi) / (2 * math.pi)
                     for g in rings:
                         if g.gauss:
                             e = r / g.w
@@ -423,10 +487,17 @@ class Imaging:
                             continue
                         e = (r - g.rho) / g.w
                         mod = 1
-                        if g.spotty:
-                            h = hash_np(np.floor((ang + math.pi) / (2 * math.pi) * 70 * (g.id + 1)).astype(np.int64), np.full((N, N), g.id), 91)
+                        if g.spotty:                        # hash of the angular bin, looked up per bin (same values)
+                            b = np.floor(turn * 70 * (g.id + 1)).astype(np.int64)
+                            lo = int(b.min())
+                            bins = np.arange(lo, int(b.max()) + 1, dtype=np.int64)
+                            h = hash_np(bins, np.full(bins.shape, g.id), 91)[b - lo]
                             mod = 0.35 + 1.95 * h * h
-                        I = I + np.where((e > 4) | (e < -4), 0, g.k * mod * np.exp(-e * e))
+                        w = e * e                           # in place: g.k mod exp(-e^2) for |e| <= 4, else 0
+                        np.negative(w, out=w)
+                        np.exp(w, out=w)
+                        w[np.abs(e) > 4] = 0
+                        I = I + (g.k * mod) * w if g.spotty else I + g.k * w
             elif stemPat is not None:
                 I = stemPat.astype(np.float64)
             else:
@@ -552,6 +623,7 @@ class Imaging:
             # 256-px tiles are periodic (FFT): keep only their central part (stride 192 px) so the edges do not show
             Pr, OV = O(rot=P.rot, k3=0, ks=0), 32
             ST = NH - 2 * OV
+            b0 = (OV - ((NH - N) // 2 - OFF)) % NH          # buffer index of grid index OV (OV + OFF at N = 256)
             nt = math.ceil(n / ST)
             for b in range(nt):
                 for c in range(nt):
@@ -559,7 +631,7 @@ class Imaging:
                     dx, dy = col.to_spec((x0 + ST / 2 - n / 2) * px, (n / 2 - (y0 + ST / 2)) * px, 1, Pr)   # block centre
                     h = self.hr_image(m, m.dfEff, px, VO.x + dx, VO.y + dy, NH)
                     hh, ww = min(ST, n - y0), min(ST, n - x0)
-                    out[y0:y0 + hh, x0:x0 + ww] = h.img[OV + OFF:OV + OFF + hh, OV + OFF:OV + OFF + ww]
+                    out[y0:y0 + hh, x0:x0 + ww] = h.img[b0:b0 + hh, b0:b0 + ww]
             return out
         # medium / low magnification: transmission of the specimen at the camera pixel, with the objective (or SA in
         # LM) aperture contrast and the defocus blur of specimen_image()
@@ -592,21 +664,21 @@ class Imaging:
         S = col.S
         n = int(clamp(int(n or 0) or 256, 16, 1024))
         m, R, P = col.model(), col.MAGS[S.mag].R, col.proj_params()
-        px, s = R / 128, N / n
+        px, s = R / HN, N / n
         VO, tw, df = col.view_origin(), (m.tauV if S.wob == "ht" else m.tau), m.dfEff
         ox, oy = VO.x + df * tw.x * 1e-3, VO.y + df * tw.y * 1e-3
         lab = np.zeros((n, n), dtype=np.uint8)
         if not (self.beam_on() and S.mode == "img"):
             return lab
         c = (np.arange(n) + 0.5) * s
-        u, v = np.meshgrid(c / 128 - 1, c / 128 - 1)
+        u, v = np.meshgrid(c / HN - 1, c / HN - 1)
         dx, dy = u - m.C.x, -v - m.C.y
         xr, yr = dx * math.cos(m.th) + dy * math.sin(m.th), -dx * math.sin(m.th) + dy * math.cos(m.th)
         lit = ~(np.hypot(xr / m.rA, yr / m.rB) > 1)
         if not S.spec:
             lab[lit] = 1
             return lab
-        gx, gy = np.meshgrid((c - 128) * px, -(c - 128) * px)
+        gx, gy = np.meshgrid((c - HN) * px, -(c - HN) * px)
         sx, sy = spec.to_spec_np(gx, gy, R, P)
         w = spec.world(ox + sx, oy + sy, px)
         cls = np.full((n, n), 2, dtype=np.uint8)
