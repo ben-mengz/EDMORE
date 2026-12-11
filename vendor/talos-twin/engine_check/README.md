@@ -34,6 +34,14 @@ Chromium), then port the change to the engine until the check passes:
 node engine_check/make_golden.js
 ```
 
+### Screen resolution
+
+The live frame is 256 x 256 px by default; the user can choose 512 or 1024 (Imaging tab, Screen resolution; the
+engine's `screen` command, `tem_twin3.engine.core.set_screen`). The field stays the same, only the sampling changes.
+The golden reference is written at 256 px. To compare the page and the engine at another size, load the page with
+`?px=512` (or 1024) in `make_golden.js` and call `core.set_screen(512)` before each scenario in `golden_check.py`; on
+2026-12-11 all 21 scenarios agreed at 1024 px and 20 at 512 px (one beam ellipticity of 1.5e-7 differs by 1 %).
+
 ## What is ported
 
 `INVENTORY.md` lists every function of the page in one of these groups: ported (and whether it ran inside a golden

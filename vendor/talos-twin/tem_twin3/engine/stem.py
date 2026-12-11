@@ -25,7 +25,17 @@ import re
 import numpy as np
 
 from .jsmath import O, clamp, hyp, sub, plain, js_round
-from .core import N, DET_ORDER, COMPOSITES, seg_names, lambda_nm
+from . import core as _core
+from .core import DET_ORDER, COMPOSITES, seg_names, lambda_nm
+
+
+def _screen():
+    global N
+    N = _core.N
+
+
+_screen()
+_core.SCREEN_HOOKS.append(_screen)
 from .specimen import MS_PX, hash_np, vnoise_np
 
 _n = 360
@@ -729,7 +739,7 @@ class Stem:
         ringTh, ringS = [lam / d * 1000 for d in col.D_AU], (sum(col.I_AU) or 1)
         haadf = col.STEM.dets.HAADF.rings[0][0] / cl * 1000 if st.det.HAADF["in"] else math.inf
         dth = 2 * Th / N
-        g = (np.arange(N) + 0.5) / 128 - 1
+        g = (np.arange(N) + 0.5) / (N / 2) - 1
         X, Y = (g * Th)[None, :] * np.ones((N, 1)), (-g * Th)[:, None] * np.ones((1, N))     # detector plane (mrad)
         dx, dy = X - delta.x, Y - delta.y
         sx, sy = dx * cr - dy * sr, dx * sr + dy * cr                                        # specimen frame

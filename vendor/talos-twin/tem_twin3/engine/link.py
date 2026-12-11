@@ -22,7 +22,8 @@ import numpy as np
 
 from .auto import Routines
 from .column import ColumnDiagram
-from .core import Column, E_PER_NA, N
+from . import core as _core
+from .core import Column, E_PER_NA
 from .imaging import Imaging
 from .jsmath import O, plain
 from .specimen import Specimen
@@ -87,6 +88,21 @@ class Engine:
         """One frame now: the page's `await frame()`."""
         return self.img.render(self.now())
 
+    def set_screen(self, n):
+        """The live frame's resolution (256, 512 or 1024 px over the same field). Shared by every view and client."""
+        with self.lock:
+            if _core.set_screen(n):
+                img, N = self.img, _core.N
+                img.raw = np.zeros((N, N), dtype=np.float32)
+                img.clean = np.zeros((N, N), dtype=np.float32)
+                img.lastObs = None
+                SL = img.stem.SL
+                SL.E, SL.key, SL.kNP = None, "", ""
+                self.col.clear_caches()
+                self.col.log("Screen resolution %d x %d px" % (N, N))
+                self.frame()
+            return {"n": _core.N, "sizes": list(_core.SCREEN_SIZES)}
+
     def notify(self):
         if self.listeners:
             snap = self.col.snapshot()
@@ -122,6 +138,8 @@ class Engine:
             return col.get()
         if cmd == "mags":
             return col.mags()
+        if cmd == "screen":                                  # live-frame resolution; no n: the current one
+            return self.set_screen(a["n"]) if a.get("n") else {"n": _core.N, "sizes": list(_core.SCREEN_SIZES)}
         if cmd == "acquire":
             prev = S.screen
             if (prev != "in") if a.get("flucam") else (prev == "in"):
@@ -135,7 +153,7 @@ class Engine:
                 S.screen = prev
                 col.sync()
             m = col.model()
-            return {"w": N, "h": N, "data": b64(data), "S": col.get(), "current": img.screenCurrent if on() else 0, "illum": m.illum}
+            return {"w": _core.N, "h": _core.N, "data": b64(data), "S": col.get(), "current": img.screenCurrent if on() else 0, "illum": m.illum}
         if cmd in ("camera_detail", "acquire_hr"):
             n = int(a.get("n") or 0)
             hr_only = cmd == "acquire_hr"
@@ -318,7 +336,7 @@ class EngineLink:
         return self.call("set", patch=patch)
 
     def frame(self):
-        """Fresh 256 x 256 detector frame (float32) plus the imaging conditions it was taken under."""
+        """Fresh N x N detector frame (core.N: 256, 512 or 1024) (float32) plus the imaging conditions it was taken under."""
         r = self.call("acquire")
         data = np.frombuffer(base64.b64decode(r["data"]), dtype=np.float32).reshape(r["h"], r["w"]).copy()
         return data, r
