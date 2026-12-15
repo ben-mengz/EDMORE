@@ -20,7 +20,9 @@ Each estimate is [value, 1-sigma uncertainty]. Per hidden parameter:
               (Gneiting & Raftery 2007): width + 40 x distance of the truth outside the interval.
               Honest, narrow uncertainties score best; overconfident ones are punished.
 
-A missing parameter scores 0 on both. Total = 0.6 mean accuracy + 0.4 mean interval score. The identifiability
+"acquisitions" is the budget used, in full acquisitions (oracle.acquisition_cost: max(1, floor(exposure_s / 5)) /
+sqrt(binning) per image; 3000 per seed in the final runs). A missing parameter scores 0 on both.
+Total = 0.6 mean accuracy + 0.4 mean interval score. The identifiability
 map (well / coarse / not) is judged against the organisers' reference analysis and by the jury.
 """
 from __future__ import annotations

@@ -38,14 +38,15 @@ class Service:
             raise ValueError("unknown method %r" % method)
         if method == "info":
             return dict(level=o.level, seed=o.seed, budget=self.budget, acquisitions=o.acquisitions,
+                        budget_used=round(o.budget_used, 6),
+                        cost_rule="max(1, floor(exposure_s / 5)) / sqrt(binning) full acquisitions per image",
                         nominal_column=o.column_file.name, camera="bm_ceta, 4096 x 4096 px of 14 um")
         if method == "nominal":
             return o.public_nominal
         if method == "truth":
             return o.truth(allow=self.allow_truth)
         if method == "acquire":
-            if self.budget is not None and o.acquisitions >= self.budget:
-                raise RuntimeError("acquisition budget of %d used up" % self.budget)
+            o.check_budget(self.budget, args.get("exposure_s", 0.01), args.get("binning", 8))
             r = o.acquire(**args)
             img = np.ascontiguousarray(r.pop("image"), "<u4")
             r["image_b64"] = base64.b64encode(zlib.compress(img.tobytes(), 3)).decode()
@@ -93,7 +94,9 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8790)
-    ap.add_argument("--budget", type=int, default=None, help="maximum number of acquisitions")
+    ap.add_argument("--budget", type=float, default=None,
+                    help="acquisition budget in full acquisitions (final runs: 3000); an image costs "
+                         "max(1, floor(exposure_s / 5)) / sqrt(binning)")
     ap.add_argument("--allow-truth", action="store_true", help="answer 'truth' for any seed (organisers only)")
     ap.add_argument("--column", default=None, help="another nominal NeXus column (default: Titan 300 TEM)")
     a = ap.parse_args(argv)
