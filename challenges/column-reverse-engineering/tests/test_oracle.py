@@ -135,3 +135,14 @@ def test_acquisition_cost():
     from tem_twin3.column_oracle.oracle import acquisition_cost as c
     assert c(0.01, 1) == 1 and c(9.99, 1) == 1 and c(10, 1) == 2 and c(14.99, 1) == 2 and c(15, 1) == 3
     assert c(0.01, 4) == 0.5 and c(0.01, 16) == 0.25 and c(15, 4) == 1.5
+
+
+def test_server_time_limit():
+    import time
+    from tem_twin3.column_oracle.server import Service
+    s = Service("L1", 3, budget=3000, time_limit_s=0.5)
+    s.call("set_lens", {"name": "c3_lens", "excitation": 0.5})       # the clock starts with the first call
+    time.sleep(0.7)
+    with pytest.raises(RuntimeError):
+        s.call("acquire", {"binning": 16})
+    assert s.call("info", {})["time_limit_s"] == 0.5                 # info() still answers

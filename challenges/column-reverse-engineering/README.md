@@ -120,6 +120,8 @@ sqrt(binning) full acquisitions: an unbinned image with an exposure of up to 9.9
 by 1/sqrt(binning): 1/2 at binning 4, 1/4 at binning 16. The server refuses an image that would exceed the budget
 (`python -m tem_twin3.column_oracle.server ... --budget 3000`); `info()` and `state()` report `budget_used`.
 
+**Time limit: 1.5 h of wall clock per seed**, counted from your program's first call to the column; after that the server refuses every call but `info()` (`--time-limit 5400`), so write your submission JSON before then.
+
 ## What to hand in
 
 **Your solution, as a program the organisers run.** Start from [examples/solve.py](examples/solve.py) and
