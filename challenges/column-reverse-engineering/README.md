@@ -37,8 +37,9 @@ the excitation (`gain`, 1 = nominal) and, at L3, hysteresis (`hysteresis`: the f
 after an increase of the excitation, lower after a decrease). Per deflector: position (`z_mm`), gain
 (`gain_mT_per_unit`) and coil rotation (`rotation_deg`). The deviations from the design are drawn per seed: 2 mm
 for positions, 15 % for field widths, 5 % for lens gains, 10 % for deflector gains, 5° for rotations (1 sigma,
-cut at 2.5 sigma). Seeds below 1000 are practice seeds whose truth you can look at; the final evaluation uses
-secret seeds on the organisers' server.
+cut at 2.5 sigma). Seeds below 1000 are practice seeds whose truth you can look at; for the final evaluation the
+organisers run your uploaded solution on 3 secret seeds (1000 and above) per level, against the oracle server
+(see "What to hand in").
 
 ## What you can do
 
@@ -52,7 +53,7 @@ secret seeds on the organisers' server.
 | `set_specimen(inserted)` | calibration specimen in or out: a cross grating (463 nm period, bars 35 % wide) on a gold [001] film that scatters 25 % of the electrons into the four {200} reflections |
 | `set_ht_offset(volts)` | high-tension offset, ±20 V (for chromatic effects) |
 | `reset()` | all commands back to nominal; the hidden column and any hysteresis history stay |
-| `acquire(exposure_s, binning)` | a camera image (BM-Ceta, 4096 × 4096 px of 14 µm, binning 1-16) with shot noise; also returns the beam current |
+| `acquire(exposure_s, binning)` | a camera image (BM-Ceta, 4096 × 4096 px of 14 µm, binning 1, 2, 4, 8 or 16) with shot noise; also returns the beam current, its budget `cost` and the `budget_used` so far |
 | `state()` | the present commands and the number of acquisitions |
 
 The calibration specimen sits at the nominal specimen height, the objective and selected-area apertures are
@@ -111,12 +112,30 @@ cfg.get_value('twin.column={"stop": true}')                                 # th
 **Rules.** Your code talks to the oracle only through these calls (the client, or the MCP/agent tools built on
 them). Reading the oracle's internal state, its random generator or emtwin's objects is not allowed. Building
 your own model of the column, from the public design and with emtwin or anything else, is allowed and
-encouraged. Each acquisition counts; the final runs have a budget (planned: 3000 acquisitions per level).
+encouraged.
+
+**Acquisition budget: 3000 full acquisitions per seed.** One image costs max(1, floor(exposure_s / 5)) /
+sqrt(binning) full acquisitions: an unbinned image with an exposure of up to 9.99 s costs 1, 10-14.99 s cost 2,
+15 s cost 3 (exposures are meant to be at most 5 s; longer ones count several times), and binning reduces the cost
+by 1/sqrt(binning): 1/2 at binning 4, 1/4 at binning 16. The server refuses an image that would exceed the budget
+(`python -m tem_twin3.column_oracle.server ... --budget 3000`); `info()` and `state()` report `budget_used`.
 
 ## What to hand in
 
-A JSON file per level and seed with an estimate and a 1-sigma uncertainty for every hidden parameter, your
-verdict for each (well / coarse / not identifiable) and the number of acquisitions used:
+**Your solution, as a program the organisers run.** Start from [examples/solve.py](examples/solve.py) and
+keep its command line: the organisers start the oracle server with a secret seed and the budget, and run
+
+```sh
+python solve.py --level L2 --seed <secret> --url http://127.0.0.1:8790 --out L2_<secret>.json --team "name"
+```
+
+for 3 secret seeds per level, for every level you enter. Your program talks to the column only through the
+client calls above and writes the submission JSON; `--local` runs the oracle in-process for practice. Without a
+method the template submits the public design with the prior uncertainty (score about 0.4).
+
+The JSON per level and seed holds an estimate and a 1-sigma uncertainty for every hidden parameter, your verdict
+for each (well / coarse / not identifiable, from your own posterior: sigma / prior sigma below 0.1, 0.1-0.5, 0.5
+or more) and the full acquisitions used:
 
 ```json
 {"team": "name", "level": "L1", "seed": 3, "acquisitions": 812,
@@ -134,8 +153,8 @@ plus your code and a short write-up of the method and of the identifiability map
 - interval score of the ±2-sigma interval (Gneiting & Raftery 2007), normalised by the prior: honest and narrow
   uncertainties score best, overconfident ones are punished.
 
-Total = 0.6 × mean accuracy + 0.4 × mean interval score, averaged over the secret seeds; ties are broken by the
-number of acquisitions. The identifiability map is compared with the organisers' reference analysis and judged by
+Total = 0.6 × mean accuracy + 0.4 × mean interval score, averaged over the 3 secret seeds of a level; each
+level is scored separately. Ties are broken by the full acquisitions used. The identifiability map is compared with the organisers' reference analysis and judged by
 the jury.
 
 ## How far can you get? Reference analysis
@@ -169,6 +188,7 @@ can get.
 | `.../column_oracle/score.py` | scoring of a submission |
 | `vendor/talos-twin/tem_twin3/column_mode.py` | free lens control in the TEM twin (`twin.column`, camera) |
 | `examples/quickstart.py` | magnification and deflector response from images |
+| `examples/solve.py` | template solution with the command line the organisers run (budget counting, submission JSON) |
 | `examples/reference_identifiability.py` | regenerates `reference/identifiability_L*.json` |
 | `notebooks/starter.ipynb` | images, measurements, identifiability and scoring, with outputs |
 | `tests/test_oracle.py` | `python -m pytest challenges/column-reverse-engineering/tests -q` |

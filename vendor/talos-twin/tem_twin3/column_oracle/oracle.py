@@ -63,6 +63,7 @@ DEFLECTOR_RANGE = 10.0                        # +/- units
 HT_OFFSET_RANGE_V = 20.0
 CAMERA = "bm_ceta"
 I_NOMINAL_A = 1e-9                            # beam current through the C2 aperture at the nominal setting
+EXPOSURE_UNIT_S = 5.0                         # budget: an exposure counts once per started 5 s beyond the first
 MAX_ELECTRONS = 1_000_000                     # simulated electrons per image (more dose is scaled, with shot noise)
 MAX_DIRECT_CAMERA_RAYS = 8192                # bound the cost of a direct camera acquisition
 CAMERA_MAP_TOLERANCE_M = 1.5e-6              # about 0.1 camera pixel
@@ -134,6 +135,14 @@ class Element:
     command: object = None
 
 
+def acquisition_cost(exposure_s: float = 0.01, binning: int = 8) -> float:
+    """What one camera image costs from the acquisition budget, in full acquisitions: 1 / sqrt(binning) per started
+    5 s of exposure beyond the first, i.e. max(1, floor(exposure_s / 5)) / sqrt(binning). An unbinned image of up to
+    9.99 s costs 1, 10-14.99 s cost 2, 15 s cost 3; binning 4 halves the cost, binning 16 quarters it."""
+    n = max(1, int(math.floor(float(exposure_s) / EXPOSURE_UNIT_S + 1e-9)))
+    return n / math.sqrt(int(binning))
+
+
 class ColumnOracle:
     """A hidden as-built column (``level``, ``seed``) and the element-level commands that drive it."""
 
@@ -169,7 +178,8 @@ class ColumnOracle:
         self.deflector = {n: (0.0, 0.0) for n in DEFLECTORS_ALL}
         self.specimen_in = True
         self.ht_offset_V = 0.0
-        self.acquisitions = 0
+        self.acquisitions = 0                           # camera images taken
+        self.budget_used = 0.0                          # in full acquisitions (acquisition_cost)
         self._cache: Dict[str, dict] = {}
         self._I0_omega = self._maps()["omega"]          # current at the nominal setting = I_NOMINAL_A
 
@@ -298,7 +308,8 @@ class ColumnOracle:
     def state(self) -> dict:
         return dict(level=self.level, seed=self.seed, lens=dict(self.lens),
                     deflector={k: list(v) for k, v in self.deflector.items()}, specimen_in=self.specimen_in,
-                    ht_offset_V=self.ht_offset_V, acquisitions=self.acquisitions)
+                    ht_offset_V=self.ht_offset_V, acquisitions=self.acquisitions,
+                    budget_used=round(self.budget_used, 6))
 
     # ------------------------------------------------------------------ transfer maps
     def _key(self):
@@ -387,11 +398,23 @@ class ColumnOracle:
         return m
 
     # ------------------------------------------------------------------ images
+    def check_budget(self, budget: Optional[float], exposure_s: float = 0.01, binning: int = 8) -> float:
+        """The cost of the next acquisition; RuntimeError if it does not fit into the budget (None: no budget)."""
+        cost = acquisition_cost(exposure_s, binning)
+        if budget is not None and self.budget_used + cost > float(budget) + 1e-9:
+            raise RuntimeError("acquisition budget of %g full acquisitions: %.3f used, this one costs %.3f"
+                               % (float(budget), self.budget_used, cost))
+        return cost
+
     def acquire(self, exposure_s: float = 0.01, binning: int = 8, seed: Optional[int] = None) -> dict:
-        """A camera image (counts) with the present commands. Returns image, pixel size and dose."""
+        """A camera image (counts) with the present commands. Returns image, pixel size, dose and its budget cost
+        (acquisition_cost)."""
         binning = int(binning)
         if binning not in (1, 2, 4, 8, 16):
             raise ValueError("binning must be 1, 2, 4, 8 or 16")
+        if not float(exposure_s) > 0:
+            raise ValueError("exposure_s must be positive")
+        cost = acquisition_cost(exposure_s, binning)
         maps = self._maps()
         A, B = maps["A"], maps["B"]
         # constant brightness: the current through the C2 aperture follows the source solid angle it accepts
@@ -437,8 +460,10 @@ class ColumnOracle:
         H = np.bincount(iy[on] * npx + ix[on], minlength=npx * npx).reshape(npx, npx).astype(float)
         img = rng.poisson(H * w) if w > 1.0 else H
         self.acquisitions += 1
+        self.budget_used += cost
         return dict(image=np.asarray(img, np.uint32), pixel_size_m=px, binning=binning, exposure_s=float(exposure_s),
-                    electrons=float(electrons), beam_current_A=float(current),
+                    electrons=float(electrons), beam_current_A=float(current), cost=cost,
+                    budget_used=round(self.budget_used, 6),
                     note="rows run downwards (-y), columns along +x; camera centre on the column axis")
 
     # ------------------------------------------------------------------ answers
