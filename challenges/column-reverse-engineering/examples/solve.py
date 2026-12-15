@@ -3,7 +3,7 @@ Template solution for challenge 2.4, Titan column reverse engineering (ML in Mic
 
 The organisers run your uploaded solution on 3 secret seeds per level, against the column-oracle server:
 
-    python -m tem_twin3.column_oracle.server --level L2 --seed <secret> --budget 3000 &      # organisers
+    python -m tem_twin3.column_oracle.server --level L2 --seed <secret> --budget 3000 --time-limit 5400 &
     python solve.py --level L2 --seed <secret> --url http://127.0.0.1:8790 --out L2_<secret>.json --team "name"
 
 so keep this command line: --level, --seed, --url, --out, --team. For practice, run the oracle in this process
@@ -19,6 +19,10 @@ and refused on secret seeds. Your own model of the column from the public design
 Acquisition budget: 3000 full acquisitions per seed. One image costs max(1, floor(exposure_s / 5)) / sqrt(binning):
 an unbinned image of up to 9.99 s costs 1, 10-14.99 s cost 2, 15 s cost 3; binning 4 costs 1/2, binning 16 costs
 1/4. The server refuses an image that would exceed the budget; `Budget` below keeps count on your side.
+
+Time limit: 1.5 h (5400 s) of wall clock per seed, counted from your first call to the column; after that the
+server refuses every call but info(). Write your submission JSON before then: `col.time_left()` tells you how
+much is left (this template writes a fallback submission first and overwrites it at the end).
 
 As written, the template takes two example images and submits the public design with the prior uncertainty as
 its estimate (score about 0.4): replace `estimate()` with your method.
@@ -40,6 +44,7 @@ PRIOR = {"z_mm": 2.0, "half_width_rel": 0.15, "gain": 0.05, "hysteresis": 0.002,
          "deflector_gain_rel": 0.10, "rotation_deg": 5.0}
 GRATING_PERIOD_M = 463e-9                    # calibration specimen: cross grating
 BUDGET = 3000.0                              # full acquisitions per seed in the final runs
+TIME_LIMIT_S = 5400.0                        # wall clock per seed in the final runs (1.5 h)
 
 
 def cost(exposure_s: float = 0.01, binning: int = 8) -> float:
@@ -50,11 +55,17 @@ def cost(exposure_s: float = 0.01, binning: int = 8) -> float:
 class Budget:
     """Wraps the column: counts the budget and refuses an image that would not fit (the server does the same)."""
 
-    def __init__(self, col, budget: float = BUDGET):
+    def __init__(self, col, budget: float = BUDGET, time_limit_s: float = TIME_LIMIT_S):
         self.col, self.budget, self.used, self.images = col, float(budget), 0.0, 0
+        self.time_limit_s, self.t0 = float(time_limit_s), time.time()
 
     def left(self) -> float:
+        """Budget left, in full acquisitions."""
         return self.budget - self.used
+
+    def time_left(self) -> float:
+        """Seconds left of the wall-clock limit (counted from opening the column)."""
+        return self.time_limit_s - (time.time() - self.t0)
 
     def acquire(self, exposure_s: float = 0.01, binning: int = 8) -> dict:
         c = cost(exposure_s, binning)
@@ -162,18 +173,27 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="submission JSON (default <level>_<seed>.json)")
     ap.add_argument("--team", default="team name")
     ap.add_argument("--budget", type=float, default=BUDGET)
+    ap.add_argument("--time-limit", type=float, default=TIME_LIMIT_S, help="wall clock per seed, s")
     a = ap.parse_args(argv)
 
     t0 = time.time()
-    col = Budget(open_column(a), a.budget)
-    estimates, ident = estimate(col, a.level)
-    sub = {"team": a.team, "level": a.level, "seed": a.seed, "acquisitions": round(col.used, 3),
-           "images": col.images, "seconds": round(time.time() - t0, 1),
-           "estimates": estimates, "identifiability": ident}
+    col = Budget(open_column(a), a.budget, a.time_limit)
     out = Path(a.out or "%s_%d.json" % (a.level, a.seed))
-    out.write_text(json.dumps(sub, indent=1))
-    print("%s: %d images, %.2f of %.0f full acquisitions, %.0f s" % (out, col.images, col.used, a.budget,
-                                                                    time.time() - t0))
+
+    def write(estimates, ident):
+        sub = {"team": a.team, "level": a.level, "seed": a.seed, "acquisitions": round(col.used, 3),
+               "images": col.images, "seconds": round(time.time() - t0, 1),
+               "estimates": estimates, "identifiability": ident}
+        out.write_text(json.dumps(sub, indent=1))
+
+    # a fallback first (the public design with the prior uncertainty), in case the method runs out of time
+    hidden, nom = col.hidden_parameters(), col.nominal()
+    write({el: {k: [nominal_value(k, nom.get(el, {})), prior_sigma(k, nom.get(el, {}))] for k in ps}
+           for el, ps in hidden.items()}, {"%s.%s" % (el, k): "not" for el, ps in hidden.items() for k in ps})
+    estimates, ident = estimate(col, a.level)
+    write(estimates, ident)
+    print("%s: %d images, %.2f of %.0f full acquisitions, %.0f of %.0f s" % (out, col.images, col.used, a.budget,
+                                                                            time.time() - t0, a.time_limit))
 
 
 if __name__ == "__main__":
