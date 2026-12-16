@@ -12,4 +12,8 @@ Contribution by Hüseyin Çelik
   (tem-alignment-twin, commit 70dcc14). He has licensed his original contributions to these files under the
   Apache License, Version 2.0 (email of 5 December 2026).
 
-The Digital Twin and the AutoScript client have their own terms.
+SEM digital twin (vendor/sem-twin)
+  Copyright 2026 the EDMORE contributors.
+  Licensed under the Apache License, Version 2.0. See vendor/sem-twin/LICENSE and vendor/sem-twin/NOTICE.
+
+The TEM twins (vendor/talos-twin, vendor/tem-alignment-twin) and the AutoScript client wheels have their own terms.
