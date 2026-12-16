@@ -12,8 +12,10 @@ Contribution by Hüseyin Çelik
   (tem-alignment-twin, commit 70dcc14). He has licensed his original contributions to these files under the
   Apache License, Version 2.0 (email of 5 December 2026).
 
-SEM digital twin (vendor/sem-twin)
+Digital twins
   Copyright 2026 the EDMORE contributors.
-  Licensed under the Apache License, Version 2.0. See vendor/sem-twin/LICENSE and vendor/sem-twin/NOTICE.
+  The SEM twin (vendor/sem-twin) and the TEM twins (vendor/talos-twin, vendor/tem-alignment-twin) are licensed under
+  the Apache License, Version 2.0, like the rest of EDMORE. See vendor/sem-twin/NOTICE and vendor/talos-twin/NOTICE.
 
-The TEM twins (vendor/talos-twin, vendor/tem-alignment-twin) and the AutoScript client wheels have their own terms.
+Third-party parts keep their own terms: the Thermo Fisher Scientific AutoScript client wheels
+(vendor/talos-twin/wheels; Thermo Fisher's licence) and other imported packages and files under their own licences.
