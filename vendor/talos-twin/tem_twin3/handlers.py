@@ -382,15 +382,19 @@ def _(t, key):
     if key.startswith("twin.state"):                # "twin.state={...}": change twin-only settings, e.g. {"drift": false}
         arg = json.loads(key.split("=", 1)[1]) if "=" in key else {}
         # ishift: nm per unit of intensity (null: from the misalignment); calign: condenser alignment (C2 lens centre)
-        allowed = {k: v for k, v in arg.items() if k in ("drift", "projector", "ishift", "calign")}
+        # calStage: the hidden stage-calibration offset (nm) the stage builds up move by move; {"x": 0, "y": 0}
+        # clears it (benchmarks reset it so every seed starts alike, MLM3 3.13)
+        allowed = {k: v for k, v in arg.items() if k in ("drift", "projector", "ishift", "calign", "calStage")}
         if "licence" in arg or "license" in arg:     # "open": the twin answers every call; "real_talos": refuses as the Talos
             server_profile.set_licence_profile(arg.get("licence", arg.get("license")))
         if allowed:
             t.set(**allowed)
+        if "calStage" in allowed:                    # and the stage's backlash memory (last move direction per axis)
+            calibration.stage.reset()
         if arg.get("level") or arg.get("mis"):       # misalignment and drift level (perfect / slight / realistic / poor / severe)
             t.link.call("misalign", level=arg.get("level") or "custom", params=arg.get("mis") or {})
         S = t.S()
-        out = {k: S.get(k) for k in ("drift", "projector", "ishift", "calign")}
+        out = {k: S.get(k) for k in ("drift", "projector", "ishift", "calign", "calStage")}
         out["licence"] = server_profile.licence_profile()
         out["misalignment"] = t.link.call("misstate")
         return json.dumps(out)
