@@ -57,7 +57,7 @@ def view_message(with_image=True):
     st = _service.oracle.state()
     msg = {"type": "freelens", "active": True, "level": st["level"], "seed": st["seed"], "lens": st["lens"],
            "deflector": st["deflector"], "specimen_in": st["specimen_in"], "ht_offset_V": st["ht_offset_V"],
-           "acquisitions": st["acquisitions"]}
+           "acquisitions": st["acquisitions"], "budget_used": st.get("budget_used")}
     if with_image and _last_image is not None:
         msg["image"] = _last_image
     return msg
@@ -189,8 +189,7 @@ def configure(key):
             method, args = a["call"], dict(a.get("args") or {})
             if method == "acquire":
                 o = _service.oracle
-                if _service.budget is not None and o.acquisitions >= _service.budget:
-                    raise RuntimeError("acquisition budget of %d used up" % _service.budget)
+                o.check_budget(_service.budget, args.get("exposure_s", 0.01), args.get("binning", 8))
                 r = o.acquire(**args)
                 r.setdefault("exposure_s", args.get("exposure_s", 0.01))
                 shown = view_image(r["image"], r)
@@ -212,8 +211,7 @@ def camera_image(size, exposure):
         raise ValueError("free lens control: camera size must be 256, 512, 1024, 2048 or 4096 px")
     with _lock:
         o = _service.oracle
-        if _service.budget is not None and o.acquisitions >= _service.budget:
-            raise RuntimeError("acquisition budget of %d used up" % _service.budget)
+        o.check_budget(_service.budget, float(exposure), 4096 // size)
         r = o.acquire(exposure_s=float(exposure), binning=4096 // size)
         r.setdefault("exposure_s", float(exposure))
         _notify(view_image(r["image"], r))
