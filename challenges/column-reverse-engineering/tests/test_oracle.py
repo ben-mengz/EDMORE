@@ -92,17 +92,21 @@ def test_server_round_trip():
     from http.server import ThreadingHTTPServer
     from tem_twin3.column_oracle.server import Service, make_handler
     from tem_twin3.column_oracle.client import ColumnClient
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Service("L1", 3, budget=2)))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Service("L1", 3, budget=1)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         col = ColumnClient(port=srv.server_address[1])
         assert col.info()["level"] == "L1"
         col.set_lens("c3_lens", 0.5)
-        shot = col.acquire(binning=16)
-        assert shot["image"].shape == (256, 256) and shot["image"].sum() > 0
-        col.acquire(binning=16)
+        shot = col.acquire(binning=16)                                  # costs 1/4 of a full acquisition
+        assert shot["image"].shape == (256, 256) and shot["image"].sum() > 0 and shot["cost"] == 0.25
+        col.acquire(binning=4)                                          # 1/2: 0.75 used
         with pytest.raises(RuntimeError):
-            col.acquire(binning=16)                                     # budget of 2 used up
+            col.acquire(binning=1)                                      # a full one does not fit into 1
+        col.acquire(binning=16)                                         # 1/4 still does
+        assert col.info()["budget_used"] == 1.0
+        with pytest.raises(RuntimeError):
+            col.acquire(binning=16)                                     # budget of 1 used up
         assert "z_mm" in json.dumps(col.truth())
     finally:
         srv.shutdown()
@@ -125,3 +129,20 @@ def test_free_lens_control_configuration():
     with pytest.raises(ValueError):
         column_mode.camera_image(300, 0.01)
     assert json.loads(column_mode.configure('twin.column={"stop": true}'))["active"] is False
+
+
+def test_acquisition_cost():
+    from tem_twin3.column_oracle.oracle import acquisition_cost as c
+    assert c(0.01, 1) == 1 and c(9.99, 1) == 1 and c(10, 1) == 2 and c(14.99, 1) == 2 and c(15, 1) == 3
+    assert c(0.01, 4) == 0.5 and c(0.01, 16) == 0.25 and c(15, 4) == 1.5
+
+
+def test_server_time_limit():
+    import time
+    from tem_twin3.column_oracle.server import Service
+    s = Service("L1", 3, budget=3000, time_limit_s=0.5)
+    s.call("set_lens", {"name": "c3_lens", "excitation": 0.5})       # the clock starts with the first call
+    time.sleep(0.7)
+    with pytest.raises(RuntimeError):
+        s.call("acquire", {"binning": 16})
+    assert s.call("info", {})["time_limit_s"] == 0.5                 # info() still answers
