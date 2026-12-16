@@ -13,7 +13,7 @@ Layout (NXem application definition, definitions v2026.01; extensions marked *):
                                                          so the file is itself a valid configuration file
         sample (NXsample)                               <- + *atom_positions / *atom_species of the model
         simulation (NXem_simulation)
-            program1..n (NXprogram: emtwin, numba, abTEM, ASE, TEMGYM Advanced)
+            program1..n (NXprogram: emtwin, numba, abTEM, ASE)
             config (NXparameters)                       <- integrator, tolerances, grids, coherence modes
             results (NXprocess)
                 design (NXparameters)                   <- solved element strengths
@@ -252,8 +252,6 @@ class TwinStore:
             progs["program4"] = {"value": "ASE", "@version": ase.__version__}
         except ImportError:
             pass
-        progs["program5"] = {"value": "TEMGYM Advanced (field models, extended; Euler integrator replaced by "
-                                      "Runge-Kutta)", "@url": "https://github.com/AMCLab/TEMGYMAdvanced"}
         sim = {"@NX_class": "NXem_simulation"}
         for k, v in progs.items():
             sim[k] = {"@NX_class": "NXprogram", "program": v}
@@ -267,7 +265,7 @@ class TwinStore:
         entry["cite1"] = {"@NX_class": "NXcite", "author": "D. Landers, I. Clancy, R. E. Dunin-Borkowski, D. Weber, "
                                                             "A. A. Stewart",
                           "doi": "10.1016/j.ultramic.2023.113738",
-                          "description": "TEMGYM Advanced: NumPy/Numba accelerated ray tracing of electron optics"}
+                          "description": "electron-optical field expansions and relativistic ray equations"}
         entry["cite2"] = {"@NX_class": "NXcite", "author": "J. Madsen, T. Susi", "doi": "10.12688/openreseurope.13015.2",
                           "description": "abTEM: ab initio transmission electron microscopy image simulation"}
         root[sc.entry] = entry
