@@ -1,7 +1,7 @@
 """Ray diagram of the twin's column: the page's COL block (columnSetup ... columnReport).
 
 First-order (paraxial) ray tracing with thin-lens, deflector, quadrupole and aperture transfer steps on rays
-(x, x', y, y'), in the spirit of TemGym (Landers et al.). The column is schematic: z positions are not to scale,
+(x, x', y, y'). The column is schematic: z positions are not to scale,
 lateral distances and angles are exaggerated so that misalignments of a few µm or mrad become visible. Every element
 takes its strength and its error from the twin's controls and hidden misalignments.
 

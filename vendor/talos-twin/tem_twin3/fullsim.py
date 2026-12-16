@@ -8,7 +8,7 @@ The twin's own fast model stays the default for everything (live view, AutoScrip
 this module hands the *current* state of the twin to emtwin, which
 
   1. builds the selected instrument column from a NeXus NXem configuration,
-  2. traces rays with a Runge-Kutta (Dormand-Prince 5(4)) integrator through the field models of TEMGYM Advanced,
+  2. traces rays with a Runge-Kutta (Dormand-Prince 5(4)) integrator through emtwin's field models,
   3. reconstructs the illuminating wave and propagates it through a specimen (abTEM multislice),
      or projects a reference grid with geometric bright-field optics in low magnification,
   4. forms the image or diffraction pattern at the camera,

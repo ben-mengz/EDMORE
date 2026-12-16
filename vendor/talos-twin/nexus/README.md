@@ -86,7 +86,7 @@ into the NeXus model of the selected mode and runs emtwin. Each instrument can s
 `nexus:` in its profile. Profiles with a configured model or mechanical column geometry require an explicit model
 for the requested mode. Legacy profiles without models use the Talos defaults. The simulation resolves fitted
 aperture diameters and detector sampling from the active profile before tracing.
-The calculation uses Runge-Kutta ray tracing (TEMGYM Advanced field models), rays ->
+The calculation uses Runge-Kutta ray tracing (emtwin field models), rays ->
 illuminating wave, abTEM multislice through the specimen, propagation to the camera, NeXus output. The twin's
 state at that moment is stored under `/entry1/measurement/event1` (NXem_event_data: optics, column, stage) with the
 twin's hidden misalignments in `event1/twin_state`.
