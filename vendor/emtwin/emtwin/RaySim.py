@@ -2,11 +2,11 @@
 RaySim - Runge-Kutta ray tracing through a configured electron-optical column
 =================================================================================
 
-Physics (TEMGYM Advanced, Landers et al., Ultramicroscopy 250 (2023) 113738,
-extended):
+Physics (field expansions and ray equations as published, e.g. Landers et al.,
+Ultramicroscopy 250 (2023) 113738; own implementation):
 
 * **Fields** are third-order (Laplace-series) off-axis expansions of analytic
-  axial models, exactly as in TEMGYM's ``AnalyticalLaplace``:
+  axial models:
 
   - magnetic round lens: Glaser bell field B(z) = B0 / (1 + ((z-zc)/a)^2)
     (``RoundLensFieldCart(GlaserBellField)``), with arbitrary lateral shift
@@ -32,9 +32,9 @@ extended):
 
 * **Integrator**: adaptive embedded Dormand-Prince 5(4) with PI step-size
   control and FSAL (``method='dopri5'``, default), classical RK4
-  (``'rk4'``) or TEMGYM's Euler-Cromer (``'euler'``, for comparison), in
+  (``'rk4'``) or Euler-Cromer (``'euler'``, for comparison), in
   numba-parallel kernels.  Outside all field regions rays drift exactly in
-  straight lines (as in TEMGYM).
+  straight lines.
 
 * **Design / first order**: the rotation-free paraxial ray equation in the
   Larmor frame (paper eq. 7, relativistic and with electrostatic terms) is

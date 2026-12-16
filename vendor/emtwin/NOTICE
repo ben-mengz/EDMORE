@@ -27,7 +27,5 @@ therefore distributed under Apache-2.0, like the rest of EDMORE.
 Physics references (cited, no code copied)
 ------------------------------------------
 The field expansions (third-order Laplace series of Glaser-bell and tanh-step axial fields) and the relativistic
-trajectory equations follow D. Landers, I. Clancy, R. E. Dunin-Borkowski, D. Weber, A. A. Stewart, "TEMGYM Advanced:
-NumPy/Numba accelerated ray tracing of electron optics", Ultramicroscopy 250 (2023) 113738. emtwin implements them
-with its own code (closed-form numba kernels). The TEMGYM compatibility module of the original emtwin
-(temgym_rk.py) is not part of this copy.
+trajectory equations are the published ones (e.g. D. Landers et al., Ultramicroscopy 250 (2023) 113738). emtwin
+implements them with its own code (closed-form numba kernels).

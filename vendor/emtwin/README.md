@@ -38,6 +38,4 @@ The copy was taken from `emtwin_koch/` of
 [ManishKumarDhillon/tem-alignment-twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) at commit
 `70dcc14` ("Add modular Titan TEM optics"), the version that `tem_twin3/fullsim.py` needs. Changes for EDMORE:
 
-- `temgym_rk.py` is left out. It held drop-in replacements for TEMGYM Advanced's integrators and a patcher for
-  TEMGYM's scripts. None of the modules here use it.
 - `__version__` is `0.1.0+edmore`.
