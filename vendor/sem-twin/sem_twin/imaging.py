@@ -312,8 +312,15 @@ def _finish(st, column, width, height, pixel_m, rng, wd_offset, truth, raw, rng_
     wd_set = st.wd + wd_offset
     defocus_c = wd_set - float(np.median(centre))
     su, sv, ang, sx, sy = column.psf(st, defocus_c)
-    if sx or sy:                                         # misaligned aperture: image moves with focus
-        raw = _shift(raw, sx / pixel_m, -sy / pixel_m)
+    if sx or sy:                                         # misaligned aperture / off-centre stigmator: the image moves
+        dx, dy = sx / pixel_m, -sy / pixel_m
+        raw = _shift(raw, dx, dy)
+        # the per-pixel truth moves with it: each pixel shows the place the beam actually hit (scorers compare them)
+        wd_true = _shift(np.asarray(wd_true, np.float32), dx, dy)
+        h = _shift(np.asarray(h, np.float32), dx, dy)
+        mat = _shift(np.asarray(mat), dx, dy, nearest=True)
+        extra = {k: _shift(v, dx, dy, nearest=(k == "_normal")) if isinstance(v, np.ndarray) and v.ndim >= 2 else v
+                 for k, v in extra.items()}
     if height >= 8:                                       # every pixel blurred at its own defocus
         raw = _depth_blur(raw, wd_true, wd_set, st, column, pixel_m)
     elif abs(st.stage["t"]) > 0.5 and height >= 24:       # tilted: focus changes from top to bottom
@@ -428,9 +435,16 @@ def _depth_blur(raw, wd_true, wd_set, st, column, pixel_m, max_bins=10):
     return out
 
 
-def _shift(img, dx, dy):
+def _shift(img, dx, dy, nearest=False):
+    """Move an image or a per-pixel map by (dx, dy) pixels (edges reflected); nearest=True for labels (material)."""
+    a = np.asarray(img)
+    work = a if a.dtype in (np.uint8, np.uint16, np.int16, np.float32, np.float64) else a.astype(np.float32)
     m = np.float32([[1, 0, dx], [0, 1, dy]])
-    return cv2.warpAffine(img, m, (img.shape[1], img.shape[0]), borderMode=cv2.BORDER_REFLECT)
+    flags = cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR
+    warp = lambda x: cv2.warpAffine(np.ascontiguousarray(x), m, (a.shape[1], a.shape[0]), flags=flags,
+                                    borderMode=cv2.BORDER_REFLECT)
+    out = np.stack([warp(work[..., k]) for k in range(a.shape[2])], -1) if a.ndim == 3 else warp(work)
+    return out.astype(a.dtype, copy=False)
 
 
 def _to8(img, st):
