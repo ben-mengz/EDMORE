@@ -203,7 +203,7 @@ class Multi:
         key = "|".join(head + [str(js_round(cx / px * 2)), str(js_round(cy / px * 2))] + opt +
                        [fx(S.stage.a or 0, 2), fx(S.stage.b or 0, 2)] + tail)
         # the same view at any stage tilt (prefetched tilts): off the eucentric height the view walks by z·sin(tilt)
-        tkey = "|".join(head + [str(js_round((cx - m.zE * 1000 * math.sin(tr.b)) / px * 2)),
+        tkey = "|".join(head + [str(js_round((cx - (m.zE * 1000 - col.beta_z_nm()) * math.sin(tr.b)) / px * 2)),
                                 str(js_round((cy - m.zE * 1000 * math.sin(tr.a)) / px * 2))] + opt + tail + [str(N)])
         return O(cx=cx, cy=cy, key=key, tkey=tkey)
 
