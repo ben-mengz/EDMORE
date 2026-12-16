@@ -61,7 +61,7 @@ class TwinSim:
         self.store.add_config(integrator={"value": method, "@description": "adaptive Dormand-Prince 5(4)"
                                           if method == "dopri5" else method},
                               rtol=rtol, atol_position=_q(self.rs.atol_x, "m"), atol_slope=self.rs.atol_v,
-                              field_expansion="third-order Laplace series (TEMGYM Advanced)",
+                              field_expansion="third-order Laplace series",
                               configuration_file=str(self.scope.source_file))
 
     def log(self, *a):
