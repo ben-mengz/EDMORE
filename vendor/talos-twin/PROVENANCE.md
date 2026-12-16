@@ -1,5 +1,8 @@
 # Provenance
 
+Licence (2026-12-16): Apache License 2.0 like the rest of EDMORE, see [LICENSE](LICENSE) and [NOTICE](NOTICE); the
+AutoScript wheels in `wheels/` keep Thermo Fisher's licence.
+
 This folder is the Talos twin of EDMORE `main-dev` (`client/packages/plugin-talos/twin` at 8761762, 2026-11-28:
 calibrated to the real Talos F200X, misalignment levels, beam-tilt autofocus fix) plus the AutoScript client wheels
 from `plugin-talos/wheels`. The Microscopy Hackathon 3 app runs it instead of the `vendor/tem-alignment-twin`

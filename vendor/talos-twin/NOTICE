@@ -1,0 +1,13 @@
+TEM digital twin (vendor/talos-twin, package tem_twin3)
+Copyright 2026 the EDMORE contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE in this folder), except:
+- wheels/: the Thermo Fisher Scientific AutoScript client wheels, under Thermo Fisher's own licence (keep them in your group);
+- tem_twin3/workbench/web/vendor/: third-party files under their own licences (CodeMirror, MIT; see CODEMIRROR_LICENSE).
+
+Thermo Fisher Scientific, Talos, AutoScript and other product names are trademarks of their owners; they are named only
+to describe which instrument and interface the twin imitates. The licence covers the twin's code. It gives no rights to
+third-party trademarks, logos or screenshots of vendor software.
+
+If you use the twin in teaching, research or a published work, we would be glad if you mentioned EDMORE
+(https://github.com/ben-mengz/EDMORE). This is a request, not a condition of the licence.
