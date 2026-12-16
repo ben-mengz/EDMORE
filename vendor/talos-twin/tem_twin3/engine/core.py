@@ -398,6 +398,11 @@ class Column:
     def tilt_rad(self):
         return O(a=(self.S.stage.a or 0) * math.pi / 180, b=(self.S.stage.b or 0) * math.pi / 180)
 
+    def beta_z_nm(self):
+        """Height (nm) of the beta-tilt axis above the alpha eucentric height: 0 (default) puts both tilt axes through
+        the same eucentric point; a double-tilt holder's beta axis is often not eucentric (twin.state betaZ_um)."""
+        return float(self.S.get("betaZ_um") or 0.0) * 1000.0
+
     def update_realism(self, t):
         """Advance drift, hysteresis and thermal relaxation to the time t (ms); once per frame in the page."""
         S, D, MIS, HYST, THERM, H = self.S, self.DRIFT, self.MIS, self.HYST, self.THERM, self.H
@@ -537,7 +542,8 @@ class Column:
             mx, my = g * (px * math.cos(r) - py * math.sin(r)), g * (px * math.sin(r) + py * math.cos(r))
             c, s, ux, uy = math.cos(P.rot), math.sin(P.rot), -mx, -my
             ix, iy = ux * c - uy * s, ux * s + uy * c
-        return O(x=S.stage.x + d * (D.x + HY.mag.x + TH.x) + zE * math.sin(t.b) + se.x + zE * zc.x + ix,
+        # beta tilts about its own axis, betaZ above the alpha eucentric height (0 by default: the same point)
+        return O(x=S.stage.x + d * (D.x + HY.mag.x + TH.x) + (zE - self.beta_z_nm()) * math.sin(t.b) + se.x + zE * zc.x + ix,
                  y=S.stage.y + d * (D.y + HY.mag.y + TH.y) + zE * math.sin(t.a) + se.y + zE * zc.y + iy)
 
     def proj_params(self):
@@ -619,7 +625,10 @@ class Column:
         dz = (ST.astig if st else L.astZ) * hyp(ce)                                    # condenser astigmatism: two line foci +/- dz
         zE = S.stage.z - H.z0
         htDf = L.Cc * (self.DRIFT.ht or 0) * 1e-6 if S.drift else 0
-        dfEff = (S.dfLM if lm else S.dfc) + zE * 1000 + hy.obj + htDf
+        # a beta axis off the eucentric height also lowers the specimen by betaZ (1 - cos beta) as it tilts
+        bz = self.beta_z_nm()
+        bzDf = bz * (1 - math.cos((S.stage.b or 0) * math.pi / 180)) if bz else 0
+        dfEff = (S.dfLM if lm else S.dfc) + zE * 1000 + bzDf + hy.obj + htDf
         zi = alpha * dfEff / R if S.mode == "img" else 0            # spread of the cone between specimen and imaged plane
         s = alpha * zc / R
         se, m = s + zi, rp / R                                      # (screen radii)

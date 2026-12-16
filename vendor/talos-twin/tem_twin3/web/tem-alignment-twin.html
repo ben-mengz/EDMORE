@@ -1069,6 +1069,8 @@ function thermKick(a){                   // a new thermal state after a lens cha
   THERM.gx += a*Math.cos(th); THERM.gy += a*Math.sin(th);
 }
 function tiltRad(){ return {a: (S.stage.a || 0)*Math.PI/180, b: (S.stage.b || 0)*Math.PI/180}; }
+// beta-tilt axis this far above the alpha eucentric height (nm); 0 (default): both axes eucentric together (twin.state betaZ_um)
+function betaZnm(){ return (+S.betaZ_um || 0)*1000; }
 function updateRealism(t){
   // called once per rendered frame with the time in ms
   const dt = DRIFT.t ? Math.min(0.5, (t - DRIFT.t)/1000) : 0; DRIFT.t = t;
@@ -1115,7 +1117,7 @@ function viewOrigin(asImaging){
     const mx = g*(px*Math.cos(r) - py*Math.sin(r)), my = g*(px*Math.sin(r) + py*Math.cos(r));
     const c = Math.cos(P.rot), s = Math.sin(P.rot), ux = -mx, uy = -my;
     ix = ux*c - uy*s; iy = ux*s + uy*c; }
-  return {x: S.stage.x + d*(DRIFT.x + HYST.mag.x + THERM.x) + zE*Math.sin(t.b) + se.x + zE*zc.x + ix,
+  return {x: S.stage.x + d*(DRIFT.x + HYST.mag.x + THERM.x) + (zE - betaZnm())*Math.sin(t.b) + se.x + zE*zc.x + ix,
           y: S.stage.y + d*(DRIFT.y + HYST.mag.y + THERM.y) + zE*Math.sin(t.a) + se.y + zE*zc.y + iy};
 }
 // image rotation (deg) and distortion per magnification step: LM rotates strongly from step to step, Mi less,
@@ -1163,7 +1165,8 @@ function model(){
   const ce = sub(S.c2stig, H.cs), dz = (st ? STEM.astig : LENS.astZ)*hyp(ce);    // condenser astigmatism: two line foci +/- dz
   const zE = S.stage.z - H.z0;
   const htDf = S.drift ? LENS.Cc*(DRIFT.ht || 0)*1e-6 : 0;   // HT drift: dE/E (ppm) x Cc moves the focus (nm)
-  const dfEff = (lm ? S.dfLM : S.dfc) + zE*1000 + hy.obj + htDf;   // imaged plane relative to the specimen (nm); + focus hysteresis, HT drift
+  const bz = betaZnm(), bzDf = bz ? bz*(1 - Math.cos((S.stage.b || 0)*Math.PI/180)) : 0;   // a non-eucentric beta axis lowers the specimen
+  const dfEff = (lm ? S.dfLM : S.dfc) + zE*1000 + bzDf + hy.obj + htDf;   // imaged plane relative to the specimen (nm); + focus hysteresis, HT drift
   const zi = S.mode === "img" ? alpha*dfEff/R : 0;           // spread of the cone between specimen and imaged plane
   const s = alpha*zc/R, se = s + zi, m = rp/R;               // (screen radii)
   const rA = Math.hypot(alpha*(zc + dz)/R + zi, m), rB = Math.hypot(alpha*(zc - dz)/R + zi, m);
@@ -6654,7 +6657,7 @@ function msImageKey(m, df, roi){
     m.tau.x.toFixed(2), m.tau.y.toFixed(2), m.objE.x.toFixed(2), m.objE.y.toFixed(2), S.obj.in, S.obj.size, S.ht, (S.stage.a || 0).toFixed(2),
     (S.stage.b || 0).toFixed(2), m.illum.toExponential(2), m.delta.toFixed(2), P.rot.toFixed(4), S.spec, MSV.spec, m.lm].join("|"),
     // the same view at any stage tilt (prefetched tilts): off the eucentric height the view walks by z·sin(tilt)
-    tkey: [roi ? "roi" : "full", S.mag, Math.round((cx - m.zE*1000*Math.sin(tiltRad().b))/px*2), Math.round((cy - m.zE*1000*Math.sin(tiltRad().a))/px*2), df.toFixed(0), m.ast.x.toFixed(2), m.ast.y.toFixed(2),
+    tkey: [roi ? "roi" : "full", S.mag, Math.round((cx - (m.zE*1000 - betaZnm())*Math.sin(tiltRad().b))/px*2), Math.round((cy - m.zE*1000*Math.sin(tiltRad().a))/px*2), df.toFixed(0), m.ast.x.toFixed(2), m.ast.y.toFixed(2),
     m.tau.x.toFixed(2), m.tau.y.toFixed(2), m.objE.x.toFixed(2), m.objE.y.toFixed(2), S.obj.in, S.obj.size, S.ht,
     m.illum.toExponential(2), m.delta.toFixed(2), P.rot.toFixed(4), S.spec, MSV.spec, m.lm, N].join("|")};
 }
