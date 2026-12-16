@@ -384,7 +384,8 @@ def _(t, key):
         # ishift: nm per unit of intensity (null: from the misalignment); calign: condenser alignment (C2 lens centre)
         # calStage: the hidden stage-calibration offset (nm) the stage builds up move by move; {"x": 0, "y": 0}
         # clears it (benchmarks reset it so every seed starts alike, MLM3 3.13)
-        allowed = {k: v for k, v in arg.items() if k in ("drift", "projector", "ishift", "calign", "calStage")}
+        # betaZ_um: the beta-tilt axis this far above the alpha eucentric height (0: both axes eucentric together)
+        allowed = {k: v for k, v in arg.items() if k in ("drift", "projector", "ishift", "calign", "calStage", "betaZ_um")}
         if "licence" in arg or "license" in arg:     # "open": the twin answers every call; "real_talos": refuses as the Talos
             server_profile.set_licence_profile(arg.get("licence", arg.get("license")))
         if allowed:
@@ -394,7 +395,7 @@ def _(t, key):
         if arg.get("level") or arg.get("mis"):       # misalignment and drift level (perfect / slight / realistic / poor / severe)
             t.link.call("misalign", level=arg.get("level") or "custom", params=arg.get("mis") or {})
         S = t.S()
-        out = {k: S.get(k) for k in ("drift", "projector", "ishift", "calign", "calStage")}
+        out = {k: S.get(k) for k in ("drift", "projector", "ishift", "calign", "calStage", "betaZ_um")}
         out["licence"] = server_profile.licence_profile()
         out["misalignment"] = t.link.call("misstate")
         return json.dumps(out)
