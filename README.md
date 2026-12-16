@@ -163,4 +163,7 @@ twins, never a real microscope. The installers are unsigned, so macOS and Window
 ## Licence
 
 See [LICENSE](LICENSE) and [NOTICE](NOTICE). Everything in EDMORE, including emtwin (`vendor/emtwin`, see its
-`NOTICE`), is under the Apache License 2.0. The Digital Twin and the AutoScript client have their own terms.
+`NOTICE`) and the SEM digital twin (`vendor/sem-twin`, see its [LICENSE](vendor/sem-twin/LICENSE) and `NOTICE`), is
+under the Apache License 2.0. You may use, modify and redistribute the SEM twin, publish code that calls it and
+publish images made with it. The TEM twins (`vendor/talos-twin`, `vendor/tem-alignment-twin`) and the AutoScript
+client have their own terms.

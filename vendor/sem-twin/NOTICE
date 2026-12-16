@@ -1,0 +1,12 @@
+SEM digital twin (vendor/sem-twin, package sem_twin)
+Copyright 2026 the EDMORE contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+
+The twin simulates a scanning electron microscope. ZEISS, GeminiSEM and SmartSEM are trademarks of their owners; they
+are named only to describe which instrument and interface the twin imitates. The licence covers the twin's code. It
+gives no rights to third-party trademarks, logos or screenshots of vendor software, including any you add to a
+modified version.
+
+If you use the twin in teaching, research or a published work, we would be glad if you mentioned EDMORE
+(https://github.com/ben-mengz/EDMORE). This is a request, not a condition of the licence.

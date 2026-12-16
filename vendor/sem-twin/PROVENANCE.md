@@ -10,6 +10,11 @@ its own MCP server (`desktop/runtime/twin_mcp.py sem_twin`, see desktop/main.mjs
   SHA-256 `bf844c22246e4c3df62f6122ac298d12d406a8fd9de58eefb2d1b5a5c6f3212e`, with later changes on main-dev.
 - Differences from the ZEISS SmartSEM Remote API manual (state numbers, units, error codes) are not corrected here.
 
+## Licence (2026-12-16)
+
+This folder is under the Apache License, Version 2.0, like the rest of EDMORE: see [LICENSE](LICENSE) and
+[NOTICE](NOTICE). The licence covers the twin's code only, not third-party trademarks or vendor screenshots.
+
 ## Local changes (2026-11-30): digital twin only
 
 The Microscopy Hackathon app is a playground. It carries the simulation and nothing that reaches a real microscope:
