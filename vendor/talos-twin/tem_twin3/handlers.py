@@ -385,7 +385,10 @@ def _(t, key):
         # calStage: the hidden stage-calibration offset (nm) the stage builds up move by move; {"x": 0, "y": 0}
         # clears it (benchmarks reset it so every seed starts alike, MLM3 3.13)
         # betaZ_um: the beta-tilt axis this far above the alpha eucentric height (0: both axes eucentric together)
-        allowed = {k: v for k, v in arg.items() if k in ("drift", "projector", "ishift", "calign", "calStage", "betaZ_um")}
+        # stageErrors: false makes stage moves exact (no backlash, no hidden scale of x/y moves, no tilt backlash);
+        # true / unset: as the Talos stage moved (calibration.Stage)
+        allowed = {k: v for k, v in arg.items()
+                   if k in ("drift", "projector", "ishift", "calign", "calStage", "betaZ_um", "stageErrors")}
         if "licence" in arg or "license" in arg:     # "open": the twin answers every call; "real_talos": refuses as the Talos
             server_profile.set_licence_profile(arg.get("licence", arg.get("license")))
         if allowed:
@@ -396,6 +399,7 @@ def _(t, key):
             t.link.call("misalign", level=arg.get("level") or "custom", params=arg.get("mis") or {})
         S = t.S()
         out = {k: S.get(k) for k in ("drift", "projector", "ishift", "calign", "calStage", "betaZ_um")}
+        out["stageErrors"] = S.get("stageErrors") is not False
         out["licence"] = server_profile.licence_profile()
         out["misalignment"] = t.link.call("misstate")
         return json.dumps(out)
@@ -922,11 +926,12 @@ def _stage_move(t, p, relative, backlash=True):
             raise TwinApiError("Stage %s target %s is outside the axis limits (%s .. %s); the stage did not move. "
                                "Units are metres and radians: 10 µm = 10e-6." % (ax, unit(goal), unit(lo), unit(hi)))
         new[ax] = goal * 1e9 if ax in "xy" else (goal * 1e6 if ax == "z" else math.degrees(goal))
+    errors = S0.get("stageErrors") is not False      # twin.state {"stageErrors": false}: exact moves
     for ax in ("a", "b"):                            # goniometer backlash on tilt reversal (calibration.Stage.tilt)
-        if new[ax] != s.get(ax, 0.0):
+        if errors and new[ax] != s.get(ax, 0.0):
             new[ax] = s.get(ax, 0.0) + calibration.stage.tilt(ax, new[ax] - s.get(ax, 0.0))
     hidden = dict(S0.get("calStage") or {"x": 0.0, "y": 0.0})
-    if calibration.section("stage"):                 # as the Talos stage moved (calibration.Stage): backlash, scale
+    if errors and calibration.section("stage"):      # as the Talos stage moved (calibration.Stage): backlash, scale
         for ax in ("x", "y"):
             d = new[ax] - s[ax]
             real, lost = calibration.stage.move(ax, d, backlash)
