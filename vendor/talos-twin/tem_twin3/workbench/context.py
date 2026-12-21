@@ -105,7 +105,7 @@ class Context:
         self._aligners = []
         self.camera = None
         try:
-            from autoscript_tem_microscope_client.enumerations import CameraType
+            from openscript.enumerations import CameraType
             self.camera = CameraType.BM_CETA
         except Exception:
             pass

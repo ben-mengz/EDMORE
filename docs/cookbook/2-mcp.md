@@ -137,7 +137,7 @@ A tested example, a new TEM tool that moves the stage:
 @mcp.tool
 def nudge_stage(dx_um: float = 1.0) -> dict:
     """Move the stage in x by dx_um and report where it is."""
-    from autoscript_tem_microscope_client.structures import StagePosition
+    from openscript.structures import StagePosition
     with _lock, _quiet():
         m = _scope()
         before = m.specimen.stage.position.x

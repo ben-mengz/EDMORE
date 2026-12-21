@@ -25,7 +25,7 @@ import math
 import os
 import re
 
-from .orc_server import TwinApiError
+from .api_errors import TwinApiError
 
 APP_SERVER_ERROR = 0x0208              # autoscript_core ApiErrorCode.APPLICATION_SERVER_ERROR -> ApplicationServerException
 UNEXPECTED = "An unexpected error occurred in the application server."
@@ -176,7 +176,7 @@ def intercept(t, key, args):
         if lim == "refuse":
             raise server_error(UNEXPECTED + " Camera %s doesn't support exposure_time_limits." % _hid(args))
         if lim:
-            from autoscript_tem_microscope_client import structures as st
+            from .api_backend import st
             return True, st.Limits(float(lim[0]), float(lim[1]))
     if obj == "DynamicObjects.CameraDetector" and method == "PixelSize_GET" and _cam(_hid(args)).get("pixel_size_m"):
         from .handlers import P
@@ -184,7 +184,7 @@ def intercept(t, key, args):
         return True, P(v, v)
     if obj == "DynamicObjects.CameraDetector" and method == "GetSupportedImageSizes" \
             and _cam(_hid(args)).get("supported_sizes"):
-        from autoscript_tem_microscope_client import structures as st
+        from .api_backend import st
         return True, [st.CameraImageSize(int(s), str(a)) for s, a in _cam(_hid(args))["supported_sizes"]]
 
     import os
@@ -218,7 +218,7 @@ def _keep_inserted(t, mech):
 
 
 def _static_aperture(method, d):
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     from .handlers import P
     um = float(d.get("diameter_um", 0))
     ap = _aperture(um)
@@ -230,7 +230,7 @@ def _static_aperture(method, d):
 
 def _aperture(um):
     """An Aperture struct as the server reports it (diameter unit and name from the profile)."""
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     ap = _ap()
     d = um if ap.get("diameter_unit") == "um" else um * 1e-6
     name = ("%g" % um) if ap.get("names") == "number" else "%d um" % um
@@ -269,7 +269,7 @@ def after(t, key, args, value):
         if table and method in ("AvailableValues_GET", "Value_GET", "Increase"):
             value = [_measured_mag(table, v) for v in value] if isinstance(value, list) else _measured_mag(table, value)
         elif names and method in ("AvailableValues_GET", "Value_GET", "Increase"):
-            from autoscript_tem_microscope_client import structures as st
+            from .api_backend import st
 
             def rename(v):
                 sub = names.get(v.magnification_sub_mode)
@@ -292,14 +292,14 @@ def _nearest(table, olm, nominal):
 
 def _measured_mag(table, v):
     """The twin's magnification step as the Talos reports it: label, sub-mode, nominal, calibrated, rotation."""
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     label, olm, nom, cal, rot = _nearest(table, v.objective_lens_mode, v.nominal)[:5]
     sub = str(label).split()[0]
     return st.MagnificationData(float(nom), float(cal), float(rot), str(label), None if sub == "LM" else sub, str(olm))
 
 
 def _measured_cl(table, v):
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     label, olm, nom, cal, rot = _nearest(table, v.objective_lens_mode or "HM", v.nominal)[:5]
     f = lambda x: float("nan") if x is None else float(x)        # the Talos gives nan for the LAD lengths
     return st.CameraLengthData(float(nom), f(cal), f(rot), str(label), str(olm))

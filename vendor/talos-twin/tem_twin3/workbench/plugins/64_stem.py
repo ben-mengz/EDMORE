@@ -21,10 +21,10 @@ import math
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client.enumerations import (DetectorType, EdsDetectorType, ExposureTimeType, OpticalMode)
-from autoscript_tem_microscope_client.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
-                                                         RunOptiStemSettings, RunStemAutoFocusSettings, StagePosition,
-                                                         StemAcquisitionSettings)
+from openscript.enumerations import (DetectorType, EdsDetectorType, ExposureTimeType, OpticalMode)
+from openscript.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
+                                   RunOptiStemSettings, RunStemAutoFocusSettings, StagePosition,
+                                   StemAcquisitionSettings)
 
 from tem_twin3 import autoscript_compat as compat
 from tem_twin3 import camera as ceta
@@ -238,7 +238,7 @@ def ronchigram(ctx, exposure=0.2, size=1024):
     """With the scan stopped (beam parked on thin amorphous film), the Ceta records the Ronchigram: the shadow image
     of the specimen in the bright-field disc. Round and centred speckle = focused, stigmated probe with a centred C2
     aperture; a ring of infinite magnification appears close to focus (Cs). Talos guide, HR-STEM."""
-    from autoscript_tem_microscope_client.enumerations import CameraType
+    from openscript.enumerations import CameraType
     img = ctx.m.acquisition.acquire_camera_image(CameraType.BM_CETA, int(size), float(exposure))
     cal = ceta.pixel_info(img)
     ctx.image(np.log1p(img.data.astype(float)), "Ronchigram (log) · CL %s" % ctx.m.optics.camera_length.value.label,
@@ -472,7 +472,7 @@ def stem_auto_align(ctx, steps="probe,gain,z,c2,optistem,diff,gain", z_range_um=
             r = m.auto_functions.run_opti_stem(RunOptiStemSettings(method="C1A1", dwell_time=dwell * 2))
             note("optistem", "fixed" if r.quality != "Bad" else "off", "C1A1 %s, defocus %.1f nm" % (r.quality, obj.defocus * 1e9))
         elif step == "diff":
-            from autoscript_tem_microscope_client.enumerations import CameraType
+            from openscript.enumerations import CameraType
             o.paused_scan_beam_position = Point(0.5, 0.5)
 
             def disc():

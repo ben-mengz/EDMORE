@@ -53,14 +53,7 @@ def _patch_structures():
 _patch_structures()
 
 
-class TwinApiError(Exception):
-    """Raised by handlers; delivered to the client as an AutoScript ApiException."""
-
-    GENERAL_ERROR = 0x0001
-
-    def __init__(self, message, code=GENERAL_ERROR):
-        super().__init__(message)
-        self.code = code
+from .api_errors import TwinApiError  # noqa: E402,F401 - handlers import it from here too
 
 
 class _ServerFrameSocket(FrameSocket):

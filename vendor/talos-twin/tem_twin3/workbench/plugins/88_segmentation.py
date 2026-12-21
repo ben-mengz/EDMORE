@@ -13,7 +13,7 @@ import time
 
 import numpy as np
 
-from autoscript_tem_microscope_client.structures import StagePosition
+from openscript.structures import StagePosition
 
 from tem_twin3 import autoscript_compat as compat
 from tem_twin3 import segmentation as seg
@@ -376,9 +376,9 @@ def carbon_align_particle_acquire(ctx, method="otsu", search_mag=20000.0, align_
        or a stigmation that reports itself unreliable, is undone.
     5. Back to the start position and search magnification. Images are saved in tem_twin_data.
     On the twin the alignment quality and what was really under the beam are reported from the ground truth."""
-    from autoscript_tem_microscope_client.enumerations import FocusMethod
-    from autoscript_tem_microscope_client.structures import (RunBeamTiltAutoFocusSettings,
-                                                             RunObjectiveAutoStigmatorSettings)
+    from openscript.enumerations import FocusMethod
+    from openscript.structures import (RunBeamTiltAutoFocusSettings,
+                                       RunObjectiveAutoStigmatorSettings)
     m, o, st = ctx.m, ctx.m.optics, ctx.m.specimen.stage
     p0, mag0 = st.position, o.magnification.value
     bd0 = None

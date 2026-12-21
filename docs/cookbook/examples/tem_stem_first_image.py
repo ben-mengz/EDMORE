@@ -14,9 +14,9 @@ import warnings
 
 import numpy as np
 from PIL import Image
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+from openscript import TemMicroscopeClient
+from openscript.enumerations import OpticalMode
+from openscript.structures import EdsAcquisitionSettings
 
 PORT = 7524
 warnings.filterwarnings("ignore", category=DeprecationWarning)   # the twin's AutoScript version marks some calls old

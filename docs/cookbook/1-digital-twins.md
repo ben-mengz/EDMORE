@@ -7,7 +7,7 @@ different address. No assistant and no model are involved.
 
 | Twin | API | Port | Client |
 |---|---|---|---|
-| TEM (Titan 300 by default; Talos F200X on the TEM card of **Overview**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
+| TEM (Titan 300 by default; Talos F200X on the TEM card of **Overview**) | AutoScript TEM API (Thermo Fisher) | `7524` | `openscript.TemMicroscopeClient` (on a real microscope: `autoscript_tem_microscope_client.TemMicroscopeClient`, or `openscript.connect()` for both) |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
 The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
@@ -47,9 +47,9 @@ takes one camera image, saves it, and records how the image contrast changes wit
 The core of it:
 
 ```python
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
-from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
+from openscript.structures import CameraAcquisitionSettings
 
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", 7524)
@@ -122,8 +122,8 @@ window (the **STEM** tab, or the STEM panels of a vendor-like layout, [recipe 10
 field, takes an EDS spectrum and goes back to TEM:
 
 ```python
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+from openscript.enumerations import OpticalMode
+from openscript.structures import EdsAcquisitionSettings
 
 m.optics.optical_mode = OpticalMode.STEM
 m.optics.scan_field_of_view = 1e-6

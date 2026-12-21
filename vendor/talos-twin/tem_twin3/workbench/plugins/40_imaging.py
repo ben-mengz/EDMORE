@@ -4,7 +4,7 @@ objective and diffraction stigmators, beam stop, camera length.
 """
 import math
 
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
 from tem_twin3.workbench import function, Param
 
