@@ -9,7 +9,7 @@ The Python workbench (every function as an editable script) opens at http://127.
 
 Then, from any AutoScript script:
 
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     microscope = TemMicroscopeClient()
     microscope.connect("localhost", 7524)         # twin 3 port (the first twin uses 7521)
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .handlers import TwinMicroscope, implemented_calls, unavailable_calls, RETURN_TYPE
-from .orc_server import OrcServer
+from .api_server import TwinApiServer
 from .twin_link import TwinLink
 
 PAGE = Path(__file__).resolve().parent / "web" / "tem-alignment-twin.html"
@@ -52,7 +52,7 @@ def _load_startup_alignment(port, log, host="127.0.0.1"):
     if not name:
         return
     try:
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         import contextlib, io
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -78,7 +78,7 @@ def _apply_calibration(port, link, log, host="127.0.0.1"):
         link.set(cam={"model": {"counts_per_e": float(cam["counts_per_e"])}})
     calibration.stage.reset()
     try:
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         import contextlib, io
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -157,7 +157,7 @@ def _apply_startup(port, st, link, log, host="127.0.0.1"):
             log.warning("Specimen in the settings file not used: %s", ex)
     if not (st["insert_holder"] or st["open_column_valves"] or st["beam_on"]):
         return
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     import contextlib, io
     m = TemMicroscopeClient()
     with contextlib.redirect_stdout(io.StringIO()):
@@ -232,7 +232,7 @@ def _who_is_on(port, host="127.0.0.1"):
     """Name of the twin's instrument answering AutoScript on this port, or None."""
     try:
         import contextlib, io, json
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
             m.connect(host, int(port))
@@ -365,7 +365,7 @@ def main(argv=None):
                   a.link_port, link.error or "no answer", a.link_port + 10)
         raise SystemExit(1)
     twin = TwinMicroscope(link)
-    server = OrcServer(twin, host=a.host, port=a.port)
+    server = TwinApiServer(twin, host=a.host, port=a.port)
     server.start()
     n_twin, n_na = len(implemented_calls()), len(unavailable_calls())
     log.info("AutoScript calls: %d act on the twin, %d report 'not modelled', %d answered from a typed state store",

@@ -4,7 +4,7 @@ AutoScript auto functions (the microscope's own routines, called through AutoScr
 The hackathon app keeps only the autofocus (Meng 2026-12-04): eucentric height, auto-stigmator and the centring
 functions are alignment routines and are not offered here.
 """
-from autoscript_tem_microscope_client.structures import RunBeamTiltAutoFocusSettings
+from openscript.structures import RunBeamTiltAutoFocusSettings
 
 from tem_twin3 import autoscript_compat as compat
 from tem_twin3.workbench import function, Param

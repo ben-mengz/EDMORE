@@ -15,7 +15,7 @@ import logging
 
 import math
 import numpy as np
-from autoscript_tem_microscope_client import structures as st
+from .api_backend import st
 
 log = logging.getLogger("tem_twin.auto")
 

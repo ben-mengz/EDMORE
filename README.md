@@ -44,7 +44,7 @@ All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`
 
 ### Two things every recipe uses
 
-**The app's Python.** The app brings its own Python with everything the twins need: the AutoScript TEM client,
+**The app's Python.** The app brings its own Python with everything the twins need: openscript (the TEM twin's client with the AutoScript TEM API names),
 `sem_twin.client`, `fastmcp`, numpy, Pillow, OpenCV, websockets, JupyterLab, pytest, Playwright and pip.
 Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
@@ -54,7 +54,8 @@ Control panel → **Twins & ports** → **Your own Python scripts** shows the co
 
 On Windows the path ends in `venv\Scripts\python.exe`. In PowerShell, put `&` in front of the quoted path. The path
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
-one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
+one file with no dependencies (`sem_twin/client.py`), the TEM client is the folder `openscript` (numpy only; in the app's
+`runtime/<id>/twin` folder), `fastmcp` is on PyPI, and the optional AutoScript wheels are in the app's
 `runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).
 
 **Browser from Python (Playwright).** The app's Python has Playwright but no browser of its own. Use the Chrome or
