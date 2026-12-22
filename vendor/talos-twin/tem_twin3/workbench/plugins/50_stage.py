@@ -3,7 +3,7 @@ Stage: position read-out, absolute and relative moves, tilt, and a raster search
 """
 import math
 
-from autoscript_tem_microscope_client.structures import StagePosition
+from openscript.structures import StagePosition
 
 from tem_twin3.workbench import function, Param
 

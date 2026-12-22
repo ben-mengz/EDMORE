@@ -2,7 +2,7 @@
 Apertures: condenser (C2), objective and selected-area (SA) mechanisms.
 Positions are in µm at the AutoScript interface (m). In LM the objective and SA apertures swap roles (Talos).
 """
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
 from tem_twin3 import autoscript_compat as compat
 from tem_twin3.workbench import function, Param

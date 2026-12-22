@@ -29,13 +29,10 @@ import time
 
 import cv2
 import numpy as np
-from autoscript_core.common import DataType as DT, DataTypeDefinition as DTD
-from autoscript_core.serialization import DynamicObjectHandle
-from autoscript_tem_microscope_client import structures as st
-import autoscript_tem_microscope_client._structures_metadata as md_mod
+from .api_backend import DT, DTD, DynamicObjectHandle, st, md_mod
 
 from .catalog import CALLS
-from .orc_server import TwinApiError
+from .api_errors import TwinApiError
 from . import server_profile
 from . import calibration
 from . import autofunctions
@@ -215,7 +212,18 @@ def build_structure(name):
     for item in getattr(inst, "_items", {}).values():
         if item.value is None and (fill_all or not item.is_optional):
             item.set_value(default_value(item.dtd))
+    for fname, ftype, optional in getattr(inst, "_fields", ()):      # openscript structures (no AutoScript wheels)
+        if getattr(inst, fname) is None and (fill_all or not optional):
+            if ftype in _PRIMITIVE:
+                setattr(inst, fname, _PRIMITIVE[ftype])
+            elif ftype and ftype.startswith("List["):
+                setattr(inst, fname, [])
+            elif ftype and (getattr(st, ftype, None) is not None):
+                setattr(inst, fname, build_structure(ftype))
     return inst
+
+
+_PRIMITIVE = {"float": 0.0, "Real": 0.0, "int": 0, "Integral": 0, "bool": False, "str": ""}
 
 
 # ====================================================================== service / system

@@ -24,7 +24,7 @@ Using a built-in id ("beam", "gun", "gshift", "c2stig", "z", "pivot", "rot", "pr
 """
 
 import numpy as np
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
 from .autoalign import alignment_step
 

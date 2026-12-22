@@ -2,7 +2,8 @@
 
     python scripts/check_twins_from_source.py [--keep] [--no-start [--app-data DIR]] [--out DIR]
 
-Needs a Python 3.12 with desktop/runtime/requirements.in, the AutoScript wheels (vendor/talos-twin/wheels/*.whl) and,
+Needs a Python 3.12 with desktop/runtime/requirements.in (the TEM examples use openscript from vendor/talos-twin; the
+AutoScript wheels in vendor/talos-twin/wheels are optional) and,
 because the TEM simulation runs in a page, Playwright with Chromium (pip install playwright; playwright install
 chromium). The app's own Python has all of it except Playwright. Works on Windows, macOS and Linux.
 
@@ -210,7 +211,7 @@ def main():
         shutil.copy(EXAMPLES / "workbench" / f, wb / twin / f)
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8",
            "TEM_TWIN_PLUGINS": str(wb / "tem"), "SEM_TWIN_PLUGINS": str(wb / "sem"),
-           "PYTHONPATH": os.pathsep.join([str(SEM_DIR), os.environ.get("PYTHONPATH", "")])}
+           "PYTHONPATH": os.pathsep.join([str(SEM_DIR), str(TEM_DIR), os.environ.get("PYTHONPATH", "")])}
     print("Output folder:", out)
     if a.no_start:
         install_workbench_functions(Path(a.app_data).expanduser() if a.app_data else default_app_data())

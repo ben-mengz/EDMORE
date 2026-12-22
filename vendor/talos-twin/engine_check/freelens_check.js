@@ -25,8 +25,8 @@ const SHOTS = path.join(__dirname, "freelens-shots");
 const AS = `
 import json, sys, warnings
 warnings.filterwarnings("ignore")
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
 m = TemMicroscopeClient(); m.connect("127.0.0.1", int(sys.argv[1]))
 what, arg = sys.argv[2], sys.argv[3]
 if what == "column":

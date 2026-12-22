@@ -23,11 +23,15 @@ const twinExtras = join(repo, 'vendor/tem-alignment-twin')
 const semTwin = join(repo, 'vendor/sem-twin')
 // autoscript_tem_toolkit pulls in PySide6 and is not used by the twin.
 const wheelNames = /^(autoscript_core|autoscript_tem_microscope_client|thermoscientific_logging)-.*\.whl$/
+// The twin and its own tools use openscript (vendor/talos-twin/openscript, our own client with the AutoScript TEM API
+// names). The vendor's AutoScript wheels only add the AutoScript server on the twin's port, for unchanged AutoScript
+// scripts; EDMORE_NO_AUTOSCRIPT=1 builds without them.
+const bundleAutoscript = !['1', 'true', 'yes'].includes(String(process.env.EDMORE_NO_AUTOSCRIPT || '').toLowerCase())
 const skip = /(^|\/)(__pycache__|\.DS_Store|node_modules|\.pytest_cache)(\/|$)|\.pyc$/
 const forbidden = /(^|\/)(\.env|harness\.env|provision\.json|registration\.json|\.credentials\.yaml)$|\.key$/
 
 if (!tools.node.targets[target]) throw new Error(`Unsupported target ${target}`)
-for (const path of [join(twin, 'tem_twin3'), join(twin, 'wheels'), join(semTwin, 'sem_twin')])
+for (const path of [join(twin, 'tem_twin3'), join(twin, 'openscript'), join(semTwin, 'sem_twin')])
   if (!existsSync(path)) throw new Error(`Missing ${relative(repo, path)}`)
 
 async function fetchVerified(url, { file, sha256 }) {
@@ -80,12 +84,12 @@ await cp(join(desktop, 'skills'), join(client, 'skills'), { recursive: true })
 
 const twinOut = join(payload, 'twin')
 await mkdir(join(twinOut, 'wheels'), { recursive: true })
-for (const name of ['tem_twin3', 'instruments', 'nexus', 'scenarios', 'twin_settings.yaml', 'PROVENANCE.md'])
+for (const name of ['tem_twin3', 'openscript', 'instruments', 'nexus', 'scenarios', 'twin_settings.yaml', 'PROVENANCE.md'])
   await copy(join(twin, name), join(twinOut, name))
 // Optional extras (segmentation model, workbench plugins, stored exit waves) when the submodule is checked out.
 for (const name of ['models', 'plugins', 'exitwaves', 'README.md'])
   if (existsSync(join(twinExtras, name))) await copy(join(twinExtras, name), join(twinOut, name))
-for (const name of (await readdir(join(twin, 'wheels'))).filter(row => wheelNames.test(row)))
+for (const name of bundleAutoscript && existsSync(join(twin, 'wheels')) ? (await readdir(join(twin, 'wheels'))).filter(row => wheelNames.test(row)) : [])
   await copy(join(twin, 'wheels', name), join(twinOut, 'wheels', name))
 
 // The launcher of the twins' MCP servers (it can load an edited mcp_server.py) and the tool editor's MCP client.

@@ -18,7 +18,7 @@ import numpy as np
 import websockets
 from websockets.exceptions import ConnectionClosed
 
-from .orc_server import TwinApiError
+from .api_errors import TwinApiError
 
 log = logging.getLogger("tem_twin.link")
 
