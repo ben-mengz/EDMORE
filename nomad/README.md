@@ -44,8 +44,9 @@ image = microscope.acquisition.acquire_camera_image(enumerations().CameraType.BM
 ```
 
 The client is the module named by `EDMORE_TEM_CLIENT`, by default `openscript` (`vendor/talos-twin/openscript`).
-To use another client with the same interface, install it in the image, set `EDMORE_TEM_CLIENT` to its module name
-and, if it does not speak openscript's protocol, `TEM_TWIN_OPENSCRIPT_ONLY=0` (the gateway passes it on to the twin).
+To use another client with the same interface, install it in the image and set `EDMORE_TEM_CLIENT` to its module
+name; the gateway then also lets the twin serve clients that do not speak openscript's protocol
+(`TEM_TWIN_OPENSCRIPT_ONLY=0`).
 Scripts that use `edmore_nomad.tem` stay as they are. The NORTH image of the distribution has build arguments for
 this (`TEM_CLIENT`, `TEM_WHEELS`; see its `north/edmore/Dockerfile`).
 
