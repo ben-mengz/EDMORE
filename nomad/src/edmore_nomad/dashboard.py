@@ -122,7 +122,7 @@ PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>EDMORE digital
 </style></head><body><main>
 <h1>EDMORE digital twins</h1>
 <div>A simulated Thermo Fisher Talos / Titan TEM and a simulated ZEISS GeminiSEM 500, in your own container next to
-NOMAD: the twins' pages, their Python workbenches, and JupyterLab to script them with AutoScript and the SmartSEM API.
+NOMAD: the twins' pages, their Python workbenches, and JupyterLab to script them with openscript and the SmartSEM API.
 Your NOMAD uploads are available in the container.</div>
 <div class="card">
  <button id="go">Open the twins</button> <button class="sec" id="tab">Open in a new tab</button>
@@ -231,7 +231,7 @@ class EDMOREDashboardEntryPoint(DashboardEntryPoint):
 
 edmore_dashboard = EDMOREDashboardEntryPoint(
     name="EDMORE digital twins",
-    description="EDMORE's simulated TEM (Talos / Titan, AutoScript) and SEM (GeminiSEM 500, SmartSEM API), in your own "
+    description="EDMORE's simulated TEM (Talos / Titan, openscript) and SEM (GeminiSEM 500, SmartSEM API), in your own "
                 "container next to NOMAD: the twins' pages, Python workbenches and JupyterLab to script them.",
     id_url_safe="edmore",
     launch_modes=["embedded", "tab"],

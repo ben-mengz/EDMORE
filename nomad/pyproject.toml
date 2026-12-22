@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edmore-nomad"
-version = "0.1.0"
+version = "0.2.0"
 description = "EDMORE's digital twins (TEM, SEM) in NOMAD: a dashboard, a NORTH tool and the gateway of its container"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,7 +26,7 @@ north = [
     "numpy", "scipy", "opencv-python-headless", "pillow", "pyyaml", "pydantic>=2", "requests", "scikit-image",
     "numba", "fastmcp",
 ]
-dev = ["pytest", "starlette", "uvicorn", "httpx", "websockets"]
+dev = ["pytest", "fastapi", "starlette", "uvicorn", "httpx", "websockets"]
 
 [project.entry-points.'nomad.plugin']
 edmore_dashboard = "edmore_nomad.dashboard:edmore_dashboard"
