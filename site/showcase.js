@@ -31,10 +31,17 @@ const onScroll = () => grow.forEach(el => {
 addEventListener('scroll', onScroll, { passive: true }); onScroll()
 
 const player = document.getElementById('player'), cap = document.getElementById('cap')
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-selected', String(o === b)))
+document.querySelectorAll('.player .seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.player .seg button').forEach(o => o.setAttribute('aria-selected', String(o === b)))
   player.poster = b.dataset.poster; player.src = b.dataset.src; player.play().catch(() => {})
   cap.textContent = b.dataset.cap
+}))
+
+// one script, two imports: AutoScript or OpenScript
+const swap = document.getElementById('swap')
+swap?.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  swap.dataset.lib = b.dataset.lib
+  swap.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', String(o === b)))
 }))
 
 const box = document.getElementById('lightbox')
