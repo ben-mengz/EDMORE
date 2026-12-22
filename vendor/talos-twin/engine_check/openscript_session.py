@@ -1,8 +1,8 @@
-"""One AutoScript session against a running twin server; prints a JSON summary of what the client saw.
+"""One OpenScript session against a running twin server; prints a JSON summary of what the client saw.
 
-    python engine_check/autoscript_session.py PORT > page.json        # server started with the page
-    python engine_check/autoscript_session.py PORT > python.json      # server started with --engine python
-    python engine_check/autoscript_session.py --compare page.json python.json
+    python engine_check/openscript_session.py PORT > page.json        # server started with the page
+    python engine_check/openscript_session.py PORT > python.json      # server started with --engine python
+    python engine_check/openscript_session.py --compare page.json python.json
 
 The two summaries should agree. Camera images carry shot noise drawn by the server, so their statistics are compared
 (mean and standard deviation within 2 %), not the pixels.

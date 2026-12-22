@@ -8,7 +8,7 @@ only what is listed:
 
 - **Twin page:** the title shows the instrument. Tabs and buttons for missing modes are hidden: STEM tab,
   Diffraction button, EDS, unfitted scanning detectors, high-tension values.
-- **AutoScript:** a call to a missing mode is refused with a clear message, as on an instrument without that option.
+- **OpenScript:** a call to a missing mode is refused with a clear message, as on an instrument without that option.
   For example, `optics.optical_mode = OpticalMode.STEM` on a Talos L120C gives "STEM is not available on Talos
   L120C". `detectors.scanning_detectors` lists only the fitted detectors.
 - **Workbench:** function groups for missing modes are hidden.
@@ -43,7 +43,7 @@ From a script:
 
 ```python
 import json
-p = json.loads(microscope.service.autoscript.server.configuration.get_value("twin.instrument"))
+p = json.loads(microscope.service.openscript.server.configuration.get_value("twin.instrument"))
 p["name"], p["operation_modes"], p["high_tension_kv"], p["detectors"]
 ```
 
@@ -60,9 +60,9 @@ Copy `talos_f200x.yaml` and change it. The keys:
 | `detectors.cameras` | cameras (informational) |
 | `detectors.scanning` | `HAADF`, `BF`, `DF2`, `DF4`, `BF-S`, `DF-S` |
 | `detectors.eds` | `Super-X`, another name, or `null` |
-| `autoscript.host`, `autoscript.port` | address of the real instrument, kept for reference; port 7521 is the AutoScript default |
+| `openscript.host`, `openscript.port` | address of the real instrument, kept for reference; not used by the twin |
 | `optics.gun` | gun name (ray diagram) |
-| `optics.magnifications` | TEM imaging steps per range `LM`, `Mi`, `SA`, `Mh` (an empty list hides that range); half field on the camera = 50 mm / magnification. Twin page and AutoScript `optics.magnification` use the same list |
+| `optics.magnifications` | TEM imaging steps per range `LM`, `Mi`, `SA`, `Mh` (an empty list hides that range); half field on the camera = 50 mm / magnification. Twin page and OpenScript `optics.magnification` use the same list |
 | `optics.preserve_magnification_order` | Set to `true` to use the listed order within each TEM range. By default the steps in each range are sorted numerically. |
 | `optics.stem_magnifications` | STEM magnification steps |
 | `optics.camera_lengths_mm` | camera lengths (STEM detectors, `optics.camera_length`) |

@@ -1,13 +1,13 @@
 """
-AutoScript call handlers for the TEM Alignment Twin.
+OpenScript call handlers for the TEM Alignment Twin.
 
-Every AutoScript TEM client call arrives as (object id, method name, arguments). Calls that have a
-physical counterpart in the twin are mapped onto it here, converting between AutoScript's SI units
+Every OpenScript TEM client call arrives as (object id, method name, arguments). Calls that have a
+physical counterpart in the twin are mapped onto it here, converting between OpenScript's SI units
 and the twin's internal units. Every other call (STEM, EDS, EELS, energy filter, ...) is answered by
 a typed state store: setters are remembered, getters return the remembered or a default value of the
 correct type, and methods succeed without effect. A log line marks these as "not modelled".
 
-Unit conventions (AutoScript side -> twin side):
+Unit conventions (OpenScript side -> twin side):
     beam shift            m        2.5 µm = 1 twin unit (one screen radius at 20 kx, where the beam is aligned)
     image shift           m        2.5 µm = 1 projector-alignment unit
     beam tilt             rad      1 mrad = 1 twin unit
@@ -91,7 +91,7 @@ def on(obj, *methods):
 
 # While free lens control is on (column_mode.py) the twin's own controls are locked: reads, acquisitions and the
 # configuration call (twin.column) keep working, every call that changes the twin is refused.
-_FREE_LENS_OPEN = ("Acquisition", "Service.AutoScript", "Service.System", "DynamicObjects.CameraDetector")
+_FREE_LENS_OPEN = ("Acquisition", "Service.OpenScript", "Service.System", "DynamicObjects.CameraDetector")
 _FREE_LENS_READS = ("Get", "Read", "Is", "Measure")
 
 
@@ -137,7 +137,7 @@ class TwinMicroscope:
     def __call__(self, object_id, method, args):
         key = ("" if object_id == "TemMicroscope" else object_id.replace("TemMicroscope.", "", 1), method)
         if key not in RETURN_TYPE and key not in _handlers:
-            raise TwinApiError("Unknown AutoScript call %s.%s" % key)
+            raise TwinApiError("Unknown OpenScript call %s.%s" % key)
         rt = RETURN_TYPE.get(key)
         if _free_lens_locked(key):
             raise TwinApiError("Free lens control is on: the twin's optics, stage and vacuum are locked. Stop it with "
@@ -212,7 +212,7 @@ def build_structure(name):
     for item in getattr(inst, "_items", {}).values():
         if item.value is None and (fill_all or not item.is_optional):
             item.set_value(default_value(item.dtd))
-    for fname, ftype, optional in getattr(inst, "_fields", ()):      # openscript structures (no AutoScript wheels)
+    for fname, ftype, optional in getattr(inst, "_fields", ()):      # openscript structures
         if getattr(inst, fname) is None and (fill_all or not optional):
             if ftype in _PRIMITIVE:
                 setattr(inst, fname, _PRIMITIVE[ftype])
@@ -233,13 +233,13 @@ def _(t): return "TEM Alignment Twin"
 def _(t): return "TWIN-0001"
 @on("Service.System", "Version_GET")
 def _(t): return "tem-alignment-twin 1.0"
-@on("Service.AutoScript.Server", "Version_GET")
+@on("Service.OpenScript.Server", "Version_GET")
 def _(t): return "1.17.0 (TEM Alignment Twin server)"
-@on("Service.AutoScript.Server", "IsOffline_GET")
+@on("Service.OpenScript.Server", "IsOffline_GET")
 def _(t): return False
-@on("Service.AutoScript.Server.Configuration", "GetValue")
+@on("Service.OpenScript.Server.Configuration", "GetValue")
 def _(t, key):
-    """Twin extras through AutoScript's configuration call (for benchmarking and ML):
+    """Twin extras through OpenScript's configuration call (for benchmarking and ML):
     "twin.metrics" -> hidden misalignments as JSON; "twin.randomize=<seed>" -> new misaligned column;
     "twin.sample[=<json>|default]" -> read or replace the specimen; "twin.column[=<json>]" -> free lens control
     of a hidden as-built column (column_mode.py)."""
@@ -545,7 +545,7 @@ def _(t, v):
     t.set(spot=int(min(v, SPOT_MAX)))
 # Illuminated diameter from the twin's condenser model (crossover position x cone angle, source image size)
 def _beam_diameter_call():
-    """False when the twin answers like a two-condenser AutoScript server, which has no beam diameter control."""
+    """False when the twin answers like a two-condenser microscope, which has no beam diameter control."""
     import os
     if os.environ.get("TEM_TWIN_NO_BEAM_DIAMETER", "").strip() not in ("", "0"):
         return False
@@ -720,7 +720,7 @@ def _(t, name, p):
 for _name, (_key, _scale) in {"CondenserStigmator": ("c2stig", 1.0), "ObjectiveStigmator": ("objstig", 1.0 / OBJSTIG_NM),
                                "DiffractionStigmator": ("dstig", 1.0)}.items():
     _g, _s = _pt(_key, _scale)
-    if _name == "DiffractionStigmator":               # as on the AutoScript TEM server: diffraction mode only
+    if _name == "DiffractionStigmator":               # as on the real microscope: diffraction mode only
         def _need_diff(f):
             def w(t, *a):
                 S = t.S()
@@ -734,7 +734,7 @@ for _name, (_key, _scale) in {"CondenserStigmator": ("c2stig", 1.0), "ObjectiveS
 
 
 def _objstig_get(t):
-    """Objective stigmator in AutoScript units. Calibrated twin: the page's two-fold astigmatism (nm) is M s with the
+    """Objective stigmator in OpenScript units. Calibrated twin: the page's two-fold astigmatism (nm) is M s with the
     Talos response M (talos-stig-ml, Mh 650 kx); else 1 unit = OBJSTIG_NM nm on each axis."""
     v, M = t.S()["objstig"], calibration.stigmator_matrix()
     if M is None:
@@ -767,7 +767,7 @@ APERTURES = {
 
 
 # ====================================================================== alignment parameters (pivot points)
-# AutoScript's generic alignment-parameter calls; the twin exposes the beam-tilt pivot points as elements
+# OpenScript's generic alignment-parameter calls; the twin exposes the beam-tilt pivot points as elements
 # "BeamTiltPivotPointX" and "BeamTiltPivotPointY", each with parameters "X" and "Y" (logical units).
 # Also the condenser lens centre (C2: the beam no longer moves with the intensity once it is centred; the twin's
 # S.calign against its hidden H.cax), the rotation centre (beam tilt) and the gun shift / tilt, so that the JPD-licensed
@@ -1103,7 +1103,7 @@ def _cam(t, S=None):
 
 
 def acquire_image(t, camera, size, exposure, readout=None, frames=None):
-    """BM-Ceta acquisition: readout area (Full/Half/Quarter, centred), binning = area / size, frames summed (AutoScript
+    """BM-Ceta acquisition: readout area (Full/Half/Quarter, centred), binning = area / size, frames summed (OpenScript
     frame_combining; default: the page's Frames summed setting), image correction from the page (dark + gain or
     unprocessed). Fine detail beyond the live frame (256, 512 or 1024 px) comes from the page (camera_detail)."""
     if camera == FLUCAM:
@@ -1295,7 +1295,7 @@ for _o, _m in (("Analysis.Eds", "AcquireSpectrum"), ("Analysis.Eds", "AcquireSpe
 
 # ====================================================================== auto functions
 def _centering(t, settings, routine, timeout):
-    """Run a page routine as AutoScript does: check_only_mode measures and leaves the column as it was;
+    """Run a page routine as the real server does: check_only_mode measures and leaves the column as it was;
     beam_diameter_change_allowed=False keeps the C2 lens (intensity) as it was."""
     S0 = t.S()
     keep = {"bs": dict(S0["bs"]), "c2": {k: S0["c2"][k] for k in ("in", "size", "x", "y")},

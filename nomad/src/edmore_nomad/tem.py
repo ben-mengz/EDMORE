@@ -9,9 +9,8 @@
 The client is the Python module named by ``EDMORE_TEM_CLIENT`` (default ``openscript``, EDMORE's own client in
 ``vendor/talos-twin/openscript``). Any module with the same interface (``TemMicroscopeClient`` with ``connect(host,
 port)``, a submodule ``enumerations``) can be used instead by installing it in the image and setting
-``EDMORE_TEM_CLIENT`` to its name; scripts that use this module need no change. The gateway then starts the twin with
-``TEM_TWIN_OPENSCRIPT_ONLY=0``, so that it also serves clients that do not speak openscript's protocol (the twin's
-``api_server.py``); with openscript it is 1.
+``EDMORE_TEM_CLIENT`` to its name; scripts that use this module need no change. It must speak openscript's protocol,
+the only one the twin serves (its ``api_server.py``).
 """
 import importlib
 import os

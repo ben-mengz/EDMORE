@@ -1,11 +1,11 @@
-"""The page's observe-only routines that AutoScript runs through the "auto" bridge command.
+"""The page's observe-only routines that OpenScript runs through the "auto" bridge command.
 
 AutoFunctions.RunBeamCentering and RunApertureCentering (C2) ask the twin for "beamshift" and "beam"; "gun" and
 "c2stig" are the other two the command offers. They work as an operator does: change a control, look at the screen
 (settle = two frames, then observe), never read the hidden misalignment.
 
 The page's other alignment procedures (its Auto align tab) are not here: with a server they run in
-tem_twin3/autoalign.py over AutoScript.
+tem_twin3/autoalign.py over OpenScript.
 """
 
 import math
@@ -227,7 +227,7 @@ class Routines:
             raise ValueError("another alignment routine is running")
         self.busy = True
         try:
-            col.log(f"AutoScript {name}: start")
+            col.log(f"OpenScript {name}: start")
             offset = 0
             if name == "beamshift":
                 offset = self.beamshift()
@@ -245,7 +245,7 @@ class Routines:
                 self.c2stig()
             else:
                 raise ValueError("unknown routine " + str(name))
-            col.log(f"AutoScript {name}: done")
+            col.log(f"OpenScript {name}: done")
             return {"ok": offset < 0.02, "offset": offset, "log": "\n".join(col.messages[:-9:-1])}
         finally:
             self.busy = False

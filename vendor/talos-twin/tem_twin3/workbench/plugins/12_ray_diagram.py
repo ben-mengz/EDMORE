@@ -4,7 +4,7 @@ C2 aperture, condenser stigmator, beam deflectors, specimen, objective with its 
 diffraction shift, intermediate and projector lenses, screen, Ceta and the STEM detectors), driven by the live controls
 and the hidden misalignments. The same diagram is drawn live in the twin page's "Ray diagram" tab.
 
-    r = json.loads(microscope.service.autoscript.server.configuration.get_value(
+    r = json.loads(microscope.service.openscript.server.configuration.get_value(
         'twin.column={"view": "both", "errors": true, "rays": 15}'))
     r["svg"], r["png"] (base64), r["planes"] (beam centre / half width at the key planes, schematic mm), r["mode"]
 """

@@ -15,7 +15,7 @@ import numpy as np
 
 from openscript.structures import StagePosition
 
-from tem_twin3 import autoscript_compat as compat
+from tem_twin3 import openscript_compat as compat
 from tem_twin3 import segmentation as seg
 from tem_twin3.autofunctions import image_shift
 from tem_twin3.workbench import function, Param
@@ -371,7 +371,7 @@ def carbon_align_particle_acquire(ctx, method="otsu", search_mag=20000.0, align_
     4. For each particle target: go to its carbon patch at align_mag, check that the beam is on bare carbon
        (transmission = count rate / vacuum rate must match the carbon of the search image), then optionally
        eucentric height and rotation centre, beam-tilt autofocus to the defocus, the objective auto-stigmator at
-       stig_mag and a final autofocus (AutoScript auto functions). Then go to the particle at acquire_mag and
+       stig_mag and a final autofocus (OpenScript auto functions). Then go to the particle at acquire_mag and
        acquire. The particle never sees the alignment dose. An autofocus that jumps further than focus_guard_nm,
        or a stigmation that reports itself unreliable, is undone.
     5. Back to the start position and search magnification. Images are saved in tem_twin_data.

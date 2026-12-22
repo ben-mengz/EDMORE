@@ -45,10 +45,8 @@ image = microscope.acquisition.acquire_camera_image(enumerations().CameraType.BM
 
 The client is the module named by `EDMORE_TEM_CLIENT`, by default `openscript` (`vendor/talos-twin/openscript`).
 To use another client with the same interface, install it in the image and set `EDMORE_TEM_CLIENT` to its module
-name; the gateway then also lets the twin serve clients that do not speak openscript's protocol
-(`TEM_TWIN_OPENSCRIPT_ONLY=0`).
-Scripts that use `edmore_nomad.tem` stay as they are. The NORTH image of the distribution has build arguments for
-this (`TEM_CLIENT`, `TEM_WHEELS`; see its `north/edmore/Dockerfile`).
+name; scripts that use `edmore_nomad.tem` stay as they are. The client must speak openscript's protocol: it is the
+only one the twin serves.
 
 Run it outside NOMAD: `EDMORE_HOME=<EDMORE checkout> python -m edmore_nomad.gateway --port 8888`, then open
 http://127.0.0.1:8888/.
@@ -57,10 +55,10 @@ http://127.0.0.1:8888/.
 
 * NOMAD app: `edmore-nomad @ git+https://github.com/ben-mengz/EDMORE.git@<commit>#subdirectory=nomad` among the
   plugins (registers the dashboard and the NORTH tool).
-* NORTH image: JupyterLab with `/opt/edmore` (the `vendor/` twins, without `vendor/talos-twin/wheels`),
+* NORTH image: JupyterLab with `/opt/edmore` (the `vendor/` twins),
   `edmore-nomad[north]` and `openscript` (`vendor/talos-twin/openscript`) importable in notebooks; see
   `north/edmore/Dockerfile` of [christophys/nomad-oasis-distro](https://github.com/christophys/nomad-oasis-distro).
-  The TEM twin runs with `TEM_TWIN_OPENSCRIPT_ONLY=1`: only openscript's protocol and types, no vendor code.
+  The TEM twin serves only openscript's protocol and types, no vendor code.
 
 Environment variables of the NOMAD app: `EDMORE_NORTH_IMAGE` (image of the tool), `EDMORE_NORTH_TOOL` (its name, if
 not found automatically), `EDMORE_NOMAD_API`, `EDMORE_NORTH_BASE` (JupyterHub's path, default `<api base>/north`),

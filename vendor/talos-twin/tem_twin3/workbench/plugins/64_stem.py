@@ -1,5 +1,5 @@
 """
-STEM (Talos F200X-type): every scanning function as an editable AutoScript script.
+STEM (Talos F200X-type): every scanning function as an editable OpenScript script.
 
     microscope.optics.optical_mode = OpticalMode.STEM               # nanoprobe, projector at a camera length
     microscope.optics.scan_field_of_view = 100e-9                   # m
@@ -26,7 +26,7 @@ from openscript.structures import (EdsAcquisitionSettings, EdsSpectrumImageSetti
                                    RunOptiStemSettings, RunStemAutoFocusSettings, StagePosition,
                                    StemAcquisitionSettings)
 
-from tem_twin3 import autoscript_compat as compat
+from tem_twin3 import openscript_compat as compat
 from tem_twin3 import camera as ceta
 from tem_twin3 import stem as stm
 from tem_twin3.workbench import function, Param
@@ -109,7 +109,7 @@ def scan_field(ctx, fov_nm=100.0, rotation_deg=0.0):
 @function("STEM", "Auto contrast / brightness", detector=Param("HAADF", choices=DETS), size=Param(256, choices=[128, 256, 512]),
           dwell_us=Param(2.0, 0.1, 100, unit="µs"))
 def auto_contrast(ctx, detector="HAADF", size=256, dwell_us=2.0):
-    """Velox 'Auto' with AutoScript calls: a test scan, then gain and offset so that 0.1-99.9 % of the signal spans
+    """Velox 'Auto' with OpenScript calls: a test scan, then gain and offset so that 0.1-99.9 % of the signal spans
     10-85 % of the 16-bit range (detector output = offset + gain x detector current)."""
     d = _det(ctx, detector)
     if str(d.insertion_state) != "Inserted":
@@ -334,7 +334,7 @@ def _parabola(get, put, h, measure):
           z_range_um=Param(60.0, 1, 300, unit="µm", help="± search range of the stage height"),
           dwell_us=Param(16.0, 2, 64, unit="µs"))
 def stem_auto_align(ctx, steps="probe,gain,z,c2,optistem,diff,gain", z_range_um=60.0, dwell_us=16.0):
-    """STEM alignment with AutoScript calls only (Talos guide order):
+    """STEM alignment with OpenScript calls only (Talos guide order):
     probe   70 µm C2 aperture, spot 7 (nanoprobe ~10 mrad, ~20 pA), objective aperture out
     gain    HAADF Auto C/B (detector current -> gain/offset)
     z       eucentric height: stage Z for the sharpest HAADF image at the eucentric objective focus, at 3 fields

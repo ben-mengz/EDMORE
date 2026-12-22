@@ -15,7 +15,7 @@ flowchart LR
     assistant[Assistant<br/>127.0.0.1:7480]
     subgraph tem[TEM twin]
       temmcp[MCP server :8000]
-      temapi[AutoScript :7524]
+      temapi[OpenScript :7524]
       temwb[Workbench :8780]
     end
     subgraph sem[SEM twin]
@@ -37,7 +37,7 @@ flowchart LR
 |---|---|---|
 | Assistant to twin | MCP over streamable HTTP | Built-in servers `tem_twin` and `sem_twin`; tools appear as `mcp__tem_twin__<tool>` |
 | Other harness to twin | The same MCP servers | No token; loopback only |
-| MCP server to twin | AutoScript (TEM), SmartSEM EM API (SEM) | The twins' own clients; a script uses the same API |
+| MCP server to twin | OpenScript (TEM), SmartSEM EM API (SEM) | The twins' own clients; a script uses the same API |
 
 Every default port is listed in [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md#ports), and all can be
 changed in the control panel.
@@ -49,7 +49,7 @@ Started by the app. All listen on `127.0.0.1` only.
 | Process | Started | Stops with | Port |
 |---|---|---|---|
 | Electron app | You open it | Quit | none |
-| TEM twin (`python -m tem_twin3`) | App launch, or **Start twin** | **Stop twin**, or app | AutoScript 7524, Workbench 8780, page link chosen per run |
+| TEM twin (`python -m tem_twin3`) | App launch, or **Start twin** | **Stop twin**, or app | OpenScript 7524, Workbench 8780, page link chosen per run |
 | TEM MCP server (`twin_mcp.py tem_twin3`) | With the TEM twin, and after a save in its Workbench's MCP tools tab | With the twin | 8000 |
 | SEM twin (`python -m sem_twin`) | App launch, or **Start twin** | **Stop twin**, or app | EM API 8300, page 8310, Workbench 8320 |
 | SEM MCP server (`twin_mcp.py sem_twin`) | With the SEM twin, and after a save in its Workbench's MCP tools tab | With the twin | 8001 |

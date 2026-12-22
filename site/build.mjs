@@ -18,7 +18,7 @@ export const sections = [
     ['cookbook/8-build-a-plugin', '8. Build your own plugin'], ['cookbook/9-free-lens-control', '9. Free lens control of the TEM'],
     ['cookbook/10-ui-layouts', '10. Vendor-like UI layouts'], ['cookbook/10-ui-layouts-controls', '10a. Every control per layout'],
     ['cookbook/11-twin-manual', '11. User manual of the twins']]],
-  ['Reference', [['cookbook/reference/mcp-tools', 'MCP tools of both twins'], ['cookbook/reference/tem-api', 'TEM twin: AutoScript API'],
+  ['Reference', [['cookbook/reference/mcp-tools', 'MCP tools of both twins'], ['cookbook/reference/tem-api', 'TEM twin: OpenScript API'],
     ['cookbook/reference/sem-api', 'SEM twin: SmartSEM EM API'], ['cookbook/reference/README', 'How the reference is made']]],
   ['How it works', [['architecture', 'Architecture'], ['harness-design', 'Harness design'], ['desktop-app', 'Desktop app']]],
   ['Build on it', [['cordis-plugins', 'Developing Cordis plugins'], ['development', 'Development'], ['open-source', 'Open-source projects']]],

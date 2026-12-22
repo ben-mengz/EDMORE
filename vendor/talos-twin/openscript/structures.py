@@ -1,5 +1,5 @@
 """
-Structures of the AutoScript TEM API (Point, StagePosition, CameraAcquisitionSettings, AdornedImage, ...).
+Structures of the TEM scripting API (Point, StagePosition, CameraAcquisitionSettings, AdornedImage, ...).
 
 Every structure takes its fields as positional or keyword arguments in the documented order, e.g.
 Point(1e-6, 2e-6) or StagePosition(x=0, y=0, z=10e-6). Unset fields are None. The field lists come from
@@ -63,7 +63,7 @@ def _short(v):
     if isinstance(v, float):
         return "%.8g" % v
     if isinstance(v, str):
-        return v                                  # as the AutoScript client prints them: label=SA 59000 x
+        return v                                  # printed as: label=SA 59000 x
     return repr(v)
 
 

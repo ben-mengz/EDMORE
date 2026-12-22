@@ -1,4 +1,4 @@
-"""Cookbook 1, TEM: drive the TEM digital twin through AutoScript, the same API a real Talos uses.
+"""Cookbook 1, TEM: drive the TEM digital twin through OpenScript.
 
 Run it with the app's Python (control panel -> Twins & ports -> "Run your own script"), while the app is open:
 
@@ -6,10 +6,9 @@ Run it with the app's Python (control panel -> Twins & ports -> "Run your own sc
 
 It prepares the twin (specimen holder, column valves, beam), takes one camera image, saves it as a PNG, and then
 records a small defocus series and prints how the image contrast changes. Change PORT if you changed the
-AutoScript port under Twins & ports.
+OpenScript port under Twins & ports.
 """
 import time
-import warnings
 
 import numpy as np
 from PIL import Image
@@ -18,7 +17,6 @@ from openscript.enumerations import CameraType
 from openscript.structures import CameraAcquisitionSettings
 
 PORT = 7524
-warnings.filterwarnings("ignore", category=DeprecationWarning)   # the twin's AutoScript version marks some calls old
 
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", PORT)

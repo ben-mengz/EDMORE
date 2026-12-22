@@ -1,4 +1,4 @@
-# Calibration of the Talos twin to the real Talos F200X (HU Berlin; TEM server 7.25.0.58481, AutoScript server
+# Calibration of the Talos twin to the real Talos F200X (HU Berlin; TEM server 7.25.0.58481, scripting server
 # 1.17.0.342), from what the notebooks measured on the microscope from 2026-11-24 to 2026-11-27. Every number names the
 # run it comes from. Loaded by tem_twin3/calibration.py when the instrument profile names this file (talos_f200x.yaml:
 # calibration:). TEM_TWIN_CALIBRATION=off gives the uncalibrated twin; a section with `enabled: false` is left out.
@@ -49,7 +49,7 @@ calibration:
                                # 44113 / 909 = 49.8 / 49.3 / 47.2 / 48.5
     counts_per_e: 3.2          # the twin's BM-Ceta model value (was 30) that gives counts_per_pA above: measured on
                                # the calibrated twin 45.4 counts per pA at 3.0 (the uncalibrated twin gave ~470)
-    min_frame_px: 512          # talos_02: no frame below 512 px (also in talos_f200x.yaml autoscript.server)
+    min_frame_px: 512          # talos_02: no frame below 512 px (also in talos_f200x.yaml openscript.server)
 
   stage:                       # specimen.stage relative moves in x and y
     backlash_nm: [7, 17]       # lost motion when an axis reverses, drawn in this range per reversal:
@@ -75,7 +75,7 @@ calibration:
 
   optics:
     image_rotation_from_table: true   # image rotation per step = 180 deg - rotation of the magnification table
-                                      # (talos_f200x.yaml autoscript.server.magnification.table: 1.67 rad in SA, 1.5708
+                                      # (talos_f200x.yaml openscript.server.magnification.table: 1.67 rad in SA, 1.5708
                                       # from SA 310 kx), so that twin stage maps turn as talos_05's: -94.4 (M 3300 x),
                                       # -94.4 (SA 7000 x), -84.3 (SA 58000 x), -93.7 (SA 245 kx), -93.1 deg (SA 500 kx)
     image_shift_moves_picture: true   # talos_04 E02/E03: move_to_pixel Optics moves optics.deflectors.image_shift
@@ -87,7 +87,7 @@ calibration:
                                       # stig: talos-stig-ml response matrix, Mh 650 kx, step 0.005 (plugin-stigml
                                       # calibration.py); the twin had 100 nm per unit, axes not turned
 
-  autoscript:                  # calls that fail on the Talos fail the same way in the twin (server_profile.py)
+  openscript:                  # calls that fail on the Talos fail the same way in the twin (server_profile.py)
     no_licence_calls: [RunRotationCenterAlignment]   # talos_04 H02: "Valid Joint Prototype Development license is
                                # needed for this functionality." (alignments.*, beam / aperture centering: talos_03,
-                               # already refused by talos_f200x.yaml autoscript.server.licenses: [])
+                               # already refused by talos_f200x.yaml openscript.server.licenses: [])

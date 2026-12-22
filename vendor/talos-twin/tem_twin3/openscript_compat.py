@@ -1,7 +1,7 @@
 """
-AutoScript TEM calls that are not the same on every server, each with a documented fallback.
+OpenScript TEM calls that are not the same on every server, each with a documented fallback.
 
-The twin's auto functions must also run on a real Talos F200X, whose AutoScript server can differ from the twin's:
+The twin can answer like a real Talos F200X (server_profile.py), whose server differs from the full twin server:
 
 - focus / defocus / blanking: optics.focus, optics.defocus, optics.blank() and optics.unblank() are deprecated in the
   1.17 client (optics.focusing.tem.*, optics.blanker.*). The current call is tried first, the deprecated one only if a
@@ -44,7 +44,7 @@ def _either(current, deprecated):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
                 value = deprecated()
-            log.info("deprecated AutoScript call used (%s)", first)
+            log.info("deprecated OpenScript call used (%s)", first)
             return value
         except Exception:                            # noqa: BLE001
             raise first
@@ -93,7 +93,7 @@ def beam_diameter_um(m, digits=3):
         return None
 
 
-NO_BEAM_DIAMETER = ("this microscope has two condenser lenses: AutoScript has no beam_diameter here. Set the beam "
+NO_BEAM_DIAMETER = ("this microscope has two condenser lenses: OpenScript has no beam_diameter here. Set the beam "
                     "size with Intensity (C2 lens); auto align calibrates it on the beam camera")
 
 
@@ -306,10 +306,10 @@ class BeamSize:
 
 # ------------------------------------------------------------------ undocumented auto functions
 def run_auto_function(call, fallback, name):
-    """Run an AutoScript auto function; if the server refuses it, run fallback() (an AutoAligner step) instead.
-    Returns (result, how) where how is "autoscript" or "fallback: <reason>"."""
+    """Run an OpenScript auto function; if the server refuses it, run fallback() (an AutoAligner step) instead.
+    Returns (result, how) where how is "openscript" or "fallback: <reason>"."""
     try:
-        return call(), "autoscript"
+        return call(), "openscript"
     except Exception as ex:                          # noqa: BLE001 - missing / unsupported on this server
         log.warning("%s refused by the server (%s); running the AutoAligner step instead", name, ex)
         return fallback(), "fallback: %s" % ex

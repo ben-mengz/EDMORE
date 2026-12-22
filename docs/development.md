@@ -11,7 +11,7 @@ How to work on this repository from source.
 | `client/` | The Harness application: packages, skills, launcher |
 | `desktop/` | Electron app, runtime installer, twins, and their MCP servers |
 | `src/edmore_mcp/` | Python MCP server for tool registration and event forwarding |
-| `vendor/talos-twin/` | TEM digital twin (calibrated Talos F200X), its MCP server, and the AutoScript client wheels |
+| `vendor/talos-twin/` | TEM digital twin (calibrated Talos F200X), its MCP server, and its Python client `openscript` |
 | `vendor/sem-twin/` | SEM digital twin (GeminiSEM 500), its MCP server and Workbench |
 | `vendor/emtwin/` | emtwin ray tracer (Apache-2.0, `NOTICE`): TEM full simulation, TEM free lens control, SEM probe |
 | `vendor/tem-alignment-twin/` | Upstream submodule; optional (twin extras such as the segmentation model) |

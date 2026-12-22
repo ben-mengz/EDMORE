@@ -11,7 +11,7 @@ and edit each script, and write your own. Your own functions can also be called 
 |---|---|---|
 | Open | Overview → TEM card → **Python Workbench** | Overview → SEM card → **Python Workbench** |
 | Address | `http://127.0.0.1:8780/` | `http://127.0.0.1:8320/` |
-| API in the scripts | AutoScript (`ctx.m` is the `TemMicroscopeClient`) | SmartSEM EM API (`ctx.m` is the `EmApiCtrl`) |
+| API in the scripts | OpenScript (`ctx.m` is the `TemMicroscopeClient`) | SmartSEM EM API (`ctx.m` is the `EmApiCtrl`) |
 | Your functions | data folder → `workbench/tem` | data folder → `workbench/sem` |
 
 The Workbench runs any Python you give it, as you, without a login. That is why it listens on `127.0.0.1` only.
@@ -120,7 +120,7 @@ defocus. Tested at 58 kx with the beam spread (C2 0.55): the most contrast was a
 
 | | SEM | TEM |
 |---|---|---|
-| The microscope | `ctx.m` (EM API: `Get`, `Set`, `Execute`, `Grab`, ...), `ctx.get(name)`, `ctx.set(name, value)`, `ctx.execute(cmd)`, `ctx.wait(name, busy_value)` | `ctx.m` (AutoScript client: `ctx.m.optics`, `ctx.m.specimen.stage`, ...) |
+| The microscope | `ctx.m` (EM API: `Get`, `Set`, `Execute`, `Grab`, ...), `ctx.get(name)`, `ctx.set(name, value)`, `ctx.execute(cmd)`, `ctx.wait(name, busy_value)` | `ctx.m` (OpenScript client: `ctx.m.optics`, `ctx.m.specimen.stage`, ...) |
 | A picture | `ctx.acquire(scan_rate=None, store=None)` → `(array, pixel size in m)` | `ctx.acquire(exposure=0.2, size=512)` → `(array, pixel size in m)` |
 | Stage | `ctx.stage()`, `ctx.move_stage(x, y, z, t, r)` | through `ctx.m.specimen.stage` |
 | Output | `ctx.image(a, title=, pixel_size=)`, `ctx.plot(x, [ys], title=, xlabel=, ylabel=)`, `ctx.table(rows)`, `ctx.text(s)`, `ctx.log(...)`, `ctx.progress(fraction, text)` | same |

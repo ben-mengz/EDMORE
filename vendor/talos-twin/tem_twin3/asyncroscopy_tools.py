@@ -1,11 +1,11 @@
 """asyncroscopy-style tools for the TEM twin's MCP server.
 
-asyncroscopy (https://github.com/pycroscopy/asyncroscopy, MIT) drives a Thermo Fisher TEM through AutoScript and
+asyncroscopy (https://github.com/pycroscopy/asyncroscopy, MIT) drives a Thermo Fisher TEM through its scripting API and
 exposes each command of its microscope device as an MCP tool named ``<DeviceClass>_<command>``. For a microscope
-driven through AutoScript the class is ``AutoScriptMicroscope``. These tools have the same names, arguments and
-units (SI: metres, seconds, radians), and run the same AutoScript calls on the twin, without Tango or a data server:
+for this kind of microscope the class has the prefix ``OpenScriptMicroscope_`` here. These tools have the same command names, arguments and
+units (SI: metres, seconds, radians), and run the same OpenScript calls on the twin, without Tango or a data server:
 an acquisition returns its picture directly. So a prompt, skill or agent written for asyncroscopy works here with the
-server name changed (``mcp__tem_twin__AutoScriptMicroscope_set_fov``).
+server name changed (``mcp__tem_twin__OpenScriptMicroscope_set_fov``).
 
 Commands are adapted from asyncroscopy/instruments/electron_microscope/auto_script.py.
 """
@@ -17,7 +17,7 @@ import numpy as np
 from fastmcp.utilities.types import Image
 from pydantic import Field
 
-PREFIX = "AutoScriptMicroscope_"
+PREFIX = "OpenScriptMicroscope_"
 
 
 def register(mcp, scope, lock, quiet, writable, to_png):
@@ -38,7 +38,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
     def get_parameters() -> dict:
         """Get the microscope status: system, vacuum, column valves, high tension, optical mode, beam blanking,
         defocus (m), field of view (m, STEM), stage [x, y, z (m), alpha, beta (deg)] and the scan settings."""
-        from . import autoscript_compat as compat
+        from . import openscript_compat as compat
         with lock, quiet():
             m = scope()
             o = m.optics
@@ -152,7 +152,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
     def set_defocus(defocus: Annotated[float, Field(ge=-1e-4, le=1e-4, description="defocus in m")]) -> dict:
         """Set the defocus in metres."""
         writable()
-        from . import autoscript_compat as compat
+        from . import openscript_compat as compat
         with lock, quiet():
             m = scope()
             compat.set_defocus(m, float(defocus))
@@ -161,7 +161,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
     @tool(annotations={"readOnlyHint": True})
     def get_defocus() -> float:
         """Read the defocus in metres."""
-        from . import autoscript_compat as compat
+        from . import openscript_compat as compat
         with lock, quiet():
             return float(compat.get_defocus(scope()))
 
@@ -241,7 +241,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
     def auto_focus() -> dict:
         """Run the microscope's autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode."""
         writable()
-        from . import autoscript_compat as compat
+        from . import openscript_compat as compat
         from openscript.structures import RunBeamTiltAutoFocusSettings, RunStemAutoFocusSettings
         with lock, quiet():
             m = scope()

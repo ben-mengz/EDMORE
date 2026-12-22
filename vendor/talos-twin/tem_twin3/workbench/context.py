@@ -1,7 +1,7 @@
 """
 Context passed to every workbench function as its first argument (ctx).
 
-    ctx.m                    AutoScript TemMicroscopeClient (the twin, or a real microscope)
+    ctx.m                    OpenScript TemMicroscopeClient (connected to the twin)
     ctx.acquire(exposure, size)      camera frame -> (numpy array of counts, pixel size in m)
     ctx.image(a, title, pixel_size=None, log=False, cmap="gray", calibration=None)   show an image (numpy 2-D array;
                              calibration = camera.pixel_info(img): nm, or 1/nm + mrad for a diffraction pattern)
@@ -140,7 +140,7 @@ class Context:
         if not self.is_twin:
             raise RuntimeError("Only available on the digital twin (the connected server is a real microscope).")
         k = "twin." + key + ("" if value is None else "=" + (value if isinstance(value, str) else json.dumps(value)))
-        r = self.m.service.autoscript.server.configuration.get_value(k)
+        r = self.m.service.openscript.server.configuration.get_value(k)
         try:
             return json.loads(r)
         except Exception:

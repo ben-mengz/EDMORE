@@ -4,7 +4,7 @@
 """
 Optional full simulation of the twin's current state with emtwin (Koch group).
 
-The twin's own fast model stays the default for everything (live view, AutoScript, alignments). On request,
+The twin's own fast model stays the default for everything (live view, OpenScript, alignments). On request,
 this module hands the *current* state of the twin to emtwin, which
 
   1. builds the selected instrument column from a NeXus NXem configuration,
@@ -493,7 +493,7 @@ def run(state, mode=None, size=None, out_dir=None, n_energy=None, extent_nm=None
 
 
 def twin_state_from_server(t):
-    """The state dictionary from inside the AutoScript server (handlers: t = TwinMicroscope)."""
+    """The state dictionary from inside the OpenScript server (handlers: t = TwinMicroscope)."""
     S = t.S()
     m = t.link.call("metrics")
     from .handlers import MAGS

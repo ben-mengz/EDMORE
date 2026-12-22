@@ -26,7 +26,7 @@ _cancel = threading.local()
 
 def cancel_check(fn):
     """Set (or clear, with None) the cancel test of this thread: check() raises Cancelled once fn() is true. Only the
-    live-view worker sets one, so AutoScript acquisitions in other threads always run to the end."""
+    live-view worker sets one, so OpenScript acquisitions in other threads always run to the end."""
     _cancel.fn = fn
 
 

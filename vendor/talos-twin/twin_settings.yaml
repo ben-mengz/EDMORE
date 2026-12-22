@@ -10,7 +10,7 @@
 server:
   host: 127.0.0.1          # 0.0.0.0 lets other computers on the network run scripts against this twin
   web_host: 127.0.0.1      # workbench + WebSocket; 0.0.0.0 exposes Python execution to the network
-  autoscript_port: 7524    # TemMicroscopeClient().connect("localhost", 7524); the real Talos uses 7521
+  openscript_port: 7524    # TemMicroscopeClient().connect("localhost", 7524)
   link_port: 8777          # between the server and the twin page
   workbench: true          # Python workbench in the browser
   workbench_port: 8780     # http://127.0.0.1:8780 (twin page: http://127.0.0.1:8780/twin)
@@ -22,7 +22,7 @@ server:
                            # (titan_3217, talos_f200x, talos_f200c, talos_l120c, or your own .yaml / a path). The twin then
                            # offers only that instrument's operation modes, high tension values and detectors.
   log_level: info          # info | debug
-  beam_diameter_call: true # false: refuse optics.beam_diameter as a two-condenser AutoScript server (Talos F200X)
+  beam_diameter_call: true # false: refuse optics.beam_diameter as a two-condenser OpenScript server (Talos F200X)
                            # does; also TEM_TWIN_NO_BEAM_DIAMETER=1. For testing code meant for the real Talos.
   licence_profile: open    # open: the calls the real Talos refuses for want of the JPD licence (optics.alignments.*,
                            # run_beam_centering, run_aperture_centering, run_rotation_center_alignment) work in the
@@ -77,7 +77,7 @@ startup:
   #   particles: {name: Pt, coverage: 0.4, d_min_nm: 3, d_max_nm: 8, V0: 27, absorb_per_nm: 0.05,
   #               rings: [{d: 0.2265, I: 1}, {d: 0.1962, I: 0.5}, {d: 0.1387, I: 0.3}]}
 
-# ---------------------------------------------------------------- auto_align: the AutoScript alignment routine
+# ---------------------------------------------------------------- auto_align: the OpenScript alignment routine
 auto_align:
   camera: BM-Ceta          # specimen images (eucentric height, rotation centre, coma, Thon rings, SA aperture)
   beam_camera: Flucam      # focused spot, spread beam, diffraction central beam: the Ceta never sees them.
@@ -97,7 +97,7 @@ auto_align:
     objective_at_high_mag: false   # keep the objective aperture in at Mh magnifications
 
 # ---------------------------------------------------------------- full_simulation: optional emtwin simulation
-# The twin's fast model is always used. On request (AutoScript: cfg.get_value("twin.fullsim"), workbench:
+# The twin's fast model is always used. On request (OpenScript: cfg.get_value("twin.fullsim"), workbench:
 # Full simulation), the current state is simulated with emtwin: Runge-Kutta ray tracing through the column of
 # nexus/talos_f200x_{tem,diffraction,stem}.yaml (NeXus NXem), rays -> wave, abTEM multislice, NeXus output.
 # emtwin is part of EDMORE (vendor/emtwin); needs abTEM and ASE (pip install abtem ase); 1-2 minutes per run.

@@ -1,12 +1,12 @@
 """
 Desktop applications of the twin: TEM Twin and STEM Twin, each in its own native window (pywebview: WebKit on macOS,
-WebView2 on Windows, Qt/GTK on Linux) with its own AutoScript server, so both can run at the same time.
+WebView2 on Windows, Qt/GTK on Linux) with its own OpenScript server, so both can run at the same time.
 
-    python -m tem_twin3.app --mode tem       # TEM Twin:  AutoScript localhost:7524, workbench http://127.0.0.1:8780
-    python -m tem_twin3.app --mode stem      # STEM Twin: AutoScript localhost:7525, workbench http://127.0.0.1:8781
+    python -m tem_twin3.app --mode tem       # TEM Twin:  OpenScript localhost:7524, workbench http://127.0.0.1:8780
+    python -m tem_twin3.app --mode stem      # STEM Twin: OpenScript localhost:7525, workbench http://127.0.0.1:8781
 
 TEM Twin has no STEM; STEM Twin starts and stays in STEM (nanoprobe, scanning, detectors, EDS) and hides the TEM
-imaging and TEM auto-align tabs. AutoScript scripts connect to the port of the application they are meant for; setting
+imaging and TEM auto-align tabs. OpenScript scripts connect to the port of the application they are meant for; setting
 optics.optical_mode to the other mode raises an error that names the other application. Closing the window stops the
 application and its servers. On a Mac, make_mac_apps.command builds "TEM Twin 3.app" and "STEM Twin 3.app".
 
@@ -97,10 +97,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m tem_twin3.app", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=sorted(MODES), default="tem")
-    ap.add_argument("--port", type=int, help="AutoScript server port (TEM 7524, STEM 7525)")
+    ap.add_argument("--port", type=int, help="OpenScript server port (TEM 7524, STEM 7525)")
     ap.add_argument("--link-port", type=int, help="WebSocket port between the server and the window (TEM 8777, STEM 8778)")
     ap.add_argument("--workbench-port", type=int, help="workbench port (TEM 8780, STEM 8781)")
-    ap.add_argument("--host", help="interface for AutoScript clients (0.0.0.0 for other computers; default from "
+    ap.add_argument("--host", help="interface for OpenScript clients (0.0.0.0 for other computers; default from "
                     "twin_settings.yaml, server.host)")
     ap.add_argument("--web-host", help="interface for the workbench and twin WebSocket (default from "
                     "server.web_host; 0.0.0.0 exposes Python execution to the network)")
@@ -147,7 +147,7 @@ def main(argv=None):
     if not _wait(cfg["workbench"], host=cfg["web_host"]):
         log.error("The twin server did not start (port %d); see the log above.", cfg["workbench"])
     url = "http://%s:%d/twin?mode=%s&link=%d" % (cfg["web_host"], cfg["workbench"], a.mode, cfg["link"])
-    log.info("%s: AutoScript %s:%d, workbench http://%s:%d/", cfg["title"], twin._connect_host(a.host),
+    log.info("%s: OpenScript %s:%d, workbench http://%s:%d/", cfg["title"], twin._connect_host(a.host),
              cfg["port"], cfg["web_host"], cfg["workbench"])
 
     api = Api(cfg)
@@ -184,7 +184,7 @@ def main(argv=None):
         kw.pop("menu", None), kw.pop("icon", None)
         webview.start(set_icon, **kw)
     log.info("%s closed", cfg["title"])
-    os._exit(0)                                                  # stops the AutoScript server and the workbench
+    os._exit(0)                                                  # stops the OpenScript server and the workbench
 
 
 if __name__ == "__main__":

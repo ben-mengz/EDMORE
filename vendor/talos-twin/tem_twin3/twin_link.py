@@ -65,8 +65,8 @@ class TwinLink:
     async def _on_client(self, ws, *_):
         pages = self.__dict__.setdefault("_pages", [])
         if self._ws is not None:
-            log.warning("Another twin page connected: AutoScript now drives the newest page; the older one is on standby")
-            await self._tell(self._ws, "standby")       # the older tab shows that it no longer answers AutoScript
+            log.warning("Another twin page connected: OpenScript now drives the newest page; the older one is on standby")
+            await self._tell(self._ws, "standby")       # the older tab shows that it no longer answers OpenScript
         pages.append(ws)
         self._ws = ws
         self._connected.set()
@@ -90,7 +90,7 @@ class TwinLink:
                 if pages:                                  # the next newest open page takes over
                     self._ws = pages[-1]
                     await self._tell(self._ws, "active")
-                    log.info("Twin page closed; the previous twin page answers AutoScript again")
+                    log.info("Twin page closed; the previous twin page answers OpenScript again")
                 else:
                     self._ws = None
                     self._connected.clear()

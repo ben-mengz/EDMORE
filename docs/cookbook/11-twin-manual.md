@@ -8,7 +8,7 @@ from (page, Python, Workbench, MCP). The other recipes go deeper into single top
 
 | Twin | Stands for | Direct API | Page | Workbench | MCP server |
 |---|---|---|---|---|---|
-| TEM | Thermo Fisher Titan 300 (3217) or Talos F200X | AutoScript `7524` | app window, or `http://127.0.0.1:8770/` | `http://127.0.0.1:8780/` | `http://127.0.0.1:8000/mcp` |
+| TEM | Thermo Fisher Titan 300 (3217) or Talos F200X | OpenScript `7524` | app window, or `http://127.0.0.1:8770/` | `http://127.0.0.1:8780/` | `http://127.0.0.1:8000/mcp` |
 | SEM | ZEISS GeminiSEM 500 | SmartSEM EM API `8300` | app window, or `http://127.0.0.1:8310/` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8001/mcp` |
 
 These are the default ports; **Twins & ports** in the control panel changes them.
@@ -36,7 +36,7 @@ view of that microscope: it shows the live image and sends what you press back t
 
 - Every page shows the same microscope. Change the magnification in a browser page and the app's window follows.
 - Closing a twin window loses nothing. **Open twin** shows the same microscope again.
-- AutoScript or EM API scripts, the Workbench, the MCP tools (and so the assistant) change the same microscope you see.
+- OpenScript or EM API scripts, the Workbench, the MCP tools (and so the assistant) change the same microscope you see.
 - **Stop twin** on the twin's card, or quitting the app, ends the simulation. The next start begins from the start-up
   state again (holder out, valves closed on the TEM; ready to image on the SEM).
 
@@ -127,7 +127,7 @@ builders ([Specimens](#specimens)).
 **Column.** Holder, **High tension**, **Beam on**, **Spot size** 1-9, **Column valves**, **Vacuum** (gun, column and
 projection pressures), the **FEG registers** ([below](#feg-registers)), **Normalize** the lenses, **Drift &
 hysteresis** and **Image rotation & distortion** on / off ([below](#drift-hysteresis-and-distortion)), and the
-AutoScript link (*Engine view*: this page is a view of the twin's engine).
+OpenScript link (*Engine view*: this page is a view of the twin's engine).
 
 <img src="images/manual-tem-tab-column.png" width="720" alt="Column tab with the FEG register 'Perfect align' selected">
 
@@ -296,7 +296,7 @@ What moves by itself in the twin, as on a real TEM. How much of each: **Column s
 - **Segmentation** (top bar) overlays the region classes on the live image: blue hole, green carbon film, red
   particle. The model is **Otsu** (no training), a **Pixel classifier** or **U-Net** (train them in the Workbench,
   category *Segmentation*), or **Ground truth**.
-- From a script: `twin.metrics` (AutoScript) or the MCP tool `twin_ground_truth` give the same numbers as JSON.
+- From a script: `twin.metrics` (OpenScript) or the MCP tool `twin_ground_truth` give the same numbers as JSON.
 
 ### Specimens
 
@@ -421,13 +421,13 @@ page)**. The layouts, the menus and where each control is: [recipe 10](10-ui-lay
 ## Scripting the twin-only settings
 
 Everything above can be set from a script, so a test or a benchmark starts from a known column. On the TEM through
-AutoScript's configuration call. Unlike the page's menu, `"level"` alone also sets the hidden misalignment to that
+OpenScript's configuration call. Unlike the page's menu, `"level"` alone also sets the hidden misalignment to that
 level's share of the seed's full misalignment, measured from where the controls are now (so `perfect` aligns the
 column to the controls); add `"mis": {"keep": true}` to change only the drift, as the menu does. The levels'
 names are `perfect`, `slight`, `realistic`, `poor`, `severe`.
 
 ```python
-cfg = microscope.service.autoscript.server.configuration
+cfg = microscope.service.openscript.server.configuration
 cfg.get_value('twin.state={"level": "realistic", "mis": {"keep": true}}')   # Column stability: drift only
 cfg.get_value('twin.state={"level": "poor"}')                 # misalignment AND drift of the level together
 cfg.get_value('twin.state={"mis": {"creep": 0, "therm": {"amp": 20, "tau": 300}}}')   # single numbers ("custom")

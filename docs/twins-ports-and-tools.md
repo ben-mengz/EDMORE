@@ -13,7 +13,7 @@ panel under **Twins & ports**. Saving restarts the twins whose ports changed, an
 
 | Twin | What | Default | Use it from |
 |---|---|---|---|
-| TEM (Talos F200X) | Direct API (AutoScript) | `7524` | `TemMicroscopeClient().connect("127.0.0.1", 7524)` |
+| TEM (Talos F200X) | Direct API (OpenScript) | `7524` | `TemMicroscopeClient().connect("127.0.0.1", 7524)` |
 | TEM | Python Workbench | `8780` | a browser: `http://127.0.0.1:8780/` |
 | TEM | MCP server | `8000` | `http://127.0.0.1:8000/mcp` (streamable HTTP) |
 | SEM (GeminiSEM 500) | Direct API (SmartSEM EM API) | `8300` | `sem_twin.client.EmApiCtrl("127.0.0.1", 8300)` |
@@ -76,7 +76,7 @@ In the workspace, each conversation has its own **MCP servers** list in the left
 and its tool count. An unticked server is off for that conversation only: the assistant is told so, and a call to one
 of its tools is refused. New conversations start with every server on.
 
-The TEM server also offers asyncroscopy's tool names (`AutoScriptMicroscope_set_fov`, `_acquire_scanned_image`, ...);
+The TEM server also offers asyncroscopy's tool names (`OpenScriptMicroscope_set_fov`, `_acquire_scanned_image`, ...);
 see [cookbook recipe 6](cookbook/6-tango.md#the-tem-twins-asyncroscopy-tools).
 
 ## Edit the MCP tools
@@ -127,7 +127,7 @@ def nudge_stage(dx_um: float = 1.0) -> dict:
 ## Your own Python scripts
 
 **Twins & ports** also shows **Your own Python scripts**: the full path of the app's Python, with a **Copy** button.
-That Python has the AutoScript TEM client, `sem_twin.client`, `fastmcp`, numpy, Pillow and OpenCV, so a script that
+That Python has the OpenScript TEM client, `sem_twin.client`, `fastmcp`, numpy, Pillow and OpenCV, so a script that
 drives either twin runs with it directly. On Windows, **Copy** adds
 PowerShell's `&` in front of the quoted path, because PowerShell runs a quoted path only after it. See the
 [cookbook](cookbook/README.md) for tested examples.

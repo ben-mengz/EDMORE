@@ -12,7 +12,7 @@ metadata:
 First ask the user to choose the target via tem-tango-device-selection, then run the one calibration phase declared in manifest.json.
 Run the original autoalign.py z algorithm and verify residual Z correction <100 nm.
 
-The tool reuses the original AutoScript-only Python algorithm, including its
+The tool reuses the original OpenScript-only Python algorithm, including its
 bounded probes, correction loops and stopping rules. Numeric calculations run
 inside the tool, not in the LLM or as additional plan steps.
 

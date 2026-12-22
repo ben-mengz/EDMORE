@@ -1,11 +1,11 @@
-// Twin pages as views of the Python engine: two pages and an AutoScript-side state read share one microscope.
+// Twin pages as views of the Python engine: two pages and an OpenScript-side state read share one microscope.
 //
 //   python -m tem_twin3 --engine python --no-browser --port 7544 --link-port 8790 --workbench-port 8791
 //   node engine_check/view_check.js http://127.0.0.1:8791/twin?link=8790 7544
 //
 // Checks: each page enters view mode and computes no physics (render draws the engine's frame); a control change
 // through window.TWIN_UI (what the vendor skins call) reaches the engine and the other page; a change made on the
-// server side (engine "set", as AutoScript does) reaches both pages; the frame on the screen is not blank; the page's
+// server side (engine "set", as OpenScript does) reaches both pages; the frame on the screen is not blank; the page's
 // own frame()/observe() (used by its alignment routines) waits for the engine's frame after a change; hidden-state
 // actions (holder) are engine commands; the built-in FEG registers align the column; the Column stability menu keeps it aligned. Prints one line per check and exits 1 when one fails.
 const { chromium } = require("playwright");
@@ -52,7 +52,7 @@ const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${
   await B.waitForFunction(() => Math.abs(TWIN_UI.S.stage.z - 3.5) < 1e-9, null, { timeout: 5000 }).catch(() => {});
   check("TWIN_UI.S change + sync() reaches page B", await B.evaluate(() => Math.abs(TWIN_UI.S.stage.z - 3.5) < 1e-9));
 
-  // server side (AutoScript path): engine "set" over the same command channel a page uses
+  // server side (OpenScript path): engine "set" over the same command channel a page uses
   await A.evaluate(() => TWIN_VIEW.cmd("set", {patch: {mag: 20}}));
   await B.waitForFunction(() => TWIN_UI.S.mag === 20, null, { timeout: 5000 }).catch(() => {});
   check("an engine-side change reaches both pages", await A.evaluate(() => TWIN_UI.S.mag) === 20 && await B.evaluate(() => TWIN_UI.S.mag) === 20);

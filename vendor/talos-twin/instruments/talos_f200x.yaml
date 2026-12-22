@@ -1,5 +1,5 @@
 # Instrument profile: what this microscope can do. The twin offers only what is listed here
-# (twin page, AutoScript calls, workbench). Choose it in twin_settings.yaml:  instrument: talos_f200x
+# (twin page, OpenScript calls, workbench). Choose it in twin_settings.yaml:  instrument: talos_f200x
 instrument:
   id: talos_f200x
   name: Talos F200X
@@ -23,14 +23,14 @@ instrument:
     scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]   # BF-S / DF-S: Panther segmented detectors
     eds: Super-X
 
-  autoscript:                      # the real instrument (for reference; the twin listens on its own port)
+  openscript:                      # the real instrument (for reference; the twin listens on its own port)
     host: ""
     port: 7521
-    # How the Talos AutoScript server answers; the twin's server answers the same way (tem_twin3/server_profile.py).
+    # How the Talos server answers; the twin's server answers the same way (tem_twin3/server_profile.py).
     # Measured with talos/notebooks 00-03 (results JSON talos_auto_api_results_Talos_20261124_1559.json).
     # TEM_TWIN_SERVER_PROFILE=off gives the twin's full server again.
     server:
-      measured: 2026-11-24, AutoScript server 1.17.0.342, Talos software 7.25.0.58481
+      measured: 2026-11-24, scripting server 1.17.0.342, Talos software 7.25.0.58481
       condenser_lenses: 2            # beam_diameter, illumination_mode: "only available on systems with three condenser lenses"
       convergence_angle_tem: false   # TEM: "BeamConvergence failed: Function is not supported"; STEM reads it
       licenses: []                   # no "jpd" (Joint Prototype Development): optics.alignments.*, run_beam_centering,
@@ -158,7 +158,7 @@ instrument:
           - [D 5.7 m, HM, 5.674, 5.3249654, 4.7922955]
 
   optics:
-    magnifications:                  # the labels of autoscript.server.magnification.table (Talos, 2026-11-24)
+    magnifications:                  # the labels of openscript.server.magnification.table (Talos, 2026-11-24)
       LM: [25, 34, 46, 62, 84, 115, 155, 210, 280, 380, 510, 700, 940, 1300, 1700, 2300]
       Mi: [2050, 2600, 3300]
       SA: [4300, 5500, 7000, 8600, 11000, 14000, 17500, 22500, 28500, 36000, 46000, 58000, 74000, 94000, 120000,
@@ -168,7 +168,7 @@ instrument:
                         2201, 2796, 3550, 4457, 5674]   # STEM HM "D" camera lengths (nominal); LAD (LM) only in the server table
 
   column:                            # measured values that override the NeXus file
-    apertures_um:                    # Talos available apertures, 2026-11-24 (C1: 2000/70/50/30, fixed, in autoscript.server)
+    apertures_um:                    # Talos available apertures, 2026-11-24 (C1: 2000/70/50/30, fixed, in openscript.server)
       c2: [50, 70, 100, 150]
       objective: [10, 20, 30, 40, 50, 60, 70, 100]
       sa: [10, 40, 200, 800]
