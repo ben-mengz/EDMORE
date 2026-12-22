@@ -70,7 +70,7 @@ class Twin:
         paths = [str(EDMORE_HOME / "vendor" / "emtwin"), str(EDMORE_HOME / "vendor" / self.folder)]
         env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         env.setdefault("TEM_TWIN_WAVE_CACHE", "1")
-        env.setdefault("TEM_TWIN_OPENSCRIPT_ONLY", "1")    # openscript only, no vendor client or server
+        env.setdefault("TEM_TWIN_OPENSCRIPT_ONLY", "1")    # openscript's protocol only (0: also other clients)
         return env
 
     def start(self):
@@ -205,12 +205,12 @@ LANDING = """<!doctype html><html><head><meta charset="utf-8"><title>EDMORE digi
 NOMAD container. Use their pages, click through every function in the workbenches, or script them from JupyterLab.</p>
 <div class="grid">
  <section class="card"><h2>TEM twin <span class="st" id="st-tem">…</span></h2>
-  <div>Titan 300 / Talos F200X, scripted with openscript (the names of the AutoScript TEM API).</div>
+  <div>Titan 300 / Talos F200X, scripted from Python with EDMORE's openscript client.</div>
   <div class="links"><a class="btn" href="p/%(tem_wb)d/twin" target="_blank">Twin page</a>
    <a class="btn sec" href="p/%(tem_wb)d/" target="_blank">Python workbench</a></div>
-  <details><summary>Script it from JupyterLab</summary><pre>from openscript import TemMicroscopeClient
-microscope = TemMicroscopeClient()
-microscope.connect("localhost", %(tem_as)d)</pre></details>
+  <details><summary>Script it from JupyterLab</summary><pre>from edmore_nomad.tem import connect, twin_setting
+microscope = connect("localhost", %(tem_as)d)
+twin_setting(microscope, "twin.holder=in")</pre></details>
   <details><summary>Log</summary><pre id="log-tem"></pre></details>
  </section>
  <section class="card"><h2>SEM twin <span class="st" id="st-sem">…</span></h2>
