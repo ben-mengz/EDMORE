@@ -12,9 +12,11 @@ import sys
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType, OpticalMode  # noqa: F401
-from autoscript_tem_microscope_client.structures import StagePosition
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # openscript next to tem_twin3
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType, OpticalMode  # noqa: F401
+from openscript.structures import StagePosition
 
 if "--compare" in sys.argv:
     a, b = (json.loads("".join(ln for ln in open(f) if not ln.startswith("Client"))) for f in sys.argv[-2:])

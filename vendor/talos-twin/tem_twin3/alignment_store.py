@@ -48,7 +48,7 @@ def _pt(p):
 
 
 def _param(axis, comp):
-    from autoscript_tem_microscope_client.structures import OpticsAlignmentParameter
+    from openscript.structures import OpticsAlignmentParameter
     return OpticsAlignmentParameter(axis, comp)
 
 
@@ -112,7 +112,7 @@ def _selected(key, groups):
 
 def write_alignment(m, d, groups=None, log=print):
     """Write a stored alignment back to the column (all groups, or only the named ones in GROUPS)."""
-    from autoscript_tem_microscope_client.structures import Point, StagePosition, Variant
+    from openscript.structures import Point, StagePosition, Variant
     o = m.optics
     done = []
     for k, v in d.get("deflectors", {}).items():

@@ -12,10 +12,12 @@ import json
 import sys
 
 import numpy as np
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
-                                                         RunStemAutoFocusSettings)
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # openscript next to tem_twin3
+from openscript import TemMicroscopeClient
+from openscript.enumerations import OpticalMode
+from openscript.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
+                                   RunStemAutoFocusSettings)
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 7524
 m = TemMicroscopeClient()

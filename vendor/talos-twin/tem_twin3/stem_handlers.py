@@ -17,9 +17,7 @@ import os
 import time
 
 import numpy as np
-from autoscript_core.serialization import DynamicObjectHandle
-from autoscript_tem_microscope_client import structures as st
-import autoscript_tem_microscope_client._structures_metadata as md_mod
+from .api_backend import DynamicObjectHandle, st, md_mod
 from . import server_profile
 
 from . import stem as stm

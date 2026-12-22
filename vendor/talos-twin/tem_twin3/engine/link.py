@@ -33,7 +33,7 @@ log = logging.getLogger("tem_twin.engine")
 
 
 try:                                                         # the error type the AutoScript handlers already turn into API errors
-    from ..orc_server import TwinApiError as _Base
+    from ..api_errors import TwinApiError as _Base
 except Exception:                                            # noqa: BLE001 - the engine also runs without the AutoScript wheels
     _Base = RuntimeError
 

@@ -81,7 +81,7 @@ def _quiet():
 
 def _scope():
     """Connected AutoScript client (reconnects if the server went away)."""
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     m = _client["m"]
     if m is not None:
         try:
@@ -107,7 +107,7 @@ def _scope():
 def _start_twin():
     """Launch the twin (AutoScript server + page) when nothing listens on localhost and wait until it answers."""
     import subprocess
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     if CONFIG["start_twin"] == "no" or CONFIG["host"] not in ("localhost", "127.0.0.1"):
         return False
     if _twin_proc["p"] is None or _twin_proc["p"].poll() is not None:
@@ -175,7 +175,7 @@ _AP_ATTR = {"C2": "C2", "Objective": "objective", "SA": "SA"}     # AutoScript a
 
 
 def _camera():
-    from autoscript_tem_microscope_client.enumerations import CameraType
+    from openscript.enumerations import CameraType
     return CameraType.BM_CETA
 
 
@@ -315,7 +315,7 @@ def acquire_image(
     specimen or the beam."""
     with _lock, _quiet():
         m = _scope()
-        from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+        from openscript.structures import CameraAcquisitionSettings
         img = m.acquisition.acquire_camera_image_advanced(CameraAcquisitionSettings(
             _camera(), size, exposure_s, fixed_readout_area=readout_area, frame_combining=frames_summed))
         a = img.data.astype(np.float64)
@@ -358,7 +358,7 @@ def stem_mode(
     """Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
     (convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles."""
     with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import OpticalMode
+        from openscript.enumerations import OpticalMode
         m = _scope()
         o = m.optics
         o.optical_mode = OpticalMode.STEM if stem else OpticalMode.TEM
@@ -476,8 +476,8 @@ def eds_spectrum(
     the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time, and a
     plot of the spectrum."""
     with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import EdsDetectorType, ExposureTimeType
-        from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings, Point
+        from openscript.enumerations import EdsDetectorType, ExposureTimeType
+        from openscript.structures import EdsAcquisitionSettings, Point
         m = _scope()
         if beam_x is not None and beam_y is not None:
             m.optics.paused_scan_beam_position = Point(beam_x, beam_y)
@@ -618,7 +618,7 @@ def move_stage(
 ) -> dict:
     """Move the specimen stage (x, y, z in µm, alpha tilt in degrees)."""
     _writable()
-    from autoscript_tem_microscope_client.structures import StagePosition
+    from openscript.structures import StagePosition
     with _lock, _quiet():
         st = _scope().specimen.stage
         kw = {}
@@ -644,7 +644,7 @@ def set_deflector(
     """Change a deflector. Units: beam_shift and image_shift in nm, beam_tilt in mrad, gun_tilt and gun_shift logical
     (-1..1)."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     k = _DEFLECTORS[name]
     with _lock, _quiet():
         d = _scope().optics.deflectors
@@ -660,7 +660,7 @@ def set_stigmator(name: Literal["condenser", "objective", "diffraction"], x: flo
     """Change a stigmator (logical units -1..1; on the twin 0.01 of the objective stigmator = 1 nm astigmatism).
     In LM the roles swap (Talos): the diffraction stigmator corrects the image, the objective stigmator the pattern."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     attr = name + "_stigmator"
     with _lock, _quiet():
         s = _scope().optics.stigmators
@@ -679,7 +679,7 @@ def aperture(
     """Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture.
     HM: objective aperture forms contrast, SA aperture selects the area for diffraction. LM: the roles swap."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     with _lock, _quiet():
         a = getattr(_scope().optics.aperture_mechanisms, _AP_ATTR[name])
         if action == "insert":
@@ -728,7 +728,7 @@ def run_auto_function(
     """Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
     Needs imaging mode and a specimen in view."""
     _writable()
-    from autoscript_tem_microscope_client.structures import RunBeamTiltAutoFocusSettings
+    from openscript.structures import RunBeamTiltAutoFocusSettings
     from . import autoscript_compat as compat
     with _lock, _quiet():
         m = _scope()

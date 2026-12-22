@@ -168,7 +168,7 @@ def pivot_parameters(m, configured=None):
     (None, reason). configured: {"x": [[element, parameter], [element, parameter]], "y": [...]} from the settings;
     otherwise the names come from get_available_parameters(): an element whose name contains "pivot" and ends in the
     axis letter, with parameters named X and Y. A name the server does not list is never used."""
-    from autoscript_tem_microscope_client.structures import OpticsAlignmentParameter as P
+    from openscript.structures import OpticsAlignmentParameter as P
     try:
         listed = [(p.element, p.parameter) for p in m.optics.alignments.get_available_parameters()]
     except Exception as ex:                          # noqa: BLE001

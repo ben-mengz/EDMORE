@@ -88,7 +88,7 @@ The controller is [`desktop/twin.mjs`](../desktop/twin.mjs), with behaviour pinn
 - **Python** connects to the AutoScript port directly (7524 by default; change it under **Twins & ports**):
 
 ```python
-from autoscript_tem_microscope_client import TemMicroscopeClient
+from openscript import TemMicroscopeClient
 
 microscope = TemMicroscopeClient()
 microscope.connect("127.0.0.1", 7524)   # the twin; a real Talos uses its own host and port 7521

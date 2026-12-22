@@ -15,7 +15,7 @@ A stage move passes only if all of these hold, in this order:
 Otherwise nothing is sent to the target and GateRejected is raised with the reason. If the check server cannot be
 reached, every command is refused (fail closed). Every decision is appended to a CSV log.
 
-    from autoscript_tem_microscope_client.structures import StagePosition
+    from openscript.structures import StagePosition
     from tem_twin3.gate import SafetyGate, GateRejected
 
     gate = SafetyGate(check=("localhost", 7521), target=("localhost", 7524))
@@ -36,8 +36,8 @@ import math
 import os
 from pathlib import Path
 
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.structures import StagePosition
+from openscript import TemMicroscopeClient
+from openscript.structures import StagePosition
 
 AXES = ("x", "y", "z", "a", "b")
 LIN = ("x", "y", "z")

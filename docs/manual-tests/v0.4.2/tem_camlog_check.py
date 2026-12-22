@@ -11,9 +11,9 @@ import json
 import time
 import warnings
 
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
-from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
+from openscript.structures import CameraAcquisitionSettings
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 m = TemMicroscopeClient()

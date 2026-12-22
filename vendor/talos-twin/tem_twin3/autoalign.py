@@ -32,9 +32,9 @@ import math
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client.enumerations import CameraType, FocusMethod
-from autoscript_tem_microscope_client.structures import (Point, RunBeamTiltAutoFocusSettings,
-                                                         RunObjectiveAutoStigmatorSettings, StagePosition, Variant)
+from openscript.enumerations import CameraType, FocusMethod
+from openscript.structures import (Point, RunBeamTiltAutoFocusSettings,
+                                   RunObjectiveAutoStigmatorSettings, StagePosition, Variant)
 
 from . import autoscript_compat as compat
 from .autofunctions import fit_astigmatism, fit_defocus_map, image_shift, power_spectrum
@@ -1189,7 +1189,7 @@ class AutoAligner:
 
 
 def main(argv=None):
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     ap = argparse.ArgumentParser(description="Auto alignment with AutoScript calls only")
     ap.add_argument("--host", default="localhost")
     ap.add_argument("--port", type=int, default=7524)

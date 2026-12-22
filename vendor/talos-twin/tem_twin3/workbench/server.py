@@ -53,7 +53,7 @@ class Scope:
         self._twin = None
 
     def client(self):
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         if self._m is not None:
             return self._m
         m = TemMicroscopeClient()
