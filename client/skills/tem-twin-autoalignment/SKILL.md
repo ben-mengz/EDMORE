@@ -4,7 +4,7 @@ description: "Non-executable legacy alignment reference. Use tem-twin-alignment-
 metadata:
   display_name: TEM Twin Autoalignment
   edmore: {authority: support}
-  source: tem-twin-autoscript
+  source: tem-twin-openscript
 ---
 
 ## Execution

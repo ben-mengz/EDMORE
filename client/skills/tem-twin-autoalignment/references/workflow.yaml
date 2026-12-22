@@ -49,7 +49,7 @@ steps:
   - id: beam_correct
     title: Correct beam shift and C2 aperture
     purpose: Run the built-in aperture-centering primitive.
-    tool: agent_mcp_tem_twin.autoscript_auto_functions_run_aperture_centering
+    tool: agent_mcp_tem_twin.openscript_auto_functions_run_aperture_centering
     parameters:
       arguments:
         mode: fixed
@@ -248,7 +248,7 @@ steps:
   - id: ostig_correct
     title: Correct objective astigmatism
     purpose: Run the built-in objective autostigmator.
-    tool: agent_mcp_tem_twin.autoscript_auto_functions_run_objective_auto_stigmator
+    tool: agent_mcp_tem_twin.openscript_auto_functions_run_objective_auto_stigmator
     parameters:
       arguments:
         mode: fixed

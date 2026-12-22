@@ -10,6 +10,6 @@ The twin layouts themselves are in [cookbook 10](../../cookbook/10-ui-layouts.md
 | `overview-tem-card.png` | TEM card: Microscope select (Titan 300 / Talos F200X), UI layout, Floating panels |
 | `overview-tem-card-zeiss-float.png` | TEM card after choosing Zeiss-like + floating panels ("Saved ...") |
 | `overview-sem-card.png` | SEM card: UI layout, Floating panels |
-| `twins-and-ports.png` | Twins & ports: TEM Twin page port 8770 next to AutoScript 7524, Workbench 8780, MCP 8000; no Microscope select |
+| `twins-and-ports.png` | Twins & ports: TEM Twin page port 8770 next to the TEM API port 7524, Workbench 8780, MCP 8000; no Microscope select |
 | `app-tem-window-zeiss-float.png` | The app's TEM window in Zeiss-like with floating panels (fresh twin, column valves closed) |
 | `app-sem-window-tescan.png` | The app's SEM window in Tescan-like |

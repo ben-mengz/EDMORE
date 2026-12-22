@@ -18,7 +18,7 @@ from openscript.structures import CameraAcquisitionSettings
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", 7524)
-conf = m.service.autoscript.server.configuration
+conf = m.service.openscript.server.configuration
 m.service.simulator.set_specimen_holder("SingleTilt")
 for _ in range(120):
     if str(m.vacuum.state).endswith("Ready"):
