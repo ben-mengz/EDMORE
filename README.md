@@ -100,7 +100,7 @@ Your own things live in the app's data folder and are kept when you install a ne
 **Linux (any distribution):** you do not need an installer. Run one command in a terminal of your desktop session:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/hackathon/run-linux.sh | bash
 ```
 
 It downloads the source, Node.js and Electron into `~/.local/share/microscopy-hackathon-3` and starts the app; run the

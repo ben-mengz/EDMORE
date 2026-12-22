@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Microscopy Hackathon 3 on Linux, with one command and no installer:
 #
-#   curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/hackathon/run-linux.sh | bash
 #
 # The first run downloads the source, a pinned Node.js and Electron, builds the app's payload and starts the app; the
 # app then installs its own Python (the twins, the MCP servers, the challenges' packages) on first start, as the Mac
@@ -10,7 +10,7 @@
 # Settings (environment variables):
 #   EDMORE_HOME     where the source and tools go       (default ~/.local/share/microscopy-hackathon-3)
 #   EDMORE_REPO     git repository                      (default https://github.com/ben-mengz/EDMORE.git)
-#   EDMORE_BRANCH   branch                              (default main)
+#   EDMORE_BRANCH   branch                              (default hackathon, the frozen hackathon version)
 #   EDMORE_UPDATE=0 do not pull the source on start
 #   EDMORE_NO_SANDBOX=1  start Electron with --no-sandbox (set automatically where the kernel forbids its sandbox)
 # Run from inside a checkout (./run-linux.sh), it uses that checkout instead of cloning.
@@ -41,7 +41,7 @@ if [ -n "$here" ] && [ -f "$here/desktop/main.mjs" ]; then
 else
   src=$home/src
   repo=${EDMORE_REPO:-https://github.com/ben-mengz/EDMORE.git}
-  branch=${EDMORE_BRANCH:-main}
+  branch=${EDMORE_BRANCH:-hackathon}
   if [ ! -d "$src/.git" ]; then
     say "Downloading the source ($repo, $branch)"
     rm -rf "$src"

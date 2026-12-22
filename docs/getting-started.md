@@ -54,7 +54,7 @@ On Linux there is no installer, and you do not need one, whatever your distribut
 session run:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/hackathon/run-linux.sh | bash
 ```
 
 The first run downloads the source, a pinned Node.js and Electron into
