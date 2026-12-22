@@ -64,11 +64,11 @@
 </section>
 
 <section class="band">
-  <h2 class="reveal">Same script.<br>Twin or microscope.</h2>
-  <p class="sub reveal">Each twin speaks the scripting API of the real instrument, so code you write at the hackathon runs on the microscope with one line changed.</p>
+  <h2 class="reveal">Every control.<br>From Python.</h2>
+  <p class="sub reveal">Script the TEM twin with openscript, our own client, and the SEM twin with the ZEISS API of the real instrument.</p>
   <div class="bento">
-    <div class="tile code reveal"><p class="k">TEM twin · Thermo Fisher AutoScript</p><pre><span class="c"># connect, defocus, acquire</span>
-from autoscript_tem_microscope_client import TemMicroscopeClient
+    <div class="tile code reveal"><p class="k">TEM twin · OpenScript</p><pre><span class="c"># connect, defocus, acquire</span>
+from openscript import TemMicroscopeClient
 m = TemMicroscopeClient()
 m.connect(<span class="s">"127.0.0.1"</span>, 7524)
 m.optics.defocus = -1e-6
@@ -116,7 +116,7 @@ sem.Execute(<span class="s">"CMD_AUTO_FOCUS_FINE"</span>)</pre></div>
     <a class="card reveal" href="cookbook-9-free-lens-control.html"><img src="cookbook/images/tem-free-lens-control.png" alt="" loading="lazy"><span>9</span><h3>Free lens control of the TEM</h3><p>Set single lenses and deflectors (challenge 2.4).</p></a>
     <a class="card reveal" href="cookbook-10-ui-layouts.html"><img src="cookbook/images/layout-sem-zeiss.png" alt="" loading="lazy"><span>10</span><h3>Vendor-like UI layouts</h3><p>JEOL, Hitachi, Zeiss, Thermo Fisher, Tescan.</p></a>
     <a class="card reveal" href="cookbook-11-twin-manual.html"><img src="cookbook/images/manual-tem-tab-rays.png" alt="" loading="lazy"><span>11</span><h3>User manual of the twins</h3><p>Every panel, FEG registers, drift, ground truth.</p></a>
-    <a class="card ref reveal" href="cookbook-reference-mcp-tools.html"><span>Ref</span><h3>Reference</h3><p>Every MCP tool, the TEM AutoScript API and the SEM EM API, generated from the code.</p></a>
+    <a class="card ref reveal" href="cookbook-reference-mcp-tools.html"><span>Ref</span><h3>Reference</h3><p>Every MCP tool, the TEM OpenScript API and the SEM EM API, generated from the code.</p></a>
   </div>
   <p class="ctas"><a class="btn" href="cookbook-README.html">Read the cookbook</a><a class="arrow" href="https://github.com/ben-mengz/EDMORE/tree/main/docs/cookbook">Cookbook on GitHub</a></p>
 </section>

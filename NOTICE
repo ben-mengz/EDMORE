@@ -17,5 +17,4 @@ Digital twins
   The SEM twin (vendor/sem-twin) and the TEM twins (vendor/talos-twin, vendor/tem-alignment-twin) are licensed under
   the Apache License, Version 2.0, like the rest of EDMORE. See vendor/sem-twin/NOTICE and vendor/talos-twin/NOTICE.
 
-Third-party parts keep their own terms: the Thermo Fisher Scientific AutoScript client wheels
-(vendor/talos-twin/wheels; Thermo Fisher's licence) and other imported packages and files under their own licences.
+Third-party parts (imported packages and files) keep their own terms, under their own licences.

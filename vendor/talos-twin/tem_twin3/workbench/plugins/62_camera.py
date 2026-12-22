@@ -1,5 +1,5 @@
 """
-Camera (BM-Ceta, Ceta 16M): the AutoScript camera calls of a Talos, one function each.
+Camera (BM-Ceta, Ceta 16M): the OpenScript camera calls of a Talos, one function each.
 
     cam = microscope.detectors.get_camera_detector(CameraType.BM_CETA)
     cam.insert(); cam.retract(); cam.insertion_state; cam.pixel_size; cam.exposure_time_limits
@@ -17,8 +17,8 @@ import json
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client.enumerations import CameraType
-from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+from openscript.enumerations import CameraType
+from openscript.structures import CameraAcquisitionSettings
 
 from tem_twin3 import camera as ceta
 from tem_twin3.workbench import function, Param

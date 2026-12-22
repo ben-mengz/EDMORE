@@ -1,10 +1,10 @@
 """
-AutoScript STEM calls on the twin: optical mode, scan field / rotation / paused beam position, camera length,
+OpenScript STEM calls on the twin: optical mode, scan field / rotation / paused beam position, camera length,
 scanning detectors (HAADF, BF, DF2, DF4, Panther BF-S / DF-S) with segments, gain and offset, STEM image acquisition
 (single, multiple, segments, advanced with reduced area, continuous), STEM focus, STEM auto focus, and the Super-X
 EDS detector (spectrum, spectrum image saved as EMD).
 
-Units on the AutoScript side: scan field of view in m, scan rotation in rad, camera length in m, collection angles and
+Units on the OpenScript side: scan field of view in m, scan rotation in rad, camera length in m, collection angles and
 convergence angle in rad, dwell time in s, gain in dB (0-80), offset in % (-100..100), paused beam position as a
 fraction of the field (0..1, origin top left).
 """
@@ -17,9 +17,7 @@ import os
 import time
 
 import numpy as np
-from autoscript_core.serialization import DynamicObjectHandle
-from autoscript_tem_microscope_client import structures as st
-import autoscript_tem_microscope_client._structures_metadata as md_mod
+from .api_backend import DynamicObjectHandle, st, md_mod
 from . import server_profile
 
 from . import stem as stm
@@ -71,7 +69,7 @@ def _(t, mode):
         instrument.require("stem", "STEM")
     app = os.environ.get("TEM_TWIN_MODE", "")
     if app and app != mode.lower():
-        raise TwinApiError("This twin is the %s application (AutoScript port %s); %s runs in the %s application"
+        raise TwinApiError("This twin is the %s application (OpenScript port %s); %s runs in the %s application"
                            % (app.upper(), os.environ.get("TEM_TWIN_PORT", "?"), mode.upper(), mode.upper()))
     t.link.call("stem_set", on=(mode == "Stem"))
     log.info("optical mode: %s", mode)
@@ -236,7 +234,7 @@ def _(t):
 
 
 def _need_diffraction(S):
-    if S.get("mode") == "img":                          # as on the AutoScript TEM server
+    if S.get("mode") == "img":                          # as on the real microscope
         raise server_profile.server_error("Camera length is only available in diffraction mode.")
 
 
@@ -439,7 +437,7 @@ on("DynamicObjects.DetectorSegment", "Offset_SET")(lambda t, h, v: _set_det(t, _
 
 # ====================================================================== STEM acquisition
 def _region(region, size):
-    """AutoScript Region (pixels or relative) -> [x, y, w] relative to the full field and the output size."""
+    """OpenScript Region (pixels or relative) -> [x, y, w] relative to the full field and the output size."""
     if region is None:
         return None, size
     r = region.rectangle

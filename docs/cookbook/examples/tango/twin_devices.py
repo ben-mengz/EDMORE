@@ -1,18 +1,18 @@
 """Cookbook 6: the two digital twins as Tango devices.
 
-Two PyTango device classes, each a thin wrapper over the twin's own API, the same API as on the real microscope PC:
+Two PyTango device classes, each a thin wrapper over the twin's own API:
 
-    twin/tem/1   TemTwin  ->  AutoScript      127.0.0.1:7524   (Titan 300 or Talos F200X twin)
+    twin/tem/1   TemTwin  ->  OpenScript      127.0.0.1:7524   (Titan 300 or Talos F200X twin)
     twin/sem/1   SemTwin  ->  SmartSEM EM API 127.0.0.1:8300   (GeminiSEM 500 twin)
 
-Run it with the app open, in a Python that has PyTango, the AutoScript client and sem_twin.client (see the recipe):
+Run it with the app open, in a Python that has PyTango, the OpenScript client and sem_twin.client (see the recipe):
 
     python twin_devices.py                 # serves the DEVICES at the bottom on 127.0.0.1:10010, no Tango database needed
 
 Then any Tango client reaches them, for example
     tango.DeviceProxy("tango://127.0.0.1:10010/twin/tem/1#dbase=no").get_defocus()
 
-On a real microscope PC, point TEM_HOST/SEM_HOST at the instrument's API and register the devices in your Tango
+On a real microscope PC, point SEM_HOST at the instrument's API (TemTwin is for the twin only) and register the devices in your Tango
 database instead of using the stand-alone server at the bottom of this file.
 """
 import io
@@ -43,11 +43,11 @@ def png(array):
 
 
 class TemTwin(Device):
-    """The TEM digital twin, through AutoScript."""
+    """The TEM digital twin, through OpenScript."""
 
     def init_device(self):
         super().init_device()
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         self.lock = threading.Lock()
         self.m = TemMicroscopeClient()
         self.m.connect(TEM_HOST, TEM_PORT)
@@ -101,7 +101,7 @@ class TemTwin(Device):
     @command(dtype_in=int, doc_in="image size in pixels (512, 1024, 2048)", dtype_out=DevEncoded, doc_out="('png', image)")
     def acquire_image(self, size):
         """One TEM image on the BM-Ceta camera (0.5 s exposure)."""
-        from autoscript_tem_microscope_client.enumerations import CameraType
+        from openscript.enumerations import CameraType
         with self.lock:
             image = self.m.acquisition.acquire_camera_image(CameraType.BM_CETA, int(size or 512), 0.5)
             return "png", png(np.asarray(image.data, float))

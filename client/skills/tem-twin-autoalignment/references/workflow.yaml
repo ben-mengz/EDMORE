@@ -18,7 +18,7 @@ steps:
     on_failure: pause
   - id: beam_measure_focused
     title: Measure focused-beam centering
-    purpose: Measure focused-beam position from an AutoScript image.
+    purpose: Measure focused-beam position from an OpenScript image.
     tool: agent_mcp_tem_twin.measure_beam
     parameters:
       beam_fraction_of_fov: {mode: fixed, value: 0.02}
@@ -33,7 +33,7 @@ steps:
     on_failure: beam_correct
   - id: beam_measure_spread
     title: Measure spread-beam C2 centering
-    purpose: Measure C2 aperture centering from an AutoScript image.
+    purpose: Measure C2 aperture centering from an OpenScript image.
     tool: agent_mcp_tem_twin.measure_beam
     parameters:
       beam_fraction_of_fov: {mode: fixed, value: 0.9}
@@ -48,7 +48,7 @@ steps:
     on_failure: beam_correct
   - id: beam_correct
     title: Correct beam shift and C2 aperture
-    purpose: Run the official AutoScript aperture-centering primitive.
+    purpose: Run the built-in aperture-centering primitive.
     tool: agent_mcp_tem_twin.autoscript_auto_functions_run_aperture_centering
     parameters:
       arguments:
@@ -230,7 +230,7 @@ steps:
     on_failure: pause
   - id: ostig_measure
     title: Measure objective astigmatism
-    purpose: Fit directional defocus from AutoScript camera images.
+    purpose: Fit directional defocus from OpenScript camera images.
     tool: agent_mcp_tem_twin.measure_objective_astigmatism
     parameters:
       frames: {mode: fixed, value: 4}
@@ -247,7 +247,7 @@ steps:
     on_failure: ostig_correct
   - id: ostig_correct
     title: Correct objective astigmatism
-    purpose: Run the official AutoScript objective autostigmator.
+    purpose: Run the built-in objective autostigmator.
     tool: agent_mcp_tem_twin.autoscript_auto_functions_run_objective_auto_stigmator
     parameters:
       arguments:
@@ -255,7 +255,7 @@ steps:
         value: [{__type__: RunObjectiveAutoStigmatorSettings, camera_detector: BM-Ceta, size: 256, exposure_time: 0.2, maximum_iterations: 3}]
     confirm: false
     confirmation: ''
-    expected_output: Official AutoScript objective autostigmator completes.
+    expected_output: Built-in objective autostigmator completes.
     completion: {type: tool_success}
     on_success: ostig_measure
     on_failure: pause

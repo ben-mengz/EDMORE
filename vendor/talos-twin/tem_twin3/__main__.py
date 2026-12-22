@@ -1,5 +1,5 @@
 """
-Run the AutoScript server for the TEM Alignment Twin.
+Run the OpenScript server for the TEM Alignment Twin.
 
     python -m tem_twin3                 # opens the twin in your default browser
     python -m tem_twin3 --headless      # runs the twin in headless Chromium (needs playwright)
@@ -7,9 +7,9 @@ Run the AutoScript server for the TEM Alignment Twin.
 
 The Python workbench (every function as an editable script) opens at http://127.0.0.1:8780.
 
-Then, from any AutoScript script:
+Then, from any OpenScript script:
 
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     microscope = TemMicroscopeClient()
     microscope.connect("localhost", 7524)         # twin 3 port (the first twin uses 7521)
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .handlers import TwinMicroscope, implemented_calls, unavailable_calls, RETURN_TYPE
-from .orc_server import OrcServer
+from .api_server import TwinApiServer
 from .twin_link import TwinLink
 
 PAGE = Path(__file__).resolve().parent / "web" / "tem-alignment-twin.html"
@@ -52,7 +52,7 @@ def _load_startup_alignment(port, log, host="127.0.0.1"):
     if not name:
         return
     try:
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         import contextlib, io
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -78,7 +78,7 @@ def _apply_calibration(port, link, log, host="127.0.0.1"):
         link.set(cam={"model": {"counts_per_e": float(cam["counts_per_e"])}})
     calibration.stage.reset()
     try:
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         import contextlib, io
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
@@ -157,14 +157,14 @@ def _apply_startup(port, st, link, log, host="127.0.0.1"):
             log.warning("Specimen in the settings file not used: %s", ex)
     if not (st["insert_holder"] or st["open_column_valves"] or st["beam_on"]):
         return
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     import contextlib, io
     m = TemMicroscopeClient()
     with contextlib.redirect_stdout(io.StringIO()):
         m.connect(host, port)
     try:
         if st["insert_holder"] or st["open_column_valves"]:
-            m.service.autoscript.server.configuration.get_value("twin.holder=in")
+            m.service.openscript.server.configuration.get_value("twin.holder=in")
             log.info("Specimen holder inserted (settings)")
         if st["open_column_valves"]:
             for _ in range(60):                       # the interlock: valves open only at vacuum Ready
@@ -229,15 +229,15 @@ def _busy_ports(host, ports):
 
 
 def _who_is_on(port, host="127.0.0.1"):
-    """Name of the twin's instrument answering AutoScript on this port, or None."""
+    """Name of the twin's instrument answering OpenScript on this port, or None."""
     try:
         import contextlib, io, json
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         m = TemMicroscopeClient()
         with contextlib.redirect_stdout(io.StringIO()):
             m.connect(host, int(port))
         try:
-            return json.loads(m.service.autoscript.server.configuration.get_value("twin.instrument"))["name"]
+            return json.loads(m.service.openscript.server.configuration.get_value("twin.instrument"))["name"]
         except Exception:
             return m.service.system.name
         finally:
@@ -252,10 +252,10 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--settings", help="settings file (YAML; default twin_3/twin_settings.yaml). Options given here "
                     "override the file")
-    ap.add_argument("--host", help="interface for AutoScript clients (0.0.0.0 to allow other computers)")
+    ap.add_argument("--host", help="interface for OpenScript clients (0.0.0.0 to allow other computers)")
     ap.add_argument("--web-host", help="interface for the workbench and twin WebSocket (default 127.0.0.1; "
                     "0.0.0.0 exposes the workbench, including Python execution, to the network)")
-    ap.add_argument("--port", type=int, help="AutoScript server port (default 7524 for twin 3; the first twin and the microscope PC use 7521)")
+    ap.add_argument("--port", type=int, help="OpenScript server port (default 7524 for twin 3; the first twin uses 7521)")
     ap.add_argument("--link-port", type=int, help="WebSocket port the twin page connects to (default 8777)")
     ap.add_argument("--engine", choices=["page", "python"], help="where the microscope is computed: page (the twin "
                     "page in a browser, default) or python (tem_twin3.engine in this process: no page needed, every "
@@ -290,7 +290,7 @@ def main(argv=None):
     a.web_host = a.web_host or srv["web_host"]
     scope_host = _connect_host(a.host)
     web_host = _connect_host(a.web_host)
-    a.port = a.port or int(srv["autoscript_port"])
+    a.port = a.port or int(srv["openscript_port"])
     a.link_port = a.link_port or int(srv["link_port"])
     a.workbench_port = a.workbench_port or int(srv["workbench_port"])
     win = str(srv["window"]).lower()
@@ -339,15 +339,15 @@ def main(argv=None):
         ports.append(("workbench", a.workbench_port))
     if a.page_port:
         ports.append(("twin page", a.page_port))
-    busy = _busy_ports(a.host, [("AutoScript", a.port)]) + _busy_ports(a.web_host, ports)
+    busy = _busy_ports(a.host, [("OpenScript", a.port)]) + _busy_ports(a.web_host, ports)
     if busy:                                     # a second twin on the same ports would be unreachable: stop here
-        who = _who_is_on(a.port, scope_host) if any(n == "AutoScript" for n, _ in busy) else None
+        who = _who_is_on(a.port, scope_host) if any(n == "OpenScript" for n, _ in busy) else None
         log.error("Not started: port%s %s already in use%s. Close the other twin (its console window or app), or give "
-                  "this one other ports in twin_settings.yaml (server: autoscript_port, link_port, workbench_port), "
+                  "this one other ports in twin_settings.yaml (server: openscript_port, link_port, workbench_port), "
                   "e.g. %d / %d / %d.", "s" if len(busy) > 1 else "",
                   ", ".join("%d (%s)" % (p, n) for n, p in busy),
                   " - port %d is %s" % (a.port, ("a twin of the " + who) if who else "another program") if any(
-                      n == "AutoScript" for n, _ in busy) else "", a.port + 10, a.link_port + 10, a.workbench_port + 10)
+                      n == "OpenScript" for n, _ in busy) else "", a.port + 10, a.link_port + 10, a.workbench_port + 10)
         raise SystemExit(1)
     if engine:                                     # the microscope runs here; there is no page to wait for
         from .engine.link import EngineLink
@@ -365,16 +365,16 @@ def main(argv=None):
                   a.link_port, link.error or "no answer", a.link_port + 10)
         raise SystemExit(1)
     twin = TwinMicroscope(link)
-    server = OrcServer(twin, host=a.host, port=a.port)
+    server = TwinApiServer(twin, host=a.host, port=a.port)
     server.start()
     n_twin, n_na = len(implemented_calls()), len(unavailable_calls())
-    log.info("AutoScript calls: %d act on the twin, %d report 'not modelled', %d answered from a typed state store",
+    log.info("OpenScript calls: %d act on the twin, %d report 'not modelled', %d answered from a typed state store",
              n_twin, n_na, len(RETURN_TYPE) - n_twin - n_na)
 
     # The hackathon app has no Auto align on the twin page (Meng 2026-12-04): the page no longer asks for one.
 
     from . import exitwave as _ew
-    _ew.on_change(lambda payload: link.send_event(**payload))   # wave chosen by AutoScript or the workbench -> page
+    _ew.on_change(lambda payload: link.send_event(**payload))   # wave chosen by OpenScript or the workbench -> page
 
     _sim = {"gen": 0, "stopped": None}           # Specimen tab simulations: the newest one wins (Meng, 2026-12-07)
 

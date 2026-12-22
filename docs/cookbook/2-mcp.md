@@ -8,7 +8,7 @@ token and listen on `127.0.0.1` only.
 
 | Server | URL | Tools |
 |---|---|---|
-| `tem_twin` | `http://127.0.0.1:8000/mcp` | 22: `microscope_status`, `acquire_image`, `stem_mode`, `acquire_stem`, `eds_spectrum`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `run_auto_function` (autofocus only; no auto alignment), `run_workbench_function`, ... (asyncroscopy's 19 `AutoScriptMicroscope_*` tools are off; [recipe 6](6-tango.md#the-tem-twins-asyncroscopy-tools)) |
+| `tem_twin` | `http://127.0.0.1:8000/mcp` | 22: `microscope_status`, `acquire_image`, `stem_mode`, `acquire_stem`, `eds_spectrum`, `set_optics`, `move_stage`, `beam_control`, `specimen_holder`, `run_auto_function` (autofocus only; no auto alignment), `run_workbench_function`, ... (asyncroscopy's 19 `OpenScriptMicroscope_*` tools are off; [recipe 6](6-tango.md#the-tem-twins-asyncroscopy-tools)) |
 | `sem_twin` | `http://127.0.0.1:8001/mcp` | 15: `microscope_status`, `acquire_image`, `set_imaging`, `set_beam`, `move_stage`, `auto_function`, `align`, `list_parameters`, ... |
 
 Both use streamable HTTP. Tools return JSON text, and pictures as PNG images. Every tool of both servers, with all
@@ -137,7 +137,7 @@ A tested example, a new TEM tool that moves the stage:
 @mcp.tool
 def nudge_stage(dx_um: float = 1.0) -> dict:
     """Move the stage in x by dx_um and report where it is."""
-    from autoscript_tem_microscope_client.structures import StagePosition
+    from openscript.structures import StagePosition
     with _lock, _quiet():
         m = _scope()
         before = m.specimen.stage.position.x

@@ -568,7 +568,7 @@ async function refreshStatus(){
   if (s.page === false){ c.className = "chip bad"; c.innerHTML = 'twin page closed · <a href="/twin" target="_blank" style="color:inherit">open it</a>'; $("strip").innerHTML = "<span>The twin simulator page must stay open for the workbench to work.</span>"; return; }
   if (!s.connected && s.busy){ c.className = "chip"; c.textContent = "busy (running a function)…"; return; }
   if (!s.connected){ c.className = "chip bad"; c.textContent = "not connected · " + (s.host || ""); c.title = s.error || ""; $("strip").innerHTML = `<span>${esc(s.error || "")}</span>`; return; }
-  c.className = "chip ok"; c.textContent = (s.twin ? "twin" : "microscope") + " · " + s.host; c.title = "AutoScript server";
+  c.className = "chip ok"; c.textContent = (s.twin ? "twin" : "microscope") + " · " + s.host; c.title = "OpenScript server";
   const st = s.stage || {};
   const ap = s.apertures ? Object.entries(s.apertures).map(([k, v]) => k + " " + v).join(", ") : "";
   const item = (k, v) => v === null || v === undefined ? "" : `<span>${k} <b>${esc(v)}</b></span>`;

@@ -1,11 +1,9 @@
 # Provenance
 
-Licence (2026-12-16): Apache License 2.0 like the rest of EDMORE, see [LICENSE](LICENSE) and [NOTICE](NOTICE); the
-AutoScript wheels in `wheels/` keep Thermo Fisher's licence.
+Licence (2026-12-16): Apache License 2.0 like the rest of EDMORE, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 This folder is the Talos twin of EDMORE `main-dev` (`client/packages/plugin-talos/twin` at 8761762, 2026-11-28:
-calibrated to the real Talos F200X, misalignment levels, beam-tilt autofocus fix) plus the AutoScript client wheels
-from `plugin-talos/wheels`. The Microscopy Hackathon 3 app runs it instead of the `vendor/tem-alignment-twin`
+calibrated to the real Talos F200X, misalignment levels, beam-tilt autofocus fix). The Microscopy Hackathon 3 app runs it instead of the `vendor/tem-alignment-twin`
 submodule (desktop/scripts/prepare-payload.mjs). The notes below are the original ones from main-dev.
 
 Hackathon change (2026-11-30): `tem_twin3/autofunctions.py` objective auto-stigmator leaves the stigmator unchanged
@@ -31,7 +29,7 @@ Hackathon change (2026-12-02, Meng): the TEM twin stands for the Titan 300 (3217
   emtwin (`vendor/emtwin`, see its README and NOTICE). Conflicts resolved in `handlers.py`,
   `instrument.py` and the twin page (keeping the local changes).
 - `instruments/titan_3217.yaml` (hackathon additions): STEM and EDS, the scanning detectors and STEM camera lengths of
-  the Talos F200X; the Talos AutoScript server behaviour (`autoscript.server`, without its magnification and camera
+  the Talos F200X; the Talos server behaviour (`openscript.server`, without its magnification and camera
   length tables, which hold Talos steps); the Talos calibration `talos_f200x_calibration.yaml`, with the Talos
   magnification table as `calibration_table`. So every call and misalignment level of the Talos twin works the same.
 - `tem_twin3/calibration.py`: reads `calibration_table` when the profile has no measured `table`, and scales the
@@ -53,35 +51,42 @@ vendor-like layouts (`web/skins.js`) have STEM scan, STEM detector and EDS panel
 256 pixels keeps the probe's tails inside each tile's overlap (`engine/stem.py`, `Stem.compute`), so the tiles no longer
 show.
 
+Hackathon change (2026-12-21, Manish): **openscript** (`openscript/`), our own client for the twin. The twin's port 7524
+serves it (`tem_twin3/api_server.py`), the handlers take their types from it (`tem_twin3/api_backend.py`), `TwinApiError`
+moved to `tem_twin3/api_errors.py`, and the workbench, MCP server, auto-align, engine checks and cookbook examples
+import it. `TEM_TWIN_CALL_LOG=file` logs every call for debugging. See `openscript/README.md`.
+
+Hackathon change (2026-12-23, Meng): openscript only. The vendor's client wheels, the server for its protocol
+(`orc_server.py`), openscript's fallback to it and the check gate that needed the vendor's offline server (`gate.py`)
+are gone, and names follow openscript: `openscript_compat.py`, `service.openscript`, the profiles' `openscript:`
+section, `--openscript-host` / `--openscript-port`, `openscript_port`, the MCP tools `OpenScriptMicroscope_*`.
+
 ## From main-dev
 
 - Source: `ManishKumarDhillon/tem-alignment-twin` (TEM Alignment Twin, Manish Kumar and Zhao Meng, HU Berlin).
 - Commit: `95f56a7a4b00aa2ff390a97a19c83c3efa8b6ace 2026-11-06 Merge pull request #10 from ManishKumarDhillon/nexus-nomad-export`
 - SHA-256 of the copied parts: `64a72ccffa99add6de59754eac7046c667fb56971cb4e6dbd54aa5bab9f3f128`
 - Copied: `tem_twin3/`, `instruments/`, `nexus/`, `twin_settings.yaml` (no caches), with the local changes below.
-- `wheels/`: the AutoScript TEM client wheels (Thermo Fisher, licensed; private repository only). The app installs
-  them into its Python runtime.
 
-Refresh from EDMORE main-dev: copy `client/packages/plugin-talos/twin/` (without `sync.mjs`, `README.md`) and
-`client/packages/plugin-talos/wheels/` here, then re-apply the hackathon change above.
+Refresh from EDMORE main-dev: copy `client/packages/plugin-talos/twin/` (without `sync.mjs`, `README.md`) here, then re-apply the hackathon change above.
 
 ## Local changes (not yet in tem-alignment-twin)
 
 Port these upstream before the next `sync.mjs`, which would overwrite them (`--check` reports a difference until then).
 
-- 2026-11-24, robust auto functions for the real Talos F200X: new `tem_twin3/autoscript_compat.py`; `autoalign.py`
+- 2026-11-24, robust auto functions for the real Talos F200X: new `tem_twin3/openscript_compat.py`; `autoalign.py`
   (beam size through the C2 lens on two-condenser columns, pivot-point names from the server, gun-write probe,
   current focus / blanking calls, camera check), `workbench/plugins/65_auto_functions.py` and `mcp_server.py`
   (fallback to AutoAligner steps for undocumented auto functions), `workbench/alignment_tabs.py` (pivot names),
   `handlers.py` / `stem_handlers.py` / `autofunctions.py` (check_only_mode, beam_diameter_change_allowed,
   maximum_focus_change, `server.beam_diameter_call` / `TEM_TWIN_NO_BEAM_DIAMETER`), `settings.py` and
   `twin_settings.yaml` (`auto_align.beam_size`, `auto_align.pivot_parameters`, `server.beam_diameter_call`).
-  Tests: `python/tests/test_autoscript_compat.py`, `python/tests/test_twin_autofunctions.py`.
-- 2026-11-24, the twin's AutoScript server answers like the measured Talos F200X: new `tem_twin3/server_profile.py`
+  Tests: `python/tests/test_openscript_compat.py`, `python/tests/test_twin_autofunctions.py`.
+- 2026-11-24, the twin's server answers like the measured Talos F200X: new `tem_twin3/server_profile.py`
   (hooked into the dispatcher in `handlers.py`; refusals sent as ApplicationServerException with the Talos texts),
-  `instruments/talos_f200x.yaml` (`autoscript.server`, measured magnification steps, apertures, stage limits),
+  `instruments/talos_f200x.yaml` (`openscript.server`, measured magnification steps, apertures, stage limits),
   `instrument.py` (reset on profile change), `handlers.py` (Aperture_SET in µm or m, FluCam / BM-Ceta frames of at
-  least 512 px), `stem_handlers.py`; `autoalign.py` / `autoscript_compat.py` (licence errors, aperture units, fixed C2,
+  least 512 px), `stem_handlers.py`; `autoalign.py` / `openscript_compat.py` (licence errors, aperture units, fixed C2,
   512 px frames, field of view from the frame, `goto_mag(at_least=True)`), workbench plugins 10, 20, 30, 62, 64, 88,
   `mcp_server.py`, `user_alignments.py`.
 - 2026-11-28, the beam moves a little with the intensity (C2), as seen on the real Talos F200X: `web/tem-alignment-twin.html`

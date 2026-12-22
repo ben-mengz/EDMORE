@@ -1,9 +1,9 @@
 """
-How the instrument's AutoScript server answers: the calls it refuses, its error messages and the shape of its data.
+How the instrument's server answers: the calls it refuses, its error messages and the shape of its data.
 
-The twin models the column; this module makes its AutoScript server answer like the real instrument's server, so that
+The twin models the column; this module makes its server answer like the real instrument's server, so that
 code tested on the twin meets the same refusals on the microscope. The instrument profile describes it under
-autoscript.server (instruments/talos_f200x.yaml holds what notebooks 00-03 measured on the Talos F200X). A profile
+openscript.server (instruments/talos_f200x.yaml holds what notebooks 00-03 measured on the Talos F200X). A profile
 without that section, or TEM_TWIN_SERVER_PROFILE=off, gives the twin's full server (every call answered).
 
     condenser_lenses        2: beam_diameter and illumination_mode are refused (three-condenser systems only)
@@ -25,9 +25,9 @@ import math
 import os
 import re
 
-from .orc_server import TwinApiError
+from .api_errors import TwinApiError
 
-APP_SERVER_ERROR = 0x0208              # autoscript_core ApiErrorCode.APPLICATION_SERVER_ERROR -> ApplicationServerException
+APP_SERVER_ERROR = 0x0208              # the real server's "application server error"
 UNEXPECTED = "An unexpected error occurred in the application server."
 JPD = UNEXPECTED + "\nValid Joint Prototype Development license is needed for this functionality."
 JPD_CALLS = {("AutoFunctions", "RunBeamCentering"), ("AutoFunctions", "RunApertureCentering")}
@@ -37,19 +37,19 @@ _profile = None
 
 
 def server_error(text):
-    """A refusal as the AutoScript server sends it (the client raises ApplicationServerException)."""
+    """A refusal as the real server sends it (the client raises ApplicationServerException)."""
     return TwinApiError(text, APP_SERVER_ERROR)
 
 
 def profile():
-    """The autoscript.server section of the instrument profile ({} = the twin's full server)."""
+    """The openscript.server section of the instrument profile ({} = the twin's full server)."""
     global _profile
     if _profile is None:
         p = {}
         if os.environ.get("TEM_TWIN_SERVER_PROFILE", "").strip().lower() not in ("off", "0", "none", "false"):
             try:
                 from . import instrument
-                p = dict((instrument.current().get("autoscript") or {}).get("server") or {})
+                p = dict((instrument.current().get("openscript") or {}).get("server") or {})
             except Exception:                        # noqa: BLE001 - no profile: full server
                 p = {}
         _profile = p
@@ -72,7 +72,7 @@ def condenser_lenses():
 # Licence profile (Meng 2026-11-28): the twin answers the calls the real Talos refuses for want of a licence (JPD:
 # optics.alignments.*, run_beam_centering, run_aperture_centering, run_rotation_center_alignment), and they really
 # correct the simulated misalignment. "real_talos" refuses them as the microscope does (the licences of the instrument
-# profile, autoscript.server.licenses, and the calibration's no_licence_calls), for replays and benchmarks that need the
+# profile, openscript.server.licenses, and the calibration's no_licence_calls), for replays and benchmarks that need the
 # real behaviour. Set by server.licence_profile in twin_settings.yaml, TEM_TWIN_LICENCE, or twin.state {"licence": ...}.
 LICENCE_PROFILES = ("open", "real_talos")
 _licence = None
@@ -147,7 +147,7 @@ def intercept(t, key, args):
         raise server_error(UNEXPECTED + " BeamConvergence failed: Function is not supported")
     if not has_license("jpd") and (key in JPD_CALLS or obj in JPD_OBJECTS or _calibrated_jpd(key)):
         raise server_error(JPD)
-    if obj == "Service.AutoScript.Server.Configuration" and method == "GetValue" \
+    if obj == "Service.OpenScript.Server.Configuration" and method == "GetValue" \
             and p.get("configuration_keys") == "twin_only" and not str(args[0]).startswith("twin."):
         raise server_error(UNEXPECTED + "\nConfiguration key '%s' is not supported." % args[0])
 
@@ -176,7 +176,7 @@ def intercept(t, key, args):
         if lim == "refuse":
             raise server_error(UNEXPECTED + " Camera %s doesn't support exposure_time_limits." % _hid(args))
         if lim:
-            from autoscript_tem_microscope_client import structures as st
+            from .api_backend import st
             return True, st.Limits(float(lim[0]), float(lim[1]))
     if obj == "DynamicObjects.CameraDetector" and method == "PixelSize_GET" and _cam(_hid(args)).get("pixel_size_m"):
         from .handlers import P
@@ -184,7 +184,7 @@ def intercept(t, key, args):
         return True, P(v, v)
     if obj == "DynamicObjects.CameraDetector" and method == "GetSupportedImageSizes" \
             and _cam(_hid(args)).get("supported_sizes"):
-        from autoscript_tem_microscope_client import structures as st
+        from .api_backend import st
         return True, [st.CameraImageSize(int(s), str(a)) for s, a in _cam(_hid(args))["supported_sizes"]]
 
     import os
@@ -218,7 +218,7 @@ def _keep_inserted(t, mech):
 
 
 def _static_aperture(method, d):
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     from .handlers import P
     um = float(d.get("diameter_um", 0))
     ap = _aperture(um)
@@ -230,7 +230,7 @@ def _static_aperture(method, d):
 
 def _aperture(um):
     """An Aperture struct as the server reports it (diameter unit and name from the profile)."""
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     ap = _ap()
     d = um if ap.get("diameter_unit") == "um" else um * 1e-6
     name = ("%g" % um) if ap.get("names") == "number" else "%d um" % um
@@ -269,7 +269,7 @@ def after(t, key, args, value):
         if table and method in ("AvailableValues_GET", "Value_GET", "Increase"):
             value = [_measured_mag(table, v) for v in value] if isinstance(value, list) else _measured_mag(table, value)
         elif names and method in ("AvailableValues_GET", "Value_GET", "Increase"):
-            from autoscript_tem_microscope_client import structures as st
+            from .api_backend import st
 
             def rename(v):
                 sub = names.get(v.magnification_sub_mode)
@@ -292,14 +292,14 @@ def _nearest(table, olm, nominal):
 
 def _measured_mag(table, v):
     """The twin's magnification step as the Talos reports it: label, sub-mode, nominal, calibrated, rotation."""
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     label, olm, nom, cal, rot = _nearest(table, v.objective_lens_mode, v.nominal)[:5]
     sub = str(label).split()[0]
     return st.MagnificationData(float(nom), float(cal), float(rot), str(label), None if sub == "LM" else sub, str(olm))
 
 
 def _measured_cl(table, v):
-    from autoscript_tem_microscope_client import structures as st
+    from .api_backend import st
     label, olm, nom, cal, rot = _nearest(table, v.objective_lens_mode or "HM", v.nominal)[:5]
     f = lambda x: float("nan") if x is None else float(x)        # the Talos gives nan for the LAD lengths
     return st.CameraLengthData(float(nom), f(cal), f(rot), str(label), str(olm))
@@ -315,7 +315,7 @@ def summary():
     """What the server profile changes (for the twin's start-up log and configuration 'twin.instrument')."""
     p = profile()
     if not p:
-        return "full twin server (no autoscript.server in the instrument profile)"
+        return "full twin server (no openscript.server in the instrument profile)"
     out = []
     if condenser_lenses() < 3:
         out.append("%d condenser lenses (no beam_diameter / illumination_mode)" % condenser_lenses())

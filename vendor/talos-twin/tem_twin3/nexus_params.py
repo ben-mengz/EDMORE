@@ -191,7 +191,7 @@ def for_profile(prof):
 
 
 def apply(p):
-    """Set the AutoScript-side values (apertures, camera, stage limits, Cs) from p; the page gets the rest."""
+    """Set the OpenScript-side values (apertures, camera, stage limits, Cs) from p; the page gets the rest."""
     if not p or "error" in p:
         return []
     if p.get("nexus_error"):

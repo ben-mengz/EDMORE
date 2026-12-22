@@ -1,11 +1,11 @@
 """
-Data for the workbench's Alignments view: the actuators each alignment uses (read and nudged through AutoScript)
+Data for the workbench's Alignments view: the actuators each alignment uses (read and nudged through OpenScript)
 and a short manual procedure per step. Procedures follow the order and checks of the Talos user guide (pp. 99-106)
 and Williams & Carter ch. 9, in our own words.
 """
 import inspect
 
-from autoscript_tem_microscope_client.structures import Point, StagePosition, Variant
+from openscript.structures import Point, StagePosition, Variant
 
 
 def _defl(name):
@@ -20,7 +20,7 @@ def _pivot(axis):
     """Pivot point names come from the server (get_available_parameters or auto_align.pivot_parameters), never
     from a fixed guess: a microscope lists its own names."""
     def prms(m):
-        from tem_twin3 import autoscript_compat as compat, settings
+        from tem_twin3 import openscript_compat as compat, settings
         pivots, why = compat.pivot_parameters(m, settings.aligner_defaults().get("pivot_parameters")
                                               if settings.aligner_defaults().get("pivot_parameters") != "auto" else None)
         if pivots is None:
@@ -50,7 +50,7 @@ def _stage_z():
     return get, set_
 
 
-# key: (label, unit, scale to AutoScript units, default step in display units, getter/setter, one axis only)
+# key: (label, unit, scale to OpenScript units, default step in display units, getter/setter, one axis only)
 ACTUATORS = {
     "gun_tilt": ("Gun tilt", "", 1.0, 0.01, _defl("gun_tilt"), False),
     "gun_shift": ("Gun shift", "", 1.0, 0.01, _defl("gun_shift"), False),

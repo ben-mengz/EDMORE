@@ -1,7 +1,7 @@
 """
 Alignments: the twin's ground truth and misalignment, and saved alignments (store and load the aligned column).
 
-The hackathon app has no automatic alignment (Meng 2026-12-04): the AutoScript aligner's steps and "Auto align (all
+The hackathon app has no automatic alignment (Meng 2026-12-04): the OpenScript aligner's steps and "Auto align (all
 steps)" are not Workbench functions here. Align with the twin page's tabs or with your own scripts.
 """
 from tem_twin3.workbench import function, Param

@@ -1,5 +1,5 @@
 """
-Auto alignment of a TEM using only AutoScript TEM client calls.
+Auto alignment of a TEM using only OpenScript TEM client calls.
 
 Each step measures its alignment from camera images (or the screen current), corrects it only when it is out
 of tolerance, and leaves aligned steps untouched. Magnification, intensity, defocus, projector mode, stage X/Y
@@ -7,7 +7,7 @@ and the screen position are restored at the end; only stage Z keeps its eucentri
 
 Deflector responses are calibrated on the fly (a small known step and the measured image response give a 2x2
 matrix), so the code does not assume that deflector axes line up with the camera. The same code drives the
-digital twin (through its AutoScript server) and an AutoScript-enabled microscope.
+digital twin (through its OpenScript server).
 
     python -m tem_twin3.autoalign                  # align (twin on localhost)
     python -m tem_twin3.autoalign --check          # measure and report only
@@ -32,11 +32,11 @@ import math
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client.enumerations import CameraType, FocusMethod
-from autoscript_tem_microscope_client.structures import (Point, RunBeamTiltAutoFocusSettings,
-                                                         RunObjectiveAutoStigmatorSettings, StagePosition, Variant)
+from openscript.enumerations import CameraType, FocusMethod
+from openscript.structures import (Point, RunBeamTiltAutoFocusSettings,
+                                   RunObjectiveAutoStigmatorSettings, StagePosition, Variant)
 
-from . import autoscript_compat as compat
+from . import openscript_compat as compat
 from .autofunctions import fit_astigmatism, fit_defocus_map, image_shift, power_spectrum
 
 STEPS = [
@@ -79,8 +79,8 @@ class Stopped(Exception):
 # user_alignments.py (or in any .py file in the folder named by TEM_TWIN_USER_STEPS) and decorate it:
 #
 #     @alignment_step("mystep", "My alignment", "what 'aligned' means", after="rot")
-#     def mystep(al, fix):            # al: the running AutoAligner (al.m = AutoScript microscope client)
-#         ...                         # measure with AutoScript calls, correct only if fix is True
+#     def mystep(al, fix):            # al: the running AutoAligner (al.m = OpenScript microscope client)
+#         ...                         # measure with OpenScript calls, correct only if fix is True
 #         return "ok" | "off" | "fixed" | "skip" | "err", "short text"
 #
 # Using the id of a built-in step ("beam", "gun", "gshift", "c2stig", "z", "pivot", "rot", "proj", "ostig",
@@ -180,7 +180,7 @@ class AutoAligner:
         beam_camera = beam_camera or d["beam_camera"]
         if cs is None:                                    # a twin reports its instrument's column Cs
             try:
-                col = json.loads(microscope.service.autoscript.server.configuration.get_value("twin.instrument")).get("column") or {}
+                col = json.loads(microscope.service.openscript.server.configuration.get_value("twin.instrument")).get("column") or {}
                 if col.get("cs_mm") is not None:
                     d["cs"] = float(col["cs_mm"]) * 1e-3
             except Exception:
@@ -574,7 +574,7 @@ class AutoAligner:
 
         ok, why = compat.writable(lambda: defl.gun_tilt, lambda p: setattr(defl, "gun_tilt", p))
         if not ok:
-            return "skip", "gun tilt is not writable from AutoScript on this account (%s)" % why
+            return "skip", "gun tilt is not writable from OpenScript on this account (%s)" % why
         try:
             c0 = current()
         except Exception as ex:                           # noqa: BLE001
@@ -755,7 +755,7 @@ class AutoAligner:
         sp0 = m.optics.spot_size_index
         ok, why = compat.writable(lambda: defl.gun_shift, lambda p: setattr(defl, "gun_shift", p))
         if not ok:
-            return "skip", "gun shift is not writable from AutoScript on this account (%s)" % why
+            return "skip", "gun shift is not writable from OpenScript on this account (%s)" % why
 
         def at(sp):
             m.optics.spot_size_index = sp
@@ -824,7 +824,7 @@ class AutoAligner:
                 return "pivot point %s is not a number on this server" % axis
             ok, why = compat.writable(get, set_)
             if not ok:
-                return "pivot point %s is not writable from AutoScript (%s)" % (axis, why)
+                return "pivot point %s is not writable from OpenScript (%s)" % (axis, why)
         return None
 
     def _tilt_move(self, axis, w=4e-3):
@@ -1097,7 +1097,7 @@ class AutoAligner:
             "projector": m.optics.projector_mode, "pos": stage.position,
             "screen": m.detectors.screen.position,
         }
-        self.log(("Auto align" if fix else "Check alignment") + " (AutoScript): start")
+        self.log(("Auto align" if fix else "Check alignment") + " (OpenScript): start")
         try:
             m.optics.projector_mode = "Imaging"
             if saved["screen"] == "Inserted":
@@ -1152,9 +1152,9 @@ class AutoAligner:
                     self.log("  Beam shift + C2 aperture: final touch-up failed · %s" % ex)
                 if status == "fixed":
                     self.log("  Beam shift + C2 aperture: re-centred after gun tilt / C2 stigmation · " + text)
-            self.log(("Auto align" if fix else "Check alignment") + " (AutoScript): done")
+            self.log(("Auto align" if fix else "Check alignment") + " (OpenScript): done")
         except Stopped:
-            self.log("Auto align (AutoScript): stopped")
+            self.log("Auto align (OpenScript): stopped")
         finally:
             try:
                 compat.unblank(m)
@@ -1189,8 +1189,8 @@ class AutoAligner:
 
 
 def main(argv=None):
-    from autoscript_tem_microscope_client import TemMicroscopeClient
-    ap = argparse.ArgumentParser(description="Auto alignment with AutoScript calls only")
+    from openscript import TemMicroscopeClient
+    ap = argparse.ArgumentParser(description="Auto alignment with OpenScript calls only")
     ap.add_argument("--host", default="localhost")
     ap.add_argument("--port", type=int, default=7524)
     ap.add_argument("--check", action="store_true", help="measure and report only")

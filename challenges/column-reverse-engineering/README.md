@@ -14,7 +14,7 @@ Runge-Kutta tracing through Glaser lens fields and multipole deflectors. The hid
 **free lens control** (`vendor/talos-twin/tem_twin3/column_oracle`). Three ways reach it, with the same calls and the
 same images:
 
-- **AutoScript, on the running TEM twin** (port 7524): `twin.column` configuration calls switch free lens control on
+- **OpenScript, on the running TEM twin** (port 7524): `twin.column` configuration calls switch free lens control on
   and set lenses and deflectors. `acquire_camera_image(CameraType.BM_CETA, ...)` then returns the hidden column's
   image. The twin's normal optics (spot size, intensity, magnification) are a fast operator-level model without lens
   positions, so they are set aside while free lens control is on.
@@ -89,14 +89,14 @@ or without a server, `from tem_twin3.column_oracle import ColumnOracle; col = Co
 methods). The [starter notebook](notebooks/starter.ipynb) shows images, a magnification measurement, the
 identifiability analysis and the scoring.
 
-Through AutoScript on the running TEM twin (EDMORE app or `python -m tem_twin3 --headless`):
+Through OpenScript on the running TEM twin (EDMORE app or `python -m tem_twin3 --headless`):
 
 ```python
 import json
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
 m = TemMicroscopeClient(); m.connect("127.0.0.1", 7524)
-cfg = m.service.autoscript.server.configuration
+cfg = m.service.openscript.server.configuration
 cfg.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')           # free lens control on
 cfg.get_value('twin.column={"lens": {"projector_lens_1": 1.02}, "deflector": {"image_deflector_upper": [2, 0]}}')
 cfg.get_value('twin.column={"specimen": true, "ht_offset": 5}')

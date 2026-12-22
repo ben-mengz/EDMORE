@@ -175,7 +175,7 @@ function renderPorts() {
     ['Claude Code', `claude mcp add --transport http tem_twin ${tem}\nclaude mcp add --transport http sem_twin ${sem}`],
     ['Cursor and other clients with an mcpServers JSON config', JSON.stringify({ mcpServers: { tem_twin: { url: tem }, sem_twin: { url: sem } } }, null, 2)],
     ['Python (fastmcp)', `from fastmcp import Client\nasync with Client("${tem}") as client:\n    print(await client.call_tool("microscope_status", {}))`],
-    ['Python (AutoScript, TEM direct API)', `from autoscript_tem_microscope_client import TemMicroscopeClient\nm = TemMicroscopeClient(); m.connect("127.0.0.1", ${ports.tem.api})`],
+    ['Python (OpenScript, TEM direct API)', `from openscript import TemMicroscopeClient\nm = TemMicroscopeClient(); m.connect("127.0.0.1", ${ports.tem.api})`],
     ['Python (SmartSEM EM API, SEM direct API)', `from sem_twin.client import EmApiCtrl\nsem = EmApiCtrl("127.0.0.1", ${ports.sem.api}); sem.InitialiseRemoting()`],
     // PowerShell runs a quoted path only after the call operator &; a Windows path has backslashes.
     ...(python ? [[t('scriptPython'), `${python.includes('\\') ? '& ' : ''}"${python}" my_script.py`]] : []),

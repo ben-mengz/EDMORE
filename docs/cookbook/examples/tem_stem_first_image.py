@@ -1,4 +1,4 @@
-"""Cookbook 1, TEM: STEM and EDS on the TEM digital twin through AutoScript.
+"""Cookbook 1, TEM: STEM and EDS on the TEM digital twin through OpenScript.
 
 Run it with the app's Python (control panel -> Twins & ports -> "Run your own script"), while the app is open:
 
@@ -7,19 +7,17 @@ Run it with the app's Python (control panel -> Twins & ports -> "Run your own sc
 It prepares the twin (specimen holder, column valves, beam), switches to STEM, scans a HAADF image of a 1 µm field
 and saves it as a PNG, takes an EDS spectrum of the field, and switches back to TEM.
 The STEM and EDS numbers are the Talos F200X's and are not calibrated against a real microscope (cookbook 1).
-Change PORT if you changed the AutoScript port under Twins & ports.
+Change PORT if you changed the OpenScript port under Twins & ports.
 """
 import time
-import warnings
 
 import numpy as np
 from PIL import Image
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+from openscript import TemMicroscopeClient
+from openscript.enumerations import OpticalMode
+from openscript.structures import EdsAcquisitionSettings
 
 PORT = 7524
-warnings.filterwarnings("ignore", category=DeprecationWarning)   # the twin's AutoScript version marks some calls old
 
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", PORT)

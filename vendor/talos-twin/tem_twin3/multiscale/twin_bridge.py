@@ -1,9 +1,9 @@
 """
-Connection of multiscale specimens to the running twin (AutoScript server, workbench, MCP).
+Connection of multiscale specimens to the running twin (OpenScript server, workbench, MCP).
 
 The twin page keeps doing everything it does (column, illumination, apertures, alignments, camera, detectors).
 While a multiscale specimen is active, the page's own specimen is set to vacuum, so that its frames contain only the
-illumination (beam shape, intensity, apertures, alignment state).  The AutoScript server then multiplies each camera
+illumination (beam shape, intensity, apertures, alignment state).  The OpenScript server then multiplies each camera
 frame by the specimen image computed here for exactly the same field of view, optics and stage position:
 
     camera image   = page frame (vacuum: electrons per pixel)  ×  engine.image(...)          (TEM imaging)
@@ -51,7 +51,7 @@ _dyn = {"cache": None, "todo": None, "busy": None, "thread": None, "engine": Non
 _dyn_cv = threading.Condition()
 DYN_CACHE = 24
 _lock = threading.Lock()
-_engine_lock = threading.RLock()        # one computation at a time (AutoScript acquisitions and live-view requests)
+_engine_lock = threading.RLock()        # one computation at a time (OpenScript acquisitions and live-view requests)
 
 
 def active():
@@ -353,7 +353,7 @@ def stem_signals(link, r, channels, region=None):
 
 # ---------------------------------------------------------------------------------------------- configuration keys
 def configuration(t, key):
-    """AutoScript configuration keys (microscope.service.autoscript.server.configuration.get_value):
+    """OpenScript configuration keys (microscope.service.openscript.server.configuration.get_value):
 
     twin.msample                 status of the multiscale specimen (JSON)
     twin.msample=<name|json>     activate an example (see twin.mexamples) or a spec dict
@@ -483,7 +483,7 @@ def classmap(t, n):
 # live view, FFT, STEM live scan and segmentation follow the specimen at once, and (2) once the controls have been
 # still for a moment, the properly computed image of the current field ("msimg"), which replaces the live frame
 # until something changes.  The newest request of each kind wins; older ones still waiting are dropped, and a new view
-# (msimg / msmap) or an AutoScript acquisition cancels the live image or tilt prefetch being computed: a computation
+# (msimg / msmap) or an OpenScript acquisition cancels the live image or tilt prefetch being computed: a computation
 # for a view that is gone must never hold the twin (Christoph Koch, 2026-12-07).
 _requests = {}
 _req_cv = threading.Condition()
@@ -615,7 +615,7 @@ def _page_map(msg):
 
 def _lean():
     """TEM_TWIN_LEAN=1 (small machines): the page's live view never computes atoms and no tilt images are prefetched;
-    camera acquisitions (AutoScript) still give the full level of detail."""
+    camera acquisitions (OpenScript) still give the full level of detail."""
     import os
     return os.environ.get("TEM_TWIN_LEAN", "").strip().lower() in ("1", "true", "yes", "on")
 

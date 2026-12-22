@@ -195,7 +195,7 @@ The twin page (`tem_twin3/web/tem-alignment-twin.html`) has 372 functions. 184 a
 
 ## STEM in the page only (display, the page's own acquisitions, its STEM Auto align)
 
-The live scan lines with noise, the DPC colour wheel, thumbnails, the spectrum plot and EMSA download, the page's own STEM acquisitions and its STEM Auto align tab (operator procedures). With a server, AutoScript gets the expected signals from the engine (stem_signals, stem_eds, ported above) and tem_twin3/stem.py and stem_handlers.py add the counting noise, the analog gain / offset, the DPC / iDPC / dDPC composites and the EDS counts in Python.
+The live scan lines with noise, the DPC colour wheel, thumbnails, the spectrum plot and EMSA download, the page's own STEM acquisitions and its STEM Auto align tab (operator procedures). With a server, OpenScript gets the expected signals from the engine (stem_signals, stem_eds, ported above) and tem_twin3/stem.py and stem_handlers.py add the counting noise, the analog gain / offset, the DPC / iDPC / dDPC composites and the EDS counts in Python.
 
 28 functions: `bindStemStage`, `buildStemUI`, `compositeImage`, `detOut`, `dpcFrom`, `edsAcquireUI`, `edsSpectrum`, `emsa`, `frameTime`, `idpcFrom`, `meanSharp`, `paintScan`, `renderStemAlign`, `segDraw`, `segLabelsTruth`, `segPaint`, `segTick`, `stemAcquireUI`, `stemAutoAlign`, `stemCentreDisc`, `stemFocusStep`, `stemImageFrom`, `stemInset`, `stemOverlays`, `stemRow`, `stemShot`, `stemThumbs`, `syncStem`
 
@@ -207,7 +207,7 @@ Forms that build a specimen description (polycrystal, powder, defects, phases, m
 
 ## The page's Auto align tab (not ported: operator procedures, not physics)
 
-They drive the microscope through the same controls a user has, for the page's own Auto align tab. With a server the same procedures run in tem_twin3/autoalign.py and autofunctions.py over AutoScript. The four routines AutoScript reaches through the `auto` command (beam shift, beam / C2 aperture, gun, condenser stigmator) are ported, see above.
+They drive the microscope through the same controls a user has, for the page's own Auto align tab. With a server the same procedures run in tem_twin3/autoalign.py and autofunctions.py over OpenScript. The four routines OpenScript reaches through the `auto` command (beam shift, beam / C2 aperture, gun, condenser stigmator) are ported, see above.
 
 38 functions: `apertureDisc`, `apertureRef`, `apUm`, `apWant`, `autoAlign`, `autoDone`, `beamTiltFocus`, `blur5`, `buildSteps`, `centralSpot`, `centreAperture`, `centreOnStructure`, `checkSteps`, `codeSteps`, `ctfModels`, `discCentre`, `fshift`, `guard`, `highlight`, `imageShift`, `maxSearch`, `measureAstig`, `measureDefocus`, `measureTau`, `parabolaStep`, `pxNm`, `refFilmSpot`, `refreshSteps`, `remoteAlign`, `renderAlignList`, `setEngine`, `sharpness`, `showCode`, `simulateDrift`, `solve3`, `standardFocus`, `visibleSteps`, `xcorrShift`
 

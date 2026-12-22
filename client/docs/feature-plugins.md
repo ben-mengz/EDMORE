@@ -54,7 +54,7 @@ The source workspace installs the feature packages using npm workspaces.
 with SHA-256 hashes and dependency inventories. These archives target a
 compatible EDMORE host, not an empty Node project. Host-owned private packages
 are supplied by the host workspace; third-party dependencies are supplied by
-its lockfile. Neither model weights, vendor AutoScript wheels, WeKnora binaries,
+its lockfile. Neither model weights, WeKnora binaries,
 Tango databases nor credentials are embedded in JavaScript packages.
 
 For an existing compatible deployment host, install the selected EDMORE feature

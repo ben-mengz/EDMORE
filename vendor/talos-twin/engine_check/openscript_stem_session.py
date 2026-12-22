@@ -1,8 +1,8 @@
-"""One STEM / EDS AutoScript session against a running twin server; prints a JSON summary of what the client saw.
+"""One STEM / EDS OpenScript session against a running twin server; prints a JSON summary of what the client saw.
 
-    python engine_check/autoscript_stem_session.py PORT > page.json        # server started with the page
-    python engine_check/autoscript_stem_session.py PORT > python.json      # server started with --engine python
-    python engine_check/autoscript_session.py --compare page.json python.json
+    python engine_check/openscript_stem_session.py PORT > page.json        # server started with the page
+    python engine_check/openscript_stem_session.py PORT > python.json      # server started with --engine python
+    python engine_check/openscript_session.py --compare page.json python.json
 
 The server has to offer STEM and EDS: start it with an instrument profile whose operation_modes include stem and eds
 (the hackathon app's titan_3217 and talos_f200x do). Every call is recorded with its result or its error, so the summary
@@ -12,10 +12,12 @@ import json
 import sys
 
 import numpy as np
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
-                                                         RunStemAutoFocusSettings)
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # openscript next to tem_twin3
+from openscript import TemMicroscopeClient
+from openscript.enumerations import OpticalMode
+from openscript.structures import (EdsAcquisitionSettings, EdsSpectrumImageSettings, Point,
+                                   RunStemAutoFocusSettings)
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 7524
 m = TemMicroscopeClient()

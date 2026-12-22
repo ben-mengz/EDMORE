@@ -20,7 +20,7 @@ thickness series: one abTEM run with exit planes) and each particle with its own
 Holes, carbon and particle edges stay. Diffraction spots and bright-field thickness contrast of crystal films come
 from the same waves.
 
-AutoScript (twin only): configuration.get_value('twin.exitwave') / 'twin.exitwave={"use": "<name>"}' / ...
+OpenScript (twin only): configuration.get_value('twin.exitwave') / 'twin.exitwave={"use": "<name>"}' / ...
 Files: <library>/<name>.npz  (psi complex64 [x, y] or a series [thickness, x, y], meta: extent_A, kv, thicknesses_nm, ...)
 """
 import glob

@@ -8,7 +8,7 @@ name appears in these layouts (the heading reads "TEM twin" or "SEM twin"). They
 testing agents on, unfamiliar instrument GUIs: an agent that operates the microscope through its screen should cope
 with any of them.
 
-The layouts only change the page. Their panels press the page's own controls, so AutoScript, the SEM EM API, the MCP
+The layouts only change the page. Their panels press the page's own controls, so OpenScript, the SEM EM API, the MCP
 tools and the Workbench see the same microscope whatever the page looks like.
 
 | Twin | Layouts |
@@ -27,7 +27,7 @@ If the twin window is open when you change it, it loads its page again in the ne
 Both twins compute their microscope in their Python process and the page is a view of it, so nothing is lost: the
 microscope keeps its state (high tension, holder, alignment) and only its look changes.
 
-Only the layout changed: the twin's ports, AutoScript, the MCP servers and the assistant keep running.
+Only the layout changed: the twin's ports, OpenScript, the MCP servers and the assistant keep running.
 
 In a vendor-like layout the twin page's own tabs are hidden and the panels carry the microscope's controls, laid out
 and named the way each maker does it:

@@ -2,9 +2,9 @@
 TEM Workbench: a browser GUI in which every microscope function is a Python script you can read, edit and run.
 
     python -m tem_twin3.workbench                          # connect to the twin on this computer (port 7524)
-    python -m tem_twin3.workbench --host 10.0.0.5 --port 7521    # an AutoScript server on a real microscope PC
+    python -m tem_twin3.workbench --host 10.0.0.5 --port 7524    # a twin on another computer
 
-The workbench is an ordinary AutoScript client: every function controls the microscope through
+The workbench is an ordinary OpenScript client: every function controls the microscope through
 TemMicroscopeClient calls, so the same scripts run on the twin and on the instrument. `python -m tem_twin3`
 starts it automatically next to the twin (http://127.0.0.1:8780).
 """
@@ -44,7 +44,7 @@ TWIN_ASSET_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image
 
 # ----------------------------------------------------------------------------- microscope connection
 class Scope:
-    """One shared AutoScript client; calls are serialised with a lock (a job holds it while it runs)."""
+    """One shared OpenScript client; calls are serialised with a lock (a job holds it while it runs)."""
 
     def __init__(self, host, port):
         self.host, self.port = host, port
@@ -53,7 +53,7 @@ class Scope:
         self._twin = None
 
     def client(self):
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         if self._m is not None:
             return self._m
         m = TemMicroscopeClient()
@@ -73,7 +73,7 @@ class Scope:
     def is_twin(self):
         if self._twin is None:
             try:
-                self.client().service.autoscript.server.configuration.get_value("twin.metrics")
+                self.client().service.openscript.server.configuration.get_value("twin.metrics")
                 self._twin = True
             except Exception:
                 self._twin = False
@@ -206,7 +206,7 @@ class Workbench:
                   "twin": self.scope.is_twin()}
             if not st["twin"]:
                 try:
-                    m.service.autoscript.server.configuration.get_value("twin.metrics")
+                    m.service.openscript.server.configuration.get_value("twin.metrics")
                 except Exception as ex:
                     if "page is not connected" in str(ex):
                         self.scope._twin = None
@@ -244,7 +244,7 @@ class Workbench:
                 return out
             get("apertures", aps)
             if st["twin"]:
-                get("sample", lambda: json.loads(m.service.autoscript.server.configuration.get_value("twin.sample")).get("name"))
+                get("sample", lambda: json.loads(m.service.openscript.server.configuration.get_value("twin.sample")).get("name"))
             self.status_cache = st
             return st
         except Exception as ex:
@@ -527,7 +527,7 @@ def serve(host="127.0.0.1", port=8780, scope_host="127.0.0.1", scope_port=7524, 
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = "http://%s:%d/" % ("127.0.0.1" if host in ("0.0.0.0", "") else host, port)
     n = len(wb.registry.functions)
-    log.info("Workbench: %s (%d functions; AutoScript %s:%d)", url, n, scope_host, scope_port)
+    log.info("Workbench: %s (%d functions; OpenScript %s:%d)", url, n, scope_host, scope_port)
     for e in wb.registry.errors:
         log.warning("Workbench plugin error in %s:\n%s", e["file"], e["error"])
     if open_browser:
@@ -538,10 +538,10 @@ def serve(host="127.0.0.1", port=8780, scope_host="127.0.0.1", scope_port=7524, 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m tem_twin3.workbench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--host", default="127.0.0.1", help="AutoScript server (twin or microscope PC)")
+    ap.add_argument("--host", default="127.0.0.1", help="OpenScript server (twin or microscope PC)")
     ap.add_argument("--web-host", default="127.0.0.1", help="workbench listening interface; "
                     "0.0.0.0 exposes Python execution to the network")
-    ap.add_argument("--port", type=int, default=7524, help="AutoScript port (twin 3: 7524; microscope: 7521)")
+    ap.add_argument("--port", type=int, default=7524, help="OpenScript port of the twin (7524)")
     ap.add_argument("--web-port", type=int, default=8780, help="port of the workbench page")
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)

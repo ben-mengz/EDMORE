@@ -1,5 +1,5 @@
 """
-Saved alignments: read every alignment setting of the column through AutoScript, store it as a JSON file and write
+Saved alignments: read every alignment setting of the column through OpenScript, store it as a JSON file and write
 it back later, so a column that was aligned once does not have to be aligned again (like the microscope's alignment
 files).
 
@@ -7,7 +7,7 @@ files).
     save(microscope, "talos-200kV")          # ~/tem_twin_data/alignments/talos-200kV.json
     load(microscope, "talos-200kV")          # writes the values back
 
-What is stored (AutoScript units): gun tilt, gun shift, beam shift, beam tilt, image/diffraction shift; condenser,
+What is stored (OpenScript units): gun tilt, gun shift, beam shift, beam tilt, image/diffraction shift; condenser,
 objective and diffraction stigmators; beam-tilt pivot points X and Y; C2, objective and SA aperture size, insertion
 and position; optionally the stage height Z (eucentric height of the loaded specimen).
 
@@ -48,19 +48,19 @@ def _pt(p):
 
 
 def _param(axis, comp):
-    from autoscript_tem_microscope_client.structures import OpticsAlignmentParameter
+    from openscript.structures import OpticsAlignmentParameter
     return OpticsAlignmentParameter(axis, comp)
 
 
 def _is_twin(m):
     try:
-        return json.loads(m.service.autoscript.server.configuration.get_value("twin.metrics"))
+        return json.loads(m.service.openscript.server.configuration.get_value("twin.metrics"))
     except Exception:
         return None
 
 
 def _in_mode(o, stig, fn):
-    """The AutoScript TEM server gives the diffraction stigmator only in diffraction mode: switch there briefly."""
+    """The server gives the diffraction stigmator only in diffraction mode: switch there briefly."""
     if stig != "diffraction_stigmator":
         return fn()
     try:
@@ -112,7 +112,7 @@ def _selected(key, groups):
 
 def write_alignment(m, d, groups=None, log=print):
     """Write a stored alignment back to the column (all groups, or only the named ones in GROUPS)."""
-    from autoscript_tem_microscope_client.structures import Point, StagePosition, Variant
+    from openscript.structures import Point, StagePosition, Variant
     o = m.optics
     done = []
     for k, v in d.get("deflectors", {}).items():

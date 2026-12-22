@@ -17,7 +17,7 @@ twin can also be driven directly through its own API. Every port is shown in the
 
 | Twin | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `8780` | in the app |
+| TEM (Titan 300 / Talos F200X) | OpenScript `7524` | `http://127.0.0.1:8000/mcp` | `8780` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `8320` | `8310` |
 
 Read the [architecture](docs/architecture.md) for the full picture.
@@ -44,7 +44,7 @@ All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`
 
 ### Two things every recipe uses
 
-**The app's Python.** The app brings its own Python with everything the twins need: the AutoScript TEM client,
+**The app's Python.** The app brings its own Python with everything the twins need: openscript (the TEM twin's client),
 `sem_twin.client`, `fastmcp`, numpy, Pillow, OpenCV, websockets, JupyterLab, pytest, Playwright and pip.
 Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
@@ -54,8 +54,8 @@ Control panel → **Twins & ports** → **Your own Python scripts** shows the co
 
 On Windows the path ends in `venv\Scripts\python.exe`. In PowerShell, put `&` in front of the quoted path. The path
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
-one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
-`runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).
+one file with no dependencies (`sem_twin/client.py`), the TEM client is the folder `openscript` (numpy only; in the app's
+`runtime/<id>/twin` folder) and `fastmcp` is on PyPI.
 
 **Browser from Python (Playwright).** The app's Python has Playwright but no browser of its own. Use the Chrome or
 Edge on your computer, and download Playwright's Chromium only if you have neither:
@@ -79,7 +79,7 @@ installs a fresh Python.
 
 | | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
+| TEM (Titan 300 / Talos F200X) | OpenScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8310/` |
 
 ### The data folder
@@ -140,7 +140,7 @@ macOS and Windows: download the installer from the [latest release](https://gith
 - [Column reverse engineering (challenge 2.4)](challenges/column-reverse-engineering/README.md): a hidden as-built
   Titan column, driven lens by lens and deflector by deflector, observed only through camera images; work out where
   the lenses and deflectors are and how strong they are (levels L1-L3, starter notebook, scoring). The hidden column
-  is the TEM twin's free lens control (`twin.column` over AutoScript, MCP tool `free_lens_control`).
+  is the TEM twin's free lens control (`twin.column` over OpenScript, MCP tool `free_lens_control`).
 
 ### Extending and developing
 
@@ -165,5 +165,4 @@ twins, never a real microscope. The installers are unsigned, so macOS and Window
 See [LICENSE](LICENSE) and [NOTICE](NOTICE). All EDMORE software is under the Apache License 2.0, including emtwin
 (`vendor/emtwin`) and the digital twins: the SEM twin (`vendor/sem-twin`) and the TEM twins (`vendor/talos-twin`,
 `vendor/tem-alignment-twin`). You may use, modify and redistribute them, publish code that calls them and publish
-images made with them. Third-party parts keep their own terms: the AutoScript client wheels (Thermo Fisher licence)
-and other imported packages. The licence covers our code only, not vendor trademarks or screenshots.
+images made with them. Imported third-party packages keep their own terms. The licence covers our code only, not vendor trademarks or screenshots.

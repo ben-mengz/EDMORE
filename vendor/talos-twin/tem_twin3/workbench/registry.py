@@ -11,7 +11,7 @@ Every microscope function is a plain Python function in a plugin file, registere
         return {"spot size": ctx.m.optics.spot_size_index}
 
 The workbench builds the parameter form from the signature (defaults and Param hints), runs the function with a
-Context (ctx.m is the AutoScript TemMicroscopeClient), and shows its source so it can be read and edited.
+Context (ctx.m is the OpenScript TemMicroscopeClient), and shows its source so it can be read and edited.
 
 Plugin files are loaded from the built-in folder (tem_twin3/workbench/plugins), from <repo>/plugins and from the
 folders in $TEM_TWIN_PLUGINS (separated by os.pathsep). Files starting with "_" are skipped. All files are
@@ -261,7 +261,7 @@ from tem_twin3.workbench import function, Param
 @function("{category}", "{title}",
           exposure=Param(0.2, 0.001, 10, unit="s", help="camera exposure time"))
 def {slug}(ctx, exposure=0.2):
-    """Describe what this function does. Use ctx.m (AutoScript TemMicroscopeClient) to control the microscope."""
+    """Describe what this function does. Use ctx.m (OpenScript TemMicroscopeClient) to control the microscope."""
     img, px = ctx.acquire(exposure=exposure)          # camera frame (numpy array) and pixel size (m)
     ctx.image(img, "camera frame")
     ctx.log("mean counts:", float(img.mean()))

@@ -23,7 +23,7 @@ DEFAULTS = {
     "server": {
         "host": "127.0.0.1",                 # 0.0.0.0 lets other computers connect
         "web_host": "127.0.0.1",             # workbench + WebSocket; separate opt-in for network access
-        "autoscript_port": 7524,
+        "openscript_port": 7524,
         "link_port": 8777,
         "workbench": True,
         "workbench_port": 8780,

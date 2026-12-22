@@ -1,11 +1,11 @@
 """
 Column: specimen holder, high tension, beam blanker, column valves, viewing screen.
-Every function uses AutoScript TEM calls only (ctx.m = TemMicroscopeClient), so it runs on the twin and on a
-microscope with an AutoScript server.
+Every function uses OpenScript TEM calls only (ctx.m = TemMicroscopeClient), so it runs on the twin and on a
+microscope with an OpenScript server.
 """
 import math
 
-from tem_twin3 import autoscript_compat as compat
+from tem_twin3 import openscript_compat as compat
 from tem_twin3.workbench import function, Param
 
 
@@ -35,7 +35,7 @@ def status(ctx):
           inserted=Param(True, help="insert (true) or remove (false) the holder"))
 def specimen_holder(ctx, inserted=True):
     """Insert or remove the specimen holder. On the twin it goes through the airlock (pre-pump, then the column
-    pumps down: wait for the vacuum before opening the valves); otherwise AutoScript's simulator call. On a real
+    pumps down: wait for the vacuum before opening the valves); otherwise OpenScript's simulator call. On a real
     microscope the holder is loaded by hand."""
     if ctx.is_twin:
         ctx.twin("holder=" + ("in" if inserted else "out"))

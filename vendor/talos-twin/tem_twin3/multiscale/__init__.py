@@ -9,7 +9,7 @@ are only computed for a window of 1.3 × the current field of view.
     tem.move_to(10_000, 2_000); tem.field_nm = 100
     img = tem.image(n=1024, defocus_nm=-50)["image"]
 
-    ms.activate(sp)                                  # the running twin (AutoScript, workbench, MCP) now images sp
+    ms.activate(sp)                                  # the running twin (OpenScript, workbench, MCP) now images sp
     ms.deactivate()
 
 Revisiting a position always gives the same specimen: everything is derived from the seed and the position.

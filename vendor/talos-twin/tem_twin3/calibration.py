@@ -72,10 +72,10 @@ def rng():
 
 # ------------------------------------------------------------------ magnification steps
 def _table():
-    """The measured magnification table: autoscript.server.magnification.table (the server reports these steps), or
+    """The measured magnification table: openscript.server.magnification.table (the server reports these steps), or
     calibration_table (another instrument's measured steps, used only for the calibration: Titan with the Talos values)."""
     from . import instrument
-    mg = ((instrument.current().get("autoscript") or {}).get("server") or {}).get("magnification", {})
+    mg = ((instrument.current().get("openscript") or {}).get("server") or {}).get("magnification", {})
     return mg.get("table") or mg.get("calibration_table") or []
 
 
@@ -184,7 +184,7 @@ def stigmator_matrix():
 
 
 def no_licence_calls():
-    return [str(x) for x in (section("autoscript").get("no_licence_calls") or [])]
+    return [str(x) for x in (section("openscript").get("no_licence_calls") or [])]
 
 
 # ------------------------------------------------------------------ the stage

@@ -2,12 +2,11 @@
 
 [Cookbook](README.md) · Next: [2. Use the MCP servers](2-mcp.md)
 
-Each twin speaks the scripting API of the real microscope, so a script you write here runs on the instrument with a
-different address. No assistant and no model are involved.
+You script each twin from Python. No assistant and no model are involved.
 
 | Twin | API | Port | Client |
 |---|---|---|---|
-| TEM (Titan 300 by default; Talos F200X on the TEM card of **Overview**) | Thermo Fisher AutoScript | `7524` | `autoscript_tem_microscope_client.TemMicroscopeClient` |
+| TEM (Titan 300 by default; Talos F200X on the TEM card of **Overview**) | OpenScript TEM API | `7524` | `openscript.TemMicroscopeClient` |
 | SEM (GeminiSEM 500) | ZEISS SmartSEM Remote API (EM API) | `8300` | `sem_twin.client.EmApiCtrl` (on a real GeminiSEM: `win32com.client.Dispatch("CZ.EMApiCtrl.1")`) |
 
 The TEM twin is the [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by
@@ -19,7 +18,7 @@ Manish Kumar and Meng Zhao. Who contributed to each twin:
 | TEM, Titan 300 profile | Hüseyin Çelik, Tolga Wagner, Manish Kumar, Meng Zhao, Christoph T. Koch |
 | TEM, Talos F200X profile | Manish Kumar, Meng Zhao, Jaqueline Leddin, Walid Hetaba, Christoph T. Koch |
 
-Every call of both APIs is listed in the reference: [TEM AutoScript API](reference/tem-api.md) (each object and
+Every call of both APIs is listed in the reference: [TEM OpenScript API](reference/tem-api.md) (each object and
 member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md) (methods, every `AP_*`, `DP_*` and
 `CMD_*` name with its unit, and the return codes).
 
@@ -27,7 +26,7 @@ member, and whether the twin simulates it) and [SEM EM API](reference/sem-api.md
 
 Both twins compute their microscope in a Python process; every twin page is a view of it. For the TEM twin that is
 `tem_twin3/engine`, a Python port of the physics that used to run in the page (checked against the page in
-`vendor/talos-twin/engine_check`). AutoScript (`7524`), the MCP tools, the Workbench, the TEM window of the app and any
+`vendor/talos-twin/engine_check`). OpenScript (`7524`), the MCP tools, the Workbench, the TEM window of the app and any
 TEM page you open in a browser (`http://127.0.0.1:8780/twin`) all show and steer that one microscope:
 
 - a change in one page (or a script) shows in every other page within a fraction of a second;
@@ -47,9 +46,9 @@ takes one camera image, saves it, and records how the image contrast changes wit
 The core of it:
 
 ```python
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
-from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
+from openscript.structures import CameraAcquisitionSettings
 
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", 7524)
@@ -92,21 +91,19 @@ Defocus restored.
 
 ![The TEM twin's first image: gold particles on holey carbon at 58 kx](images/tem-first-image.png)
 
-Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the AutoScript rules and calibration
-of the real Talos F200X. Things it does like the real Talos, which a script must handle:
+Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the rules and calibration of the
+real Talos F200X. Things it does like the real Talos, which a script must handle:
 
 - The column starts cold: holder out, column valves closed, beam blanked. Opening the valves before the vacuum is
   ready raises `ApiException: Column valves cannot be opened: the column vacuum is not ready`.
 - It behaves as a two-condenser (Talos) system, so `optics.beam_diameter` is refused ("only available on systems
   with three condenser lenses"), also on the Titan profile; the beam size follows `optics.intensity`
   (C2), with the crossover near 0.48. Below it the beam is a small disc on the camera.
-- Some calls print `DeprecationWarning` because the twin uses the AutoScript version of the real instrument. The
-  example hides them.
 
 Twin-only extras (useful for benchmarks), through the server configuration:
 
 ```python
-config = m.service.autoscript.server.configuration
+config = m.service.openscript.server.configuration
 config.get_value("twin.randomize=42")   # a new, reproducible misaligned column
 config.get_value("twin.metrics")        # the true errors, as JSON
 ```
@@ -115,15 +112,15 @@ config.get_value("twin.metrics")        # the true errors, as JSON
 
 The TEM twin also scans: STEM with HAADF, BF, DF2, DF4 and the Panther BF-S / DF-S segmented detectors (DPC, iDPC,
 dDPC), and Super-X EDS spectra and spectrum images. It works with both microscopes (Titan 300 and Talos F200X), from
-AutoScript, the MCP tools (`stem_mode`, `stem_detector`, `acquire_stem`, `eds_spectrum`), the Workbench and the twin
+OpenScript, the MCP tools (`stem_mode`, `stem_detector`, `acquire_stem`, `eds_spectrum`), the Workbench and the twin
 window (the **STEM** tab, or the STEM panels of a vendor-like layout, [recipe 10](10-ui-layouts.md)).
 
 [`examples/tem_stem_first_image.py`](examples/tem_stem_first_image.py) switches to STEM, scans a HAADF image of a 1 µm
 field, takes an EDS spectrum and goes back to TEM:
 
 ```python
-from autoscript_tem_microscope_client.enumerations import OpticalMode
-from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings
+from openscript.enumerations import OpticalMode
+from openscript.structures import EdsAcquisitionSettings
 
 m.optics.optical_mode = OpticalMode.STEM
 m.optics.scan_field_of_view = 1e-6
@@ -207,7 +204,7 @@ Every parameter and command the twin knows, with units and whether the name is v
 
 ## From the twin to the microscope
 
-- **TEM:** connect to the microscope's AutoScript server instead (`m.connect("<microscope PC>", 7521)`), and remove
+- **TEM:** `openscript` talks to the twin only. On a microscope, use the vendor's own scripting client, and leave out
   the `service.simulator` and `twin.*` calls. Load the holder by hand.
 - **SEM:** on the GeminiSEM PC, replace the first two lines with `win32com.client.Dispatch("CZ.EMApiCtrl.1")`, or use
   `sem_twin.client.connect()`, which picks the real control when it is registered.

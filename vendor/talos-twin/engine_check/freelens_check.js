@@ -1,11 +1,11 @@
 // Free lens control (tem_twin3/column_mode.py) on the twin pages of the Python engine, in every UI layout.
 //
 //   python -m tem_twin3 --engine python --no-browser --port 7544 --link-port 8790 --workbench-port 8791
-//   node engine_check/freelens_check.js http://127.0.0.1:8791/twin?link=8790 7544 <python with the AutoScript client>
+//   node engine_check/freelens_check.js http://127.0.0.1:8791/twin?link=8790 7544 <python with the OpenScript client>
 //
 // Opens one page per layout (twin, jeol, hitachi, zeiss, tfs, nion, random; docked and floating), switches free lens control
-// on through AutoScript (twin.column) and checks on every page: the banner names level and seed and lists the lens
-// excitations the user set; the controls are locked (a TWIN_UI change does not reach the engine, AutoScript setters are
+// on through OpenScript (twin.column) and checks on every page: the banner names level and seed and lists the lens
+// excitations the user set; the controls are locked (a TWIN_UI change does not reach the engine, OpenScript setters are
 // refused); each BM-Ceta acquisition reaches the live view, cropped to the spot; the page never receives the hidden column's parameters;
 // after {"stop": true} the banner and the lock are gone and the live view is the twin's again. Screenshots of every
 // layout go to engine_check/freelens-shots/. Prints one line per check and exits 1 when one fails.
@@ -21,16 +21,16 @@ let failed = 0;
 const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${info ? "  " + info : ""}`); if (!ok) failed++; };
 const SHOTS = path.join(__dirname, "freelens-shots");
 
-// one AutoScript session: the configuration call, an acquisition or a setter; prints JSON
+// one OpenScript session: the configuration call, an acquisition or a setter; prints JSON
 const AS = `
 import json, sys, warnings
 warnings.filterwarnings("ignore")
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
 m = TemMicroscopeClient(); m.connect("127.0.0.1", int(sys.argv[1]))
 what, arg = sys.argv[2], sys.argv[3]
 if what == "column":
-    print(m.service.autoscript.server.configuration.get_value("twin.column" + ("=" + arg if arg else "")))
+    print(m.service.openscript.server.configuration.get_value("twin.column" + ("=" + arg if arg else "")))
 elif what == "acquire":
     img = m.acquisition.acquire_camera_image(CameraType.BM_CETA, int(arg), 0.01)
     print(json.dumps({"shape": list(img.data.shape), "max": float(img.data.max())}))
@@ -81,12 +81,12 @@ const as = (what, arg = "") => JSON.parse(execFileSync(py, ["-c", AS, port, what
       && /image_deflector_lower \(0\.50, 0\.00\)/.test(r.text) && r.shield && r.locked && r.visible, r.text.slice(0, 60));
   }
 
-  // locked: a page change does not reach the engine, an AutoScript setter is refused, a click hits the shield
+  // locked: a page change does not reach the engine, an OpenScript setter is refused, a click hits the shield
   await A.evaluate(() => { TWIN_UI.S.mag = TWIN_UI.S.mag + 1; TWIN_UI.sync(); });
   await sleep(800);
   check("a page control change does not reach the engine", await pages[1].p.evaluate(() => TWIN_UI.S.mag) === mag0);
   const set = as("intensity", "0.45");
-  check("AutoScript setter refused while on", set.ok === false && /Free lens control is on/.test(set.error), (set.error || "").slice(0, 80));
+  check("OpenScript setter refused while on", set.ok === false && /Free lens control is on/.test(set.error), (set.error || "").slice(0, 80));
   const hit = await A.evaluate(() => { const e = document.elementFromPoint(window.innerWidth - 50, window.innerHeight / 2); return e && e.id; });
   check("a click on the controls hits the lock", hit === "flShield", String(hit));
 
@@ -119,7 +119,7 @@ const as = (what, arg = "") => JSON.parse(execFileSync(py, ["-c", AS, port, what
     check(`${name}: back to normal after stop`, !r.banner && !r.shield && !r.locked && r.fl === null);
   }
   const set2 = as("intensity", "0.45");
-  check("AutoScript setter works again after stop", set2.ok === true, set2.error || "");
+  check("OpenScript setter works again after stop", set2.ok === true, set2.error || "");
   await A.evaluate(() => { TWIN_UI.nudge("focus", 3, 0, true); });
   const df = await A.evaluate(() => TWIN_UI.S.dfc);
   await pages[1].p.waitForFunction(d => Math.abs(TWIN_UI.S.dfc - d) < 1e-9, df, { timeout: 5000 }).catch(() => {});

@@ -1,8 +1,8 @@
 """
 Your own alignment steps (and replacements for the built-in ones).
 
-Every function decorated with @alignment_step becomes a step of the AutoScript aligner: it appears in the twin
-page's Auto align list (AutoScript engine), in `python -m tem_twin3.autoalign`, and in the MCP auto_align tool.
+Every function decorated with @alignment_step becomes a step of the OpenScript aligner: it appears in the twin
+page's Auto align list (OpenScript engine), in `python -m tem_twin3.autoalign`, and in the MCP auto_align tool.
 This file is reloaded before every run, so changes apply without restarting the server.
 
     @alignment_step(step_id, name, tolerance, after="rot", enabled=True)
@@ -11,7 +11,7 @@ This file is reloaded before every run, so changes apply without restarting the 
         return status, text        # status: "ok", "off", "fixed", "skip" or "err"
 
 `al` is the running AutoAligner. Useful members (see autoalign.py):
-    al.m                 AutoScript TemMicroscopeClient (optics, deflectors, apertures, stage, acquisition, ...)
+    al.m                 OpenScript TemMicroscopeClient (optics, deflectors, apertures, stage, acquisition, ...)
     al.frame(kind)       camera frame (numpy array) and pixel size (m); kind = "spot", "spread" or "image"
     al.goto_mag(mag)     nearest HM magnification step; sets al.fov_m (field of view in m)
     al.set_beam(f)       illuminated diameter = f x field of view
@@ -24,7 +24,7 @@ Using a built-in id ("beam", "gun", "gshift", "c2stig", "z", "pivot", "rot", "pr
 """
 
 import numpy as np
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
 from .autoalign import alignment_step
 

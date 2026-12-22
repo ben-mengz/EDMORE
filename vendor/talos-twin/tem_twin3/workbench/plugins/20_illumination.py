@@ -2,15 +2,15 @@
 Illumination: condenser system (spot size = C1, intensity = C2), beam diameter, gun and beam deflectors,
 condenser stigmator, and a camera-based beam measurement.
 
-Units at the AutoScript interface: beam shift in m, beam tilt in rad, gun tilt / gun shift and stigmators in
+Units at the OpenScript interface: beam shift in m, beam tilt in rad, gun tilt / gun shift and stigmators in
 logical units (-1..1), intensity 0..1 (C2 excitation; the twin's crossover is at 0.45).
 """
 import math
 
 import numpy as np
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
-from tem_twin3 import autoscript_compat as compat
+from tem_twin3 import openscript_compat as compat
 from tem_twin3.workbench import function, Param
 
 
@@ -37,7 +37,7 @@ def intensity(ctx, intensity=0.6, relative=False):
 @function("Illumination", "Beam diameter",
           diameter_um=Param(5.0, 0.01, 60, unit="µm", help="illuminated diameter at the specimen"))
 def beam_diameter(ctx, diameter_um=5.0):
-    """Set the illuminated area directly (AutoScript computes the C2 excitation, over-focus side)."""
+    """Set the illuminated area directly (OpenScript computes the C2 excitation, over-focus side)."""
     o = ctx.m.optics
     if not compat.has_beam_diameter(ctx.m):
         raise RuntimeError(compat.NO_BEAM_DIAMETER)

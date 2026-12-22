@@ -2,7 +2,7 @@
 
     python scripts/check_twins_from_source.py [--keep] [--no-start [--app-data DIR]] [--out DIR]
 
-Needs a Python 3.12 with desktop/runtime/requirements.in, the AutoScript wheels (vendor/talos-twin/wheels/*.whl) and,
+Needs a Python 3.12 with desktop/runtime/requirements.in (the TEM examples use openscript from vendor/talos-twin) and,
 because the TEM simulation runs in a page, Playwright with Chromium (pip install playwright; playwright install
 chromium). The app's own Python has all of it except Playwright. Works on Windows, macOS and Linux.
 
@@ -13,10 +13,10 @@ of yours with the same name is kept) and reloads the Workbenches. --app-data nam
 The run uses the default ports, so quit the app first unless you pass --no-start.
 
 What it checks (each line prints PASS or FAIL):
-  - every port listens: TEM AutoScript 7524, Workbench 8780, MCP 8000; SEM EM API 8300, page 8310, Workbench 8320, MCP 8001
+  - every port listens: TEM OpenScript 7524, Workbench 8780, MCP 8000; SEM EM API 8300, page 8310, Workbench 8320, MCP 8001
   - recipe 1: tem_first_image.py and sem_first_image.py run and save their pictures; the SEM focus sweep peaks at the
     twin's true focus (the calibrated SEM twin must start in focus)
-  - recipe 2: mcp_tour.py runs, the servers list 18 (TEM) and 15 (SEM) tools, the SEM autofocus brings the WD closer to
+  - recipe 2: mcp_tour.py runs, the servers list 22 (TEM) and 15 (SEM) tools, the SEM autofocus brings the WD closer to
     the true focus; the TEM server runs the cookbook's Workbench function
   - recipe 5: the cookbook's SEM focus sweep, run in the SEM Workbench, finds the true focus
   - the SEM twin is calibrated (AP_WIDTH x AP_MAG = 1003 mm, as on the real GeminiSEM)
@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEM_DIR, SEM_DIR = ROOT / "vendor" / "talos-twin", ROOT / "vendor" / "sem-twin"
 EXAMPLES = ROOT / "docs" / "cookbook" / "examples"
 LAUNCHER = ROOT / "desktop" / "runtime" / "twin_mcp.py"
-PORTS = {"TEM AutoScript": 7524, "TEM Workbench": 8780, "TEM MCP": 8000,
+PORTS = {"TEM OpenScript": 7524, "TEM Workbench": 8780, "TEM MCP": 8000,
          "SEM EM API": 8300, "SEM page": 8310, "SEM Workbench": 8320, "SEM MCP": 8001}
 results = []
 
@@ -90,7 +90,7 @@ def start(out, env):
     if not check("TEM twin starts (headless page)", wait_for(out / "tem.log", "Twin ready", tem)):
         return procs
     launch([str(LAUNCHER), "tem_twin3", "--", "--transport", "http", "--http-host", "127.0.0.1", "--http-port", "8000",
-            "--autoscript-host", "127.0.0.1", "--autoscript-port", "7524", "--start-twin", "no"], TEM_DIR, "tem-mcp.log")
+            "--openscript-host", "127.0.0.1", "--openscript-port", "7524", "--start-twin", "no"], TEM_DIR, "tem-mcp.log")
     launch([str(LAUNCHER), "sem_twin", "--", "--transport", "http", "--http-host", "127.0.0.1", "--http-port", "8001",
             "--host", "127.0.0.1", "--port", "8300", "--start-twin", "no"], SEM_DIR, "sem-mcp.log")
     t0 = time.time()
@@ -111,7 +111,7 @@ async def mcp_checks():
     from fastmcp import Client
     async with Client("http://127.0.0.1:8000/mcp") as tem, Client("http://127.0.0.1:8001/mcp") as sem:
         nt, ns = len(await tem.list_tools()), len(await sem.list_tools())
-        check("TEM MCP lists 18 tools", nt == 18, nt)
+        check("TEM MCP lists 22 tools", nt == 22, nt)
         check("SEM MCP lists 15 tools", ns == 15, ns)
         truth = json.loads((await sem.call_tool("ground_truth", {})).content[0].text)
         check("SEM twin starts near focus", abs(truth["defocus_m"]) < 50e-6, "defocus %.1f um" % (truth["defocus_m"] * 1e6))
@@ -210,7 +210,7 @@ def main():
         shutil.copy(EXAMPLES / "workbench" / f, wb / twin / f)
     env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8",
            "TEM_TWIN_PLUGINS": str(wb / "tem"), "SEM_TWIN_PLUGINS": str(wb / "sem"),
-           "PYTHONPATH": os.pathsep.join([str(SEM_DIR), os.environ.get("PYTHONPATH", "")])}
+           "PYTHONPATH": os.pathsep.join([str(SEM_DIR), str(TEM_DIR), os.environ.get("PYTHONPATH", "")])}
     print("Output folder:", out)
     if a.no_start:
         install_workbench_functions(Path(a.app_data).expanduser() if a.app_data else default_app_data())

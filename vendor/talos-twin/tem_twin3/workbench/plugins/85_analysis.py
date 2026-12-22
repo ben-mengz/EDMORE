@@ -196,7 +196,7 @@ def zemlin_tableau(ctx, tilt_mrad=10.0, directions=8, frames=3, exposure=0.2, cs
         C1(tau) = C1 + 4 Re(B2 tau) + 2 C3 |tau|^2,     A1(tau) = A1 + 2 conj(B2) tau + 2 A2 conj(tau) + C3 tau^2
     a least-squares fit gives axial coma B2 and three-fold astigmatism A2 (Krivanek / Zemlin; Kirkland ch. 3).
     Use Mh magnification on amorphous carbon about 1 µm underfocus. The beam tilt is restored afterwards."""
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     from tem_twin3.autofunctions import fit_astigmatism, fit_defocus_map, power_spectrum
     m = ctx.m
     d = m.optics.deflectors

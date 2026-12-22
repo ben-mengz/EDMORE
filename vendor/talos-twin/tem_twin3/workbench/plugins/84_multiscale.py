@@ -2,9 +2,9 @@
 Multiscale specimens (tem_twin3/multiscale): composite samples that look like a whole 3 mm TEM specimen - grids with
 holey / lacey carbon and nanoparticles, wedge or ion-milled single crystals with dislocations, glued bicrystals,
 amorphous and polycrystalline films, ceramics with grain-boundary films - imaged by the server for the twin's live
-optics.  The same from any AutoScript script:
+optics.  The same from any OpenScript script:
 
-    cfg = microscope.service.autoscript.server.configuration
+    cfg = microscope.service.openscript.server.configuration
     cfg.get_value("twin.msample=MgO_cubes_on_lacey")        # an example (twin.mexamples lists them) or a JSON spec
     cfg.get_value("twin.mtruth")                             # ground truth of the last image
     cfg.get_value("twin.msample=off")
@@ -31,7 +31,7 @@ def _examples(ctx=None):
           seed=Param(-1, -1, 2**31 - 1, help="-1: the example's seed; any other value gives a new random specimen"))
 def multiscale_specimen(ctx, example="MgO_cubes_on_lacey", spec_json="", seed=-1):
     """Loads a multiscale specimen: the twin page shows the illumination only (its own specimen is set to vacuum) and
-    every camera image, diffraction pattern and STEM image acquired through AutoScript is computed by the server for
+    every camera image, diffraction pattern and STEM image acquired through OpenScript is computed by the server for
     this specimen, at the level of detail the magnification needs (atomic resolution only for 1.3 × the field of
     view).  The same specimen position always looks the same."""
     from tem_twin3.multiscale import EXAMPLES

@@ -6,9 +6,8 @@
 
 A digital twin of a **ZEISS GeminiSEM 500** (Gemini 2 column, Schottky FEG, beam booster, 0.02–30 kV) for
 practising and automating SEM work: focus, stigmation, aperture alignment, detectors, stage mosaics, image
-acquisition. It is the SEM counterpart of the Talos *TEM Alignment Twin*: there, scripts use Thermo Fisher's
-AutoScript and only host / port change; here, scripts use ZEISS's **SmartSEM Remote API** and only the
-`Dispatch` line changes.
+acquisition. It is the SEM counterpart of the Talos *TEM Alignment Twin*. Scripts use ZEISS's **SmartSEM Remote API**,
+and only the `Dispatch` line changes.
 
 ```python
 # on the GeminiSEM PC                                # with the twin
@@ -18,18 +17,18 @@ sem.InitialiseRemoting()                             sem.InitialiseRemoting()
 sem.Get("AP_MAG", 0)[1]                              sem.Get("AP_MAG", 0)[1]          # same script from here on
 ```
 
-## The ZEISS API (what AutoScript is for the Talos)
+## The ZEISS API
 
-ZEISS has no AutoScript-like Python package. The GeminiSEM is scripted through the **SmartSEM Remote API**, a
+The GeminiSEM is scripted through the **SmartSEM Remote API**, a
 Windows COM / ActiveX control:
 
-| | Thermo Fisher Talos | ZEISS GeminiSEM |
-|---|---|---|
-| API | AutoScript TEM (`autoscript_tem_microscope_client`) | SmartSEM Remote API, COM ProgID `CZ.EMApiCtrl.1` (`CZEMApi.ocx`) |
-| Transport | TCP (ORC protocol), port 7521 | COM on the SmartSEM PC (Remote API client for other PCs) |
-| From Python | `TemMicroscopeClient().connect(host, port)` | `win32com.client.Dispatch("CZ.EMApiCtrl.1")` (pywin32) |
-| Style | object tree: `microscope.optics.magnification` | flat names: `Get("AP_MAG")`, `Set("AP_WD", v)`, `Execute("CMD_…")` |
-| Licence / docs | AutoScript licence, wheels | SmartSEM Remote API licence from ZEISS; manual and parameter list come with it; check with the *SmartSEM API Test* application |
+| | ZEISS GeminiSEM |
+|---|---|
+| API | SmartSEM Remote API, COM ProgID `CZ.EMApiCtrl.1` (`CZEMApi.ocx`) |
+| Transport | COM on the SmartSEM PC (Remote API client for other PCs) |
+| From Python | `win32com.client.Dispatch("CZ.EMApiCtrl.1")` (pywin32) |
+| Style | flat names: `Get("AP_MAG")`, `Set("AP_WD", v)`, `Execute("CMD_…")` |
+| Licence / docs | SmartSEM Remote API licence from ZEISS; manual and parameter list come with it; check with the *SmartSEM API Test* application |
 
 Calls (return values as win32com gives them):
 

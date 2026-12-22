@@ -4,7 +4,7 @@ Instrument profile: which microscope the twin stands for and what it can do.
 One YAML file per instrument in twin_3/instruments/ (e.g. talos_f200x.yaml). twin_settings.yaml chooses it
 (`instrument: talos_f200x`, a file name or a path; command line: python -m tem_twin3 --instrument talos_l120c).
 The twin then offers only the operation modes, high-tension values and detectors listed there: on the twin page
-(tabs and buttons hidden), over AutoScript (a call to a missing mode is refused, as on an instrument without that
+(tabs and buttons hidden), over OpenScript (a call to a missing mode is refused, as on an instrument without that
 option) and in the workbench (function groups hidden).
 
     operation_modes   tem_imaging, tem_diffraction, stem, eds   (what the twin can model)
@@ -17,12 +17,12 @@ option) and in the workbench (function groups hidden).
                       cs_mm, c5_mm, cc_mm, energy_spread_ev, probe_cs_mm, probe_c5_mm, apertures_um {c2, objective,
                       sa}, camera {pixels, pixel_um}, screen_pixel_um, stage_limits {x_um, y_um, z_um, alpha_deg,
                       beta_deg}
-    autoscript.server how the instrument's AutoScript server answers: refused calls, error texts, data shapes
+    openscript.server how the instrument's server answers: refused calls, error texts, data shapes
                       (tem_twin3/server_profile.py; measured on the instrument with talos/notebooks 00-03)
     column_geometry   optional mechanical layout (components, axial positions and pole-piece gap)
 
 Everything not given keeps the twin's Talos F200X value, so a profile only needs what differs. Read it with
-    microscope.service.autoscript.server.configuration.get_value("twin.instrument")
+    microscope.service.openscript.server.configuration.get_value("twin.instrument")
     python -m tem_twin3.instrument [name]          # prints the profile and what the twin will offer
 """
 import copy
@@ -54,13 +54,13 @@ _FULL = {
     "operation_modes": ["tem_imaging", "tem_diffraction", "stem", "eds"],
     "detectors": {"cameras": ["BM-Ceta", "Flucam"], "scanning": ["HAADF", "BF", "DF2", "DF4", "BF-S", "DF-S"],
                   "eds": "Super-X"},
-    "autoscript": {"host": "", "port": 7521},
+    "openscript": {"host": "", "port": 7521},
     "nexus": {},
     "optics": {},                            # filled from TALOS_OPTICS: keys a profile leaves out keep these values
 }
 
 # The twin's built-in lens tables (Talos F200X; Talos Basic General Information pp. 69-71, 137-140). A profile's
-# optics: section replaces any of them; the twin page and the AutoScript server both use the result.
+# optics: section replaces any of them; the twin page and the OpenScript server both use the result.
 TALOS_OPTICS = {
     "gun": "X-FEG",
     "magnifications": {                      # TEM imaging steps per range; half field on the camera = 50 mm / mag
@@ -327,7 +327,7 @@ def use(name):
     os.environ["TEM_TWIN_INSTRUMENT"] = prof["file"]
     _current = prof
     from . import server_profile
-    server_profile.reset()                          # the server answers as the new profile's autoscript.server says
+    server_profile.reset()                          # the server answers as the new profile's openscript.server says
     from . import calibration
     calibration.reset()                             # the calibration file the new profile names (or none)
     apply_optics(prof)
@@ -335,7 +335,7 @@ def use(name):
 
 
 def apply_optics(prof=None):
-    """Set the AutoScript side's lens tables (handlers.MAG_TABLE / MAGS) from the profile; the page gets the same
+    """Set the OpenScript side's lens tables (handlers.MAG_TABLE / MAGS) from the profile; the page gets the same
     tables with the profile (applyInstrument)."""
     from . import handlers
     o = (prof or current())["optics"]
@@ -378,7 +378,7 @@ def require(mode, what=None):
 def summary(p=None):
     p = p or current()
     keep = ("id", "name", "vendor", "model", "description", "location", "high_tension_kv", "operation_modes",
-            "not_modelled", "detectors", "optics", "autoscript", "nexus", "column", "file", "warnings", "calibration",
+            "not_modelled", "detectors", "optics", "openscript", "nexus", "column", "file", "warnings", "calibration",
             "column_geometry")
     return {k: p.get(k) for k in keep if k in p}
 

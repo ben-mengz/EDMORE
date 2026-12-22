@@ -2,7 +2,7 @@
 
 [Cookbook](README.md) · Previous: [8. Build your own plugin, step by step](8-build-a-plugin.md) · Next: [10. Vendor-like UI layouts of the twins](10-ui-layouts.md)
 
-AutoScript, like the operator software of a real TEM, has no call for the current of a single lens. For
+OpenScript, like the operator software of a real TEM, has no call for the current of a single lens. For
 [challenge 2.4, column reverse engineering](../../challenges/column-reverse-engineering/README.md), the TEM twin adds
 one: **free lens control**. While it is on, the twin's camera looks through a Titan 300 column whose as-built geometry
 is hidden (lens positions, field widths, gains, deflector rotations). You set every lens and deflector yourself, and
@@ -13,7 +13,7 @@ out the hidden parameters.
 
 | From | How |
 |---|---|
-| Your own Python script (this recipe) | AutoScript on port `7524`, the configuration call `twin.column` |
+| Your own Python script (this recipe) | OpenScript on port `7524`, the configuration call `twin.column` |
 | The assistant, or any MCP client | the TEM twin's MCP tool `free_lens_control` |
 | Outside the app (the challenge's evaluation) | `python -m tem_twin3.column_oracle.server`, see the [challenge README](../../challenges/column-reverse-engineering/README.md) |
 
@@ -29,10 +29,10 @@ Seeds below 1000 are practice seeds (you may look at their truth); the evaluatio
 
 ## The calls
 
-Everything goes through AutoScript's configuration call with the key `twin.column`, and every answer is JSON:
+Everything goes through OpenScript's configuration call with the key `twin.column`, and every answer is JSON:
 
 ```python
-cfg = microscope.service.autoscript.server.configuration
+cfg = microscope.service.openscript.server.configuration
 cfg.get_value("twin.column")                                              # status
 cfg.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')        # on
 cfg.get_value('twin.column={"call": "elements"}')                         # every lens and deflector you can set
@@ -63,8 +63,8 @@ UI layout, docked or floating) shows it. This needs the Python engine, which the
   the image to the illuminated spot (a square with a margin, at least 1/16 of the field), so you see the grating
   however small the spot is on the camera. A small map in the top right corner shows where the crop lies in the whole
   camera field, and the label gives its size ("spot: 128 px crop"). The crop is binned to at most 512 px and scaled
-  from 0.5 % to 99.5 % of its counts; the .npy files and the AutoScript image keep the whole field and the raw counts.
-- The twin is locked. Its controls are greyed out and do not react, and AutoScript or MCP calls that change the twin
+  from 0.5 % to 99.5 % of its counts; the .npy files and the OpenScript image keep the whole field and the raw counts.
+- The twin is locked. Its controls are greyed out and do not react, and OpenScript or MCP calls that change the twin
   (optics, stage, vacuum, beam, auto functions) are refused with "Free lens control is on ... Stop it ...". Reading
   the twin, `twin.column` calls and BM-Ceta acquisitions keep working.
 
@@ -132,7 +132,7 @@ The assistant calls the tool four times. The same calls from your own MCP client
 `{"call": "acquire"}` returns the image as a picture, like `acquire_image`: it shows on the tool's card and lands in
 the **Data panel**, with the acquisition's values (pixel size, binning, exposure, counts) under Info. It also saves the
 raw counts as a `.npy` file and returns its path. While free lens control is on, the tool `acquire_image` also returns
-the hidden column's BM-Ceta image (also in the Data panel). Images your own script takes through AutoScript do not go
+the hidden column's BM-Ceta image (also in the Data panel). Images your own script takes through OpenScript do not go
 to the Data panel; save them yourself (the example saves a PNG).
 
 ## The challenge's starter notebook

@@ -47,7 +47,7 @@ The plan-specific representation below applies when Workflow mode is enabled.
 - The approved plan contains exactly seven steps: user-confirmed device selection,
   then six calibration tools. All six bind device to {{select_device.device}}.
   Never infer a target or skip the selection gate even if only one is registered.
-  Do not expand internal AutoScript calls, calculations, loops or cleanup.
+  Do not expand internal OpenScript calls, calculations, loops or cleanup.
 - Call the six tools in the declared order. Each independently snapshots and
   restores working conditions, while retaining corrected alignment values and Z.
 - Each tool reuses the corresponding original autoalign.py algorithm and checks

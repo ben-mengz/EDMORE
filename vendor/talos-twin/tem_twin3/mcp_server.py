@@ -4,8 +4,7 @@ MCP server for the TEM Alignment Twin (FastMCP).
 It lets an LLM operate the microscope through tools: read the column state, change optics, move the stage,
 acquire images (returned as pictures), measure the beam and run the autofocus. The hackathon app has no auto
 alignment tool (Meng 2026-12-04): aligning the column is left to the user.
-Every tool goes through the AutoScript TEM client, so the same server works against the twin
-(`python -m tem_twin3`, AutoScript on localhost:7524) and, in principle, an AutoScript-enabled microscope.
+Every tool goes through the OpenScript client to the twin (`python -m tem_twin3`, OpenScript on localhost:7524).
 
     python -m tem_twin3.mcp_server                        # stdio (Claude Desktop, Claude Code, ...)
     python -m tem_twin3.mcp_server --transport http       # streamable HTTP on 127.0.0.1:8000/mcp
@@ -33,15 +32,15 @@ from fastmcp import FastMCP
 from fastmcp.utilities.types import Image
 from pydantic import Field
 
-warnings.filterwarnings("ignore", category=DeprecationWarning, module=r"tem_twin3\..*|autoscript.*")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module=r"tem_twin3\..*|openscript.*")
 
 CONFIG = {
-    "host": os.environ.get("TEM_AUTOSCRIPT_HOST", "localhost"),
-    "port": int(os.environ.get("TEM_AUTOSCRIPT_PORT", "7524")),
+    "host": os.environ.get("TEM_OPENSCRIPT_HOST", "localhost"),
+    "port": int(os.environ.get("TEM_OPENSCRIPT_PORT", "7524")),
     "read_only": os.environ.get("TEM_MCP_READ_ONLY", "0") == "1",
     "cs_m": float(os.environ.get("TEM_CS_M", "1.2e-3")),
     "start_twin": os.environ.get("TEM_START_TWIN", "browser"),   # browser | headless | no
-    # asyncroscopy's 14 AutoScriptMicroscope_* tools (asyncroscopy_tools.py) are off by default: with them and the SEM
+    # asyncroscopy's 14 OpenScriptMicroscope_* tools (asyncroscopy_tools.py) are off by default: with them and the SEM
     # twin's tools, HU llm3 wrote broken tool calls in 10 of 10 tries, without them it called the tool 10 of 10
     # (2026-12-04). Turn them on with --asyncroscopy or TEM_MCP_ASYNCROSCOPY=1.
     "asyncroscopy": os.environ.get("TEM_MCP_ASYNCROSCOPY", "0") == "1",
@@ -49,7 +48,7 @@ CONFIG = {
 _twin_proc = {"p": None}
 
 INSTRUCTIONS = """\
-Tools to operate a TEM through Thermo Fisher AutoScript. By default the target is the TEM Alignment Twin,
+Tools to operate a TEM through OpenScript. By default the target is the TEM Alignment Twin,
 a simulated Titan 300 (300 kV) or Talos F200X (up to 200 kV), whichever the app selected; microscope_status gives
 the high tension. It is a simulated column with hidden misalignments; the same tools would act on a real microscope if the server is
 pointed at one, so change the column deliberately and in small steps.
@@ -71,17 +70,17 @@ _lock = threading.RLock()
 _client = {"m": None}
 
 
-# ----------------------------------------------------------------------------- AutoScript connection
+# ----------------------------------------------------------------------------- OpenScript connection
 @contextlib.contextmanager
 def _quiet():
-    """The AutoScript client prints to stdout, which would corrupt the stdio MCP channel: send it to stderr."""
+    """The OpenScript client prints to stdout, which would corrupt the stdio MCP channel: send it to stderr."""
     with contextlib.redirect_stdout(sys.stderr):
         yield
 
 
 def _scope():
-    """Connected AutoScript client (reconnects if the server went away)."""
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    """Connected OpenScript client (reconnects if the server went away)."""
+    from openscript import TemMicroscopeClient
     m = _client["m"]
     if m is not None:
         try:
@@ -96,7 +95,7 @@ def _scope():
             m.connect(CONFIG["host"], CONFIG["port"])
     except Exception as ex:
         if not _start_twin():
-            raise RuntimeError("Cannot reach AutoScript at %s:%d. Start the twin first: python -m tem_twin3 "
+            raise RuntimeError("Cannot reach OpenScript at %s:%d. Start the twin first: python -m tem_twin3 "
                                "(%s)" % (CONFIG["host"], CONFIG["port"], ex))
         with _quiet():
             m.connect(CONFIG["host"], CONFIG["port"])
@@ -105,9 +104,9 @@ def _scope():
 
 
 def _start_twin():
-    """Launch the twin (AutoScript server + page) when nothing listens on localhost and wait until it answers."""
+    """Launch the twin (OpenScript server + page) when nothing listens on localhost and wait until it answers."""
     import subprocess
-    from autoscript_tem_microscope_client import TemMicroscopeClient
+    from openscript import TemMicroscopeClient
     if CONFIG["start_twin"] == "no" or CONFIG["host"] not in ("localhost", "127.0.0.1"):
         return False
     if _twin_proc["p"] is None or _twin_proc["p"].poll() is not None:
@@ -141,7 +140,7 @@ def _writable():
 
 def _is_twin(m):
     try:
-        m.service.autoscript.server.configuration.get_value("twin.metrics")
+        m.service.openscript.server.configuration.get_value("twin.metrics")
         return True
     except Exception:
         return False
@@ -171,11 +170,11 @@ _DIFF_NOTE = ("diffraction mode: the projector sets a camera length; magnificati
               "when you switch back to Imaging). Calibrations are reciprocal space (1/nm, mrad).")
 
 
-_AP_ATTR = {"C2": "C2", "Objective": "objective", "SA": "SA"}     # AutoScript attribute names
+_AP_ATTR = {"C2": "C2", "Objective": "objective", "SA": "SA"}     # OpenScript attribute names
 
 
 def _camera():
-    from autoscript_tem_microscope_client.enumerations import CameraType
+    from openscript.enumerations import CameraType
     return CameraType.BM_CETA
 
 
@@ -315,7 +314,7 @@ def acquire_image(
     specimen or the beam."""
     with _lock, _quiet():
         m = _scope()
-        from autoscript_tem_microscope_client.structures import CameraAcquisitionSettings
+        from openscript.structures import CameraAcquisitionSettings
         img = m.acquisition.acquire_camera_image_advanced(CameraAcquisitionSettings(
             _camera(), size, exposure_s, fixed_readout_area=readout_area, frame_combining=frames_summed))
         a = img.data.astype(np.float64)
@@ -358,7 +357,7 @@ def stem_mode(
     """Switch between TEM and STEM and set the scan field, camera length and scan rotation. Returns the probe
     (convergence semi-angle from the C2 aperture, FWHM, current) and the detectors with their collection angles."""
     with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import OpticalMode
+        from openscript.enumerations import OpticalMode
         m = _scope()
         o = m.optics
         o.optical_mode = OpticalMode.STEM if stem else OpticalMode.TEM
@@ -476,8 +475,8 @@ def eds_spectrum(
     the identified lines with net counts (lines sharing one peak are counted once), count rate and dead time, and a
     plot of the spectrum."""
     with _lock, _quiet():
-        from autoscript_tem_microscope_client.enumerations import EdsDetectorType, ExposureTimeType
-        from autoscript_tem_microscope_client.structures import EdsAcquisitionSettings, Point
+        from openscript.enumerations import EdsDetectorType, ExposureTimeType
+        from openscript.structures import EdsAcquisitionSettings, Point
         m = _scope()
         if beam_x is not None and beam_y is not None:
             m.optics.paused_scan_beam_position = Point(beam_x, beam_y)
@@ -618,7 +617,7 @@ def move_stage(
 ) -> dict:
     """Move the specimen stage (x, y, z in µm, alpha tilt in degrees)."""
     _writable()
-    from autoscript_tem_microscope_client.structures import StagePosition
+    from openscript.structures import StagePosition
     with _lock, _quiet():
         st = _scope().specimen.stage
         kw = {}
@@ -644,7 +643,7 @@ def set_deflector(
     """Change a deflector. Units: beam_shift and image_shift in nm, beam_tilt in mrad, gun_tilt and gun_shift logical
     (-1..1)."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     k = _DEFLECTORS[name]
     with _lock, _quiet():
         d = _scope().optics.deflectors
@@ -660,7 +659,7 @@ def set_stigmator(name: Literal["condenser", "objective", "diffraction"], x: flo
     """Change a stigmator (logical units -1..1; on the twin 0.01 of the objective stigmator = 1 nm astigmatism).
     In LM the roles swap (Talos): the diffraction stigmator corrects the image, the objective stigmator the pattern."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     attr = name + "_stigmator"
     with _lock, _quiet():
         s = _scope().optics.stigmators
@@ -679,7 +678,7 @@ def aperture(
     """Insert, retract or move (by dx, dy in µm) the condenser (C2), objective or selected-area (SA) aperture.
     HM: objective aperture forms contrast, SA aperture selects the area for diffraction. LM: the roles swap."""
     _writable()
-    from autoscript_tem_microscope_client.structures import Point
+    from openscript.structures import Point
     with _lock, _quiet():
         a = getattr(_scope().optics.aperture_mechanisms, _AP_ATTR[name])
         if action == "insert":
@@ -712,7 +711,7 @@ def beam_control(
 @mcp.tool
 def specimen_holder(inserted: Annotated[bool, Field(description="true: insert the specimen holder, false: remove it")] = True) -> dict:
     """Insert or remove the specimen holder (on the twin: the specimen chosen in the Specimen tab; call microscope_status or ask the user what is loaded).
-    Uses AutoScript's simulator call; a real microscope's holder is loaded by hand."""
+    Uses OpenScript's simulator call; a real microscope's holder is loaded by hand."""
     _writable()
     with _lock, _quiet():
         m = _scope()
@@ -725,18 +724,18 @@ def run_auto_function(
     name: Literal["beam_tilt_autofocus"] = "beam_tilt_autofocus",
     target_defocus_nm: Annotated[Optional[float], Field(description="focus to this defocus (nm, negative = underfocus)")] = None,
 ) -> dict:
-    """Run the AutoScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
+    """Run the OpenScript beam-tilt autofocus (the only auto function here; there is no auto alignment).
     Needs imaging mode and a specimen in view."""
     _writable()
-    from autoscript_tem_microscope_client.structures import RunBeamTiltAutoFocusSettings
-    from . import autoscript_compat as compat
+    from openscript.structures import RunBeamTiltAutoFocusSettings
+    from . import openscript_compat as compat
     with _lock, _quiet():
         m = _scope()
         kw = {"camera_detector": _camera()}
         if target_defocus_nm is not None:
             kw["iterate_to_defocus"] = target_defocus_nm * 1e-9
         r = m.auto_functions.run_beam_tilt_auto_focus(RunBeamTiltAutoFocusSettings(**kw))
-        out = {"function": name, "ran": "autoscript", "defocus_nm": _r(compat.get_defocus(m) * 1e9, 1),
+        out = {"function": name, "ran": "openscript", "defocus_nm": _r(compat.get_defocus(m) * 1e9, 1),
                "stage_z_um": _r(m.specimen.stage.position.z * 1e6)}
         for k in ("quality", "message", "astigmatism", "is_reliable", "defocus"):
             if hasattr(r, k):
@@ -754,7 +753,7 @@ def twin_ground_truth() -> dict:
     with _lock, _quiet():
         m = _scope()
         try:
-            return json.loads(m.service.autoscript.server.configuration.get_value("twin.metrics"))
+            return json.loads(m.service.openscript.server.configuration.get_value("twin.metrics"))
         except Exception:
             raise RuntimeError("Not available: the connected server is not the TEM Alignment Twin.")
 
@@ -768,8 +767,8 @@ def twin_randomize(seed: Optional[int] = None) -> dict:
         if not _is_twin(m):
             raise RuntimeError("Not available: the connected server is not the TEM Alignment Twin.")
         s = seed if seed is not None else int(time.time()) % 1000000
-        m.service.autoscript.server.configuration.get_value("twin.randomize=%d" % s)
-        return {"seed": s, "ground_truth": json.loads(m.service.autoscript.server.configuration.get_value("twin.metrics"))}
+        m.service.openscript.server.configuration.get_value("twin.randomize=%d" % s)
+        return {"seed": s, "ground_truth": json.loads(m.service.openscript.server.configuration.get_value("twin.metrics"))}
 
 
 @mcp.tool
@@ -796,7 +795,7 @@ def free_lens_control(
         if acquire:                                  # the image itself too, for the picture
             request = dict(request, inline=True)
         key = "twin.column" + ("=" + json.dumps(request) if request else "")
-        out = json.loads(m.service.autoscript.server.configuration.get_value(key))
+        out = json.loads(m.service.openscript.server.configuration.get_value(key))
     if not acquire or "image_b64" not in out:
         return out
     a = np.frombuffer(zlib.decompress(base64.b64decode(out.pop("image_b64"))), "<u4").reshape(out["shape"]).astype(np.float64)
@@ -894,18 +893,18 @@ def align_and_image(target: str = "HRTEM image of a Au nanoparticle at Scherzer 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m tem_twin3.mcp_server", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--autoscript-host", default=CONFIG["host"], help="AutoScript server (default localhost = the twin)")
-    ap.add_argument("--autoscript-port", type=int, default=CONFIG["port"])
+    ap.add_argument("--openscript-host", default=CONFIG["host"], help="OpenScript server (default localhost = the twin)")
+    ap.add_argument("--openscript-port", type=int, default=CONFIG["port"])
     ap.add_argument("--read-only", action="store_true", default=CONFIG["read_only"], help="refuse every tool that changes the column")
     ap.add_argument("--cs", type=float, default=CONFIG["cs_m"], help="objective Cs in metres")
     ap.add_argument("--start-twin", choices=["browser", "headless", "no"], default=CONFIG["start_twin"],
                     help="if nothing answers on localhost, launch the twin (default: browser window)")
-    ap.add_argument("--asyncroscopy", action="store_true", help="also offer asyncroscopy's 14 AutoScriptMicroscope_* tools")
+    ap.add_argument("--asyncroscopy", action="store_true", help="also offer asyncroscopy's 14 OpenScriptMicroscope_* tools")
     ap.add_argument("--transport", choices=["stdio", "http", "sse"], default="stdio")
     ap.add_argument("--http-host", default="127.0.0.1")
     ap.add_argument("--http-port", type=int, default=8000)
     a = ap.parse_args(argv)
-    CONFIG.update(host=a.autoscript_host, port=a.autoscript_port, read_only=a.read_only, cs_m=a.cs, start_twin=a.start_twin)
+    CONFIG.update(host=a.openscript_host, port=a.openscript_port, read_only=a.read_only, cs_m=a.cs, start_twin=a.start_twin)
     if a.asyncroscopy and not CONFIG["asyncroscopy"]:
         CONFIG["asyncroscopy"] = True
         _add_asyncroscopy_tools()

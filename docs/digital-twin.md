@@ -6,8 +6,8 @@ The app has two digital twins: a simulated Thermo Fisher Titan 300 (TEM, this pa
 ZEISS GeminiSEM 500 ([SEM digital twin](#sem-digital-twin), below). Both are simulations only.
 
 The TEM Digital Twin is a simulated Thermo Fisher Titan 300 (3217) by default, or a Talos F200X, chosen on the TEM card of
-**Overview**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. It speaks the real AutoScript protocol, so a script written
-for the twin runs on the microscope with a different host and port. It is `tem-alignment-twin` (tem_twin3), by Manish
+**Overview**. The Titan profile (PR #14 of `tem-alignment-twin`) has its own 300 kV optics and borrows the Talos calibration below. Scripts drive it through
+[`openscript`](../vendor/talos-twin/openscript/README.md), EDMORE's own Python client. It is `tem-alignment-twin` (tem_twin3), by Manish
 Kumar and Zhao Meng, in the version calibrated to a real Talos F200X, carried in `vendor/talos-twin`
 ([provenance](../vendor/talos-twin/PROVENANCE.md)). This page covers how the app uses it.
 
@@ -25,7 +25,7 @@ The app shows the same names on each twin card of **Overview**; the TEM card fol
 ## Calibrated to a real Talos F200X
 
 The numbers in `vendor/talos-twin/instruments/talos_f200x_calibration.yaml` come from runs on a real Talos F200X, and
-the twin answers AutoScript the way that microscope does:
+the twin answers calls the way that microscope does:
 
 - **Two condenser lenses.** `optics.beam_diameter` is refused, as on the Talos ("only available on systems with three
   condenser lenses"). The beam size follows `optics.intensity` (C2), with the crossover near 0.4786 at spot 3.
@@ -85,25 +85,25 @@ The controller is [`desktop/twin.mjs`](../desktop/twin.mjs), with behaviour pinn
 - **The assistant** uses the twin's built-in MCP server `tem_twin` (port 8000). Its tools are the functions in
   `vendor/talos-twin/tem_twin3/mcp_server.py`, which you can change in the Workbench's [MCP tools tab](twins-ports-and-tools.md#edit-the-mcp-tools).
 - **Another harness** connects to the same MCP server; see [Use the twins from another harness](twins-ports-and-tools.md#use-the-twins-from-another-harness).
-- **Python** connects to the AutoScript port directly (7524 by default; change it under **Twins & ports**):
+- **Python** connects to the OpenScript port directly (7524 by default; change it under **Twins & ports**):
 
 ```python
-from autoscript_tem_microscope_client import TemMicroscopeClient
+from openscript import TemMicroscopeClient
 
 microscope = TemMicroscopeClient()
-microscope.connect("127.0.0.1", 7524)   # the twin; a real Talos uses its own host and port 7521
+microscope.connect("127.0.0.1", 7524)   # the twin
 print(microscope.service.system.name)
 ```
 
 Twin-only calls reveal the hidden state, which is useful for benchmarks:
 
 ```python
-config = microscope.service.autoscript.server.configuration
+config = microscope.service.openscript.server.configuration
 config.get_value("twin.randomize=42")   # a new, reproducible misaligned column
 config.get_value("twin.metrics")        # the true errors, as JSON
 ```
 
-**Free lens control** (twin only): AutoScript has no call for single lens currents, so the twin offers them through
+**Free lens control** (twin only): OpenScript has no call for single lens currents, so the twin offers them through
 the same configuration call. `twin.column` switches to a Titan column whose as-built geometry is hidden (challenge 2.4,
 [challenges/column-reverse-engineering](../challenges/column-reverse-engineering/README.md)). You set every lens and
 deflector, and `acquire_camera_image` returns that column's BM-Ceta image, computed with emtwin (`vendor/emtwin`):

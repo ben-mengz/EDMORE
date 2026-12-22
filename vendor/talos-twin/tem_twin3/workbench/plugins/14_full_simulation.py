@@ -7,7 +7,7 @@ emtwin, which builds the column from the instrument's NeXus configuration and tr
 Low magnification projects a reference mesh with geometric bright-field optics. Other modes reconstruct
 the illuminating wave and transmit it through a MoS2 monolayer (abTEM). The result is a NeXus file.
 
-    r = json.loads(microscope.service.autoscript.server.configuration.get_value("twin.fullsim"))
+    r = json.loads(microscope.service.openscript.server.configuration.get_value("twin.fullsim"))
     r = json.loads(...get_value("twin.fullsim=stem,512"))           # mode and camera size
     r["file"] (NeXus), r["image_npy"], r["applied"] (the twin state as set in emtwin), r["seconds"]
 

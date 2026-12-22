@@ -1,8 +1,8 @@
-"""One AutoScript session against a running twin server; prints a JSON summary of what the client saw.
+"""One OpenScript session against a running twin server; prints a JSON summary of what the client saw.
 
-    python engine_check/autoscript_session.py PORT > page.json        # server started with the page
-    python engine_check/autoscript_session.py PORT > python.json      # server started with --engine python
-    python engine_check/autoscript_session.py --compare page.json python.json
+    python engine_check/openscript_session.py PORT > page.json        # server started with the page
+    python engine_check/openscript_session.py PORT > python.json      # server started with --engine python
+    python engine_check/openscript_session.py --compare page.json python.json
 
 The two summaries should agree. Camera images carry shot noise drawn by the server, so their statistics are compared
 (mean and standard deviation within 2 %), not the pixels.
@@ -12,9 +12,11 @@ import sys
 import time
 
 import numpy as np
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType, OpticalMode  # noqa: F401
-from autoscript_tem_microscope_client.structures import StagePosition
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))   # openscript next to tem_twin3
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType, OpticalMode  # noqa: F401
+from openscript.structures import StagePosition
 
 if "--compare" in sys.argv:
     a, b = (json.loads("".join(ln for ln in open(f) if not ln.startswith("Client"))) for f in sys.argv[-2:])

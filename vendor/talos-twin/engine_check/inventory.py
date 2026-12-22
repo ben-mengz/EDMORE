@@ -44,7 +44,7 @@ NOT_SAME = {"tick"}          # same name, other thing: the page's tick only yiel
 GROUPS = [   # (title, note, regex on the page function name)
     ("STEM in the page only (display, the page's own acquisitions, its STEM Auto align)",
      "The live scan lines with noise, the DPC colour wheel, thumbnails, the spectrum plot and EMSA download, the page's "
-     "own STEM acquisitions and its STEM Auto align tab (operator procedures). With a server, AutoScript gets the "
+     "own STEM acquisitions and its STEM Auto align tab (operator procedures). With a server, OpenScript gets the "
      "expected signals from the engine (stem_signals, stem_eds, ported above) and tem_twin3/stem.py and "
      "stem_handlers.py add the counting noise, the analog gain / offset, the DPC / iDPC / dDPC composites and the EDS "
      "counts in Python.",
@@ -57,8 +57,8 @@ GROUPS = [   # (title, note, regex on the page function name)
      r"^ms|^ph[A-Z]|^(polySpec|powderSpec|defSpec|onSpecEvent|bindSpec|syncSpec)$"),
     ("The page's Auto align tab (not ported: operator procedures, not physics)",
      "They drive the microscope through the same controls a user has, for the page's own Auto align tab. With a "
-     "server the same procedures run in tem_twin3/autoalign.py and autofunctions.py over AutoScript. The four routines "
-     "AutoScript reaches through the `auto` command (beam shift, beam / C2 aperture, gun, condenser stigmator) are "
+     "server the same procedures run in tem_twin3/autoalign.py and autofunctions.py over OpenScript. The four routines "
+     "OpenScript reaches through the `auto` command (beam shift, beam / C2 aperture, gun, condenser stigmator) are "
      "ported, see above.",
      r"^auto|^measure|^(maxSearch|parabolaStep|centralSpot|apertureDisc|apertureRef|discCentre|centreAperture|"
      r"centreOnStructure|findBeam|beamTiltFocus|xcorrShift|sharpness|fshift|refFilmSpot|standardFocus|solve3|needBeam|"

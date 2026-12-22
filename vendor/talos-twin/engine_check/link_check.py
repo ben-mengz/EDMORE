@@ -113,7 +113,7 @@ def test_multiscale_specimen_from_the_server(monkeypatch):
 
 def test_column_stability_keeps_the_misalignment():
     """misalign with params keep (the Column stability menu): drift numbers change, the hidden misalignment does not;
-    without keep a level still moves the column (the AutoScript/MCP misalign command)."""
+    without keep a level still moves the column (the OpenScript/MCP misalign command)."""
     link = EngineLink()
     assert link.connected and link.wait_serving() and link.wait_connected()
     col = ready(link).col

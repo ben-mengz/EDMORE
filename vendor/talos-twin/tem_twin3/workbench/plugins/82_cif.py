@@ -1,8 +1,8 @@
 """
 CIF crystals and atomistic image simulation (twin only). The same functions are in the twin page's Specimen tab.
 
-    microscope.service.autoscript.server.configuration.get_value('twin.cif={"path": "/path/SrTiO3.cif", "zone": [0,0,1]}')
-    microscope.service.autoscript.server.configuration.get_value('twin.simulate={"mode": "auto", "thickness_nm": 8}')
+    microscope.service.openscript.server.configuration.get_value('twin.cif={"path": "/path/SrTiO3.cif", "zone": [0,0,1]}')
+    microscope.service.openscript.server.configuration.get_value('twin.simulate={"mode": "auto", "thickness_nm": 8}')
 """
 import base64
 

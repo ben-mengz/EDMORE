@@ -17,7 +17,7 @@ default. Keep verified=true, restoration evidence and execution-result review.
 Run the single tool declared in references/workflow.yaml.
 Run the original autoalign.py gun algorithm and verify no probe current gain >=0.5%.
 
-The tool reuses the original AutoScript-only Python algorithm, including its
+The tool reuses the original OpenScript-only Python algorithm, including its
 bounded probes, correction loops and stopping rules. Numeric calculations run
 inside the tool, not in the LLM or as additional plan steps.
 

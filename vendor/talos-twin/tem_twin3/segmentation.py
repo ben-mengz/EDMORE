@@ -10,7 +10,7 @@ Three segmenters, all returning an integer label image with CLASSES:
     unet   small U-Net (PyTorch, optional: pip install torch). Best accuracy, needs more training data.
 
 The twin supplies exact labels for every image (configuration key "twin.classmap"), so training data costs nothing.
-Everything here uses AutoScript calls only (plus that twin-only key for labels), so the same code runs on a real
+Everything here uses OpenScript calls only (plus that twin-only key for labels), so the same code runs on a real
 microscope with a model trained on the twin and/or on hand-labelled images.
 """
 
@@ -42,7 +42,7 @@ def ground_truth(m, n=256):
     """Region labels of the current field from the twin (n×n, CLASSES); None on a real microscope.
     The twin's grid class (4) is merged into dark (0)."""
     try:
-        r = json.loads(m.service.autoscript.server.configuration.get_value("twin.classmap=%d" % int(n)))
+        r = json.loads(m.service.openscript.server.configuration.get_value("twin.classmap=%d" % int(n)))
     except Exception:
         return None
     if not isinstance(r, dict) or "data" not in r:

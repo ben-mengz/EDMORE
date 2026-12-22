@@ -15,7 +15,7 @@ import logging
 
 import math
 import numpy as np
-from autoscript_tem_microscope_client import structures as st
+from .api_backend import st
 
 log = logging.getLogger("tem_twin.auto")
 
@@ -145,7 +145,7 @@ def beam_tilt_autofocus(t, settings):
         df_y = -(sx * math.sin(r) + sy * math.cos(r)) * px / (2 * tilt * 1e-3)
         df = 0.5 * (df_x + df_y) if df_x * df_y >= 0 else min(df_x, df_y, key=abs)   # disagreeing: the smaller step
         err = df - target
-        if limit_nm is not None and abs(moved - err) > limit_nm:      # as AutoScript: never beyond maximum_focus_change
+        if limit_nm is not None and abs(moved - err) > limit_nm:      # as the real server: never beyond maximum_focus_change
             t.set(btilt=b0)
             if use_stage:
                 t.set(stage={"z": z0})

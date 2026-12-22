@@ -20,7 +20,7 @@ twin page link port so that any number of twin pages (and the skins inside them)
                    other {"type": ...}               the page's own requests (CIF, exit waves, NeXus ...): on_event
 
 No page computes physics in view mode: the page draws the engine's frame with its own display code (SmartCam, Ceta
-contrast, overlays) and sends what the operator does. AutoScript, MCP and the Workbench drive the same engine.
+contrast, overlays) and sends what the operator does. OpenScript, MCP and the Workbench drive the same engine.
 """
 
 import asyncio

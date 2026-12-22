@@ -65,10 +65,10 @@ twin reads the first one (`tem_imaging` first) and takes from it, where present 
 | `ebeam_column/probe_corrector/aberrations/c_3_0`, `c_5_0` (NXcorrector_cs) | residual Cs / C5 of the STEM probe after a probe corrector |
 | `ebeam_column/objective_lens/aberrations/c_c/magnitude` | Cc in the kinetic-energy convention (−E × defocus change per eV) |
 | `ebeam_column/electron_source/optics_model/energy_spread` | gun energy spread in eV FWHM |
-| `ebeam_column/{c2,objective,sa}_aperture/holes/hole_*/diameter` | aperture sizes: twin page, AutoScript `apertures`, aligners |
-| `bm_ceta/number_of_pixels`, `x_pixel_size` | BM-Ceta size and pixel (AutoScript pixel size, image sizes) |
+| `ebeam_column/{c2,objective,sa}_aperture/holes/hole_*/diameter` | aperture sizes: twin page, OpenScript `apertures`, aligners |
+| `bm_ceta/number_of_pixels`, `x_pixel_size` | BM-Ceta size and pixel (OpenScript pixel size, image sizes) |
 | `viewing_screen/x_pixel_size` | SmartCam (Flucam) pixel |
-| `stage/positioner_{x,y,z,alpha,beta}/soft_limit_min`, `soft_limit_max` | stage limits: AutoScript `get_axis_limits`, moves outside are refused, page sliders |
+| `stage/positioner_{x,y,z,alpha,beta}/soft_limit_min`, `soft_limit_max` | stage limits: OpenScript `get_axis_limits`, moves outside are refused, page sliders |
 
 Anything the file does not have keeps the built-in Talos value. The same values can also be written directly in
 the instrument profile (`column:` section, see `instruments/README.md`); those win over the NeXus file. The server log shows what was taken, e.g.
@@ -91,7 +91,7 @@ illuminating wave, abTEM multislice through the specimen, propagation to the cam
 state at that moment is stored under `/entry1/measurement/event1` (NXem_event_data: optics, column, stage) with the
 twin's hidden misalignments in `event1/twin_state`.
 
-    cfg = microscope.service.autoscript.server.configuration
+    cfg = microscope.service.openscript.server.configuration
     r = json.loads(cfg.get_value("twin.fullsim"))              # current mode, camera size from twin_settings.yaml
     r = json.loads(cfg.get_value("twin.fullsim=stem,1024"))    # mode and camera size
 

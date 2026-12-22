@@ -1,6 +1,6 @@
 """
 CIF specimens and atomistic image simulation, shared by the twin page (WebSocket events from the Specimen tab),
-AutoScript (configuration keys twin.cif / twin.simulate) and the workbench.
+OpenScript (configuration keys twin.cif / twin.simulate) and the workbench.
 
     load(link, {"text": cif, "name": "SrTiO3.cif", "form": "film", "zone": [0, 0, 1], "thickness_nm": 30, ...})
     simulate(link, {"mode": "auto" | "hrtem" | "stem", "engine": "builtin" | "abtem", "thickness_nm": 10, ...})
