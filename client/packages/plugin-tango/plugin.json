@@ -20,7 +20,7 @@
       "name": "Tango MCP gateway",
       "required": true,
       "managed": false,
-      "python": "tem-twin-autoscript[cloud]==1.0.0",
+      "python": "tem-twin-openscript[cloud]==1.0.0",
       "note": "Requires matching Windows Node gateway device-access extension. Raw Tango ports must remain private."
     }
   ],

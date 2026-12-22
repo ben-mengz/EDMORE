@@ -6,7 +6,7 @@ metadata:
   edmore:
     authority: workflow
   kind: compound_workflow
-  source: tem-twin-autoscript
+  source: tem-twin-openscript
 ---
 
 # TEM Twin Alignment Sequence
