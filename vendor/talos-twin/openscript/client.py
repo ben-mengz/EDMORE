@@ -11,6 +11,7 @@ Every attribute path, property and method of the API is built from the tables in
 """
 
 import itertools
+import os
 import socket
 import threading
 
@@ -266,6 +267,30 @@ class TemMicroscopeClient:
         return Handle(hid, type_name)
 
 
+class _AdornedSpectrumImage(_Node):
+    """A spectrum image held by the server, which hands it out as an EMD file in parts."""
+
+    def save(self, path):
+        """Write the spectrum image, and the STEM images recorded with it, to path as an EMD (HDF5) file."""
+        path = os.fspath(path)
+        if not path.lower().endswith(".emd"):
+            raise ValueError("A spectrum image is saved as an .emd file, not %r" % path)
+        partial = path + ".part"                     # an interrupted transfer leaves no half-written .emd
+        try:
+            with open(partial, "wb") as f:
+                for i in range(self._get_number_of_file_parts()):
+                    f.write(self._get_file_part(i))
+            os.replace(partial, path)
+        except BaseException:
+            if os.path.exists(partial):
+                os.remove(partial)
+            raise
+
+    def __dir__(self):
+        return sorted(super().__dir__() + ["save"])
+
+
+_DYNAMIC_BASES = {"AdornedSpectrumImage": _AdornedSpectrumImage}
 _DYNAMIC_CLASSES = {}
 
 
@@ -273,5 +298,6 @@ def _dynamic_class(type_name):
     """A _Node subclass named like the API's class (ApertureMechanism, ScanningDetector, ...)."""
     cls = _DYNAMIC_CLASSES.get(type_name)
     if cls is None:
-        cls = _DYNAMIC_CLASSES[type_name] = type(type_name, (_Node,), {"__module__": __name__})
+        cls = _DYNAMIC_CLASSES[type_name] = type(type_name, (_DYNAMIC_BASES.get(type_name, _Node),),
+                                                    {"__module__": __name__})
     return cls

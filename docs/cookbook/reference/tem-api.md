@@ -13,7 +13,7 @@ The TEM twin's server on port `7524` answers every call of openscript, EDMORE's 
 - **default value**: a reading the twin does not model. It returns a value of the right type.
 - **accepted, no effect**: the call works and returns a value of the right type, and nothing happens.
 
-210 of 319 members are simulated. Members are listed by their Python names; `m` is the connected `TemMicroscopeClient`. *Objects* sections are the objects that calls return, for example `m.detectors.get_camera_detector(CameraType.BM_CETA)`.
+211 of 320 members are simulated. Members are listed by their Python names; `m` is the connected `TemMicroscopeClient`. *Objects* sections are the objects that calls return, for example `m.detectors.get_camera_detector(CameraType.BM_CETA)`.
 
 STEM and EDS (both microscopes) use the Talos F200X values and are not calibrated against a real microscope: the calls work and return simulated data, but probe size, current, counts and the image scale are not those of the real instruments.
 
@@ -662,6 +662,7 @@ Server object `DynamicObjects.AdornedSpectrumImage`.
 | `_get_number_of_file_parts()` | method | simulated | Int32 |
 | `_get_file_part(part_index)` | method | simulated | Byte_array |
 | `acquisition_start_date_time` | read | simulated | String |
+| `save(path)` | method | simulated | Write the spectrum image, and the STEM images recorded with it, to path as an EMD (HDF5) file. |
 
 ### `ApertureMechanism` objects
 

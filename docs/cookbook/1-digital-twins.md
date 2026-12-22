@@ -128,7 +128,19 @@ m.detectors.get_scanning_detector("HAADF").insert()
 img = m.acquisition.acquire_stem_image("HAADF", 512, 4e-6)        # 512 px, 4 µs dwell
 spectrum = m.analysis.eds.acquire_spectrum(EdsAcquisitionSettings(eds_detector="SuperX", dispersion=10.0,
                                                                   shaping_time=1e-6, exposure_time=5.0))
+spectrum.save("spectrum.msa")
 m.optics.optical_mode = OpticalMode.TEM
+```
+
+A spectrum image (one spectrum per pixel, still in STEM) is saved as `.emd`, together with the HAADF image recorded
+during the same scan. HyperSpy and h5py read both files; the app's Data panel opens the HAADF image of the `.emd`:
+
+```python
+from openscript.structures import EdsSpectrumImageSettings
+
+si = m.analysis.eds.acquire_spectrum_image(EdsSpectrumImageSettings(
+    eds_detector="SuperX", dispersion=10.0, shaping_time=1e-6, size=128, dwell_time=1e-3, scanning_detectors=["HAADF"]))
+si.save("spectrum_image.emd")
 ```
 
 Output:

@@ -3,7 +3,8 @@ Structures of the TEM scripting API (Point, StagePosition, CameraAcquisitionSett
 
 Every structure takes its fields as positional or keyword arguments in the documented order, e.g.
 Point(1e-6, 2e-6) or StagePosition(x=0, y=0, z=10e-6). Unset fields are None. The field lists come from
-openscript/_api.py; the few methods scripts use (AdornedImage.save, Variant.value, Limits.is_in, ...) are written here.
+openscript/_api.py; the few methods scripts use (AdornedImage.save, AdornedSpectrum.save, Variant.value,
+Limits.is_in, ...) are written here.
 """
 
 from ._api import STRUCTURES
@@ -151,7 +152,28 @@ class _AdornedImage:
 
 
 class _AdornedSpectrum:
-    pass
+    """A spectrum with its metadata: data is a numpy array of counts per channel."""
+
+    def save(self, path):
+        """Write the spectrum as an EMSA/MAS .msa text file, like "Save .msa" on the twin page."""
+        path = str(path)
+        if not path.lower().endswith(".msa"):
+            raise ValueError("A spectrum is saved as an .msa file, not %r" % path)
+        md = self.metadata
+        det = md.analytical_detectors[0]
+        year, month, day = md.acquisition.acquisition_date_time[:10].split("-")
+        month = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()[int(month) - 1]        # DD-MMM-YYYY in EMSA
+        lines = ["#FORMAT      : EMSA/MAS Spectral Data File", "#VERSION     : 1.0",
+                 "#TITLE       : TEM twin %s spectrum" % det.detector_name,
+                 "#DATE        : %s-%s-%s" % (day, month, year), "#OWNER       : TEM digital twin",
+                 "#NPOINTS     : %d" % len(self.data), "#NCOLUMNS    : 1", "#XUNITS      : keV", "#YUNITS      : counts",
+                 "#DATATYPE    : Y", "#XPERCHAN    : %g" % (det.dispersion / 1000),
+                 "#OFFSET      : %g" % (det.offset_energy / 1000), "#SIGNALTYPE  : EDS",
+                 "#BEAMKV      : %g" % (md.optics.acceleration_voltage / 1000), "#LIVETIME    : %g" % det.live_time,
+                 "#REALTIME    : %g" % det.real_time, "#SPECTRUM    : Spectral Data Starts Here"]
+        lines += [str(v) for v in self.data] + ["#ENDOFDATA   : "]
+        with open(path, "w", encoding="ascii", newline="\r\n") as f:
+            f.write("\n".join(lines) + "\n")
 
 
 class _OpticsAlignmentParameter:

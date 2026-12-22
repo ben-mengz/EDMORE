@@ -159,23 +159,36 @@ def spectrum_image(maps, profiles, probe_nA, dwell, frames=1, segments=4, rng=No
 
 
 def write_emd(spectrum_cube, dispersion_eV, images, metadata):
-    """A Velox-style EMD (HDF5) file in memory: /Data/SpectrumImage/<id>/Data (rows, cols, channels) and
-    /Data/Image/<id>/Data (rows, cols, 1) for each STEM image, each with a JSON Metadata dataset. This is a simplified
-    layout (not the Velox event stream); h5py or HyperSpy's generic HDF5 reader can open it."""
+    """An EMD (HDF5) file in memory with the spectrum image (rows, cols, channels) and each STEM image (rows, cols, 1).
+    The groups are laid out like Velox's, /Data/SpectrumImage/<id>/Data and /Data/Image/<id>/Data with a JSON Metadata
+    dataset (not the Velox event stream), and are Berkeley EMD v0.2 groups too ("data", dim1..dim3), which HyperSpy
+    reads."""
     import h5py
     bio = io.BytesIO()
+    px = metadata["pixel_size_nm"]
     with h5py.File(bio, "w") as f:
         f.attrs["version_major"] = 0
         f.attrs["version_minor"] = 2
         f.attrs["creator"] = "TEM digital twin (tem_twin3)"
-        g = f.create_group("Data/SpectrumImage/" + uuid.uuid4().hex)
-        g.create_dataset("Data", data=spectrum_cube, compression="gzip", compression_opts=1)
-        md = dict(metadata, dispersion_eV=dispersion_eV, offset_eV=0.0, channels=int(spectrum_cube.shape[-1]))
-        g.create_dataset("Metadata", data=np.frombuffer(json.dumps(md).encode(), dtype=np.uint8))
+
+        def add(kind, data, md, third, **options):
+            g = f.create_group("Data/%s/%s" % (kind, uuid.uuid4().hex))
+            g.attrs["emd_group_type"] = 1
+            g.create_dataset("data", data=data, **options)
+            g["Data"] = h5py.SoftLink(g.name + "/data")      # Velox's name (a hard link would hide "data" from HyperSpy)
+            axes = (("y", np.arange(data.shape[0]) * px, "nm"), ("x", np.arange(data.shape[1]) * px, "nm"), third)
+            for i, (name, values, units) in enumerate(axes):
+                dim = g.create_dataset("dim%d" % (i + 1), data=values)
+                dim.attrs["name"], dim.attrs["units"] = name, units
+            raw = np.frombuffer(json.dumps(md).encode(), dtype=np.uint8)
+            g.create_dataset("Metadata", data=raw[:, None])                     # one column per frame, as in Velox
+
+        add("SpectrumImage", spectrum_cube,
+            dict(metadata, dispersion_eV=dispersion_eV, offset_eV=0.0, channels=int(spectrum_cube.shape[-1])),
+            ("Energy", np.arange(spectrum_cube.shape[-1]) * dispersion_eV / 1000, "keV"), compression="gzip", compression_opts=1)
+        size = {"PixelSize": {"width": px * 1e-9, "height": px * 1e-9}, "PixelUnitX": "m", "PixelUnitY": "m"}
         for name, img in images.items():
-            h = f.create_group("Data/Image/" + uuid.uuid4().hex)
-            h.create_dataset("Data", data=np.asarray(img)[..., None])
-            h.create_dataset("Metadata", data=np.frombuffer(json.dumps(dict(metadata, detector=name)).encode(), dtype=np.uint8))
+            add("Image", np.asarray(img)[..., None], dict(metadata, detector=name, BinaryResult=size), ("frame", [b"1"], ""))
     return bio.getvalue()
 
 

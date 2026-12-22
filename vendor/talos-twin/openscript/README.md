@@ -18,6 +18,10 @@ img.save("first.tif")
 
 openscript talks to the twin only. Connecting to any other server raises `ConnectionError`.
 
+Saving: images as TIFF, PNG or JPEG (`AdornedImage.save`), an EDS spectrum as `.msa` (`AdornedSpectrum.save`), an EDS
+spectrum image as `.emd` with the STEM images recorded along with it (`AdornedSpectrumImage.save`). Both EDS files open
+in HyperSpy.
+
 ## How it works
 
 - `_api.py`: the interface tables (object ids, call names, Python names, parameter names, structure fields,
@@ -25,11 +29,11 @@ openscript talks to the twin only. Connecting to any other server raises `Connec
 - `client.py`: builds `m.optics.magnification.value`, `m.detectors.get_camera_detector(...)` and every other path from
   the tables; dynamic objects (aperture mechanisms, detectors, ...) are classes of the same names.
 - `structures.py`, `enumerations.py`: the 75 structures and 45 enumerations, plus the few methods scripts use
-  (`AdornedImage.save/width/height/bit_depth`, `Variant.value`, `Limits.is_in`, ...).
+  (`AdornedImage.save/width/height/bit_depth`, `AdornedSpectrum.save`, `Variant.value`, `Limits.is_in`, ...).
 - `_wire.py`, `server.py`: openscript's own protocol (framed JSON with binary attachments for images). The twin serves
   it on port 7524 (`tem_twin3/api_server.py`).
 
-`AdornedSpectrumImage.save` is not implemented. Calls the twin does not model are answered from its typed state store.
+Calls the twin does not model are answered from its typed state store.
 `service.openscript.client.version` reports openscript's version.
 
 Every object and member: [TEM API reference](../../../docs/cookbook/reference/tem-api.md).
