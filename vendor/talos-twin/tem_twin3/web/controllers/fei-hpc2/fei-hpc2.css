@@ -34,3 +34,10 @@
 .fei-controls .hw-popover{top:8vh;max-height:88vh}
 .fei-controls .hw-binding{grid-template-columns:110px minmax(0,1fr)}
 }
+
+/* On-screen assignment box (Titan UI lower-left corner): what MF X/Y and L1-L3/R1-R3 do now. */
+.hw-status{position:fixed;left:10px;bottom:10px;z-index:40;min-width:300px;padding:6px 10px;background:#f2f2ec;color:#111;border:1px solid #888;border-radius:3px;box-shadow:0 4px 14px #0007;font:12px/1.5 system-ui,sans-serif;pointer-events:none}
+.hw-status[hidden]{display:none}
+.hw-status-row{display:grid;grid-template-columns:42px minmax(0,1fr) 42px minmax(0,1fr);gap:0 6px}
+.hw-status-key{color:#444}
+.hw-status-val{font-weight:600;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

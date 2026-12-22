@@ -39,7 +39,7 @@ document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click'
 
 const box = document.getElementById('lightbox')
 if (box) {
-  document.querySelectorAll('.gallery img, .layouts img, .tile.pic img').forEach(img => img.addEventListener('click', () => {
+  document.querySelectorAll('.gallery img, .layouts img, .tile.pic img, .samples img').forEach(img => img.addEventListener('click', () => {
     box.querySelector('img').src = img.src
     box.querySelector('p').textContent = img.alt
     box.showModal()

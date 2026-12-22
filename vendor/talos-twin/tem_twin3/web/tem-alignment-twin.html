@@ -345,7 +345,8 @@ body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility:
 
     <div class="sec ctl tabpanel" id="tab-dir" role="tabpanel" aria-label="Direct alignments" data-cue="dir" hidden>
       <div class="padwrap" id="dirPad"><div class="padinfo">
-        <select id="dirSel" aria-label="Direct alignment"><option value="gun">Gun tilt</option><option value="gshift">Gun shift</option><option value="calign">Condenser lens centre (C2)</option><option value="ppx">Beam tilt pivot point X</option><option value="ppy">Beam tilt pivot point Y</option><option value="btilt">Rotation centre (beam tilt)</option><option value="cfx">Coma-free alignment X</option><option value="cfy">Coma-free alignment Y</option><option value="proj">Diffraction alignment (projector)</option></select>
+        <div class="row" style="flex-wrap:nowrap"><select id="dirSel" aria-label="Direct alignment"><option value="off">Off</option><option value="gun">Gun tilt</option><option value="gshift">Gun shift</option><option value="calign">Condenser lens centre (C2)</option><option value="ppx">Beam tilt pivot point X</option><option value="ppy">Beam tilt pivot point Y</option><option value="btilt">Rotation centre (beam tilt)</option><option value="cfx">Coma-free alignment X</option><option value="cfy">Coma-free alignment Y</option><option value="proj">Diffraction alignment (projector)</option></select>
+        <button class="btn" id="dirOff" aria-pressed="false" title="End the direct alignment: stops its wobble and releases the multifunction knobs">Off</button></div>
         <span class="val" id="dirVal"></span></div></div>
     </div>
 
@@ -879,7 +880,7 @@ const S = {
        model:{counts_per_e:30, full_well:8000, read_noise:0.5, bias:200, dqe0:0.55, mtf_f0:0.515, gain_sigma:0.03}},
   drift:true, projector:true,          // realism switches: specimen drift + lens hysteresis, projector rotation + distortion
 };
-const UI = {apSel:"c2", stig:"c2", dir:"gun", coarse:false, guide:false, truth:false};
+const UI = {apSel:"c2", stig:"c2", dir:"gun", coarse:false, guide:false, truth:false, dfRef:null};   // dfRef: focus at the last Reset defocus
 let H = null, seed = 0;
 
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -2666,6 +2667,8 @@ function nudgeKey(padKey, dx, dy, coarse = UI.coarse){
   let k = padKey;
   if (padKey === "ap") k = UI.apSel;
   if (padKey === "stig") k = {c2: "c2stig", obj: "objstig", dif: "dstig"}[UI.stig];
+  if (padKey === "dir" && UI.dir === "off") return;
+  if (padKey === "df"){ nudge("btilt", dx, dy, coarse); return; }   // dark-field beam tilt (hand panel Dark field button)
   if (padKey === "dir"){ k = DIR_KEY[UI.dir] || UI.dir; if (k === "btilt" && UI.dir !== "btilt"){ dx *= 0.2; dy *= 0.2; } }
   nudge(k, dx, dy, coarse);
 }
@@ -2742,14 +2745,19 @@ $("bright").addEventListener("wheel", e => {
   e.preventDefault();
   stepIntensity(e.deltaY < 0 ? 1 : -1, UI.coarse, true);
 }, {passive: false});
-$("apSel").onchange = e => { UI.apSel = e.target.value; fillApSize(); sync(); };
+$("apSel").onchange = e => { UI.apSel = e.target.value; fillApSize(); pairKnobs("ap"); sync(); };
 $("apSize").onchange = e => { apObj().size = +e.target.value; sync(); };
 function toggleAperture(){ const a = apObj(); a.in = !a.in; controlSync(); }
 $("apInBtn").onclick = toggleAperture;
-$("stigC2").onclick = () => { UI.stig = "c2"; sync(); };
-$("stigObj").onclick = () => { UI.stig = "obj"; sync(); };
-$("stigDif").onclick = () => { UI.stig = "dif"; sync(); };
-$("dirSel").onchange = e => { UI.dir = e.target.value; sync(); };
+$("stigC2").onclick = () => { UI.stig = "c2"; pairKnobs("stig"); sync(); };
+$("stigObj").onclick = () => { UI.stig = "obj"; pairKnobs("stig"); sync(); };
+$("stigDif").onclick = () => { UI.stig = "dif"; pairKnobs("stig"); sync(); };
+// Picking a direct alignment, stigmator or aperture on screen pairs the hand panel's multifunction knobs with it,
+// as on the microscope; Off ends the direct alignment (no wobble) and releases the knobs.
+const pairKnobs = (target, only) => { if (window.TWIN_CONTROLS) window.TWIN_CONTROLS.pair(target, only); };
+function setDir(v){ UI.dir = v; if (v === "off") pairKnobs("none", "dir"); else pairKnobs("dir"); sync(); }
+$("dirSel").onchange = e => setDir(e.target.value);
+$("dirOff").onclick = () => setDir("off");
 function holdRepeat(el, fn){
   let tm = null, iv = null;
   const stop = () => { clearTimeout(tm); clearInterval(iv); tm = iv = null; };
@@ -2803,7 +2811,7 @@ $("focus").addEventListener("wheel", e => { e.preventDefault(); nudge("focus", e
 holdRepeat($("fUp"), () => nudge("focus", 1, 0));
 holdRepeat($("fDown"), () => nudge("focus", -1, 0));
 function standardFocus(){
-  S.dfc = 0;
+  S.dfc = 0; UI.dfRef = null;
   if (S.stem.on) S.bright = XO; else S.dfLM = 0;
   controlSync();
 }
@@ -2897,9 +2905,10 @@ function sync(){
   press($("stigC2"), UI.stig === "c2"); press($("stigObj"), UI.stig === "obj"); press($("stigDif"), UI.stig === "dif");
   $("stigVal").textContent = {c2: `C2 x ${fs(S.c2stig.x)}  y ${fs(S.c2stig.y)}`, obj: `OBJ x ${f1(S.objstig.x)}  y ${f1(S.objstig.y)} nm`,
                               dif: `DIFF x ${f2(S.dstig.x)}  y ${f2(S.dstig.y)}`}[UI.stig];
-  $("dirSel").value = UI.dir;
-  const dk = DIR_KEY[UI.dir] || UI.dir, dv = S[dk], mr = dk === "btilt";
-  $("dirVal").textContent = `x ${mr?f1(dv.x):f2(dv.x)}  y ${mr?f1(dv.y):f2(dv.y)}${mr?" mrad":""}${DA_WOBBLE[UI.dir] ? " · wobbling" : ""}`;
+  $("dirSel").value = UI.dir; press($("dirOff"), UI.dir === "off");
+  if (UI.dir === "off") $("dirVal").textContent = "Off · no direct alignment active";
+  else { const dk = DIR_KEY[UI.dir] || UI.dir, dv = S[dk], mr = dk === "btilt";
+    $("dirVal").textContent = `x ${mr?f1(dv.x):f2(dv.x)}  y ${mr?f1(dv.y):f2(dv.y)}${mr?" mrad":""}${DA_WOBBLE[UI.dir] ? " · wobbling" : ""}`; }
   const us = v => Math.abs(v) >= 1000 ? (v/1000).toFixed(2)+" µm" : v.toFixed(1)+" nm";
   $("stageVal").textContent = `x ${us(S.stage.x)}  y ${us(S.stage.y)}`;
   $("zVal").textContent = `${S.stage.z.toFixed(3)} µm · step ${(zStep(UI.coarse ? 1 : 0)*1000).toFixed(0)} nm`;
@@ -2918,7 +2927,7 @@ function sync(){
     $("magDown").disabled = S.mag === 0; $("magUp").disabled = S.mag === MAGS.length - 1; }
   { const lm = MAGS[S.mag].lm, f = lm ? S.dfLM : S.dfc;
     $("focusName").textContent = lm ? "Diffraction lens · image focus (LM)" : "Objective focus";
-    if (!UI.focusDrag){ const w = focusWindow(); $("focus").step = w.step; $("focus").min = f - w.span; $("focus").max = f + w.span; $("focus").value = f; } $("focusVal").textContent = Math.abs(f) >= 1e4 ? `${(f/1000).toFixed(1)} µm` : `${f.toFixed(0)} nm`; }
+    if (!UI.focusDrag){ const w = focusWindow(); $("focus").step = w.step; $("focus").min = f - w.span; $("focus").max = f + w.span; $("focus").value = f; } $("focusVal").textContent = (Math.abs(f) >= 1e4 ? `${(f/1000).toFixed(1)} µm` : `${f.toFixed(0)} nm`) + (UI.dfRef !== null ? ` · defocus ${(f - UI.dfRef).toFixed(0)} nm` : ""); }
   $("wob").value = S.wob;
   if (S.display === "screen"){ S.display = "camera"; S.screen = "in"; }     // older scripts: TEM.set({display: "screen"})
   press($("scrIn"), onScreen()); press($("scrOut"), !onScreen());
@@ -7255,26 +7264,42 @@ const hardwareTargets = {
   alpha: target("Alpha tilt", (v, c) => { S.stage.a += v*(c ? 1 : 0.2); controlSync(); }, false),
   beta: target("Beta tilt", (v, c) => { S.stage.b += v*(c ? 1 : 0.2); controlSync(); }, false),
   focusStep: target("Focus step selection", () => {}, false),
+  ...Object.fromEntries(["X", "Y"].map(axis => ["df" + axis, target(`Beam tilt (dark field) ${axis}`, (v, c) => nudgeKey("df", axis === "X" ? v : 0, axis === "Y" ? v : 0, c))])),
   magnification: target("Magnification", v => {
     if (S.stem.on){ S.stem.mag = clamp(S.stem.mag + v, 0, STEM_MAGS.length - 1); S.stem.fov = 0; controlSync(); }
     else setMag(S.mag + v);
   }, false),
 };
+// detail: what the knob acts on right now, for the on-screen assignment box (MF X / MF Y)
+const optionText = (id, value) => { const o = [...$(id).options].find(o => o.value === value); return o ? o.textContent : value; };
+const DETAIL = {
+  beam: () => "Beam shift",
+  stig: () => ({c2: "Condenser", obj: "Objective", dif: "Diffraction"})[UI.stig] + " stigmator",
+  ap: () => optionText("apSel", UI.apSel) + " aperture",
+  dir: () => UI.dir === "off" ? "Direct alignment off" : optionText("dirSel", UI.dir),
+};
 for (const [name, pad, label] of [["beam", "bs", "Beam shift"], ["stig", "stig", "Selected stigmator"], ["ap", "ap", "Selected aperture"], ["dir", "dir", "Selected direct alignment"]]){
-  for (const axis of ["X", "Y"]) hardwareTargets[name + axis] = target(`${label} ${axis}`, (v, c) => nudgeKey(pad, axis === "X" ? v : 0, axis === "Y" ? v : 0, c));
+  for (const axis of ["X", "Y"]) hardwareTargets[name + axis] = {...target(`${label} ${axis}`, (v, c) => nudgeKey(pad, axis === "X" ? v : 0, axis === "Y" ? v : 0, c)), detail: () => `${DETAIL[name]()} · ${axis}`};
 }
-window.TwinControls.mount($("tab-controls"), {
+hardwareTargets.dfX.short = "DF tilt X"; hardwareTargets.dfY.short = "DF tilt Y";
+window.TWIN_CONTROLS = window.TwinControls.mount($("tab-controls"), {
   busy: () => busy || remoteAligning || stemAligning || stemBusy || camBusy || !!document.querySelector("dialog[open]"),
   batch(fn){
     controlBatch = true; controlChanged = false;
     try { fn(); } finally { controlBatch = false; if (controlChanged) sync(); }
   },
+  // Step size of the page (header Fine/Coarse); the hand panel's Fine/Coarse follows it and sets it.
+  step: {get: () => UI.coarse, set: coarse => { UI.coarse = !!coarse; controlSync(); }},
   actions: {
     none: action("Unassigned", () => {}),
+    normalize: {...action("Normalize all lenses", () => { resetHyst(); log("Lenses normalized: hysteresis cleared"); controlSync(); }), short: "Normalize all"},
+    spotDown: {...action("Spot size −", () => { S.spot = clamp(S.spot - 1, 1, 9); controlSync(); }), short: "Spotsize −"},
+    spotUp: {...action("Spot size +", () => { S.spot = clamp(S.spot + 1, 1, 9); controlSync(); }), short: "Spotsize +"},
+    resetDefocus: {...action("Reset defocus readout to 0 (lens unchanged)", () => { UI.dfRef = MAGS[S.mag].lm ? S.dfLM : S.dfc; controlSync(); }), short: "Reset Defocus"},
     aperture: action("Insert/retract selected aperture", toggleAperture),
     showStigmators: {...action("Open stigmators", () => showTab("stig")), configurable: false},
-    screen: action("Toggle fluorescent screen", () => setScreen(S.screen === "in" ? "out" : "in"), canScreen),
-    beam: action("Toggle beam", toggleBeam, () => !!S.ht),
+    screen: {...action("Screen lift (toggle fluorescent screen)", () => setScreen(S.screen === "in" ? "out" : "in"), canScreen), short: "Screen lift"},
+    beam: {...action("Beam blank (toggle beam)", toggleBeam, () => !!S.ht), short: "Beam Blank"},
     diffraction: action("Toggle imaging/diffraction", () => setImagingMode(S.mode === "diff" ? "img" : "diff"), canDiff),
     wobbler: action("Toggle Image wobbler", () => { S.wob = S.wob === "off" ? "image" : "off"; controlSync(); }, temOnly),
     standardFocus: action("Standard/eucentric focus", standardFocus),

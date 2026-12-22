@@ -10,9 +10,11 @@
   const controls = [
     button("beamFine", "Trackball −", "left", 2, 0x01, "fine:beam"),
     button("beamCoarse", "Trackball +", "left", 2, 0x02, "coarse:beam"),
-    button("L1", "L1", "left", 2, 0x04, "pair:ap", true),
-    button("L2", "L2", "left", 2, 0x08, "aperture", true),
-    button("L3", "L3", "left", 2, 0x10, "pair:dir", true),
+    // L1-L3 / R1-R3 defaults as on the Titan 80-300 (lower-left box of its user interface): Beam blank,
+    // Normalize all, Spotsize - / Screen lift, Reset defocus, Spotsize +.
+    button("L1", "L1", "left", 2, 0x04, "beam", true),
+    button("L2", "L2", "left", 2, 0x08, "normalize", true),
+    button("L3", "L3", "left", 2, 0x10, "spotDown", true),
     button("mfFine", "Multifunction Fine", "left", 2, 0x20, "fine:multifunction"),
     button("mfCoarse", "Multifunction Coarse", "left", 2, 0x40, "coarse:multifunction"),
     button("exposure", "Exposure", "left", 2, 0x80, "acquire"),
@@ -25,13 +27,13 @@
     relative("mfX", "Multifunction X", "left", 17, 1, "stigX", 0.25, "multifunction", "encoders", true),
     button("stageFine", "Joystick −", "right", 2, 0x01, "fine:stage"),
     button("stageCoarse", "Joystick +", "right", 2, 0x02, "coarse:stage"),
-    button("darkField", "Dark field", "right", 2, 0x04, "none"),
+    button("darkField", "Dark field", "right", 2, 0x04, "pair:df"),
     button("diffraction", "Diffraction", "right", 2, 0x08, "diffraction"),
     button("wobbler", "Wobbler", "right", 2, 0x10, "wobbler"),
     button("eucentric", "Eucentric focus", "right", 2, 0x20, "standardFocus"),
     button("R1", "R1", "right", 2, 0x40, "screen", true),
-    button("R2", "R2", "right", 2, 0x80, "beam", true),
-    button("R3", "R3", "right", 3, 0x01, "toggleSteps", true),
+    button("R2", "R2", "right", 2, 0x80, "resetDefocus", true),
+    button("R3", "R3", "right", 3, 0x01, "spotUp", true),
     relative("focus", "Focus", "right", 14, 1, "focus", 0.25, "focus", "encoders"),
     relative("focusStep", "Focus step", "right", 15, -1, "focusStep", 1, "focus", null),
     relative("magnification", "Magnification", "right", 16, 1, "magnification", 1, null, null),
@@ -45,8 +47,12 @@
   const SCALES = {trackball: 1, joystick: 1, encoders: 1, pressure: 1};
   const MAGNIFICATION_COUNTS_PER_STEP = 4;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  // Defaults of earlier versions: a saved binding that still equals one of them takes the new default.
+  const OLD_DEFAULTS = {L1: ["pair:ap"], L2: ["aperture", "pair:stig"], L3: ["pair:dir"], R1: ["toggleSteps"], R2: ["beam", "screen"], R3: ["toggleSteps", "beam"]};
+  const VERSION = 2;
   function defaults(){
     return {
+      version: VERSION,
       bindings: Object.fromEntries(controls.filter(c => c.configurable).map(c => [c.id, c.action || c.target])),
       scales: {...SCALES}, deadZone: 0.08, invertX: false, invertY: false,
     };
@@ -57,7 +63,8 @@
       "pair:ap": {label: "Multifunction → selected aperture"},
       "pair:stig": {label: "Multifunction → selected stigmator"},
       "pair:dir": {label: "Multifunction → selected direct alignment"},
-      toggleSteps: {label: "Toggle hardware Fine/Coarse"},
+      "pair:df": {label: "Multifunction → beam tilt (dark field)"},
+      toggleSteps: {label: "Step size Fine/Coarse (all knobs and the page)"},
     };
     const targets = {...catalog.targets, focus: {...catalog.targets.focus, configurable: false}};
     const uiCatalog = {actions, targets};
@@ -68,11 +75,11 @@
         const id = saved.bindings?.[control.id], choices = control.kind === "button" ? actions : targets;
         if (Object.hasOwn(choices, id) && choices[id].configurable !== false) settings.bindings[control.id] = id;
       }
-      // Upgrade the previous default trio without overwriting customized assignments.
-      if (saved.bindings?.R1 === "toggleSteps" && saved.bindings?.R2 === "screen" && saved.bindings?.R3 === "beam"){
-        Object.assign(settings.bindings, {R1: "screen", R2: "beam", R3: "toggleSteps"});
+      // Upgrade earlier default assignments to the Titan ones without overwriting customized assignments.
+      if (saved.version !== VERSION){
+        const fresh = defaults().bindings;
+        for (const [id, old] of Object.entries(OLD_DEFAULTS)) if (old.includes(saved.bindings?.[id])) settings.bindings[id] = fresh[id];
       }
-      if (saved.bindings?.L2 === "pair:stig") settings.bindings.L2 = "aperture";
       for (const name of Object.keys(SCALES)){
         const value = saved.scales?.[name];
         if (Number.isFinite(value)) settings.scales[name] = clamp(value, 0.25, 4);
@@ -81,7 +88,17 @@
       settings.invertX = saved.invertX === true; settings.invertY = saved.invertY === true;
     }
     const binding = control => settings.bindings[control.id] ?? control.action ?? control.target;
+    // Pairs both multifunction knobs with a target family (ap, stig, dir, df, bs) or releases them ("none").
+    // only: change them only while they are paired with that family (e.g. the direct alignment's Off button).
+    function pair(target, only){
+      const knobs = controls.filter(c => c.configurable && c.kind === "relative");
+      if (only && !knobs.some(c => settings.bindings[c.id] === only + c.axis)) return false;
+      for (const c of knobs) settings.bindings[c.id] = target === "none" ? "none" : target + c.axis;
+      return true;
+    }
+    const setSteps = coarse => { Object.keys(groups).forEach(group => { groups[group] = coarse; }); };
     return {
+      pair, setSteps,
       get settings(){ return settings; }, groups, binding, catalog: uiCatalog,
       reset(){ settings = defaults(); Object.keys(groups).forEach(group => { groups[group] = false; }); },
       press(control){
@@ -90,10 +107,10 @@
           const [step, group] = id.split(":"); groups[group] = step === "coarse";
         } else if (id === "toggleSteps"){
           const coarse = !Object.values(groups).every(Boolean);
-          Object.keys(groups).forEach(group => { groups[group] = coarse; });
+          setSteps(coarse);
+          return {steps: coarse};
         } else if (id.startsWith("pair:")){
-          const target = id.split(":")[1];
-          for (const c of controls.filter(c => c.configurable && c.kind === "relative")) settings.bindings[c.id] = target + c.axis;
+          pair(id.split(":")[1]);
           return {rebound: true, action: control.id === "stigmator" ? "showStigmators" : null};
         } else return {action: id};
         return {};
