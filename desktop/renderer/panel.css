@@ -79,3 +79,9 @@ main:has(#view-tools:not([hidden])) { max-width: none; }
 .steps { line-height: 1.8; }
 @media (max-width: 900px) { .tool-run { grid-template-columns: 1fr; } }
 .bundled .skill-categories, .bundled [data-local-setting] { display: none !important; }
+#update-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunk); }
+#update-error { color: var(--danger); }
+#update-progress { width: 100%; max-width: 420px; }
+#updates .actions { flex-wrap: wrap; margin: 12px 0; }
+#updates label.check { display: flex; align-items: center; gap: 8px; }
+#updates label.check input { width: 16px; height: 16px; }
