@@ -53,6 +53,14 @@ vendor-like layouts (`web/skins.js`) have STEM scan, STEM detector and EDS panel
 256 pixels keeps the probe's tails inside each tile's overlap (`engine/stem.py`, `Stem.compute`), so the tiles no longer
 show.
 
+Hackathon change (2026-12-21, Manish): **openscript** (`openscript/`), our own client with the AutoScript TEM API
+names, so the twin and its tools run without the AutoScript wheels. The twin's port 7524 serves openscript clients
+(`tem_twin3/api_server.py`, recognised by their greeting) and, when the wheels are installed, the AutoScript client as
+before (`orc_server.py`). The handlers take their types from `tem_twin3/api_backend.py` (the vendor's when installed,
+else openscript's); `TwinApiError` moved to `tem_twin3/api_errors.py`. The workbench, MCP server, auto-align, gate,
+engine checks and cookbook examples import openscript. `TEM_TWIN_CALL_LOG=file` logs every call for debugging;
+`TEM_TWIN_OPENSCRIPT_ONLY=1` ignores installed wheels. See `openscript/README.md`.
+
 ## From main-dev
 
 - Source: `ManishKumarDhillon/tem-alignment-twin` (TEM Alignment Twin, Manish Kumar and Zhao Meng, HU Berlin).

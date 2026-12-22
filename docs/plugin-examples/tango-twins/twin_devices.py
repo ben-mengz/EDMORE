@@ -47,7 +47,7 @@ class TemTwin(Device):
 
     def init_device(self):
         super().init_device()
-        from autoscript_tem_microscope_client import TemMicroscopeClient
+        from openscript import TemMicroscopeClient
         self.lock = threading.Lock()
         self.m = TemMicroscopeClient()
         self.m.connect(TEM_HOST, TEM_PORT)
@@ -101,7 +101,7 @@ class TemTwin(Device):
     @command(dtype_in=int, doc_in="image size in pixels (512, 1024, 2048)", dtype_out=DevEncoded, doc_out="('png', image)")
     def acquire_image(self, size):
         """One TEM image on the BM-Ceta camera (0.5 s exposure)."""
-        from autoscript_tem_microscope_client.enumerations import CameraType
+        from openscript.enumerations import CameraType
         with self.lock:
             image = self.m.acquisition.acquire_camera_image(CameraType.BM_CETA, int(size or 512), 0.5)
             return "png", png(np.asarray(image.data, float))

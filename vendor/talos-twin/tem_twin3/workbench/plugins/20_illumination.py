@@ -8,7 +8,7 @@ logical units (-1..1), intensity 0..1 (C2 excitation; the twin's crossover is at
 import math
 
 import numpy as np
-from autoscript_tem_microscope_client.structures import Point
+from openscript.structures import Point
 
 from tem_twin3 import autoscript_compat as compat
 from tem_twin3.workbench import function, Param

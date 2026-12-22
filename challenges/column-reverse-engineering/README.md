@@ -93,8 +93,8 @@ Through AutoScript on the running TEM twin (EDMORE app or `python -m tem_twin3 -
 
 ```python
 import json
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
 m = TemMicroscopeClient(); m.connect("127.0.0.1", 7524)
 cfg = m.service.autoscript.server.configuration
 cfg.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')           # free lens control on

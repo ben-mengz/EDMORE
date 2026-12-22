@@ -30,7 +30,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
         return wrap(fn) if fn else wrap
 
     def stem(m):
-        from autoscript_tem_microscope_client.enumerations import OpticalMode
+        from openscript.enumerations import OpticalMode
         if "stem" not in str(m.optics.optical_mode).lower():
             m.optics.optical_mode = OpticalMode.STEM
 
@@ -75,8 +75,8 @@ def register(mcp, scope, lock, quiet, writable, to_png):
     ) -> list:
         """Acquire a STEM image with the scanning detectors, using the scan settings (switches to STEM if needed).
         Returns its metadata and one picture per detector."""
-        from autoscript_tem_microscope_client.enumerations import RegionCoordinateSystem
-        from autoscript_tem_microscope_client.structures import Rectangle, Region, StemAcquisitionSettings
+        from openscript.enumerations import RegionCoordinateSystem
+        from openscript.structures import Rectangle, Region, StemAcquisitionSettings
         detectors = [d.upper() for d in (detector_list or ["haadf"])]
         with lock, quiet():
             m = scope()
@@ -183,7 +183,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
             return float(o.scan_field_of_view) if "stem" in str(o.optical_mode).lower() else None
 
     def deflector(name, value=None):
-        from autoscript_tem_microscope_client.structures import Point
+        from openscript.structures import Point
         with lock, quiet():
             d = scope().optics.deflectors
             if value is not None:
@@ -226,7 +226,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
                                                           description="[x, y, z (m), alpha (deg), beta (deg)]")]) -> list:
         """Move the stage to [x, y, z, alpha, beta], x/y/z in metres and tilts in degrees (absolute)."""
         writable()
-        from autoscript_tem_microscope_client.structures import StagePosition
+        from openscript.structures import StagePosition
         with lock, quiet():
             m = scope()
             kw = {"x": float(position[0]), "y": float(position[1]), "z": float(position[2])}
@@ -242,7 +242,7 @@ def register(mcp, scope, lock, quiet, writable, to_png):
         """Run the microscope's autofocus: the STEM autofocus in STEM mode, the beam-tilt autofocus in TEM mode."""
         writable()
         from . import autoscript_compat as compat
-        from autoscript_tem_microscope_client.structures import RunBeamTiltAutoFocusSettings, RunStemAutoFocusSettings
+        from openscript.structures import RunBeamTiltAutoFocusSettings, RunStemAutoFocusSettings
         with lock, quiet():
             m = scope()
             before = float(compat.get_defocus(m))
