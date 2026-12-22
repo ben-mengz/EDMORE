@@ -5,7 +5,7 @@ and Williams & Carter ch. 9, in our own words.
 """
 import inspect
 
-from autoscript_tem_microscope_client.structures import Point, StagePosition, Variant
+from openscript.structures import Point, StagePosition, Variant
 
 
 def _defl(name):

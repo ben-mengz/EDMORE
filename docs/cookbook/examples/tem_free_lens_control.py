@@ -15,8 +15,8 @@ import time
 import warnings
 
 import numpy as np
-from autoscript_tem_microscope_client import TemMicroscopeClient
-from autoscript_tem_microscope_client.enumerations import CameraType
+from openscript import TemMicroscopeClient
+from openscript.enumerations import CameraType
 
 PORT = 7524
 SIZE = 2048                      # 4096 / binning: 256, 512, 1024, 2048 or 4096 px
