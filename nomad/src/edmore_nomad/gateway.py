@@ -70,7 +70,9 @@ class Twin:
         paths = [str(EDMORE_HOME / "vendor" / "emtwin"), str(EDMORE_HOME / "vendor" / self.folder)]
         env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         env.setdefault("TEM_TWIN_WAVE_CACHE", "1")
-        env.setdefault("TEM_TWIN_OPENSCRIPT_ONLY", "1")    # openscript's protocol only (0: also other clients)
+        # the twin serves only openscript's protocol, unless another TEM client was chosen (edmore_nomad.tem)
+        from .tem import DEFAULT_CLIENT, client_name
+        env.setdefault("TEM_TWIN_OPENSCRIPT_ONLY", "1" if client_name() == DEFAULT_CLIENT else "0")
         return env
 
     def start(self):
