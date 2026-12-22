@@ -8,9 +8,12 @@ import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { hackathonChannel, installTarget, isNewer, macSwapScript, newestRelease, pickAsset, testFeed, Updater } from '../updater.mjs'
+import { updateChannel } from '../update-channel.mjs'
+import { installTarget, isNewer, macSwapScript, newestRelease, pickAsset, testFeed, Updater } from '../updater.mjs'
 import { en, zh } from '../locale.mjs'
 
+// The mechanics are tested with a channel of the tests' own; update-channel.mjs is this branch's.
+const channel = { repository: 'ben-mengz/EDMORE', tag: /^v(\d+\.\d+\.\d+)(?:-hackathon)?$/, product: /^Microscopy[ .-]Hackathon[ .-]3[ .-]/i, bundleId: 'org.edmore.test' }
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const installer = Buffer.alloc(300000, 'new version ')
 
@@ -34,7 +37,7 @@ async function setup(t, { release = {}, asset = {}, body = installer, status = 2
   const base = `http://127.0.0.1:${server.address().port}/`
   t.after(async () => { server.closeAllConnections(); server.close(); await rm(root, { recursive: true, force: true }) })
   t.mock.method(console, 'error', () => {})
-  const make = (more = {}) => new Updater({ version: '0.4.2', packaged: true, platform: 'win32', arch: 'x64', exe: `${app}/App.exe`, dataDir, feed: `${base}latest.json`, ...options, ...more })
+  const make = (more = {}) => new Updater({ version: '0.4.2', packaged: true, platform: 'win32', arch: 'x64', exe: `${app}/App.exe`, dataDir, feed: `${base}latest.json`, channel, ...options, ...more })
   const updater = make()
   await updater.init()
   return { root, dataDir, updater, make, requests }
@@ -50,23 +53,36 @@ test('picks the installer of this computer from the real v0.4.2 names, only with
   const page = 'https://github.com/ben-mengz/EDMORE/releases/download/v0.4.2/'
   const row = name => ({ name, size: 10, digest: `sha256:${'a'.repeat(64)}`, browser_download_url: page + name })
   const release = { assets: ['mac-test-report-v0.4.2.md', 'Microscopy-Hackathon-3-Setup-0.4.2.exe', 'Microscopy.Hackathon.3-0.4.2-arm64.dmg'].map(row) }
-  assert.equal(pickAsset(release, 'darwin', 'arm64').name, 'Microscopy.Hackathon.3-0.4.2-arm64.dmg')
-  assert.equal(pickAsset(release, 'win32', 'x64').name, 'Microscopy-Hackathon-3-Setup-0.4.2.exe')
-  assert.equal(pickAsset(release, 'darwin', 'x64'), undefined)
-  assert.equal(pickAsset(release, 'linux', 'x64'), undefined)
+  assert.equal(pickAsset(release, 'darwin', 'arm64', channel).name, 'Microscopy.Hackathon.3-0.4.2-arm64.dmg')
+  assert.equal(pickAsset(release, 'win32', 'x64', channel).name, 'Microscopy-Hackathon-3-Setup-0.4.2.exe')
+  assert.equal(pickAsset(release, 'darwin', 'x64', channel), undefined)
+  assert.equal(pickAsset(release, 'linux', 'x64', channel), undefined)
   for (const bad of [{ digest: null }, { digest: 'md5:1' }, { size: 0 }, { browser_download_url: 'https://github.com/other/EDMORE/releases/download/x.exe' }, { name: 'Microscopy-Hackathon-3-/../Setup.exe' }, { name: 'EDMORE-Setup-1.0.0.exe' }])
-    assert.equal(pickAsset({ assets: [{ ...row('Microscopy-Hackathon-3-Setup-0.5.0.exe'), ...bad }] }, 'win32', 'x64'), undefined, JSON.stringify(bad))
+    assert.equal(pickAsset({ assets: [{ ...row('Microscopy-Hackathon-3-Setup-0.5.0.exe'), ...bad }] }, 'win32', 'x64', channel), undefined, JSON.stringify(bad))
 })
 
 test('follows this app only: the newest version wins, whatever the order and whatever else is released', () => {
   const release = (tag_name, name = 'Microscopy-Hackathon-3-Setup.exe', more = {}) => ({ tag_name, assets: [{ name }], ...more })
-  const pick = rows => newestRelease(rows, '0.4.2')?.release.tag_name
+  const pick = rows => newestRelease(rows, '0.4.2', channel)?.release.tag_name
   assert.equal(pick([release('v1.0.0', 'EDMORE-Setup-1.0.0.exe'), release('v0.4.3'), release('v0.4.10'), release('v0.4.2'), release('v0.6.0', undefined, { draft: true })]), 'v0.4.10')
   assert.equal(pick([release('v1.0.0', 'EDMORE-Setup-1.0.0.exe')]), undefined)
   assert.equal(pick([release('v0.4.9'), release('v0.5.0-hackathon'), release('edmore-v2.0.0'), release('v0.6.0-rc.1')]), 'v0.5.0-hackathon')
-  assert.equal(newestRelease([release('v0.5.0-hackathon')], '0.4.2').version, '0.5.0')
-  assert.equal(newestRelease([release('v0.5.0-hackathon')], '0.5.0'), undefined)
+  assert.equal(newestRelease([release('v0.5.0-hackathon')], '0.4.2', channel).version, '0.5.0')
+  assert.equal(newestRelease([release('v0.5.0-hackathon')], '0.5.0', channel), undefined)
   assert.equal(pick([]), undefined); assert.equal(pick({ message: 'x' }), undefined)
+})
+
+test('this branch never takes a hackathon release', () => {
+  const hackathon = { tag_name: 'v9.0.0', assets: [{ name: 'Microscopy.Hackathon.3-9.0.0-arm64.dmg' }, { name: 'Microscopy-Hackathon-3-Setup-9.0.0.exe' }] }
+  const edmore = { tag_name: 'v0.6.0', assets: [{ name: 'EDMORE-0.6.0-arm64.dmg' }] }
+  if (updateChannel) assert.equal(newestRelease([hackathon, { ...hackathon, tag_name: 'v9.0.0-hackathon' }, edmore], '0.4.2', updateChannel).version, '0.6.0')
+})
+
+test('without a channel nothing is checked', async t => {
+  const { updater, requests } = await setup(t, { channel: null })
+  assert.deepEqual([updater.state.supported, updater.state.reason], [false, 'updateOff'])
+  await updater.check({ manual: true })
+  assert.deepEqual(requests, [])
 })
 
 test('a test feed can only be on this computer', () => {
@@ -78,14 +94,14 @@ test('a test feed can only be on this computer', () => {
 test('only an installed copy that can be replaced updates itself', async t => {
   const root = await mkdtemp(join(tmpdir(), 'edmore-target-'))
   t.after(() => rm(root, { recursive: true, force: true }))
-  const mac = exe => installTarget({ packaged: true, platform: 'darwin', exe })
+  const mac = exe => installTarget({ packaged: true, platform: 'darwin', exe, channel })
   await mkdir(join(root, 'My App.app/Contents/MacOS'), { recursive: true })
   assert.deepEqual(await mac(join(root, 'My App.app/Contents/MacOS/App')), { mode: 'mac', bundle: join(root, 'My App.app'), staging: join(root, '.My App.update') })
   assert.equal((await mac('/Volumes/App/App.app/Contents/MacOS/App')).reason, 'updateMoveToApplications')
   assert.equal((await mac('/private/var/folders/x/AppTranslocation/1/d/App.app/Contents/MacOS/App')).reason, 'updateMoveToApplications')
   assert.equal((await mac('/no/such/App.app/Contents/MacOS/App')).reason, 'updateNoPermission')
-  assert.equal((await installTarget({ packaged: true, platform: 'win32', exe: `${root}/App.exe` })).reason, 'updateNotInstalled')
-  assert.equal((await installTarget({ packaged: false, platform: 'linux', exe: '' })).reason, 'updateLinux')
+  assert.equal((await installTarget({ packaged: true, platform: 'win32', exe: `${root}/App.exe`, channel })).reason, 'updateNotInstalled')
+  assert.equal((await installTarget({ packaged: false, platform: 'linux', exe: '', channel })).reason, 'updateLinux')
 })
 
 test('checks, downloads, verifies and runs the installer silently; the next start reports the result and cleans up', async t => {
@@ -196,7 +212,7 @@ test('macOS: the app of the dmg is checked, copied beside the installed one and 
     if (args[0] === 'attach') await mkdir(join(args.at(-1), 'My App.app/Contents'), { recursive: true })
     if (args[0] === 'detach') await rm(join(args[1], 'My App.app'), { recursive: true })
     if (command.endsWith('ditto')) await mkdir(args[1], { recursive: true })
-    return args[1] === 'CFBundleIdentifier' ? `${hackathonChannel.bundleId}\n` : `${found}\n`
+    return args[1] === 'CFBundleIdentifier' ? `${channel.bundleId}\n` : `${found}\n`
   }
   const root = await mkdtemp(join(tmpdir(), 'edmore-mac-'))
   t.after(() => rm(root, { recursive: true, force: true }))

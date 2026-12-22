@@ -16,17 +16,9 @@ import { createReadStream, existsSync } from 'node:fs'
 import { access, constants, mkdir, mkdtemp, open, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, win32 } from 'node:path'
+import { updateChannel } from './update-channel.mjs'
 
-// Which releases an app follows. The hackathon app stays the hackathon app (Meng, 2026-12-22): later EDMORE releases come
-// from the same repository, so GitHub's "Latest" says nothing here. A release counts only if its tag has this form AND
-// it carries an installer with this app's name. Another app reuses this module by passing its own channel to Updater.
-// Tags: v0.5.0 or v0.5.0-hackathon; both mean version 0.5.0 (the suffix keeps the tag free for EDMORE's own v0.5.0).
-export const hackathonChannel = Object.freeze({
-  repository: 'ben-mengz/EDMORE',
-  tag: /^v(\d+\.\d+\.\d+)(?:-hackathon)?$/,
-  product: /^Microscopy[ .-]Hackathon[ .-]3[ .-]/i,
-  bundleId: 'org.edmore.microscopy-hackathon-3',
-})
+// Which releases count: update-channel.mjs. A release needs a tag of the channel's form AND an installer with its name.
 export const releasesApi = channel => `https://api.github.com/repos/${channel.repository}/releases?per_page=100`
 export const releasesPage = channel => `https://github.com/${channel.repository}/releases`
 const versionPattern = /^(\d+)\.(\d+)\.(\d+)$/
@@ -52,7 +44,7 @@ export function testFeed(value) {
 }
 
 // The newest published release of the channel that is newer than the installed version, as { version, release }.
-export function newestRelease(releases, installed, channel = hackathonChannel) {
+export function newestRelease(releases, installed, channel = updateChannel) {
   return (Array.isArray(releases) ? releases : [])
     .filter(row => !row.draft && !row.prerelease && (row.assets ?? []).some(asset => channel.product.test(asset.name)))
     .map(release => ({ version: channel.tag.exec(release.tag_name)?.[1], release }))
@@ -61,7 +53,7 @@ export function newestRelease(releases, installed, channel = hackathonChannel) {
 }
 
 // The installer of a release for this computer, or undefined. Names: docs/desktop-app.md#updates.
-export function pickAsset(release, platform, arch, channel = hackathonChannel, downloads = `${releasesPage(channel)}/download/`) {
+export function pickAsset(release, platform, arch, channel = updateChannel, downloads = `${releasesPage(channel)}/download/`) {
   const wanted = platform === 'darwin' ? new RegExp(`-${arch}\\.dmg$`, 'i') : platform === 'win32' && arch === 'x64' ? /setup.*\.exe$/i : undefined
   const asset = wanted && (release.assets ?? []).find(row => channel.product.test(row.name) && wanted.test(row.name) && row.state !== 'starter')
   if (!asset) return undefined
@@ -73,7 +65,8 @@ export function pickAsset(release, platform, arch, channel = hackathonChannel, d
 }
 
 // Can this copy replace itself? Returns { mode } or { reason } (a locale key).
-export async function installTarget({ packaged, platform, exe }) {
+export async function installTarget({ packaged, platform, exe, channel = updateChannel }) {
+  if (!channel) return { reason: 'updateOff' }
   if (!packaged) return { reason: platform === 'linux' ? 'updateLinux' : 'updateSource' }
   if (platform === 'win32') {
     // The installer's uninstaller sits beside the app; an unpacked copy has none and would become a second installation.
@@ -114,10 +107,10 @@ else echo "macOS did not allow replacing $bundle"; fi
 
 export class Updater extends EventEmitter {
   constructor({ version, packaged, platform = process.platform, arch = process.arch, exe = process.execPath, dataDir, fetch = globalThis.fetch,
-    feed, channel = hackathonChannel, exec = run, launch = spawn, pid = process.pid, stallMs = 60000, cleanupMs = 60000 }) {
+    feed, channel = updateChannel, exec = run, launch = spawn, pid = process.pid, stallMs = 60000, cleanupMs = 60000 }) {
     super()
     Object.assign(this, { version, packaged, platform, arch, exe, fetch, channel, exec, launch, pid, stallMs, cleanupMs })
-    this.source = feed ?? releasesApi(channel)
+    this.source = feed ?? (channel ? releasesApi(channel) : '')
     this.downloads = feed ? new URL('.', feed).href : undefined
     this.directory = join(dataDir, 'updates')
     this.settingsPath = join(dataDir, 'update.json')

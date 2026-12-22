@@ -23,7 +23,8 @@ import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
 import { watchEditedTools } from './mcp-tools-watch.mjs'
-import { hackathonChannel, releasesPage, testFeed, Updater } from './updater.mjs'
+import { releasesPage, testFeed, Updater } from './updater.mjs'
+import { updateChannel } from './update-channel.mjs'
 import { defaultPorts, mcpUrl, onlyViewChanged, readPorts, savePorts } from './ports.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -202,7 +203,7 @@ function showAbout() {
 // again before it restarts, so neither a long acquisition nor a conversation is cut off without a click.
 const updateText = (key, values = {}) => t(key).replace(/\{(\w+)\}/g, (_match, name) => values[name] ?? '')
 const updateValues = () => ({ version: updater.state.latest, installed: updater.state.version, size: Math.round(updater.state.size / 1e6) })
-const openReleasePage = () => shell.openExternal(updater?.state.notesUrl || releasesPage(hackathonChannel))
+const openReleasePage = () => shell.openExternal(updater?.state.notesUrl || releasesPage(updateChannel ?? { repository: 'ben-mengz/EDMORE' }))
 
 async function showUpdates() {
   showPanel('settings')
@@ -673,7 +674,7 @@ async function main() {
     } finally { mutationBusy = false }
   })
   // net.fetch uses the computer's proxy settings, unlike Node's own fetch.
-  updater = new Updater({ version: app.getVersion(), packaged: app.isPackaged, channel: hackathonChannel, exe: app.getPath('exe'), dataDir,
+  updater = new Updater({ version: app.getVersion(), packaged: app.isPackaged, channel: updateChannel, exe: app.getPath('exe'), dataDir,
     fetch: (url, options) => net.fetch(url, options), feed: testFeed(process.env.EDMORE_UPDATE_FEED) })
   updater.on('state', state => { if (panel && !panel.isDestroyed()) panel.webContents.send('edmore:update-state', state) })
   const lastUpdate = await updater.init()

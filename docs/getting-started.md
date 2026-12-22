@@ -171,19 +171,19 @@ Plugins and skills are kept when you install a new version of the app.
 
 ## Get a new version
 
-From version 0.5.0 the app updates itself on macOS and Windows. It looks for a new version at start and every 6 hours:
+The app updates itself on macOS and Windows. It looks for a new version at start and every 6 hours:
 
 1. **Download update** loads the installer in the background and checks it against the SHA-256 published on GitHub.
 2. **Restart and update** stops the twins and the assistant, installs the new version and opens the app again. The app
    never restarts without this click. On Windows, an installation for all users asks for administrator rights.
 
 Everything is also under control panel → **Settings** → **Updates**, where you can switch the automatic check off. The
-app follows only releases of this hackathon app, never those of other EDMORE apps. On a Mac, it must be in
+app follows EDMORE releases; the frozen hackathon version is a separate app with its own updates. On a Mac, it must be in
 **Applications** (not opened from the dmg or Downloads). On Linux, run the start command again.
 
 ### By hand
 
-Needed once to get from 0.4.2 or older to 0.5.0, or if an update fails:
+Needed once if your version has no **Updates** section in Settings, or if an update fails:
 
 1. Quit the app completely: menu bar (Windows: system tray) icon → **Quit Completely**.
 2. Install the new version the same way as above (Linux: run the command again, it updates itself). On a Mac, replace the old app in **Applications**; on Windows, run
