@@ -35,9 +35,9 @@ HERE = Path(__file__).resolve().parent
 EDMORE_HOME = Path(os.environ.get("EDMORE_HOME", "/opt/edmore"))
 LOG_DIR = Path(os.environ.get("EDMORE_LOG_DIR", str(Path.home() / ".edmore" / "logs")))
 
-TEM_PORTS = {"autoscript": 7524, "link": 8777, "workbench": 8780}
+TEM_PORTS = {"api": 7524, "link": 8777, "workbench": 8780}
 SEM_PORTS = {"api": 8300, "page": 8310, "workbench": 8320}
-# the ports the gateway forwards to (HTTP / WebSocket servers of the twins; AutoScript 7524 is plain TCP)
+# the ports the gateway forwards to (HTTP / WebSocket servers of the twins; the TEM API 7524 is plain TCP)
 FORWARD = (TEM_PORTS["link"], TEM_PORTS["workbench"], SEM_PORTS["api"], SEM_PORTS["page"], SEM_PORTS["workbench"])
 
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers",
@@ -70,6 +70,7 @@ class Twin:
         paths = [str(EDMORE_HOME / "vendor" / "emtwin"), str(EDMORE_HOME / "vendor" / self.folder)]
         env["PYTHONPATH"] = os.pathsep.join(paths + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
         env.setdefault("TEM_TWIN_WAVE_CACHE", "1")
+        env.setdefault("TEM_TWIN_OPENSCRIPT_ONLY", "1")    # openscript only, no vendor client or server
         return env
 
     def start(self):
@@ -124,7 +125,7 @@ class Twin:
 def make_twins():
     tem = Twin("tem", "tem_twin3", "talos-twin",
                ["--engine", "python", "--no-browser", "--host", "127.0.0.1", "--web-host", "127.0.0.1",
-                "--port", str(TEM_PORTS["autoscript"]), "--link-port", str(TEM_PORTS["link"]),
+                "--port", str(TEM_PORTS["api"]), "--link-port", str(TEM_PORTS["link"]),
                 "--workbench-port", str(TEM_PORTS["workbench"])], TEM_PORTS["workbench"])
     sem = Twin("sem", "sem_twin", "sem-twin",
                ["--no-browser", "--host", "127.0.0.1", "--api-port", str(SEM_PORTS["api"]),
@@ -204,10 +205,10 @@ LANDING = """<!doctype html><html><head><meta charset="utf-8"><title>EDMORE digi
 NOMAD container. Use their pages, click through every function in the workbenches, or script them from JupyterLab.</p>
 <div class="grid">
  <section class="card"><h2>TEM twin <span class="st" id="st-tem">…</span></h2>
-  <div>Titan 300 / Talos F200X, driven through the AutoScript TEM API.</div>
+  <div>Titan 300 / Talos F200X, scripted with openscript (the names of the AutoScript TEM API).</div>
   <div class="links"><a class="btn" href="p/%(tem_wb)d/twin" target="_blank">Twin page</a>
    <a class="btn sec" href="p/%(tem_wb)d/" target="_blank">Python workbench</a></div>
-  <details><summary>Script it from JupyterLab</summary><pre>from autoscript_tem_microscope_client import TemMicroscopeClient
+  <details><summary>Script it from JupyterLab</summary><pre>from openscript import TemMicroscopeClient
 microscope = TemMicroscopeClient()
 microscope.connect("localhost", %(tem_as)d)</pre></details>
   <details><summary>Log</summary><pre id="log-tem"></pre></details>
@@ -257,7 +258,7 @@ def create_app(twins=None, start=True):
     client = httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0), follow_redirects=False)
 
     async def landing(request: Request):
-        return HTMLResponse(LANDING % {"tem_wb": TEM_PORTS["workbench"], "tem_as": TEM_PORTS["autoscript"],
+        return HTMLResponse(LANDING % {"tem_wb": TEM_PORTS["workbench"], "tem_as": TEM_PORTS["api"],
                                        "sem_page": SEM_PORTS["page"], "sem_wb": SEM_PORTS["workbench"]})
 
     async def status(request: Request):

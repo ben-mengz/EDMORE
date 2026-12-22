@@ -1,6 +1,7 @@
 # edmore-nomad: EDMORE's digital twins in NOMAD
 
-EDMORE's TEM twin (Talos F200X / Titan 300, AutoScript TEM API) and SEM twin (ZEISS GeminiSEM 500, SmartSEM Remote
+EDMORE's TEM twin (Talos F200X / Titan 300, scripted with EDMORE's openscript client, which
+follows the names of the AutoScript TEM API) and SEM twin (ZEISS GeminiSEM 500, SmartSEM Remote
 API) in a [NOMAD](https://nomad-lab.eu) Oasis, each user with their own instance.
 
 | Part | Where it runs | What it does |
@@ -22,7 +23,7 @@ scripts build (fetch, XMLHttpRequest, WebSocket, EventSource, window.open, src /
 
 | Twin | Server | Port | Through the gateway |
 |---|---|---|---|
-| TEM | AutoScript (TCP, for scripts in the container) | 7524 | – |
+| TEM | TEM API for openscript (TCP, for scripts in the container) | 7524 | – |
 | TEM | twin page views (WebSocket) | 8777 | `p/8777/` |
 | TEM | workbench and twin page | 8780 | `p/8780/`, `p/8780/twin` |
 | SEM | SmartSEM EM API | 8300 | `p/8300/` |
@@ -39,10 +40,10 @@ http://127.0.0.1:8888/.
 
 * NOMAD app: `edmore-nomad @ git+https://github.com/ben-mengz/EDMORE.git@<commit>#subdirectory=nomad` among the
   plugins (registers the dashboard and the NORTH tool).
-* NORTH image: JupyterLab with `/opt/edmore` (the `vendor/` twins), `edmore-nomad[north]` and the AutoScript wheels
-  of `vendor/talos-twin/wheels`; see `north/edmore/Dockerfile` of
-  [christophys/nomad-oasis-distro](https://github.com/christophys/nomad-oasis-distro). The AutoScript wheels are
-  licensed with AutoScript (Thermo Fisher): keep that image private to the group.
+* NORTH image: JupyterLab with `/opt/edmore` (the `vendor/` twins, without `vendor/talos-twin/wheels`),
+  `edmore-nomad[north]` and `openscript` (`vendor/talos-twin/openscript`) importable in notebooks; see
+  `north/edmore/Dockerfile` of [christophys/nomad-oasis-distro](https://github.com/christophys/nomad-oasis-distro).
+  The TEM twin runs with `TEM_TWIN_OPENSCRIPT_ONLY=1`: only openscript's protocol and types, no vendor code.
 
 Environment variables of the NOMAD app: `EDMORE_NORTH_IMAGE` (image of the tool), `EDMORE_NORTH_TOOL` (its name, if
 not found automatically), `EDMORE_NOMAD_API`, `EDMORE_NORTH_BASE` (JupyterHub's path, default `<api base>/north`),

@@ -15,11 +15,11 @@ IMAGE = os.environ.get("EDMORE_NORTH_IMAGE") or "ghcr.io/christophys/nomad-oasis
 
 edmore_north_tool = NORTHTool(
     short_description="EDMORE's digital twins: a simulated Talos / Titan TEM and a ZEISS GeminiSEM 500, with their "
-                      "pages, Python workbenches and JupyterLab to script them (AutoScript, SmartSEM API).",
+                      "pages, Python workbenches and JupyterLab to script them (openscript, SmartSEM API).",
     image=IMAGE,
     description="""### EDMORE digital twins
 
-A simulated Thermo Fisher Talos F200X / Titan 300 TEM (AutoScript TEM API) and a simulated ZEISS GeminiSEM 500
+A simulated Thermo Fisher Talos F200X / Titan 300 TEM (scripted with openscript, which follows the AutoScript TEM API names) and a simulated ZEISS GeminiSEM 500
 (SmartSEM Remote API), from [EDMORE](https://github.com/ben-mengz/EDMORE). The tool opens the twins' overview: their
 pages, the Python workbenches with every function as an editable script, and JupyterLab with example notebooks.
 Your uploads are in `~/uploads`.""",
