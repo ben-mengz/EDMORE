@@ -2,9 +2,9 @@
 
     python scripts/check_twins_from_source.py [--keep] [--no-start [--app-data DIR]] [--out DIR]
 
-Needs a Python 3.12 with desktop/runtime/requirements.in (the TEM examples use openscript from vendor/talos-twin) and,
-because the TEM simulation runs in a page, Playwright with Chromium (pip install playwright; playwright install
-chromium). The app's own Python has all of it except Playwright. Works on Windows, macOS and Linux.
+Needs a Python 3.12 with desktop/runtime/requirements.in (the TEM examples use openscript from vendor/talos-twin);
+the app's own Python has all of it. The TEM twin runs on the Python engine, as in the app. Works on Windows, macOS and
+Linux.
 
 --no-start uses twins that are already running (for example the app's, on the default ports) instead of starting them.
 It then copies the cookbook's two Workbench functions into the app's data folder (workbench/tem, workbench/sem; a file
@@ -84,10 +84,10 @@ def start(out, env):
         raise SystemExit("Ports in use (%s): quit the app or the other twins first, or pass --no-start." % ", ".join(busy))
     sem = launch(["-m", "sem_twin", "--no-browser", "--api-port", "8300", "--page-port", "8310", "--workbench-port", "8320"],
                  SEM_DIR, "sem.log")
-    tem = launch(["-m", "tem_twin3", "--headless", "--port", "7524", "--workbench-port", "8780"], TEM_DIR, "tem.log")
+    tem = launch(["-m", "tem_twin3", "--engine", "python", "--port", "7524", "--workbench-port", "8780"], TEM_DIR, "tem.log")
     if not check("SEM twin starts", wait_for(out / "sem.log", "twin ready", sem)):
         return procs
-    if not check("TEM twin starts (headless page)", wait_for(out / "tem.log", "Twin ready", tem)):
+    if not check("TEM twin starts", wait_for(out / "tem.log", "Twin ready", tem)):
         return procs
     launch([str(LAUNCHER), "tem_twin3", "--", "--transport", "http", "--http-host", "127.0.0.1", "--http-port", "8000",
             "--openscript-host", "127.0.0.1", "--openscript-port", "7524", "--start-twin", "no"], TEM_DIR, "tem-mcp.log")
