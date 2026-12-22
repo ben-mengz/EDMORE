@@ -19,7 +19,7 @@ edmore_north_tool = NORTHTool(
     image=IMAGE,
     description="""### EDMORE digital twins
 
-A simulated Thermo Fisher Talos F200X / Titan 300 TEM (scripted with openscript, which follows the AutoScript TEM API names) and a simulated ZEISS GeminiSEM 500
+A simulated Thermo Fisher Talos F200X / Titan 300 TEM (scripted with EDMORE's openscript client) and a simulated ZEISS GeminiSEM 500
 (SmartSEM Remote API), from [EDMORE](https://github.com/ben-mengz/EDMORE). The tool opens the twins' overview: their
 pages, the Python workbenches with every function as an editable script, and JupyterLab with example notebooks.
 Your uploads are in `~/uploads`.""",

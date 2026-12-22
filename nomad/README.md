@@ -1,7 +1,6 @@
 # edmore-nomad: EDMORE's digital twins in NOMAD
 
-EDMORE's TEM twin (Talos F200X / Titan 300, scripted with EDMORE's openscript client, which
-follows the names of the AutoScript TEM API) and SEM twin (ZEISS GeminiSEM 500, SmartSEM Remote
+EDMORE's TEM twin (Talos F200X / Titan 300, scripted with EDMORE's openscript client) and SEM twin (ZEISS GeminiSEM 500, SmartSEM Remote
 API) in a [NOMAD](https://nomad-lab.eu) Oasis, each user with their own instance.
 
 | Part | Where it runs | What it does |
@@ -32,6 +31,23 @@ scripts build (fetch, XMLHttpRequest, WebSocket, EventSource, window.open, src /
 
 The TEM twin runs with the Python engine (`--engine python`): no browser is needed in the container, and every open
 twin page is a view of it. The gateway copies the example notebook to `~/edmore-examples` (once).
+
+## Scripting the TEM twin
+
+`edmore_nomad.tem` chooses the TEM client in one place:
+
+```python
+from edmore_nomad.tem import connect, enumerations, twin_setting
+microscope = connect()                       # localhost:7524
+twin_setting(microscope, "twin.holder=in")   # settings of the twin (twin.*)
+image = microscope.acquisition.acquire_camera_image(enumerations().CameraType.BM_CETA, 512, 0.1)
+```
+
+The client is the module named by `EDMORE_TEM_CLIENT`, by default `openscript` (`vendor/talos-twin/openscript`).
+To use another client with the same interface, install it in the image, set `EDMORE_TEM_CLIENT` to its module name
+and, if it does not speak openscript's protocol, `TEM_TWIN_OPENSCRIPT_ONLY=0` (the gateway passes it on to the twin).
+Scripts that use `edmore_nomad.tem` stay as they are. The NORTH image of the distribution has build arguments for
+this (`TEM_CLIENT`, `TEM_WHEELS`; see its `north/edmore/Dockerfile`).
 
 Run it outside NOMAD: `EDMORE_HOME=<EDMORE checkout> python -m edmore_nomad.gateway --port 8888`, then open
 http://127.0.0.1:8888/.
