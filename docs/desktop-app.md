@@ -27,6 +27,35 @@ The installer is [`desktop/runtime-install.mjs`](../desktop/runtime-install.mjs)
 
 ## Updates
 
+The app updates itself from the public GitHub releases ([`desktop/updater.mjs`](../desktop/updater.mjs)), without a
+signing certificate and without extra files in the release:
+
+| Step | What happens |
+|---|---|
+| Check | At start and every 6 hours: the newest published release of this app's channel ([`update-channel.mjs`](../desktop/update-channel.mjs)) |
+| Download | The installer for this computer, into `updates/` in the data folder; size and SHA-256 must match the `digest` GitHub publishes for the asset |
+| Install, macOS | The `.app` in the dmg (bundle ID and version are checked) is copied next to the installed one; after the app quit, a script swaps the two and opens the app. The old app returns if the swap fails; `update.log` in the data folder says why |
+| Install, Windows | After the app quit, the NSIS installer runs silently over the installed version, in the same folder, and opens the app |
+| Next start | Says whether the update went in, and removes the download |
+
+The checksum guards against a broken or swapped download. It does not guard against someone who can publish releases in
+the repository; only a signing certificate would.
+
+**What a release needs**, or installed apps do not see it:
+
+- published (not a draft, not a pre-release), with a tag such as `v0.6.0` and the same version in
+  `desktop/package.json`; "Latest" does not matter
+- installers whose names start with `EDMORE`, end in `-arm64.dmg` (macOS) or contain `Setup` and end in `.exe` (Windows)
+- the app id `org.edmore.desktop`
+
+The app built from `main` still carries the name and app id of the hackathon app. Change `productName` and `appId` in
+`desktop/package.json` before the first EDMORE release, or it would replace an installed hackathon app.
+
+The `hackathon` branch has its own channel and takes hackathon releases only; on `nomad` the update is off.
+
+To try an update before publishing, start the installed app with `EDMORE_UPDATE_FEED=http://127.0.0.1:<port>/releases.json`:
+a JSON list in the form of GitHub's releases API, whose files come from the same local server.
+
 Any content change gives a new runtime, so opening a new version repeats the download. On that launch the app also:
 
 - points the profile at the new runtime, which the client otherwise refuses
@@ -76,5 +105,3 @@ The runtime carries the two twins (`vendor/talos-twin`, `vendor/sem-twin`), the 
   the app anyway. No certificate is planned.
 - **Windows:** the build is set up for Windows; test each new installer there before sharing it.
 - **Linux:** the target is configured but not built or tested.
-- **Auto-update** is not implemented. Users install each new version by hand; see
-  [Get a new version](getting-started.md#get-a-new-version).

@@ -14,10 +14,10 @@ function translate(id) {
   language = id
   document.documentElement.lang = id === 'zh' ? 'zh-CN' : 'en'
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n) })
-  $('tool-twin').options[0].textContent = t('temTwin'); $('tool-twin').options[1].textContent = t('semTwin')
   if (current) render(current)
   renderPlugins()
   renderPorts()
+  renderUpdate()
   skillsView.translate(id)
   mcpSettings.translate()
 }
@@ -109,6 +109,32 @@ function renderTwinView(card, key) {
   }
   for (const c of controls) c.onchange = save
 }
+
+// Updates: the state comes from updater.mjs; the banner shows on every tab while a new version waits.
+let update
+function renderUpdate(state) {
+  if (state) update = state
+  if (!update) return
+  const fill = key => t(key).replace('{version}', update.latest)
+  const text = { idle: update.checkedAt ? '' : t('updateNever'), checking: t('updateChecking'), current: t('updateCurrent'), available: fill('updateAvailable'),
+    downloading: `${fill('updateDownloading')} ${update.percent} %`, ready: fill('updateReady'), preparing: fill('updatePreparing'), installing: fill('updateInstalling') }[update.phase]
+  $('update-version').textContent = update.version
+  $('update-status').textContent = update.supported ? text : t(update.reason)
+  $('update-error').hidden = !update.error; $('update-error').textContent = update.error ? t(update.error) : ''
+  $('update-progress').hidden = update.phase !== 'downloading'; $('update-progress').value = update.percent
+  const show = (id, visible) => { $(id).hidden = !(visible && update.supported) }
+  show('update-check', ['idle', 'checking', 'current', 'available'].includes(update.phase)); $('update-check').disabled = update.phase === 'checking'
+  show('update-download', update.phase === 'available' && update.size > 0)
+  show('update-cancel', update.phase === 'downloading')
+  show('update-install', update.phase === 'ready')
+  $('update-page').textContent = t(update.latest && update.size > 0 && !update.error ? 'updateNotes' : 'updatePage')
+  $('update-auto').checked = update.autoCheck; $('update-auto').closest('label').hidden = !update.supported
+  $('update-banner').hidden = !(update.supported && ['available', 'downloading', 'ready', 'preparing', 'installing'].includes(update.phase))
+  $('update-banner').firstElementChild.textContent = update.error ? `${text} ${t(update.error)}` : text
+}
+document.querySelectorAll('[data-update]').forEach(button => button.addEventListener('click', () => window.edmore.update(button.dataset.update).then(renderUpdate, showError)))
+$('update-auto').addEventListener('change', event => window.edmore.update('auto', event.target.checked).then(renderUpdate, showError))
+window.edmore.onUpdate(renderUpdate)
 
 function render(state) {
   current = state
@@ -318,3 +344,4 @@ python = initial.state.python ?? ''
 defaults = initial.defaultPorts
 translate('en')
 render(initial.state)
+renderUpdate(await window.edmore.update('read'))

@@ -1,7 +1,7 @@
 // Microscopy Hackathon 3: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
 // Each twin has its own MCP server and its own direct API, on ports the person chooses (ports.mjs, Twins tab).
 // There is no login, no cloud mode, no Wiki and no Tango.
-import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker, session } from 'electron'
+import { app, BrowserWindow, Menu, net, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker, session } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -23,6 +23,8 @@ import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
 import { ToolEditor, editedPath } from './tool-editor.mjs'
 import { watchEditedTools } from './mcp-tools-watch.mjs'
+import { releasesPage, testFeed, Updater } from './updater.mjs'
+import { updateChannel } from './update-channel.mjs'
 import { defaultPorts, mcpUrl, onlyViewChanged, readPorts, savePorts } from './ports.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -30,7 +32,7 @@ const appName = 'Microscopy Hackathon 3'
 app.setName(appName)
 if (!app.isPackaged && process.env.EDMORE_DESKTOP_TEST_DATA_DIR) app.setPath('userData', process.env.EDMORE_DESKTOP_TEST_DATA_DIR)
 let panel, workspace, tray, supervisor, plugins, quitting = false, timer, quittingTask, workspaceLoadFailed = false
-let language = 'en', scriptPython = '', preferencesPath, mutationBusy = false, twin, semTwin, ports, dataDir, bundled = false, toolEditor
+let language = 'en', scriptPython = '', preferencesPath, mutationBusy = false, twin, semTwin, ports, dataDir, bundled = false, toolEditor, updater, launchUpdate
 const editedTools = key => editedPath(join(dataDir, 'tools'), key)
 const panelUrl = pathToFileURL(join(here, 'renderer/index.html')).href
 const t = key => messages(language)[key] ?? key
@@ -185,7 +187,7 @@ function publish() {
   if (process.platform === 'darwin') tray.setTitle(`MH3 · ${t(state.phase)}`)
   tray.setContextMenu(Menu.buildFromTemplate(trayTemplate(state, language, {
     action: name => void action(name), panel: () => showPanel(), tab: id => showPanel(id),
-    language: id => void changeLanguage(id), background, quit: () => app.quit(), about: showAbout,
+    language: id => void changeLanguage(id), background, quit: () => app.quit(), about: showAbout, updates: () => void showUpdates(),
     ...(twin ? { twin: () => void openTwin(twin) } : {}),
     ...(semTwin ? { semTwin: () => void openTwin(semTwin) } : {}),
   })))
@@ -197,9 +199,55 @@ function showAbout() {
   void (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options))
 }
 
+// Updates (updater.mjs): the app looks for a new release at start and every 6 hours, asks before it downloads, and asks
+// again before it restarts, so neither a long acquisition nor a conversation is cut off without a click.
+const updateText = (key, values = {}) => t(key).replace(/\{(\w+)\}/g, (_match, name) => values[name] ?? '')
+const updateValues = () => ({ version: updater.state.latest, installed: updater.state.version, size: Math.round(updater.state.size / 1e6) })
+const openReleasePage = () => shell.openExternal(updater?.state.notesUrl || releasesPage(updateChannel ?? { repository: 'ben-mengz/EDMORE' }))
+
+async function showUpdates() {
+  showPanel('settings')
+  await updater?.check({ manual: true })
+}
+
+async function offerUpdate() {
+  await updater.check()
+  const { phase, supported } = updater.state
+  if (!supported || phase !== 'available' || !updater.asset || updater.dismissed) return
+  const { response } = await dialog.showMessageBox({ type: 'info', message: updateText('updateAvailable', updateValues()), detail: updateText('updateAskDownload', updateValues()),
+    buttons: [t('updateDownload'), t('updateLater'), t('updateNotes')], defaultId: 0, cancelId: 1 })
+  if (response === 0) return downloadUpdate()
+  await updater.dismiss()
+  if (response === 2) await openReleasePage()
+}
+
+async function downloadUpdate() {
+  const { phase, error } = await updater.download()
+  if (phase === 'ready') return askInstallUpdate()
+  // The download runs in the background, so a failure must not show only on the Settings tab (Mac test 2026-12-22).
+  if (error) await dialog.showMessageBox({ type: 'warning', message: updateText('updateNotDownloaded', updateValues()), detail: t(error), buttons: ['OK'] })
+}
+
+async function askInstallUpdate() {
+  const { response } = await dialog.showMessageBox({ type: 'question', message: updateText('updateReady', updateValues()), detail: t('updateAskRestart'),
+    buttons: [t('updateRestart'), t('updateLater')], defaultId: 0, cancelId: 1 })
+  if (response === 0) await installUpdate()
+}
+
+async function installUpdate() {
+  if (launchUpdate || updater.busy) return
+  if (supervisor.busy || plugins.busy || mutationBusy) { showPanel(); supervisor.publish({ error: t('waitQuit') }); return }
+  mutationBusy = true
+  try { launchUpdate = await updater.prepare() }
+  catch { showPanel('settings'); return }       // the panel shows the reason (updater.state.error)
+  finally { mutationBusy = false }
+  app.quit()                                    // before-quit stops the twins and the assistant, then calls launchUpdate
+}
+
 function applicationMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: appName, submenu: [
     { id: 'about', label: t('about'), click: showAbout },
+    { id: 'updates', label: t('updateMenu'), click: () => void showUpdates() },
     { type: 'separator' },
     { label: t('panel'), accelerator: 'CmdOrCtrl+,', click: () => showPanel() },
     { label: t('twins'), click: () => showPanel('twins') },
@@ -505,6 +553,17 @@ async function main() {
   })
   ipcMain.handle('edmore:read', event => { assertSender(event); return { config: supervisor.config, state: fullState(), bundled, language, defaultPorts } })
   ipcMain.handle('edmore:language', (event, id) => { assertSender(event); return changeLanguage(id) })
+  ipcMain.handle('edmore:update', async (event, operation, value) => {
+    assertSender(event)
+    if (operation === 'read') return updater.state
+    if (operation === 'check') return updater.check({ manual: true })
+    if (operation === 'auto') return updater.setAutoCheck(value)
+    if (operation === 'download') { void downloadUpdate().catch(error => console.error(`Update: ${error.message}`)); return updater.state }
+    if (operation === 'cancel') { updater.cancel(); return updater.state }
+    if (operation === 'install') { await askInstallUpdate(); return updater.state }
+    if (operation === 'page') { await openReleasePage(); return updater.state }
+    throw new Error('Unknown update operation')
+  })
   ipcMain.handle('edmore:copy', (event, text) => { assertSender(event); if (typeof text === 'string' && text.length < 4096) clipboard.writeText(text); return true })
   ipcMain.handle('edmore:action', (event, name) => {
     assertSender(event)
@@ -614,6 +673,11 @@ async function main() {
       return next
     } finally { mutationBusy = false }
   })
+  // net.fetch uses the computer's proxy settings, unlike Node's own fetch.
+  updater = new Updater({ version: app.getVersion(), packaged: app.isPackaged, channel: updateChannel, exe: app.getPath('exe'), dataDir,
+    fetch: (url, options) => net.fetch(url, options), feed: testFeed(process.env.EDMORE_UPDATE_FEED) })
+  updater.on('state', state => { if (panel && !panel.isDestroyed()) panel.webContents.send('edmore:update-state', state) })
+  const lastUpdate = await updater.init()
   // A small raster template icon works in both native tray implementations.
   const pixels = Buffer.alloc(16 * 16 * 4)
   for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) {
@@ -640,6 +704,10 @@ async function main() {
     if (twin.state.phase === 'error' || semTwin.state.phase === 'error') showPanel('overview')
     if (lostPlugins.length) { showPanel('plugins'); supervisor.publish({ error: `${t('pluginRestoreFailed')} ${lostPlugins.join(', ')}` }) }
   }
+  if (lastUpdate) void dialog.showMessageBox({ type: lastUpdate.ok ? 'info' : 'warning', message: updateText(lastUpdate.ok ? 'updateDone' : 'updateNotDone', { version: lastUpdate.to }), buttons: ['OK'] })
+  const autoCheck = () => { if (updater.state.autoCheck) void offerUpdate().catch(error => console.error(`Update: ${error.message}`)) }
+  if (!lastUpdate) autoCheck()
+  setInterval(autoCheck, 6 * 3600 * 1000).unref()
   let ticks = 0
   timer = setInterval(() => {
     void (async () => {
@@ -657,17 +725,23 @@ app.on('before-quit', event => {
   if (quitting) return
   event.preventDefault()
   if (quittingTask) return
-  if (supervisor?.busy || plugins?.busy || mutationBusy) { showPanel(); supervisor?.publish({ error: t('waitQuit') }); return }
+  if (supervisor?.busy || plugins?.busy || mutationBusy) {
+    if (launchUpdate) { launchUpdate = undefined; updater.failed(new Error('the app was busy')) }
+    showPanel(); supervisor?.publish({ error: t('waitQuit') }); return
+  }
   quittingTask = (async () => {
     try {
       await twin?.stop()
       await semTwin?.stop()
       await supervisor?.stop()
+      if (launchUpdate) await launchUpdate()
       clearInterval(timer)
       quitting = true
       app.quit()
-    } catch (error) { showPanel(); dialog.showErrorBox(t('notStopped'), error.message) }
-    finally { quittingTask = undefined }
+    } catch (error) {
+      if (launchUpdate) updater.failed(error)
+      showPanel(); dialog.showErrorBox(t('notStopped'), error.message)
+    } finally { quittingTask = undefined; launchUpdate = undefined }
   })()
 })
 if (!app.requestSingleInstanceLock()) { quitting = true; app.quit() }

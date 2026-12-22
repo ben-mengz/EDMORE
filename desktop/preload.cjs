@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('edmore', {
   skills: (operation, value) => ipcRenderer.invoke('edmore:skills', operation, value),
   twins: (operation, value) => ipcRenderer.invoke('edmore:twins', operation, value),
   tools: (operation, value) => ipcRenderer.invoke('edmore:tools', operation, value),
+  update: (operation, value) => ipcRenderer.invoke('edmore:update', operation, value),
+  onUpdate: listen('edmore:update-state'),
   onLanguage: listen('edmore:language'),
   onTab: listen('edmore:tab'),
   onToolLog: listen('edmore:tool-log'),

@@ -16,6 +16,7 @@
 <button role="tab" data-tab="settings" aria-selected="false" data-i18n="settings">Settings</button>
 </nav>
 <main><p id="error" role="alert" hidden></p>
+<p id="update-banner" role="status" hidden><span></span> <button type="button" data-go="settings" data-i18n="updates">Updates</button></p>
 
 <div id="view-overview" role="tabpanel">
 <section class="runtime"><div><h1 data-i18n="assistant">Assistant</h1><p><span id="dot"></span><strong id="phase">...</strong> <span id="pid"></span> · <code id="assistant-url"></code></p></div>
@@ -64,6 +65,11 @@
 <ol class="steps"><li data-i18n="modelsStep1"></li><li data-i18n="modelsStep2"></li><li data-i18n="modelsStep3"></li></ol>
 <button id="models-open" class="primary" data-action="models" data-i18n="modelsOpen">Open model settings</button></div>
 
-<div id="view-settings" role="tabpanel" hidden><h1 data-i18n="runtimeSettings">Settings</h1><p class="hint" data-i18n="settingsIntro"></p><form id="settings">
+<div id="view-settings" role="tabpanel" hidden><h1 data-i18n="updates">Updates</h1>
+<section id="updates"><p><span data-i18n="updateInstalled">Installed version</span> <strong id="update-version"></strong></p>
+<p id="update-status" role="status"></p><progress id="update-progress" max="100" hidden></progress><p id="update-error" role="alert" hidden></p>
+<div class="actions"><button type="button" id="update-check" data-update="check" data-i18n="updateCheck">Check now</button><button type="button" class="primary" id="update-download" data-update="download" data-i18n="updateDownload">Download update</button><button type="button" id="update-cancel" data-update="cancel" data-i18n="cancel">Cancel</button><button type="button" class="primary" id="update-install" data-update="install" data-i18n="updateRestart">Restart and update</button><button type="button" id="update-page" data-update="page"></button></div>
+<label class="check"><input type="checkbox" id="update-auto"><span data-i18n="updateAuto"></span></label></section>
+<h1 data-i18n="runtimeSettings">Settings</h1><p class="hint" data-i18n="settingsIntro"></p><form id="settings">
 <label data-local-setting><span data-i18n="root">Assistant directory</span><input name="root" required></label><label data-local-setting><span data-i18n="node">Node executable</span><input name="node" required></label><div class="fields"><label data-local-setting><span data-i18n="profile">Profile</span><input name="profile" required readonly></label><label><span data-i18n="endpoint">Assistant address (port)</span><input name="baseUrl" required type="url"></label></div><button type="submit" data-i18n="save">Save Settings</button><span id="saved"></span></form></div>
 </main><footer><span id="endpoint"></span><span id="updated"></span><button data-action="background" data-i18n="background">Close Interface (Keep Menu Bar)</button></footer><script type="module" src="app.js"></script></body></html>

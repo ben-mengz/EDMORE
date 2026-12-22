@@ -155,7 +155,7 @@ macOS and Windows: download the installer from the [latest release](https://gith
 
 Built for macOS 14 or later on Apple Silicon and Windows; on Linux the app runs from source with one command (tested on Ubuntu 24.04, x64). The app reaches only the two digital
 twins, never a real microscope. The installers are unsigned, so macOS and Windows warn on first open:
-[Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app does not update itself. See [what is not done yet](docs/desktop-app.md#not-yet-done).
+[Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app [updates itself](docs/getting-started.md#get-a-new-version); 0.4.2 and older cannot. See [what is not done yet](docs/desktop-app.md#not-yet-done).
 
 **Safety:** the twins' MCP servers and Workbenches listen on this computer only and need no token, and the Workbenches
 (with their MCP tools tab) run any Python you give them. See [trust boundaries](docs/architecture.md#trust-boundaries).
