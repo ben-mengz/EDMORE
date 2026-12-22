@@ -205,6 +205,7 @@ def twin_config_keys():
 def tem_page():
     from tem_twin3 import handlers
     from tem_twin3.catalog import CALLS
+    from openscript.client import _DYNAMIC_BASES
     objs = tem_objects()
     calls = tem_calls()
     groups = {}
@@ -248,6 +249,11 @@ def tem_page():
             else:
                 status = {"method": "accepted, no effect", "read": "default value"}.get(kind, "kept, no effect")
             rows.append("| %s | %s | %s | %s |" % (name, kind, status, cell(e["value"])))
+        for py, fn in vars(_DYNAMIC_BASES.get(obj.split(".")[-1], object)).items():      # methods openscript itself adds
+            if obj not in objs and not py.startswith("_"):
+                n_all, n_model = n_all + 1, n_model + 1
+                rows.append("| `%s%s` | method | simulated | %s |" % (
+                    py, str(inspect.signature(fn)).replace("self, ", ""), cell(first_paragraph(fn.__doc__))))
         sections += ["### %s" % title, "", "Server object `%s`." % obj if obj else "The client itself.", "",
                      "| Member | Kind | On the twin | Value or result |", "|---|---|---|---|"] + rows + [""]
 

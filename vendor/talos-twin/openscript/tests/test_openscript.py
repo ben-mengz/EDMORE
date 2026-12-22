@@ -83,3 +83,50 @@ def test_a_refusal_raises_and_another_server_is_not_a_twin():
             m.optics.defocus
     with pytest.raises(ConnectionError, match="not an openscript server"):
         openscript.connect("127.0.0.1", Server(refuse, greet=False).port)
+
+
+def spectrum_image_server(parts):
+    def dispatch(oid, method, args):
+        if method == "AcquireSpectrumImage":
+            return None, openscript.Handle("si-1", "AdornedSpectrumImage")
+        assert (oid, args[0].id) == ("DynamicObjects.AdornedSpectrumImage", "si-1")
+        if method == "GetNumberOfFileParts":
+            return None, len(parts)
+        if parts[args[1]] is None:
+            raise RuntimeError("part lost")
+        return None, parts[args[1]]
+    return Server(dispatch)
+
+
+def test_spectrum_image_save_joins_the_file_parts(tmp_path):
+    with openscript.connect("127.0.0.1", spectrum_image_server([b"\x89HDF", b"\x00" * 1000, b"end"]).port) as m:
+        si = m.analysis.eds.acquire_spectrum_image(st.EdsSpectrumImageSettings())
+        si.save(tmp_path / "map.emd")
+        with pytest.raises(ValueError, match="emd"):
+            si.save(tmp_path / "map.tif")
+    assert (tmp_path / "map.emd").read_bytes() == b"\x89HDF" + b"\x00" * 1000 + b"end"
+    assert [f.name for f in tmp_path.iterdir()] == ["map.emd"]
+
+
+def test_an_interrupted_save_keeps_the_old_file(tmp_path):
+    (tmp_path / "map.emd").write_bytes(b"old")
+    with openscript.connect("127.0.0.1", spectrum_image_server([b"new", None]).port) as m:
+        si = m.analysis.eds.acquire_spectrum_image(st.EdsSpectrumImageSettings())
+        with pytest.raises(openscript.ApiException, match="part lost"):
+            si.save(tmp_path / "map.emd")
+    assert (tmp_path / "map.emd").read_bytes() == b"old"
+    assert [f.name for f in tmp_path.iterdir()] == ["map.emd"]
+
+
+def test_spectrum_save_writes_msa(tmp_path):
+    detector = st.AdornedImageMetadataAnalyticalDetector(detector_name="SuperX", dispersion=10.0, offset_energy=0.0,
+                                                         live_time=5.0, real_time=5.5)
+    metadata = st.AdornedImageMetadata(
+        analytical_detectors=[detector], optics=st.AdornedImageMetadataOptics(acceleration_voltage=200e3),
+        acquisition=st.AdornedImageMetadataAcquisition(acquisition_date_time="2026-12-22T10:00:00"))
+    st.AdornedSpectrum(np.array([0, 7, 3], dtype=np.uint32), metadata).save(tmp_path / "s.msa")
+    lines = (tmp_path / "s.msa").read_text().splitlines()
+    header = dict((k.strip(), v.strip()) for k, v in (x[1:].split(":", 1) for x in lines if x.startswith("#")))
+    assert header["DATE"] == "22-DEC-2026"
+    assert (header["NPOINTS"], header["XPERCHAN"], header["BEAMKV"], header["LIVETIME"]) == ("3", "0.01", "200", "5")
+    assert [x for x in lines if not x.startswith("#")] == ["0", "7", "3"]
