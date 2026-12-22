@@ -64,7 +64,7 @@
     const sessions = new Map(), views = new Map(), opening = new Map();
     let enabled = false, epoch = 0, pending = 0, lastTime = null, raf = 0, disposed = false;
     let wasPaused = true, availability = "", disabledActions = [];
-    let saved = {};
+    let saved = {}, pageSteps = host.step ? host.step.get() : null;
     try { saved = JSON.parse(localStorage.getItem(STORAGE)) || {}; } catch(e) { /* Optional preferences. */ }
     enabled = saved.enabled === true;
     const key = (adapter, slot) => `${adapter.id}:${slot}`;
@@ -131,6 +131,7 @@
         section: el("section", {hidden: ""}), ui: null,
         slots: new Map(adapter.slots.map(slot => [slot.id, {choices: [], selected: null}])),
       };
+      if (host.step) view.state.setSteps?.(host.step.get());
       views.set(adapter.id, view);
       root.querySelector("[data-families]").append(view.section);
     }
@@ -251,6 +252,8 @@
         clearQueuedMotion(session.adapter);
         persist();
       }
+      // The hardware Fine/Coarse toggle also sets the page's Step size, and the other way round (tick).
+      if (result.steps !== undefined && host.step){ host.step.set(result.steps); pageSteps = result.steps; }
       if (result.action){
         const action = host.actions[result.action];
         if (!action.available || action.available()) Promise.resolve(action.run()).catch(e => message(`${action.label}: ${e.message}`));
@@ -260,6 +263,14 @@
     function apply(session, control, value, dt){
       const command = views.get(session.adapter.id).state.adjust(control, value, dt);
       if (command) host.targets[command.target].run(command.value, command.coarse);
+    }
+    function syncSteps(){
+      if (!host.step) return;
+      const coarse = host.step.get();
+      if (coarse === pageSteps) return;
+      pageSteps = coarse;
+      for (const view of views.values()) view.state.setSteps?.(coarse);
+      updateCards();
     }
     function schedule(){ if (!raf && enabled && sessions.size && !disposed) raf = requestAnimationFrame(tick); }
     function tick(time){
@@ -271,6 +282,7 @@
       }
       const dt = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.05); lastTime = time;
       updateAvailability();
+      syncSteps();
       if (!isPaused){
         host.batch(() => {
           for (const session of sessions.values()){
@@ -317,7 +329,7 @@
     };
     window.addEventListener("blur", pause); window.addEventListener("focus", pause); document.addEventListener("visibilitychange", pause);
     // Also refresh mode-dependent choices when no controller is connected yet.
-    document.addEventListener("click", updateAvailability);
+    document.addEventListener("click", () => { updateAvailability(); syncSteps(); });
     document.addEventListener("change", updateAvailability);
     window.addEventListener("pagehide", () => {
       disposed = true; epoch++; cancelAnimationFrame(raf);
@@ -326,6 +338,17 @@
     }, {once: true});
     capability(); updateCards(); updateAvailability(); wasPaused = paused();
     if (enabled) discover();
+    return {
+      // The page pairs the multifunction knobs when the user picks an aperture, stigmator or direct alignment on
+      // screen, as the microscope does; pair("none", "dir") releases them only if they were on the direct alignment.
+      pair(target, only){
+        let changedAny = false;
+        for (const view of views.values()) if (view.state.pair?.(target, only)) changedAny = true;
+        if (changedAny){ for (const view of views.values()) clearQueuedMotion(view.adapter); persist(); }
+        updateCards();
+      },
+      refresh: updateCards,
+    };
   }
   // Manifest: id, HID filters, ordered script URLs, optional styles. Implementation loads on a device match.
   // Adapter contract: identity/slots, match/decode, createState(), createUI().

@@ -55,7 +55,7 @@
     AL = k;
     if (STIG[k]) press(STIG[k]);
     if (DIRECT.includes(k)) setSel("dirSel", k);
-    else if (WOBBLING.includes(($("dirSel") || {}).value)) setSel("dirSel", "gun");   // leaving the direct alignments ends their wobble
+    else if (WOBBLING.includes(($("dirSel") || {}).value)) setSel("dirSel", "off");   // leaving the direct alignments ends them (Off: no wobble)
   };
   const alignNudge = (dx, dy) => {
     const t = T_(); if (!t) return;

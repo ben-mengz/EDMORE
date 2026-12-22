@@ -74,6 +74,33 @@
       };
       return wrap;
     }
+    // On-screen assignment box, like the lower-left corner of the Titan user interface: what the multifunction
+    // knobs and the L/R buttons do right now. Shown on the page (outside the Controls tab) while a panel is connected.
+    const shortTarget = id => { const t = host.targets[id]; return !t || id === "none" ? "—" : (t.detail?.() || t.short || t.label); };
+    const shortAction = id => {
+      if (id.startsWith("fine:") || id.startsWith("coarse:")){ const [step, group] = id.split(":"); return `${step === "fine" ? "Fine" : "Coarse"} ${groupName(group)}`; }
+      const a = host.actions[id]; return !a || id === "none" ? "—" : (a.short || a.label);
+    };
+    const statusBox = el("div", {class: "hw-status", role: "status", "aria-label": "Hand panel assignments", hidden: ""});
+    document.body.append(statusBox);
+    let statusText = "";
+    function renderStatus(show){
+      statusBox.hidden = !show;
+      if (!show) return;
+      const b = id => shortAction(state.binding(adapter.controls.find(c => c.id === id)));
+      const t = id => shortTarget(state.binding(adapter.controls.find(c => c.id === id)));
+      const coarse = Object.values(state.groups).every(Boolean), fine = !Object.values(state.groups).some(Boolean);
+      const rows = [["MF X:", t("mfX"), "MF Y:", t("mfY")], ["L1:", b("L1"), "R1:", b("R1")], ["L2:", b("L2"), "R2:", b("R2")],
+        ["L3:", b("L3"), "R3:", b("R3")], ["Step:", coarse ? "Coarse" : fine ? "Fine" : "Mixed", "", ""]];
+      const text = JSON.stringify(rows);
+      if (text === statusText) return;
+      statusText = text;
+      statusBox.replaceChildren(...rows.map(row => {
+        const line = el("div", {class: "hw-status-row"});
+        row.forEach((cell, i) => line.append(el("span", {class: i % 2 ? "hw-status-val" : "hw-status-key"}, cell)));
+        return line;
+      }));
+    }
     const view = {adapter, get settings(){ return state.settings; }, get groups(){ return state.groups; }, slots: new Map(), mappings: new Map()};
     const section = root;
     section.classList.add("hw-family", "fei-controls");
@@ -162,6 +189,7 @@
     return {
       update(model){
         refreshSettings();
+        renderStatus(model.enabled && [...model.slots.values()].some(data => data.connected));
         for (const [slot, card] of view.slots){
           const data = model.slots.get(slot);
           if (card.choices !== data.choices){

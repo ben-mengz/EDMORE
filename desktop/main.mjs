@@ -1,7 +1,7 @@
 // Microscopy Hackathon 3: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
 // Each twin has its own MCP server and its own direct API, on ports the person chooses (ports.mjs, Twins tab).
 // There is no login, no cloud mode, no Wiki and no Tango.
-import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker } from 'electron'
+import { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker, session } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
@@ -17,6 +17,7 @@ import { releaseStaleProfileLink, runtimeLayout, toolEnv, isolatePython } from '
 import { ensureRuntime } from './setup.mjs'
 import { isLayoutChange, isWorkbenchLink, TwinController } from './twin.mjs'
 import { SEM_SPLIT, useSplitLayout } from './split-layout.mjs'
+import { enableHid } from './hid.mjs'
 import { grantWorkspaceToUser } from './workspace-acl.mjs'
 import { SemTwinController } from './sem-twin.mjs'
 import { TwinMcp } from './twin-mcp.mjs'
@@ -316,6 +317,8 @@ async function moveProjectsOutOfRuntime(path, runtimeRoot, workspace) {
 }
 
 async function main() {
+  // Physical controllers (FEI HPC2 hand panels) on the twin pages: Electron has no WebHID chooser of its own.
+  enableHid(session.defaultSession)
   dataDir = app.getPath('userData')
   await mkdir(dataDir, { recursive: true })
   preferencesPath = join(dataDir, 'preferences.json')
