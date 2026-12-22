@@ -3,8 +3,8 @@
 [Cookbook](README.md) · Previous: [5. The Python Workbench](5-workbench.md) · Next: [7. Give a plugin its own page](7-plugin-page.md)
 
 [Tango Controls](https://www.tango-controls.org/) is the device layer many facilities use for their instruments. The
-app has no Tango built in, but the twins speak the microscopes' own APIs (AutoScript for the TEM, the SmartSEM Remote
-API for the SEM), so a Tango device written for the real instrument works on a twin by pointing it at `127.0.0.1`.
+app has no Tango built in, but each twin has a Python API (OpenScript for the TEM, the SmartSEM Remote API for the SEM),
+so a Tango device can drive it.
 This recipe is a template you can copy: the twins as Tango devices, then two ways to give the assistant those
 devices.
 
@@ -37,7 +37,7 @@ The rest of this recipe builds the same thing by hand, so you can write devices 
 flowchart LR
   subgraph app[The app]
     assistant[Assistant]
-    tem[TEM twin<br/>AutoScript :7524]
+    tem[TEM twin<br/>OpenScript :7524]
     sem[SEM twin<br/>EM API :8300]
   end
   devices[twin_devices.py<br/>Tango devices :10010]
@@ -70,7 +70,6 @@ a Python environment of your own (Python 3.10 or newer). macOS and Linux (on mac
 ```sh
 python3 -m venv tango-env
 tango-env/bin/pip install pytango==10.1.2 fastmcp pillow numpy
-tango-env/bin/pip install "<data folder>/runtime/<id>/twin/wheels/"*.whl     # the AutoScript client, from the app
 ```
 
 Windows PowerShell (`py` is the Python launcher; `python` works too if it is on your PATH):
@@ -78,14 +77,13 @@ Windows PowerShell (`py` is the Python launcher; `python` works too if it is on 
 ```powershell
 py -m venv tango-env
 tango-env\Scripts\pip install pytango==10.1.2 fastmcp pillow numpy
-tango-env\Scripts\pip install (Get-ChildItem "$env:APPDATA\Microscopy Hackathon 3\runtime\<id>\twin\wheels\*.whl").FullName
 ```
 
 `<data folder>` is `~/Library/Application Support/Microscopy Hackathon 3` on macOS and
 `%APPDATA%\Microscopy Hackathon 3` on Windows; `<id>` is the one folder under its `runtime`. **Twins & ports** shows
-the app's Python, whose path contains both. The AutoScript wheels carry a Thermo Fisher licence: keep them in your group.
-The SEM client is one file with no dependencies; point `PYTHONPATH` at the app's `runtime/<id>/sem` folder, or copy
-`sem_twin/client.py` next to your script.
+the app's Python, whose path contains both. The TEM client is the folder
+`openscript` in the app's `runtime/<id>/twin`, the SEM client the file `sem_twin/client.py` in `runtime/<id>/sem`; point
+`PYTHONPATH` at both folders, or copy the clients next to your script.
 
 No Tango database is needed for this recipe: the device server below runs stand-alone and clients address it as
 `tango://127.0.0.1:10010/twin/tem/1#dbase=no`. At a facility you register the same classes in your Tango database.
@@ -97,7 +95,7 @@ over the twin's API:
 
 | Device | Class | Commands | Attributes |
 |---|---|---|---|
-| `twin/tem/1` | `TemTwin` (AutoScript) | `get_status`, `prepare_column`, `set_magnification`, `acquire_image` | `defocus` (m, read/write) |
+| `twin/tem/1` | `TemTwin` (OpenScript) | `get_status`, `prepare_column`, `set_magnification`, `acquire_image` | `defocus` (m, read/write) |
 | `twin/sem/1` | `SemTwin` (EM API) | `get_status`, `grab` | `working_distance` (m), `magnification` (both read/write) |
 
 A command looks like this:
@@ -323,11 +321,11 @@ result) and set policies. See [Developing Cordis plugins](../cordis-plugins.md),
 ## The TEM twin's asyncroscopy tools
 
 You do not need Tango to use [asyncroscopy](https://github.com/pycroscopy/asyncroscopy)'s tool vocabulary: the
-TEM MCP server can offer the commands of asyncroscopy's AutoScript microscope device under the same names,
-`AutoScriptMicroscope_get_parameters`, `_acquire_camera_image`, `_set_defocus`, `_auto_focus`, `_get_stage`,
+TEM MCP server can offer the commands of asyncroscopy's TEM microscope device, with the prefix `OpenScriptMicroscope_`:
+`OpenScriptMicroscope_get_parameters`, `_acquire_camera_image`, `_set_defocus`, `_auto_focus`, `_get_stage`,
 `_move_stage` and the rest, with the same SI units, and its STEM commands `_set_scan_settings`, `_set_fov`, `_get_fov`,
 `_acquire_scanned_image` and `_place_beam` (19 tools). A prompt or skill written for asyncroscopy's TEM commands works
-with the server name changed. Tested on the twin:
+with the server name and the prefix changed. Tested on the twin:
 
 They are **off in the app's built-in server**: with them and the SEM twin's tools (about 55 in all), the default
 model (HU llm3) wrote broken tool calls and answered without using any tool. Turn them on in either way:
@@ -339,19 +337,16 @@ model (HU llm3) wrote broken tool calls and answered without using any tool. Tur
   `http://127.0.0.1:8010/mcp`.
 
 ```text
-AutoScriptMicroscope_set_defocus {"defocus": -5e-08}   -> {"defocus": -5e-8}
-AutoScriptMicroscope_auto_focus {}                      -> {"defocus_before": -5e-8, "defocus_after": 1.8e-6}
-AutoScriptMicroscope_acquire_camera_image {"imsize": 1024, "exposure_time": 0.2} -> metadata + 1 picture
-AutoScriptMicroscope_set_fov {"fov": 2e-07}             -> {"fov": 2e-7}            (in STEM, after stem_mode)
-AutoScriptMicroscope_acquire_scanned_image {}           -> {"detectors": ["HAADF"], "imsize": 512, ...} + 1 picture
+OpenScriptMicroscope_set_defocus {"defocus": -5e-08}   -> {"defocus": -5e-8}
+OpenScriptMicroscope_auto_focus {}                      -> {"defocus_before": -5e-8, "defocus_after": 1.8e-6}
+OpenScriptMicroscope_acquire_camera_image {"imsize": 1024, "exposure_time": 0.2} -> metadata + 1 picture
+OpenScriptMicroscope_set_fov {"fov": 2e-07}             -> {"fov": 2e-7}            (in STEM, after stem_mode)
+OpenScriptMicroscope_acquire_scanned_image {}           -> {"detectors": ["HAADF"], "imsize": 512, ...} + 1 picture
 ```
 
 ## Tips
 
 - The twins' ports listen on `127.0.0.1` only, so run the Tango device server on the same computer as the app.
-- Keep the device server thin: one Tango command per microscope action, SI units, a lock around the API client. On a
-  Talos PC, `TemTwin` runs unchanged with `TEM_HOST`/`TEM_PORT` pointing at the AutoScript server. On a GeminiSEM PC,
+- Keep the device server thin: one Tango command per microscope action, SI units, a lock around the API client. `TemTwin`
+  is for the twin only, as `openscript` is. On a GeminiSEM PC,
   replace `EmApiCtrl(...)` with `win32com.client.Dispatch("CZ.EMApiCtrl.1")`; the Get, Set and Grab calls are the same.
-- To use asyncroscopy itself, start its stack from its `configs/Spectra300.yaml` with `hardware_host: 127.0.0.1` and
-  `hardware_port: 7524`, so its AutoScript device drives the TEM twin, and connect its `run_mcp.py` server as in A.
-  This needs asyncroscopy's own setup (Tango database, Tiled); it was not run for this recipe.

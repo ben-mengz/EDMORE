@@ -1,10 +1,10 @@
 """
 Apertures: condenser (C2), objective and selected-area (SA) mechanisms.
-Positions are in µm at the AutoScript interface (m). In LM the objective and SA apertures swap roles (Talos).
+Positions are in µm at the OpenScript interface (m). In LM the objective and SA apertures swap roles (Talos).
 """
 from openscript.structures import Point
 
-from tem_twin3 import autoscript_compat as compat
+from tem_twin3 import openscript_compat as compat
 from tem_twin3.workbench import function, Param
 
 _ATTR = {"C2": "C2", "Objective": "objective", "SA": "SA"}

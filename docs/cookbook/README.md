@@ -29,7 +29,7 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI | [10. Vendor-like UI layouts of the twins](10-ui-layouts.md) | nothing |
 | Learn every panel and setting of the twins: first image, column stability, FEG registers, drift, Workbench, MCP | [11. User manual of the digital twins](11-twin-manual.md) | nothing |
 
-**Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's AutoScript API](reference/tem-api.md)
+**Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's OpenScript API](reference/tem-api.md)
 and [the SEM twin's EM API, with every parameter and command](reference/sem-api.md). They are generated from the code
 ([how](reference/README.md)).
 
@@ -58,7 +58,7 @@ tested yet**: an installer built on the developers' own Mac carries no download 
 
 ## Two things every recipe uses
 
-**The app's Python.** The app brings its own Python with everything the twins need: the AutoScript TEM client,
+**The app's Python.** The app brings its own Python with everything the twins need: the OpenScript TEM client,
 `sem_twin.client`, `fastmcp`, numpy, Pillow, OpenCV, websockets, JupyterLab, pytest, Playwright and pip.
 Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
@@ -74,8 +74,8 @@ On Windows the path ends in `venv\Scripts\python.exe` and **Copy** puts PowerShe
 
 In PowerShell, a quoted path runs only with `&` in front of it. The path
 changes with each app version, so copy it again after an update. You can use your own Python instead: the SEM client is
-one file with no dependencies (`sem_twin/client.py`), `fastmcp` is on PyPI, and the AutoScript wheels are in the app's
-`runtime/<id>/twin/wheels` folder (Thermo Fisher licence: keep them in your group).
+one file with no dependencies (`sem_twin/client.py`), the TEM client is the folder `openscript` (numpy only; in the app's
+`runtime/<id>/twin` folder), and `fastmcp` is on PyPI.
 
 **Browser from Python (Playwright).** The app's Python has Playwright but no browser of its own. Use the Chrome or
 Edge on your computer, and download Playwright's Chromium only if you have neither:
@@ -99,7 +99,7 @@ installs a fresh Python.
 
 | | Direct API | MCP server | Python Workbench | Page |
 |---|---|---|---|---|
-| TEM (Titan 300 / Talos F200X) | AutoScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
+| TEM (Titan 300 / Talos F200X) | OpenScript `7524` | `http://127.0.0.1:8000/mcp` | `http://127.0.0.1:8780/` | in the app |
 | SEM (GeminiSEM 500) | SmartSEM EM API `8300` | `http://127.0.0.1:8001/mcp` | `http://127.0.0.1:8320/` | `http://127.0.0.1:8310/` |
 
 ## The data folder

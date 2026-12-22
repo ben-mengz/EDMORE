@@ -4,11 +4,11 @@
     "<the app's python>" docs/cookbook/reference/generate.py --check   # exit 1 if a page is out of date
 
 Run it from anywhere inside the repository after changing a twin or its MCP server. It needs the packages of the app's
-Python (fastmcp, numpy, opencv, the AutoScript TEM client) and reads:
+Python (fastmcp, numpy, opencv, the OpenScript TEM client) and reads:
 
     vendor/talos-twin/tem_twin3/mcp_server.py   + asyncroscopy_tools.py     -> mcp-tools.md (tem_twin)
     vendor/sem-twin/sem_twin/mcp_server.py                                  -> mcp-tools.md (sem_twin)
-    tem_twin3/catalog.py, tem_twin3/handlers.py, the AutoScript client      -> tem-api.md
+    tem_twin3/catalog.py, tem_twin3/handlers.py, the OpenScript client      -> tem-api.md
     sem_twin/client.py, sem_twin/instrument.py, sem_twin/catalog.py         -> sem-api.md
 
 Nothing connects to a twin: the MCP servers are listed in memory and the APIs are read from the source.
@@ -16,13 +16,11 @@ Nothing connects to a twin: the MCP servers are listed in memory and the APIs ar
 import argparse
 import asyncio
 import contextlib
-import importlib
 import inspect
 import io
 import json
 import logging
 import os
-import pkgutil
 import re
 import sys
 import warnings
@@ -113,7 +111,7 @@ def mcp_page():
     import sem_twin.mcp_server as sem
     tem_lines, n_tem = tools_section(
         "tem_twin", "http://127.0.0.1:8000/mcp", tem,
-        "Every tool goes through AutoScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm "
+        "Every tool goes through OpenScript to the TEM twin (port 7524). Units: stage in µm, defocus in nm "
         "(negative = underfocus), beam and image shift in nm, beam tilt in mrad, intensity 0..1.")
     # asyncroscopy's tools are off by default (mcp_server.py CONFIG "asyncroscopy"): listed apart, as optional.
     from types import SimpleNamespace
@@ -123,7 +121,7 @@ def mcp_page():
     asyncroscopy_tools.register(extra, tem._scope, tem._lock, tem._quiet, tem._writable, tem._to_png)
     opt_lines, n_opt = tools_section(
         "tem_twin", "http://127.0.0.1:8000/mcp", SimpleNamespace(mcp=extra),
-        "**Off by default.** asyncroscopy's AutoScript commands under its names, in SI units; turn them on with "
+        "**Off by default.** asyncroscopy's OpenScript commands under its names, in SI units; turn them on with "
         "`--asyncroscopy`, `TEM_MCP_ASYNCROSCOPY=1` or `\"asyncroscopy\": True` in the server's `CONFIG` "
         "([recipe 6](../6-tango.md#the-tem-twins-asyncroscopy-tools)).")
     opt_lines[0] = "## `tem_twin`, optional: %d asyncroscopy tools" % n_opt
@@ -143,61 +141,27 @@ def mcp_page():
 
 # ============================================================================================ TEM API
 def tem_objects():
-    """Object id (as the AutoScript server names it) -> (Python path, client object)."""
-    from autoscript_tem_microscope_client import TemMicroscopeClient
-    m = TemMicroscopeClient()
-    found = {"TemMicroscope": ("m", m)}
-
-    def oid(o):
-        return getattr(o, "_%s__id" % type(o).__name__, None)
-
-    def walk(o, path):
-        for cls in type(o).__mro__:
-            for slot in getattr(cls, "__slots__", ()) or ():
-                if not slot.startswith("__"):
-                    continue
-                try:
-                    v = getattr(o, "_%s%s" % (cls.__name__, slot))
-                except AttributeError:
-                    continue
-                i = oid(v)
-                if i and i not in found:
-                    found[i] = ("%s.%s" % (path, slot[2:]), v)
-                    walk(v, "%s.%s" % (path, slot[2:]))
-    walk(m, "m")
-    return {(k[len("TemMicroscope."):] if k != "TemMicroscope" else ""): v for k, v in found.items()}
+    """Object id (as the twin's server names it) -> Python path, from openscript's interface tables."""
+    from openscript._api import STATIC
+    paths = {"": "m"}
+    for oid in sorted(STATIC, key=lambda o: o.count(".")):
+        parent = oid.rsplit(".", 1)[0] if "." in oid else ""
+        paths[oid] = "%s.%s" % (paths[parent], STATIC[oid])
+    return paths
 
 
-def client_classes():
-    import autoscript_tem_microscope_client as pkg
-    classes = {}
-    for info in pkgutil.walk_packages(pkg.__path__, pkg.__name__ + "."):
-        try:
-            mod = importlib.import_module(info.name)
-        except Exception:                                   # noqa: BLE001 - optional parts of the client
-            continue
-        for name, c in inspect.getmembers(mod, inspect.isclass):
-            if c.__module__.startswith(pkg.__name__):
-                classes.setdefault(name, c)
-    return classes
-
-
-def member_doc(cls, py):
-    if cls is None:
-        return "", None
-    a = inspect.getattr_static(cls, py, None)
-    if a is None:
-        return "", None
-    if isinstance(a, property):
-        return first_paragraph(a.fget.__doc__ if a.fget else ""), None
-    try:
-        sig = inspect.signature(a)
-        params = [p for p in sig.parameters.values() if p.name != "self"]
-        text = ", ".join(p.name + ("=" + repr(p.default) if p.default is not inspect.Parameter.empty else "")
-                         for p in params)
-    except (TypeError, ValueError):
-        text = None
-    return first_paragraph(getattr(a, "__doc__", "")), text
+def tem_calls():
+    """(object id, call name) -> (parameters as text, type of the value), from openscript's interface tables."""
+    from openscript._api import CALLS
+    out = {}
+    for obj, method, _py, kind, params, rtype in CALLS:
+        names = [p if isinstance(p, str) else p[0] + ("=…" if p[2] else "") for p in params]
+        if kind == "set" and params and not isinstance(params[0], str):
+            value = params[0][1]
+        else:
+            value = re.sub(r"^DataType\.", "", str(rtype or "")).capitalize()
+        out[(obj, method)] = (", ".join(names), value)
+    return out
 
 
 # Keys whose code in handlers.py has no comment beside it.
@@ -214,7 +178,7 @@ TWIN_KEYS = {
 def twin_config_keys():
     """The twin.* keys of configuration.get_value, with the comment written beside each in handlers.py."""
     src = (ROOT / "vendor/talos-twin/tem_twin3/handlers.py").read_text(encoding="utf-8")
-    start = src.index('@on("Service.AutoScript.Server.Configuration", "GetValue")')
+    start = src.index('@on("Service.OpenScript.Server.Configuration", "GetValue")')
     body = src[start:src.index("\n@on(", start + 10)]
     keys = []
     lines = body.splitlines()
@@ -242,11 +206,11 @@ def tem_page():
     from tem_twin3 import handlers
     from tem_twin3.catalog import CALLS
     objs = tem_objects()
-    classes = client_classes()
+    calls = tem_calls()
     groups = {}
     for obj, method, rtype, py in CALLS:
         groups.setdefault(obj, []).append((method, rtype, py))
-    for (obj, method) in handlers._handlers:                     # calls the twin adds beyond the 1.17 catalogue
+    for (obj, method) in handlers._handlers:                     # calls the twin adds beyond the catalogue
         if not any(m == method for m, _r, _p in groups.get(obj, [])):
             py = re.sub(r"(?<!^)(?=[A-Z])", "_", method.replace("_GET", "").replace("_SET", "")).lower()
             groups.setdefault(obj, []).append((method, None, py))
@@ -255,27 +219,24 @@ def tem_page():
     sections = []
     for obj in sorted(groups, key=lambda o: (o.startswith("DynamicObjects"), o)):
         if obj in objs:
-            path, inst = objs[obj]
-            cls = type(inst)
-            title = "`%s`" % path
+            title = "`%s`" % objs[obj]
         else:
-            name = obj.split(".")[-1]
-            cls = classes.get(name)
-            title = "`%s` objects" % name
+            title = "`%s` objects" % obj.split(".")[-1]
         members = {}
         for method, rtype, py in groups[obj]:
             kind = "get" if method.endswith("_GET") else "set" if method.endswith("_SET") else "call"
-            e = members.setdefault(py, {"kinds": [], "modelled": [], "rtype": None})
+            e = members.setdefault(py, {"kinds": [], "modelled": [], "sig": "", "value": ""})
             e["kinds"].append(kind)
             e["modelled"].append((obj, method) in handlers._handlers)
-            if kind == "get":
-                e["rtype"] = rtype
+            if (obj, method) in calls:
+                sig, value = calls[(obj, method)]
+                e["sig"] = sig or e["sig"]
+                e["value"] = value if kind != "get" else e["value"] or value
         rows = []
         for py, e in members.items():
             n_all += 1
-            doc, sig = member_doc(cls, py)
             if "call" in e["kinds"]:
-                name = "`%s(%s)`" % (py, sig if sig is not None else "…")
+                name = "`%s(%s)`" % (py, e["sig"])
                 kind = "method"
             else:
                 name = "`%s`" % py
@@ -286,15 +247,15 @@ def tem_page():
                 status, n_model = "simulated (read)", n_model + 1
             else:
                 status = {"method": "accepted, no effect", "read": "default value"}.get(kind, "kept, no effect")
-            rows.append("| %s | %s | %s | %s |" % (name, kind, status, cell(doc)))
+            rows.append("| %s | %s | %s | %s |" % (name, kind, status, cell(e["value"])))
         sections += ["### %s" % title, "", "Server object `%s`." % obj if obj else "The client itself.", "",
-                     "| Member | Kind | On the twin | What it is |", "|---|---|---|---|"] + rows + [""]
+                     "| Member | Kind | On the twin | Value or result |", "|---|---|---|---|"] + rows + [""]
 
     cfg_doc, cfg_keys = twin_config_keys()
     sim = sorted(m for (o, m) in handlers._handlers if o == "Service.Simulator")
-    lines = [HEADER, "# TEM twin: the AutoScript API", "", NAV, "",
-             "The TEM twin's server on port `7524` answers every call of the Thermo Fisher AutoScript TEM client "
-             "1.17, so any AutoScript script runs against it (`TemMicroscopeClient().connect(\"127.0.0.1\", 7524)`). "
+    lines = [HEADER, "# TEM twin: the OpenScript API", "", NAV, "",
+             "The TEM twin's server on port `7524` answers every call of openscript, EDMORE's Python client "
+             "(`TemMicroscopeClient().connect(\"127.0.0.1\", 7524)`). "
              "This page lists every object and member, generated from the client and from the twin's call table "
              "(`tem_twin3/catalog.py`, `tem_twin3/handlers.py`). How to start: [recipe 1](../1-digital-twins.md).",
              "",
@@ -313,7 +274,7 @@ def tem_page():
              "scale are not those of the real instruments.", "",
              "## Refused like on the real instrument", "",
              "The instrument profile (Control panel → **Overview**, TEM card → **Microscope**: Titan 300 by default, or Talos F200X) makes "
-             "the server refuse what that microscope's server refuses, with the same `ApplicationServerException` "
+             "the server refuse what that microscope's server refuses, with an `ApiException` and the same "
              "text. From `tem_twin3/server_profile.py`:", "",
              "- Two condenser lenses (Talos): `optics.beam_diameter` and `optics.illumination_mode` are refused; "
              "the beam size follows `optics.intensity`.",
@@ -327,7 +288,7 @@ def tem_page():
              "Not on the microscope. Remove them before you run a script on the real instrument.", "",
              "`m.service.simulator`: %s." % ", ".join("`%s`" % re.sub(r"(?<!^)(?=[A-Z])", "_", s).lower()
                                                      for s in sim), "",
-             "`m.service.autoscript.server.configuration.get_value(key)`: %s" % cfg_doc, "",
+             "`m.service.openscript.server.configuration.get_value(key)`: %s" % cfg_doc, "",
              "| Key | What it does |", "|---|---|"]
     lines += ["| `%s` | %s |" % (k, cell(c)) for k, c in cfg_keys]
     lines += ["", "## Every object and member", ""]

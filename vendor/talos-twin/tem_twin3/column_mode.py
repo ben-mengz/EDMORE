@@ -1,10 +1,10 @@
 """
-Free lens control of the TEM twin: the column oracle (challenge 2.4) behind AutoScript.
+Free lens control of the TEM twin: the column oracle (challenge 2.4) behind OpenScript.
 
-AutoScript has no call for single lens currents. The twin therefore offers them through its configuration key, like
+OpenScript has no call for single lens currents. The twin therefore offers them through its configuration key, like
 its other extras (``twin.fullsim``, ``twin.sample``):
 
-    cfg = microscope.service.autoscript.server.configuration
+    cfg = microscope.service.openscript.server.configuration
     cfg.get_value("twin.column")                                  # status; the calls below
     cfg.get_value('twin.column={"start": {"level": "L1", "seed": 3}}')
     cfg.get_value('twin.column={"lens": {"projector_lens_1": 1.02}, "deflector": {"image_deflector_upper": [2, 0]}}')
@@ -16,7 +16,7 @@ While free lens control is on, ``microscope.acquisition.acquire_camera_image(Cam
 returns the camera image of the hidden column instead of the twin's page. size is 4096 / binning (256, 512, 1024, 2048
 or 4096). The image comes from emtwin ray tracing (tem_twin3/column_oracle). The twin's own optics are untouched; ``{"stop": true}`` hands the camera back to them.
 
-While it is on, the twin is locked (handlers.py refuses AutoScript calls that change it, the pages' control changes are
+While it is on, the twin is locked (handlers.py refuses OpenScript calls that change it, the pages' control changes are
 refused) and every twin page of the Python engine shows a banner with the values set and each new camera image in its
 live view (listen / view_message, engine/views.py). The pages never get the hidden column's parameters.
 
@@ -71,7 +71,7 @@ def _notify(image=None):
     for fn in list(_listeners):
         try:
             fn(msg)
-        except Exception:          # noqa: BLE001 - a view must not break AutoScript
+        except Exception:          # noqa: BLE001 - a view must not break OpenScript
             pass
 
 

@@ -3,7 +3,7 @@ instrument:
   name: Titan 300 (3217)
   vendor: Thermo Fisher Scientific
   model: Titan
-  description: 300 kV uncorrected TEM (AutoScript behaviour, calibration, STEM and EDS from the Talos F200X)
+  description: 300 kV uncorrected TEM (server behaviour, calibration, STEM and EDS from the Talos F200X)
   high_tension_kv: [300]
   # Hackathon app: STEM and EDS use the Talos F200X values (detectors, STEM camera lengths, probe) and are not
   # calibrated on the Titan (2026-12-06, Meng: STEM back in the app's twin).
@@ -13,16 +13,16 @@ instrument:
     scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]
     eds: Super-X
 
-  # Hackathon app: the AutoScript server answers as the Talos server does (measured on the Talos, below), so scripts
+  # Hackathon app: the OpenScript server answers as the Talos server does (measured on the Talos, below), so scripts
   # and MCP tools written for the Talos twin behave the same on this twin.
-  autoscript:                      # the real instrument (for reference; the twin listens on its own port)
+  openscript:                      # the real instrument (for reference; the twin listens on its own port)
     host: ""
     port: 7521
-    # How the Talos AutoScript server answers; the twin's server answers the same way (tem_twin3/server_profile.py).
+    # How the Talos server answers; the twin's server answers the same way (tem_twin3/server_profile.py).
     # Measured with talos/notebooks 00-03 (results JSON talos_auto_api_results_Talos_20261124_1559.json).
     # TEM_TWIN_SERVER_PROFILE=off gives the twin's full server again.
     server:
-      measured: 2026-11-24, AutoScript server 1.17.0.342, Talos software 7.25.0.58481
+      measured: 2026-11-24, scripting server 1.17.0.342, Talos software 7.25.0.58481
       condenser_lenses: 2            # beam_diameter, illumination_mode: "only available on systems with three condenser lenses"
       convergence_angle_tem: false   # TEM: "BeamConvergence failed: Function is not supported"; STEM reads it
       licenses: []                   # no "jpd" (Joint Prototype Development): optics.alignments.*, run_beam_centering,

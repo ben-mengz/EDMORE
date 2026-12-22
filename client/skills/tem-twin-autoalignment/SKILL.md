@@ -15,6 +15,6 @@ current child workflows instead of the historical procedure below.
 
 The supported sequence is Beam/C2, Gun tilt, Condenser astigmatism, Eucentric Z,
 Rotation centre, and Objective astigmatism. Each current child follows its own
-`autoalign.py` algorithm using native AutoScript actions and the pure
+`autoalign.py` algorithm using OpenScript actions and the pure
 `calculate_alignment` tool. Never reconstruct a new plan from this archived
 flat YAML or use hidden Twin metrics as alignment evidence.

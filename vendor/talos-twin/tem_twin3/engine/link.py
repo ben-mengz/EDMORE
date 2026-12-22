@@ -32,9 +32,9 @@ from .stem import to_precision
 log = logging.getLogger("tem_twin.engine")
 
 
-try:                                                         # the error type the AutoScript handlers already turn into API errors
+try:                                                         # the error type the OpenScript handlers already turn into API errors
     from ..api_errors import TwinApiError as _Base
-except Exception:                                            # noqa: BLE001 - the engine also runs without the AutoScript wheels
+except Exception:                                            # noqa: BLE001 - the engine also runs on its own
     _Base = RuntimeError
 
 
@@ -227,7 +227,7 @@ class Engine:
             n, dwell = max(8, int(a.get("size") or 0) or 512), float(a.get("dwell") or 0) or 1e-5
             sig = stem.acquire({"size": n, "dwell": dwell}, a.get("chans") or None, a.get("region") or None)
             if a.get("gallery") is not False:
-                col.log(f"AutoScript STEM: {', '.join(sig.chans)} · {n}² @ {to_precision(dwell * 1e6, 3)} µs")
+                col.log(f"OpenScript STEM: {', '.join(sig.chans)} · {n}² @ {to_precision(dwell * 1e6, 3)} µs")
             return {"n": sig.n, "E": {k: b64(v) for k, v in sig.E.items()}, "I_nA": sig.P.I, "fov_nm": sig.fov, "cl_mm": sig.cl,
                     "rot_deg": sig.rot, "alpha_mrad": sig.P.alpha, "angles": sig.angles, "blocked": sig.blocked,
                     "probe": stem.probe_info(sig.P), "defocus_nm": sig.P.df, "go": {ch: stem.det_go(ch) for ch in sig.chans},

@@ -389,8 +389,8 @@ async function main() {
       Object.defineProperty(workbenchEnv, `${key.toUpperCase()}_TWIN_MCP_URL`, { enumerable: true, get: () => mcpUrl(ports[key].mcp) })
     // Each twin's own MCP server, on its MCP port, reaching the twin through its direct API port.
     const temMcp = new TwinMcp({ python, root: runtime.paths.twin, package: 'tem_twin3', launcher, edited: () => editedTools('tem'), env: workbenchEnv,
-      args: port => ['--transport', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--autoscript-host', '127.0.0.1',
-        '--autoscript-port', String(ports.tem.api), '--start-twin', 'no'] })
+      args: port => ['--transport', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--openscript-host', '127.0.0.1',
+        '--openscript-port', String(ports.tem.api), '--start-twin', 'no'] })
     const semMcp = new TwinMcp({ python, root: runtime.paths.sem, package: 'sem_twin', launcher, edited: () => editedTools('sem'), env: workbenchEnv,
       args: port => ['--transport', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--host', '127.0.0.1',
         '--port', String(ports.sem.api), '--start-twin', 'no'] })
@@ -455,7 +455,7 @@ async function main() {
         ports = next
         publish()
         for (const key of viewOnly) controllers[key]()?.setView()
-        // Let the old twin's window and its AutoScript clients go before the new one starts (a restart right after the
+        // Let the old twin's window and its OpenScript clients go before the new one starts (a restart right after the
         // stop left the TEM twin "Starting…" after a microscope change).
         if (running.length) await new Promise(resolve => setTimeout(resolve, 1500))
         for (const key of running) await controllers[key]().start().catch(error => console.error(`${key} twin restart: ${error.message}`))

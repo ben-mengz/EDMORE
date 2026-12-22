@@ -27,7 +27,7 @@ instrument:
     scanning: [HAADF, BF, DF2, DF4, BF-S, DF-S]   # HAADF + Panther segmented detectors (CHECK: what is fitted)
     eds: Ultra-X
 
-  autoscript:                      # the real instrument (for reference; the twin listens on its own port)
+  openscript:                      # the real instrument (for reference; the twin listens on its own port)
     host: ""
     port: 7521
 

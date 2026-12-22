@@ -1,7 +1,7 @@
 """
-Enumerations of the AutoScript TEM API (CameraType, OpticalMode, DetectorType, ...).
+Enumerations of the TEM scripting API (CameraType, OpticalMode, DetectorType, ...).
 
-Members are plain strings, as in the AutoScript client: CameraType.BM_CETA == "BM_Ceta".
+Members are plain strings: CameraType.BM_CETA == "BM-Ceta".
 """
 
 from ._api import ENUMERATIONS

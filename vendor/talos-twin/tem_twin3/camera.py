@@ -1,10 +1,10 @@
 """
-BM-Ceta (Ceta 16M) camera model of the twin, used by the AutoScript server (handlers.py). The page runs the same model
+BM-Ceta (Ceta 16M) camera model of the twin, used by the OpenScript server (handlers.py). The page runs the same model
 in JavaScript for its Camera tab (cetaAcquire in web/tem-alignment-twin.html); the parameters live in the page state
 (S.cam.model) so both stay in step.
 
 Settings follow the vendor interfaces:
-  AutoScript   acquisition.acquire_camera_image(camera, size, exposure_time)
+  OpenScript   acquisition.acquire_camera_image(camera, size, exposure_time)
                acquisition.acquire_camera_image_advanced(CameraAcquisitionSettings(camera_detector, size,
                    exposure_time, fixed_readout_area=FixedReadoutArea.FULL|HALF|QUARTER, frame_combining=n))
                detectors.get_camera_detector(CameraType.BM_CETA): insert(), retract(), insertion_state,

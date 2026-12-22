@@ -182,7 +182,7 @@ The app tells every plugin where things are through environment variables:
 
 | Variable | What |
 |---|---|
-| `EDMORE_PYTHON` | The app's Python (numpy, Pillow, fastmcp, the AutoScript client, `sem_twin`) |
+| `EDMORE_PYTHON` | The app's Python (numpy, Pillow, fastmcp, the OpenScript client, `sem_twin`) |
 | `EDMORE_UV` | The app's [uv](https://docs.astral.sh/uv/), to install packages |
 | `EDMORE_DATA_DIR` | The data folder; keep your plugin's files in `plugins/<your plugin>/` there |
 

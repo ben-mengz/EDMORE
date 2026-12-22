@@ -7,6 +7,8 @@ test*
 !desktop/tests/**
 !challenges/*/tests/
 !challenges/*/tests/**
+!vendor/talos-twin/openscript/tests/
+!vendor/talos-twin/openscript/tests/**
 .vscode/
 .venv/
 *.egg-info/

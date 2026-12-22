@@ -76,6 +76,5 @@ The runtime carries the two twins (`vendor/talos-twin`, `vendor/sem-twin`), the 
   the app anyway. No certificate is planned.
 - **Windows:** the build is set up for Windows; test each new installer there before sharing it.
 - **Linux:** the target is configured but not built or tested.
-- **AutoScript wheels** are bundled. Confirm the licence before distributing outside the group.
 - **Auto-update** is not implemented. Users install each new version by hand; see
   [Get a new version](getting-started.md#get-a-new-version).

@@ -1,6 +1,5 @@
 """
-Interface tables of the AutoScript TEM API 1.17: names and signatures only, no implementation.
-Written by openscript/tools/scan_api.py; do not edit by hand.
+Interface tables of the TEM scripting API: names and signatures only, no implementation.
 """
 
 # static object id -> Python attribute name on its parent
@@ -44,9 +43,9 @@ STATIC = {'Acquisition': 'acquisition',
  'Optics.Stigmators': 'stigmators',
  'Optics.StigmatorsRaw': 'stigmators_raw',
  'Service': 'service',
- 'Service.AutoScript': 'autoscript',
- 'Service.AutoScript.Server': 'server',
- 'Service.AutoScript.Server.Configuration': 'configuration',
+ 'Service.OpenScript': 'openscript',
+ 'Service.OpenScript.Server': 'server',
+ 'Service.OpenScript.Server.Configuration': 'configuration',
  'Service.Internal': 'internal',
  'Service.Offline': 'offline',
  'Service.Simulator': 'simulator',
@@ -414,9 +413,9 @@ CALLS = [
     ('Service.System', 'SerialNumber_GET', 'serial_number', 'get', [], 'DataType.STRING'),
     ('Service.System', 'Version_GET', 'version', 'get', [], 'DataType.STRING'),
     ('Service.Toolkit', 'MatchTemplate', 'match_template', 'call', [('image', 'AdornedImage', False), ('template_image', 'AdornedImage', False)], 'DataTypeDefinition(DataType.STRUCTURE_PRIMARY_ID, secondary_id="ImageMatch")'),
-    ('Service.AutoScript.Server', 'Version_GET', 'version', 'get', [], 'DataType.STRING'),
-    ('Service.AutoScript.Server', 'IsOffline_GET', 'is_offline', 'get', [], 'DataType.BOOL'),
-    ('Service.AutoScript.Server.Configuration', 'GetValue', 'get_value', 'call', [('key', 'str', False)], 'DataType.STRING'),
+    ('Service.OpenScript.Server', 'Version_GET', 'version', 'get', [], 'DataType.STRING'),
+    ('Service.OpenScript.Server', 'IsOffline_GET', 'is_offline', 'get', [], 'DataType.BOOL'),
+    ('Service.OpenScript.Server.Configuration', 'GetValue', 'get_value', 'call', [('key', 'str', False)], 'DataType.STRING'),
     ('Source.AccelerationVoltage', 'Value_GET', 'value', 'get', [], 'DataType.DOUBLE'),
     ('Source.AccelerationVoltage', 'Value_SET', 'value', 'set', [('value', 'float', False)], None),
     ('Source.AccelerationVoltage', 'Limits_GET', 'limits', 'get', [], 'DataTypeDefinition(DataType.STRUCTURE_PRIMARY_ID, secondary_id="Limits")'),

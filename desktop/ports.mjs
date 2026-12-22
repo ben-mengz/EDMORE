@@ -1,5 +1,5 @@
 // The ports of the two twins. Every one is on 127.0.0.1 and can be changed in the panel (Twins > Ports).
-//   tem.api       AutoScript server of the TEM twin: TemMicroscopeClient().connect('localhost', 7524)
+//   tem.api       OpenScript server of the TEM twin: TemMicroscopeClient().connect('localhost', 7524)
 //   tem.page      Twin page of the TEM twin: http://127.0.0.1:8770/ (the Workbench also serves it at /twin)
 //   tem.workbench Python Workbench of the TEM twin: http://127.0.0.1:8780/
 //   tem.mcp       MCP server of the TEM twin: http://127.0.0.1:8000/mcp
@@ -18,7 +18,7 @@ import { join } from 'node:path'
 export const defaultPorts = Object.freeze({
   tem: { api: 7524, page: 8770, workbench: 8780, mcp: 8000, instrument: 'titan_3217', layout: 'twin', float: false },
   sem: { api: 8300, page: 8310, workbench: 8320, mcp: 8001, layout: 'twin', float: false } })
-// The microscopes the TEM twin can stand for (Titan: the Talos calibration, AutoScript behaviour, STEM and EDS).
+// The microscopes the TEM twin can stand for (Titan: the Talos calibration, OpenScript behaviour, STEM and EDS).
 // STEM and EDS are offered on both and are not calibrated (2026-12-06, Meng).
 export const temInstruments = ['titan_3217', 'talos_f200x']
 // The layouts of the twin pages (vendor/*/web/uikit.js SKINS).

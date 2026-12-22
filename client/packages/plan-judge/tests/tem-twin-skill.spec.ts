@@ -15,7 +15,7 @@ const names = [
   'tem-twin-objective-stigmation',
 ]
 
-describe('TEM Twin AutoScript workflow skills', () => {
+describe('TEM Twin OpenScript workflow skills', () => {
   it('keeps generated workflow files identical to their declarative source', async () => {
     for (const build of Object.values(builders)) {
       const graph = build()

@@ -13,7 +13,7 @@ instrument:
     cameras: [BM-Ceta, Flucam]
     scanning: []
     eds: null
-  autoscript: {host: "", port: 7521}
+  openscript: {host: "", port: 7521}
   nexus:
     tem_imaging: nexus/talos_f200x_tem.yaml
     tem_diffraction: nexus/talos_f200x_diffraction.yaml

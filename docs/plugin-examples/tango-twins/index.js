@@ -10,7 +10,7 @@
 //
 // Installed in the app (control panel -> Plugins -> Install Plugin) it needs no configuration. When the assistant starts
 //   1. it installs PyTango next to the app's Python, with the app's own uv, into <data folder>/plugins/tango-twins
-//      (the app's Python already has numpy, Pillow, fastmcp, the AutoScript client and sem_twin);
+//      (the app's Python already has numpy, Pillow, fastmcp, the OpenScript client and sem_twin);
 //   2. it starts tango_server.py (the DEVICES of twin_devices.py on 127.0.0.1:10010) in the background, and
 //      tango_mcp.py when the MCP way is chosen;
 // and it stops them when the plugin is uninstalled or the assistant restarts.

@@ -29,7 +29,6 @@ export function runtimeLayout({ resources, dataDir, platform = process.platform 
       : join(tools, 'node', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
     uv: join(tools, 'uv', windows ? 'uv.exe' : 'uv'),
     pnpmBin: join(tools, 'pnpm', 'bin'),
-    wheels: join(payload, 'twin', 'wheels'),
     requirements: join(payload, 'python', 'requirements.lock'),
     pythonVersion: join(payload, 'python', 'version.txt'),
     runtimeRoot: join(dataDir, 'runtime'),
@@ -141,11 +140,8 @@ export async function installRuntime(layout, { run = runTool, onProgress = () =>
   })
   await step('packages', 70, async () => {
     await run(layout.uv, ['pip', 'install', '--python', paths.python, '--require-hashes', '-r', layout.requirements], { cwd: paths.root, env: pythonEnv, signal })
-    // The AutoScript wheels are optional (a build without them serves openscript clients only).
-    const wheels = existsSync(layout.wheels) ? (await readdir(layout.wheels)).filter(name => name.endsWith('.whl')).map(name => join(layout.wheels, name)) : []
-    if (wheels.length) await run(layout.uv, ['pip', 'install', '--python', paths.python, '--no-index', '--no-deps', ...wheels], { cwd: paths.root, env: pythonEnv, signal })
-    // Your own scripts run on this Python with both twins' clients importable (tem_twin3, openscript, sem_twin.client;
-    // the AutoScript client too when its wheels are installed above) and emtwin, the column physics behind column_physics. The panel shows its path under Twins & ports.
+    // Your own scripts run on this Python with both twins' clients importable (tem_twin3, openscript, sem_twin.client)
+    // and emtwin, the column physics behind column_physics. The panel shows its path under Twins & ports.
     const version = (await readFile(layout.pythonVersion, 'utf8')).trim().split('.').slice(0, 2).join('.')
     const sitePackages = platform === 'win32' ? join(paths.venv, 'Lib', 'site-packages') : join(paths.venv, 'lib', `python${version}`, 'site-packages')
     await mkdir(sitePackages, { recursive: true })

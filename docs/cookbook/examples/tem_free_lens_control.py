@@ -4,11 +4,11 @@ Run it with the app's Python (control panel -> Twins & ports -> "Run your own sc
 
     "<the app's python>" tem_free_lens_control.py
 
-AutoScript has no call for single lens currents, so the twin offers them through its configuration call
+OpenScript has no call for single lens currents, so the twin offers them through its configuration call
 (twin.column). The script switches free lens control on (level L1, practice seed 3), takes a camera image of the
 hidden column's cross grating, measures the magnification and image rotation from it, changes projector lens 1 and
 the lower image deflector and measures what the image did, then switches free lens control off again. The images are saved as tem-free-lens-control.png in the working folder. Change PORT if
-you changed the AutoScript port under Twins & ports.
+you changed the OpenScript port under Twins & ports.
 """
 import json
 import time
@@ -26,7 +26,7 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 m = TemMicroscopeClient()
 m.connect("127.0.0.1", PORT)
-cfg = m.service.autoscript.server.configuration
+cfg = m.service.openscript.server.configuration
 
 
 def column(request=None):

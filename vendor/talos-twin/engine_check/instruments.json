@@ -5,7 +5,7 @@
    "name": "Titan 300 (3217)",
    "vendor": "Thermo Fisher Scientific",
    "model": "Titan",
-   "description": "300 kV uncorrected TEM (AutoScript behaviour and calibration from the Talos F200X)",
+   "description": "300 kV uncorrected TEM (server behaviour and calibration from the Talos F200X)",
    "location": "",
    "high_tension_kv": [
     300
@@ -187,11 +187,11 @@
     "preserve_magnification_order": true,
     "stem_convergence_mrad_per_um": 0.15
    },
-   "autoscript": {
+   "openscript": {
     "host": "",
     "port": 7521,
     "server": {
-     "measured": "2026-11-24, AutoScript server 1.17.0.342, Talos software 7.25.0.58481",
+     "measured": "2026-11-24, scripting server 1.17.0.342, Talos software 7.25.0.58481",
      "condenser_lenses": 2,
      "convergence_angle_tem": false,
      "licenses": [],
@@ -1137,11 +1137,11 @@
     "preserve_magnification_order": false,
     "stem_convergence_mrad_per_um": 0.15
    },
-   "autoscript": {
+   "openscript": {
     "host": "",
     "port": 7521,
     "server": {
-     "measured": "2026-11-24, AutoScript server 1.17.0.342, Talos software 7.25.0.58481",
+     "measured": "2026-11-24, scripting server 1.17.0.342, Talos software 7.25.0.58481",
      "condenser_lenses": 2,
      "convergence_angle_tem": false,
      "licenses": [],

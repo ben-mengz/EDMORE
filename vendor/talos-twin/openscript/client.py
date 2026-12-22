@@ -1,5 +1,5 @@
 """
-TemMicroscopeClient: the AutoScript TEM API names, talking to the TEM twin over the openscript wire format.
+TemMicroscopeClient: the TEM scripting API, talking to the TEM twin over the openscript wire format.
 
     from openscript import TemMicroscopeClient
     m = TemMicroscopeClient()
@@ -174,7 +174,7 @@ class _ClientInfo:
 
 
 class TemMicroscopeClient:
-    """Same names as autoscript_tem_microscope_client.TemMicroscopeClient; talks to the TEM twin."""
+    """The client: every object, property and call of the TEM twin's scripting API."""
 
     def __init__(self):
         self._sock = None
@@ -184,13 +184,8 @@ class TemMicroscopeClient:
         self.server_host = None
 
     # ------------------------------------------------------------------ connection
-    def connect(self, host="localhost", port=None, timeout=10.0, vendor_fallback=True):
-        """Connect to a twin (openscript server).
-
-        If the server does not speak openscript (a real AutoScript server on a microscope PC) and the vendor's
-        AutoScript TEM client is installed, this client connects through it instead and passes every call on, so the
-        same script runs on the twin and on the microscope. Without the vendor client (or with vendor_fallback=False)
-        a ConnectionError is raised."""
+    def connect(self, host="localhost", port=None, timeout=10.0):
+        """Connect to a twin (openscript server). A server that does not speak openscript raises a ConnectionError."""
         port = int(port or DEFAULT_PORT)
         self.disconnect()
         print("Client connecting to [%s:%d]..." % (host, port))
@@ -205,17 +200,7 @@ class TemMicroscopeClient:
             pass
         if not isinstance(reply, dict) or reply.get("hello") != "openscript":
             s.close()
-            if vendor_fallback:
-                try:
-                    from ._vendor import connect_vendor
-                    object.__setattr__(self, "_vendor", connect_vendor(host, port))
-                    self.server_host = host
-                    print("Client connected to [%s:%d] through the AutoScript client (not a twin)" % (host, port))
-                    return
-                except ImportError:
-                    pass
-            raise ConnectionError("%s:%d is not an openscript server (a twin). For a real microscope, install the "
-                                  "vendor's AutoScript TEM client." % (host, port))
+            raise ConnectionError("%s:%d is not an openscript server (a twin)" % (host, port))
         s.settimeout(None)
         self._sock = s
         self.server_host = host
@@ -223,12 +208,6 @@ class TemMicroscopeClient:
         print("Client connected to [%s:%d]" % (host, port))
 
     def disconnect(self):
-        v = self.__dict__.pop("_vendor", None)
-        if v is not None:
-            try:
-                v.disconnect()
-            except Exception:                         # noqa: BLE001
-                pass
         if self._sock is not None:
             try:
                 self._sock.close()
@@ -245,14 +224,11 @@ class TemMicroscopeClient:
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
-        v = self.__dict__.get("_vendor")
-        if v is not None:
-            return getattr(v, name)
         return getattr(self._root, name)
 
     @property
     def is_twin(self):
-        """True when connected to a twin, False when passing calls to the vendor client."""
+        """True when connected to a twin."""
         return self._sock is not None
 
     def __dir__(self):
@@ -260,11 +236,8 @@ class TemMicroscopeClient:
 
     @property
     def service(self):
-        v = self.__dict__.get("_vendor")
-        if v is not None:
-            return v.service
         svc = self._root.service
-        auto = svc.autoscript
+        auto = svc.openscript
         if "client" not in auto._cache:
             auto._cache["client"] = _ClientInfo()
         return svc

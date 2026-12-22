@@ -1,8 +1,7 @@
 """
-The twin's API port (7524): one listener for both clients.
+The twin's API port (7524), for openscript clients.
 
-A client that opens with openscript's MAGIC is served by openscript.server; any other client is an AutoScript client
-and is served by OrcServer (only when the AutoScript wheels are installed; without them it is told to use openscript).
+A client opens with openscript's MAGIC and is served by openscript.server; any other client is disconnected.
 """
 
 import logging
@@ -24,22 +23,16 @@ class TwinApiServer:
             dispatcher = _logged(dispatcher, path)
         self.dispatcher = dispatcher
         self.host, self.port = host, port
-        self._call_lock = threading.Lock()   # one call at a time, like the real server (shared by both protocols)
+        self._call_lock = threading.Lock()   # one call at a time, like the real server
         self._stop = threading.Event()
         self._listener = None
-        self.orc = None
-        if api_backend.HAVE_AUTOSCRIPT:
-            from .orc_server import OrcServer
-            self.orc = OrcServer(dispatcher, host=host, port=port)
-            self.orc._call_lock = self._call_lock
 
     def serve_forever(self):
         self._listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._listener.bind((self.host, self.port))
         self._listener.listen(8)
-        log.info("Twin API listening on %s:%d (openscript%s)", self.host, self.port,
-                 " and AutoScript" if self.orc else "; AutoScript wheels not installed")
+        log.info("Twin API (openscript) listening on %s:%d", self.host, self.port)
         while not self._stop.is_set():
             try:
                 conn, addr = self._listener.accept()
@@ -63,7 +56,7 @@ class TwinApiServer:
         try:
             conn.settimeout(10.0)
             head = b""
-            try:                                     # an AutoScript client speaks first too; 10 s is plenty
+            try:                                     # the client speaks first; 10 s is plenty
                 while len(head) < len(_wire.MAGIC):
                     head = conn.recv(len(_wire.MAGIC), socket.MSG_PEEK)
                     if not head or not _wire.MAGIC.startswith(head):
@@ -76,11 +69,9 @@ class TwinApiServer:
             if head[:len(_wire.MAGIC)] == _wire.MAGIC:
                 conn.recv(len(_wire.MAGIC))
                 self._serve_openscript(conn, addr)
-            elif self.orc is not None:
-                self.orc._serve_connection(conn, addr)
             else:
-                log.warning("A client from %s:%d did not speak openscript. The AutoScript wheels are not installed, so "
-                            "only openscript clients are served: from openscript import TemMicroscopeClient", *addr)
+                log.warning("A client from %s:%d did not speak openscript: use "
+                            "from openscript import TemMicroscopeClient", *addr)
                 conn.close()
         except Exception:                                    # noqa: BLE001
             log.exception("connection from %s:%d", *addr)
@@ -92,7 +83,7 @@ class TwinApiServer:
         try:
             serve_connection(conn, self.dispatcher, api_backend.make_struct, api_backend.make_handle,
                              api_backend.handle_type_of, lock=self._call_lock,
-                             info={"server": "TEM twin", "autoscript": bool(self.orc)},
+                             info={"server": "TEM twin"},
                              error_code=lambda ex: getattr(ex, "code", TwinApiError.GENERAL_ERROR),
                              quiet=(TwinApiError,))
         finally:

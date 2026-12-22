@@ -317,7 +317,7 @@ body.fl-lock :is(#hud, .screen-box .meter, #fft, #fftLab, #status) { visibility:
         <div class="cell"><label for="normBtn">Lenses</label><button class="btn" id="normBtn" title="Normalize the lenses: clears focus, C2 and magnification hysteresis">Normalize</button></div>
         <div class="cell"><label for="driftBtn2">Drift &amp; hysteresis</label><button class="btn" id="driftBtn2" aria-pressed="true">On</button></div>
         <div class="cell"><label for="projBtn">Image rotation &amp; distortion</label><button class="btn" id="projBtn" aria-pressed="true">On</button></div>
-        <div class="cell"><label>AutoScript</label><span class="link" id="linkChip" title="Run python -m tem_twin3 and open this page as a local file">Offline</span></div>
+        <div class="cell"><label>OpenScript</label><span class="link" id="linkChip" title="Run python -m tem_twin3 and open this page as a local file">Offline</span></div>
       </div>
     </div>
 
@@ -680,7 +680,7 @@ TEM.stem.eds(10)           // Super-X spectrum, 10 s</pre>
 <script>
 (() => {
 // Application mode (desktop apps): ?mode=tem → TEM only (no STEM), ?mode=stem → STEM only; no mode → both.
-// ?link=<port> (or #link<port>) selects the WebSocket port of the AutoScript server of this application.
+// ?link=<port> (or #link<port>) selects the WebSocket port of the OpenScript server of this application.
 const APP_Q = new URLSearchParams(location.search);
 const APP_MODE = ({tem: "tem", stem: "stem"})[(APP_Q.get("mode") || "").toLowerCase()] || "";
 "use strict";
@@ -711,7 +711,7 @@ const magIndex = (v, sub) => MAGS.reduce((b, m, i) => {
 // server sends it with the bridge command "calibrate" once the page is connected. Empty values keep the twin as it was.
 //   halfField {label mag: nm}  half field of view at the camera per step (Talos BM-Ceta: 57.3 mm / calibrated mag)
 //   rot {label mag: deg}       image rotation per step (the instrument's magnification table)
-//   imageShift                 the AutoScript image shift (S.proj) moves the picture in imaging mode, by itself
+//   imageShift                 the OpenScript image shift (S.proj) moves the picture in imaging mode, by itself
 //   zCouple {x, y}             lateral specimen walk per nm of stage Z off the eucentric height (nm / nm)
 //   beamOffset {label mag: [x, y] nm}  beam position error of a step (scenarios only: talos_10 replay)
 //   isGain, isRot              picture shift (nm at the specimen) per nm of image shift, and its turn (deg, screen frame)
@@ -2359,7 +2359,7 @@ function classMapArray(n){
 // ---------------- vacuum: gauges, specimen airlock and the column-valve interlock ----------------
 // Pressures in Pa. Inserting (or removing) the holder lets gas into the column: the column gauge jumps and pumps
 // down with time constant tau. The column valves can only open (and stay open) while the column is below `ready`,
-// as on the instrument (AutoScript: vacuum.state "Busy" / "Ready", column_valves.state "NotAllowed").
+// as on the instrument (OpenScript: vacuum.state "Busy" / "Ready", column_valves.state "NotAllowed").
 const VAC = {gun: 4e-7, col: 1.2e-5, prj: 2.4e-4, ready: 5e-5, pre: 0.8, spikeIn: 4e-3, spikeOut: 1.5e-3, tau: 0.22,
              t: 0, kind: null, lastSpec: null, airlock: null};
 function vacuum(now = Date.now()){
@@ -2374,7 +2374,7 @@ function vacuum(now = Date.now()){
 }
 function vacWatch(){
   if (ENG.on) return;                                       // the engine runs the airlock and the interlock
-  // a holder move from any path (button, AutoScript, script) starts a pump-down; the interlock closes the valves
+  // a holder move from any path (button, OpenScript, script) starts a pump-down; the interlock closes the valves
   if (VAC.lastSpec === null) VAC.lastSpec = S.spec;
   if (S.spec !== VAC.lastSpec){ VAC.lastSpec = S.spec; VAC.t = Date.now(); VAC.kind = S.spec ? "in" : "out"; }
   if (S.valves && !vacuum().ready){ S.valves = false; log("Vacuum: column pressure too high, column valves closed (interlock)"); }
@@ -2599,7 +2599,7 @@ function refFilmSpot(x0, y0){
     for (let k = 0; k < 16; k++){ const a = k*Math.PI/8, x = x0 + r*Math.cos(a), y = y0 + r*Math.sin(a); if (ok(x, y)) return [x, y]; }
   return null;
 }
-// a step that the auto alignment has just measured in tolerance or fixed (page or AutoScript engine)
+// a step that the auto alignment has just measured in tolerance or fixed (page or OpenScript engine)
 function autoDone(id){ const st = typeof alignState !== "undefined" && alignState[id]; return !!st && (st.status === "ok" || st.status === "fixed"); }
 function checkSteps(){
   const s = steps[stepIdx];
@@ -2679,7 +2679,7 @@ function nudge(k, dx, dy, coarse = UI.coarse){
   if (k === "stage"){ const st = (S.stem && S.stem.on ? stemFov()/2 : MAGS[S.mag].R)*(c ? 0.2 : 0.04);
     // The stage arrows follow the screen: the image turns by the projector's rotation (Talos/Titan HM ~ -94 deg, LM
     // ~ +95 deg, from the calibration), so a bare stage +X move runs nearly along the screen's Y. The arrow is turned
-    // back by that rotation, so that "right" moves the view right at any magnification. Stage X/Y and AutoScript
+    // back by that rotation, so that "right" moves the view right at any magnification. Stage X/Y and OpenScript
     // moves stay in stage coordinates.
     let mx = dx*st, my = dy*st;
     if (!(S.stem && S.stem.on) && S.mode === "img"){ const P = projParams(), v = toSpec(mx, my, MAGS[S.mag].R, {rot: P.rot, k3: 0, ks: 0}); mx = v[0]; my = v[1]; }
@@ -3062,7 +3062,7 @@ function loop(t){
 }
 
 // ---------------- automated routines (observe-only) ----------------
-// Background tabs pause requestAnimationFrame, so render on demand when the page is hidden (e.g. driven by AutoScript)
+// Background tabs pause requestAnimationFrame, so render on demand when the page is hidden (e.g. driven by OpenScript)
 // A window that is visible but covered by other windows (Safari, macOS occlusion) also stops requestAnimationFrame while
 // document.hidden stays false, so a frame that does not arrive within 150 ms is rendered directly.
 const frame = () => new Promise(r => {
@@ -3731,7 +3731,7 @@ const apUm = plan => ({c2: plan.c2 === null ? "none" : C2S[plan.c2].d, objective
 const alignState = {};
 // Python steps reported by the server (built-in + user_alignments.py); null while offline
 let PY_STEPS = null;
-let alignEngine = "page";   // "page" (JavaScript) or "as" (Python over AutoScript)
+let alignEngine = "page";   // "page" (JavaScript) or "as" (Python over OpenScript)
 function visibleSteps(){
   if (alignEngine === "as" && PY_STEPS) return PY_STEPS.map(p => ({id: p.id, name: p.name, tol: p.tol, py: p,
                                                                      pyOnly: !ALIGN_STEPS.some(s => s.id === p.id), enabled: p.enabled}));
@@ -3743,7 +3743,7 @@ function renderAlignList(){
   list.forEach(s => { if (s.enabled === false && !alignState[s.id]) alignState[s.id] = {off: true}; });
   $("alignList").innerHTML = list.map(s => {
     const st = alignState[s.id] || {};
-    const tag = s.pyOnly ? `<span class="tag" title="Defined in Python only (AutoScript engine)">py</span>` : (s.py && s.py.origin === "user" ? `<span class="tag" title="Replaced in user_alignments.py">user</span>` : "");
+    const tag = s.pyOnly ? `<span class="tag" title="Defined in Python only (OpenScript engine)">py</span>` : (s.py && s.py.origin === "user" ? `<span class="tag" title="Replaced in user_alignments.py">user</span>` : "");
     return `<li><label><input type="checkbox" id="al_${s.id}" ${st.off ? "" : "checked"}> <span class="nm">${s.name}</span>${tag}</label>
       <span class="pill ${st.status || ""}">${{ok: "OK", fixed: "Fixed", off: "Out", skip: "Skipped", run: "…", err: "Error"}[st.status] || ""}</span>
       <span class="tx">${st.text || s.tol}</span></li>`;
@@ -3771,7 +3771,7 @@ async function autoAlign(fix, plan){
                  stop: S.stop, x: S.stage.x, y: S.stage.y, screen: S.screen, live: S.cam.live};
   // multiscale specimen: the page's measurements use its fast built-in image model, which is exact only for its own
   // reference specimen. The column alignments do not depend on the specimen, so they are measured on the reference
-  // specimen (same height), and the multiscale specimen is put back afterwards. (The AutoScript engine measures on
+  // specimen (same height), and the multiscale specimen is put back afterwards. (The OpenScript engine measures on
   // computed images of the multiscale specimen itself.)
   const msSpec = SAMPLE.server ? SAMPLE_SPEC : null;
   if (msSpec){
@@ -3860,7 +3860,7 @@ $("driftBtn").onclick = simulateDrift;
 
 // ---------------- BM-Ceta camera (Ceta 16M) ----------------
 // Settings follow the vendor interfaces: TEM Scripting / pytemscript (readout area Full|Half|Quarter, binning,
-// exposure time, image correction Default = dark + gain corrected | Unprocessed) and AutoScript
+// exposure time, image correction Default = dark + gain corrected | Unprocessed) and OpenScript
 // (CameraAcquisitionSettings: fixed_readout_area, frame_combining = frames summed; acquire_camera_image_advanced).
 // Presets: Talos guide Table 12 (Search / Preview / Acquire) and Table 13 (frames summed: low 1, medium 4, high 18,
 // maximum counts 8000 per frame at sampling 1). The camera model is the twin's (adjustable in S.cam.model):
@@ -4453,8 +4453,8 @@ const download_ = (b, n) => download(b, n);
   $("imgDlg").addEventListener("close", () => {});
 })();
 
-// ---------------- AutoScript bridge ----------------
-// When this page is opened as a local file, it connects to the AutoScript twin server
+// ---------------- OpenScript bridge ----------------
+// When this page is opened as a local file, it connects to the OpenScript twin server
 // (python -m tem_twin3) and carries out the commands it forwards.
 function b64f32(f32){
   const u8 = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength);
@@ -4479,7 +4479,7 @@ async function bridgeCommand(cmd, a){
       // electrons per second per pixel without shot noise; the server draws the counts for the exposure time
       const pa = pixArea();
       const data = Float32Array.from(clean, v => v*pa*E_PER_NA);
-      if (!remoteAligning) addToGallery("AutoScript · ");
+      if (!remoteAligning) addToGallery("OpenScript · ");
       if (S.screen !== prevScr && !a.keep){ S.screen = prevScr; sync(); }
       const m = model();
       return {w: N, h: N, data: b64f32(data), S: TEM.get(), current: (S.ht && S.beam && S.valves) ? screenCurrent : 0, illum: m.illum};
@@ -4489,14 +4489,14 @@ async function bridgeCommand(cmd, a){
       busy = true;
       try {
         const name = a.name;
-        log(`AutoScript ${name}: start`);
+        log(`OpenScript ${name}: start`);
         let offset = 0;
         if (name === "beamshift") offset = await autoBeamShift();
         else if (name === "beam"){ await autoBeam(); const m0 = S.mag, b0 = S.bright; S.mag = MI.sa; beamFrac(0.94); offset = hyp((await settle()).centroid); S.mag = m0; S.bright = b0; sync(); }
         else if (name === "gun") await autoGun();
         else if (name === "c2stig") await autoStig();
         else throw new Error("unknown routine " + name);
-        log(`AutoScript ${name}: done`);
+        log(`OpenScript ${name}: done`);
         return {ok: offset < 0.02, offset, log: logEl.textContent.split("\n").slice(0, 8).join("\n")};
       } finally { busy = false; sync(); }
     }
@@ -4520,7 +4520,7 @@ async function bridgeCommand(cmd, a){
       if (!S.stem.on) throw new Error("the microscope is in TEM mode; set optics.optical_mode = OpticalMode.STEM first");
       const n = Math.max(8, a.size|0 || 512), dwell = +a.dwell || 1e-5;
       const sig = await stemAcquire({size: n, dwell}, a.chans && a.chans.length ? a.chans : null, () => {}, a.region || null);
-      if (!remoteAligning && a.gallery !== false) log(`AutoScript STEM: ${sig.chans.join(", ")} · ${n}² @ ${(dwell*1e6).toPrecision(3)} µs`);
+      if (!remoteAligning && a.gallery !== false) log(`OpenScript STEM: ${sig.chans.join(", ")} · ${n}² @ ${(dwell*1e6).toPrecision(3)} µs`);
       return {n: sig.n, E: Object.fromEntries(Object.entries(sig.E).map(([k, v]) => [k, b64f32(v)])), I_nA: sig.P.I, fov_nm: sig.fov, cl_mm: sig.cl,
               rot_deg: sig.rot, alpha_mrad: sig.P.alpha, angles: sig.angles, blocked: sig.blocked, probe: probeInfo(sig.P), defocus_nm: sig.P.df,
               go: Object.fromEntries(sig.chans.map(ch => [ch, detGO(ch)])), S: TEM.get()};
@@ -4621,13 +4621,13 @@ function showCode(){
     else if (!r || !r.py){ code = "# This step exists only in the in-page (JavaScript) engine."; }
     else { code = r.py.code; path = `${r.py.file}  ·  line ${r.py.line}`; }
   } else {
-    if (!r || !r.js) code = "// This step exists only in the Python (AutoScript) engine.";
+    if (!r || !r.js) code = "// This step exists only in the Python (OpenScript) engine.";
     else { code = r.js.run.toString(); path = "web/tem-alignment-twin.html  ·  ALIGN_STEPS, id \"" + r.id + "\""; }
   }
   $("codePath").textContent = path;
   $("codeSrc").innerHTML = highlight(code, codeLang);
   const uf = (PY_FILES || []).find(f => f.name === "user_alignments.py");
-  $("codeFoot").innerHTML = `To add an alignment or change one, edit <code>${uf ? esc(uf.path) : "tem_twin3/user_alignments.py"}</code>: decorate a function with <code>@alignment_step(id, name, tolerance, after=…)</code>; using a built-in id replaces that step. The file is reloaded before every run (press Reload to refresh this view). The step then appears in Auto align with the AutoScript engine and in the MCP <code>auto_align</code> tool.`;
+  $("codeFoot").innerHTML = `To add an alignment or change one, edit <code>${uf ? esc(uf.path) : "tem_twin3/user_alignments.py"}</code>: decorate a function with <code>@alignment_step(id, name, tolerance, after=…)</code>; using a built-in id replaces that step. The file is reloaded before every run (press Reload to refresh this view). The step then appears in Auto align with the OpenScript engine and in the MCP <code>auto_align</code> tool.`;
 }
 
 // ---------------- view of the Python engine (python -m tem_twin3 --engine python) ----------------
@@ -4635,7 +4635,7 @@ function showCode(){
 // computes no physics: render() draws the engine's frames (renderView), every control change goes to the engine as a
 // diff of S (engPush, from sync()), and actions that change the column's hidden state (holder, normalize, misalignment,
 // specimen, drift, STEM on/off) and the page's own physics requests (camera detail, truth map, STEM and EDS
-// acquisitions) are engine commands (engCmd). Every page and AutoScript share that one microscope. window.TWIN_UI
+// acquisitions) are engine commands (engCmd). Every page and OpenScript share that one microscope. window.TWIN_UI
 // (nudge, sync, S, apertures) works unchanged: it changes S and calls sync(), which sends the change.
 const engClone = o => JSON.parse(JSON.stringify(o));
 function engF32(b64){
@@ -4661,7 +4661,7 @@ function engAssign(dst, src){
 }
 function engStart(send){
   Object.assign(ENG, {on: true, send, seq: 0, ack: 0, base: null, clean: null, waiters: [], calls: {}, vac: null, eds: null, sampleKey: ""});
-  log("Python engine: this page shows the twin server's microscope (AutoScript and every other page share it)");
+  log("Python engine: this page shows the twin server's microscope (OpenScript and every other page share it)");
   const chip = $("linkChip"); chip.textContent = "Engine view"; chip.title = "The microscope is computed by the twin server (Python engine); this page shows it.";
 }
 function engStop(){
@@ -4811,7 +4811,7 @@ function flDraw(){
   } else {
     ctx.fillStyle = "#ffd27a"; ctx.textAlign = "center";
     ctx.fillText("Free lens control on: waiting for a camera image", W/2, W/2 - W/40);
-    ctx.fillStyle = "#aaa"; ctx.fillText("(BM-Ceta acquisition from AutoScript or the MCP tool)", W/2, W/2 + W/40);
+    ctx.fillStyle = "#aaa"; ctx.fillText("(BM-Ceta acquisition from OpenScript or the MCP tool)", W/2, W/2 + W/40);
     ctx.textAlign = "start";
   }
 }
@@ -4888,10 +4888,10 @@ window.TWIN_VIEW = {get on(){ return ENG.on; }, get ready(){ return ENG.on && !!
     ws.onmessage = async ev => {
       let msg; try { msg = JSON.parse(ev.data); } catch(e){ return; }
       if (msg.type === "standby"){ chip.className = "link wait"; chip.textContent = "Standby: another twin tab is in use";
-        chip.title = "AutoScript now drives the newest twin tab. This tab is a separate simulation; close it, or close the newer tab to make this one active again.";
-        log("Another twin tab connected: AutoScript scripts now drive that tab, not this one"); return; }
+        chip.title = "OpenScript now drives the newest twin tab. This tab is a separate simulation; close it, or close the newer tab to make this one active again.";
+        log("Another twin tab connected: OpenScript scripts now drive that tab, not this one"); return; }
       if (msg.type === "active"){ chip.className = "link on"; chip.textContent = "Connected"; chip.title = "";
-        log("This twin tab answers AutoScript again"); return; }
+        log("This twin tab answers OpenScript again"); return; }
       if (msg.type === "view"){ engStart(o => ws.send(JSON.stringify(o))); return; }
       if (ENG.on && msg.type && engEvent(msg)) return;
       if (msg.type){ onLinkEvent(msg); return; }
@@ -4921,7 +4921,7 @@ window.TWIN_VIEW = {get on(){ return ENG.on; }, get ready(){ return ENG.on && !!
 //    T(Q) = i[ sum_k D(k) psi*(k) psi(k-Q) - c.c.(-Q) ]  (BF, ABF, segmented DPC; Rose 1974).
 const STEM_MAGS = [1000, 1500, 2000, 3000, 4500, 6500, 9100, 13000, 18500, 26000, 38000, 54000, 77000, 110000, 160000,
                    225000, 320000, 450000, 640000, 910000, 1.3e6, 1.8e6, 2.55e6, 3.6e6, 5.1e6, 7.2e6, 10.5e6, 14.5e6, 20.5e6];
-// scan field (nm): from the magnification table (100 mm display), or a free value set over AutoScript (scan_field_of_view)
+// scan field (nm): from the magnification table (100 mm display), or a free value set over OpenScript (scan_field_of_view)
 const stemFov = (i = S.stem.mag) => (i === S.stem.mag && S.stem.fov > 0) ? S.stem.fov : 1e8/STEM_MAGS[clamp(i, 0, STEM_MAGS.length - 1)];
 const CLS = [27, 34, 44, 55, 70, 98, 125, 160, 205, 260, 330, 420, 520, 660, 820, 1050];   // camera lengths (mm)
 const clRot = i => 24*Math.sin(1.7*i + 0.4);          // rotation of the pattern at the detectors per camera length (deg)
@@ -5331,7 +5331,7 @@ function beamPosition(m = model()){                     // where the parked prob
 }
 const frameTime = p => p.size*p.size*p.dwell + p.size*STEM.flyback;
 // analog detector output (16 bit): offset + gain x detector current (pA)
-// (channel "DF4/Segment1" may carry its own segment gain / offset, AutoScript set_segment_gain / set_segment_offset)
+// (channel "DF4/Segment1" may carry its own segment gain / offset, OpenScript set_segment_gain / set_segment_offset)
 function detGO(ch){ const [d, sg] = ch.split("/"), D = S.stem.det[d], o = (sg && D.sg && D.sg[sg]) || {};
   return {gain: o.gain ?? D.gain, offset: o.offset ?? D.offset}; }
 const detOut = (ch, pA) => { const g = detGO(ch); return 32768*(1 + g.offset/100) + Math.pow(10, g.gain/20)*pA*10; };
@@ -5826,7 +5826,7 @@ async function edsAcquireUI(){
   edsShow(edsSpectrum(S.stem.eds.live), "");
 }
 // a spectrum on the EDS panel and, as a picture of the plot, in the acquired-images list beside the live view
-// (src: "" for the page's own Acquire, "AutoScript" for one taken over AutoScript / MCP / the Workbench)
+// (src: "" for the page's own Acquire, "OpenScript" for one taken over OpenScript / MCP / the Workbench)
 function edsShow(sp, src){
   EDS_LAST = sp; drawEds(sp);
   const c = $("edsPlot"), t = document.createElement("canvas"); t.width = t.height = c.width;
@@ -5839,13 +5839,13 @@ function edsShow(sp, src){
   $("edsInfo").textContent = `live ${(+sp.live_s).toPrecision(3)} s · real ${sp.real_s.toFixed(2)} s · ICR ${(sp.icr/1000).toPrecision(3)} kcps · dead time ${(sp.dead*100).toFixed(1)} % · atoms/nm²: ${top}`;
   log(`EDS${src ? " (" + src + ")" : ""}: ${(+sp.live_s).toPrecision(3)} s live · ${(sp.icr/1000).toPrecision(3)} kcps`);
 }
-// a spectrum the server took (AutoScript acquire_spectrum): counts as uint32, base64
+// a spectrum the server took (OpenScript acquire_spectrum): counts as uint32, base64
 function edsShowEvent(msg){
   const b = atob(msg.counts), u = new Uint8Array(b.length);
   for (let i=0;i<b.length;i++) u[i] = b.charCodeAt(i);
   const counts = new Uint32Array(u.buffer);
   edsShow({counts, areal: msg.areal || {}, live_s: +msg.live_s, real_s: +msg.real_s, icr: +msg.icr, ocr: +msg.ocr, dead: +msg.dead,
-           disp: +msg.disp, bins: counts.length}, "AutoScript");
+           disp: +msg.disp, bins: counts.length}, "OpenScript");
 }
 // detector layout drawn over the screen view (Velox "Detector layout"): collection angles at this camera length
 function drawDetLayout(cx2, W){

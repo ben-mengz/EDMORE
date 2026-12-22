@@ -1,4 +1,4 @@
-"""TwinApiError: an AutoScript call the twin refuses (sent to the client as an ApiException with this code)."""
+"""TwinApiError: an OpenScript call the twin refuses (sent to the client as an ApiException with this code)."""
 
 
 class TwinApiError(Exception):

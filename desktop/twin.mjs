@@ -1,8 +1,8 @@
-// Owns the TEM Digital Twin (Talos F200X): the Python AutoScript server with its Workbench, the twin window, and the
+// Owns the TEM Digital Twin (Talos F200X): the Python OpenScript server with its Workbench, the twin window, and the
 // twin's own MCP server (twin-mcp.mjs).
 // The microscope is computed by the Python engine in the server (--engine python, tem_twin3/engine); the twin page is a
 // view of it, like the SEM twin's page. Closing or losing the window loses nothing: the next open shows a new view.
-// Ports (ports.mjs): AutoScript `api` (default 7524), twin page `page` (8770, as the SEM twin's), Workbench `workbench`
+// Ports (ports.mjs): OpenScript `api` (default 7524), twin page `page` (8770, as the SEM twin's), Workbench `workbench`
 // (8780) and MCP `mcp` (8000). The link port between the server and the page is internal.
 import { spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'

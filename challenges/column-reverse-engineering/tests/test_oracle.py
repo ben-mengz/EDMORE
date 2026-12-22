@@ -113,7 +113,7 @@ def test_server_round_trip():
 
 
 def test_free_lens_control_configuration():
-    """twin.column: the configuration call of the TEM twin (without the AutoScript server)."""
+    """twin.column: the configuration call of the TEM twin (without the OpenScript server)."""
     from tem_twin3 import column_mode
     st = json.loads(column_mode.configure("twin.column"))
     assert st["active"] is False and "L1" in st["levels"]
