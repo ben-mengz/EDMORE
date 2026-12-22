@@ -460,7 +460,7 @@ The assistant, and any MCP client such as Claude Code or Codex, drives the twins
 - `tem_twin` (18 tools): `microscope_status`, `list_magnifications`, `acquire_image`, `measure_beam`,
   `set_magnification`, `set_optics`, `move_stage`, `set_deflector`, `set_stigmator`, `aperture`, `beam_control`,
   `specimen_holder`, `run_auto_function`, `twin_ground_truth`, `twin_randomize`, `free_lens_control`,
-  `list_workbench_functions`, `run_workbench_function`; 14 optional asyncroscopy tools.
+  `list_workbench_functions`, `run_workbench_function`; 19 optional asyncroscopy tools (`OpenScriptMicroscope_*`, off by default).
 - `sem_twin` (15 tools): `microscope_status`, `smartsem_get`, `list_parameters`, `acquire_image`, `set_beam`,
   `set_imaging`, `move_stage`, `auto_function`, `align`, `smartsem_set`, `smartsem_execute`, `ground_truth`,
   `column_physics`, `new_misalignment`, `go_to_stub`.
