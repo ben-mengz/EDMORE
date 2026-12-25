@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12. Operate the twins by voice · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="hackathon.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li><li><a href="cookbook-12-voice-control.html" aria-current="page">12. Operate the twins by voice</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: OpenScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>12. Operate the twins by voice</h1><p>Type <code>/talk</code> in a conversation and speak. The assistant looks at the screen and works the twin&#39;s page with the real
+mouse and keyboard after a phrase is recognized: &quot;Set the voltage to 10 kilovolts, then switch the beam on.&quot;</p>
+<p>The plugin behind it is called MicDive. It works in the way of OpenAI&#39;s Skydive, but it is open source and uses the model
+you chose in EDMORE. It is built on <a href="https://github.com/MiG-NJU/MiniSkydive">MiniSkydive</a>, the open re-creation of Skydive
+(Nie et al., <a href="https://arxiv.org/abs/2612.35593">arXiv:2612.35593</a>). The main addition: the model gets a numbered list of the buttons
+and fields in the window in front, so it says <em>click #12</em> instead of guessing a position, and reads each changed field
+back.</p>
+<h2 id="before-the-first-time">Before the first time</h2>
+<ol>
+<li><strong>A model that sees pictures.</strong> Control panel → <strong>Models</strong> → <strong>Open model settings</strong> → <strong>Test</strong>, tick <strong>Send pictures
+from tools to the model</strong> and <strong>Save</strong>. It is off at first, also for HU LLM. Without it <code>/talk</code> says so and does not
+start.</li>
+<li><strong>Internet access, once.</strong> The first <code>/talk</code> downloads its Python packages and the speech recognition (about 230 MB).</li>
+<li><strong>macOS: three permissions.</strong> <code>/talk</code> opens the right page of System Settings: switch <strong>EDMORE</strong> on under
+<strong>Accessibility</strong> and <strong>Screen Recording</strong>, and allow the <strong>Microphone</strong>. Control panel → <strong>Settings</strong> →
+<strong>Permissions</strong> shows what is allowed. macOS can forget this when you install a new version. Windows needs none of this
+except the microphone, which it may block under <strong>Settings → Privacy &amp; security → Microphone</strong>.</li>
+<li><strong>Linux:</strong> an X11 session and some system packages, on Debian or Ubuntu:
+<code>sudo apt install libportaudio2 python3-gi gir1.2-atspi-2.0 python3-tk</code>.</li>
+</ol>
+<h2 id="use-it">Use it</h2>
+<ol>
+<li>Open the twin&#39;s window (<strong>Open twin</strong> on its card), so that its page is visible.</li>
+<li>In the workspace, type <code>/talk</code>. A clay-coloured drop appears at the bottom of the screen and moves
+with your voice; the line below it says when it listens and shows what it heard. A light at the pointer shows where it
+works.</li>
+<li>Say what you want, in English, Chinese, Cantonese, Japanese or Korean.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Interrupt</td>
+<td>Say &quot;stop&quot; or &quot;停&quot;, select <strong>Stop</strong> beside the text, or press Esc (macOS, Windows)</td>
+</tr>
+<tr>
+<td>Correct yourself</td>
+<td>Begin with &quot;no&quot;, &quot;wait&quot; or &quot;不对&quot;: it holds until you have finished</td>
+</tr>
+<tr>
+<td>End</td>
+<td>Type <code>/talk</code> again, or select <strong>Quit</strong> beside the text. The conversation then shows what was heard</td>
+</tr>
+</tbody></table>
+<p><code>\talk</code> and <code>、talk</code>, which a Chinese input method gives, work too.</p>
+<h2 id="keep-in-mind">Keep in mind</h2>
+<ul>
+<li><strong>It uses the real mouse, in every program</strong>, not only in the twins. The twins are simulations, but a click in another
+window is real. Do not use <code>/talk</code> on a computer where software of a real instrument is open.</li>
+<li>In a noisy room it may act on what others say.</li>
+<li>Speech is recognised on your computer. The recognised words and pictures of your screen go to the model you chose.</li>
+<li>You cannot use the mouse for something else meanwhile.</li>
+<li>Control panel → <strong>Plugins</strong> → <strong>MicDive: voice control (/talk)</strong> switches it off.</li>
+</ul>
+<h2 id="how-it-is-made">How it is made</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mouse, keyboard, screenshots, voice session</td>
+<td><a href="https://github.com/MiG-NJU/MiniSkydive">MiniSkydive</a> (Apache-2.0), changed</td>
+</tr>
+<tr>
+<td>Reading the buttons and fields of a window</td>
+<td><a href="https://github.com/CursorTouch/MacOS-MCP">MacOS-MCP</a> and <a href="https://github.com/CursorTouch/Windows-MCP">Windows-MCP</a> (MIT); AT-SPI on Linux</td>
+</tr>
+<tr>
+<td>Speech recognition</td>
+<td><a href="https://github.com/FunAudioLLM/SenseVoice">SenseVoice Small</a>, by the FunASR / FunAudioLLM team of Alibaba Group (<a href="https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE">model licence</a>), through <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a></td>
+</tr>
+<tr>
+<td>Telling speech from silence</td>
+<td><a href="https://github.com/snakers4/silero-vad">Silero VAD</a></td>
+</tr>
+<tr>
+<td>Command <code>/talk</code>, access to the model</td>
+<td><a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a></td>
+</tr>
+</tbody></table>
+<p>The idea of a living shape with a line of text below it comes from Skydive; the drop and its motion are drawn by MicDive&#39;s
+own code.</p>
+<p>The code is in <a href="https://github.com/ben-mengz/EDMORE/blob/main/client/packages/micdive/PROVENANCE.md"><code>client/packages/micdive</code></a> (Apache-2.0). It is
+not a product of OpenAI; Skydive is a product of OpenAI.</p>
+<a class="next" href="cookbook-reference-mcp-tools.html"><span>Next</span>MCP tools of both twins</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

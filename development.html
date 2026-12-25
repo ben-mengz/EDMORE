@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Development · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="hackathon.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li><li><a href="cookbook-12-voice-control.html">12. Operate the twins by voice</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: OpenScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html" aria-current="page">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Development</h1><p>How to work on this repository from source.</p>
+<h2 id="repository-layout">Repository layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>client/</code></td>
+<td>The Harness application: packages, skills, launcher</td>
+</tr>
+<tr>
+<td><code>desktop/</code></td>
+<td>Electron app, runtime installer, twins, and their MCP servers</td>
+</tr>
+<tr>
+<td><code>src/edmore_mcp/</code></td>
+<td>Python MCP server for tool registration and event forwarding</td>
+</tr>
+<tr>
+<td><code>vendor/talos-twin/</code></td>
+<td>TEM digital twin (calibrated Talos F200X), its MCP server, and its Python client <code>openscript</code></td>
+</tr>
+<tr>
+<td><code>vendor/sem-twin/</code></td>
+<td>SEM digital twin (GeminiSEM 500), its MCP server and Workbench</td>
+</tr>
+<tr>
+<td><code>vendor/emtwin/</code></td>
+<td>emtwin ray tracer (Apache-2.0, <code>NOTICE</code>): TEM full simulation, TEM free lens control, SEM probe</td>
+</tr>
+<tr>
+<td><code>vendor/tem-alignment-twin/</code></td>
+<td>Upstream submodule; optional (twin extras such as the segmentation model)</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>This documentation; <code>docs/diagrams/</code> holds each image with its editable <code>.excalidraw</code> source</td>
+</tr>
+</tbody></table>
+<p>Two related projects live elsewhere: NionSwift&#39;s own plugin provides its UI and application-local tools, and ptycho-sem
+owns SEM hardware control and acquisition. <code>client/runtime/</code> is an inactive legacy snapshot kept for provenance and
+rollback; see <code>client/runtime/provenance.json</code>. The former Python <code>edmore_mcp.client</code> has been removed.</p>
+<pre><code class="language-bash">git submodule update --init   # optional: a build needs only vendor/talos-twin and vendor/sem-twin
+</code></pre>
+<h2 id="run-the-client-from-source">Run the client from source</h2>
+<p>Requires Node.js 24.22.3+ (24.x) or 26.13.1+.</p>
+<pre><code class="language-sh">cd client
+npm ci
+npm start
+</code></pre>
+<p>The client listens on <code>http://127.0.0.1:7380</code> and serves its UI at <code>/edmore/</code>. It discovers the NionSwift MCP server at
+<code>http://127.0.0.1:7300</code>. NionSwift&#39;s start button launches <code>client/start.mjs</code>, and in a different directory layout you
+set <code>EDMORE_CLIENT_DIR</code> before starting NionSwift.</p>
+<p>A source client uses <code>~/.dsh</code>, unlike the packaged app. Existing data stays in <code>~/.dsh/edmore</code>, so no migration is
+needed: sessions, <code>workspace.json</code>, <code>events.jsonl</code>, <code>plan-judge-state.json</code>, provider and role settings, and credentials.
+Startup creates a separate <code>edmore-client</code> launch profile on those paths. Stop any former backend before using the same
+data directory. The old <code>EDMORE_HARNESS_URL</code> and event URL variables remain accepted as aliases.</p>
+<h2 id="run-the-desktop-app-from-source">Run the desktop app from source</h2>
+<pre><code class="language-sh">cd desktop
+npm ci
+npm start
+</code></pre>
+<p>To exercise the packaged path from source, build the payload and set <code>EDMORE_DESKTOP_PAYLOAD_ROOT</code> to <code>desktop</code>, which
+holds <code>payload/</code>:</p>
+<pre><code class="language-sh">npm run prepare:payload
+EDMORE_DESKTOP_PAYLOAD_ROOT=&quot;$PWD&quot; npm start
+</code></pre>
+<h2 id="python-mcp-server">Python MCP server</h2>
+<pre><code class="language-sh">pip install -e .
+</code></pre>
+<p><code>edmore-client</code> then launches the same Node client. Python wheels do not bundle it, so set <code>EDMORE_CLIENT_DIR</code> if it is
+installed elsewhere.</p>
+<h2 id="configuration">Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EDMORE_CLIENT_DIR</code></td>
+<td>Client installation location</td>
+</tr>
+<tr>
+<td><code>EDMORE_CLIENT_URL</code></td>
+<td>Client address used by NionSwift and event forwarding</td>
+</tr>
+<tr>
+<td><code>EDMORE_CLIENT_HOST</code>, <code>EDMORE_CLIENT_PORT</code></td>
+<td>Client bind address; default 127.0.0.1:7380</td>
+</tr>
+<tr>
+<td><code>EDMORE_NIONSWIFT_BASE_URL</code></td>
+<td>MCP server address; default <a href="http://127.0.0.1:7300">http://127.0.0.1:7300</a></td>
+</tr>
+<tr>
+<td><code>EDMORE_WORKSPACE</code></td>
+<td>Initial project directory</td>
+</tr>
+<tr>
+<td><code>DSH_HOME</code></td>
+<td>Data and configuration home; default <code>~/.dsh</code></td>
+</tr>
+<tr>
+<td><code>EDMORE_CLIENT_EVENT_URL</code></td>
+<td>Optional event ingestion URL</td>
+</tr>
+<tr>
+<td><code>EDMORE_DEFAULT_PROVIDER</code></td>
+<td>Fallback model provider; set by the packaged app</td>
+</tr>
+<tr>
+<td><code>EDMORE_HIDDEN_PROVIDERS</code></td>
+<td>Comma-separated providers to hide; set by the packaged app</td>
+</tr>
+</tbody></table>
+<h2 id="http-api">HTTP API</h2>
+<pre><code class="language-text">GET  /api/edmore/health
+GET  /api/edmore/capabilities
+GET  /api/edmore/ui/state
+GET  /api/edmore/ui/stream
+GET  /api/edmore/events
+POST /api/edmore/events
+POST /api/edmore/actions/trigger
+POST /api/edmore/actions/approve
+POST /api/edmore/actions/reject
+POST /api/edmore/actions/resume
+GET  /api/edmore/skills
+GET  /api/edmore/harness/tools
+GET  /api/edmore/nionswift/tools
+GET  /api/edmore-workspace/projects
+GET  /api/edmore-workspace/conversations
+</code></pre>
+<p><code>examples/demo_server.py</code> shows Python MCP tool registration, <code>examples/demo_client.py &quot;your request&quot;</code> submits a request
+to the running client, and <code>debug_agents.py</code> inspects roles and the tool registry.</p>
+<h2 id="tests">Tests</h2>
+<pre><code class="language-sh">cd desktop &amp;&amp; npm test
+</code></pre>
+<p>From <code>client/</code>:</p>
+<pre><code class="language-sh">npm test
+npm run test:smoke
+npm run test:portable
+</code></pre>
+<p>The smoke test uses temporary data and an offline instrument URL, and checks startup, skills, UI, conversation
+persistence, restart and shutdown. It does not run a model or operate hardware. The portable test copies the client
+outside the workspace, runs a fresh <code>npm ci</code>, and repeats the smoke test.</p>
+<h2 id="run-a-twin-and-its-mcp-server-without-the-app">Run a twin and its MCP server without the app</h2>
+<p>With a Python environment from <code>desktop/runtime/requirements.lock</code> and the twins on <code>PYTHONPATH</code>:</p>
+<pre><code class="language-sh">cd vendor/sem-twin &amp;&amp; python -m sem_twin --no-browser --api-port 8300 --page-port 8310 --workbench-port 8320
+python desktop/runtime/twin_mcp.py sem_twin -- --transport http --http-host 127.0.0.1 --http-port 8001 --host 127.0.0.1 --port 8300 --start-twin no
+python desktop/runtime/mcp_call.py http://127.0.0.1:8001/mcp call microscope_status &#39;{}&#39;
+</code></pre>
+<p>The TEM twin needs its page open to simulate, so run it through the app, or open
+<code>vendor/talos-twin/tem_twin3/web/tem-alignment-twin.html?link=&lt;link port&gt;</code> in a browser.</p>
+<a class="next" href="open-source.html"><span>Next</span>Open-source projects</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookbook · Microscopy Hackathon 3</title>
+<meta name="description" content="One installer. Everything ready for Microscopy Hackathon 3 (Berlin local site): two digital twins, their MCP servers, an assistant, a Python Workbench, JupyterLab and eleven tested recipes.">
+<meta name="color-scheme" content="light dark">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')</script>
+<link rel="stylesheet" href="show.css">
+</head>
+<body>
+<header class="gnav"><nav>
+  <a class="home" href="hackathon.html"><img src="media/logos/edmore.svg" alt="">Microscopy Hackathon 3</a>
+  <span class="links"><a href="getting-started.html">Get started</a><a href="cookbook-README.html">Cookbook</a><a href="#challenge">Challenge</a><a href="schedule.html">Schedule</a></span>
+  <button class="theme" type="button" aria-label="Switch between light and dark mode"><span class="sun">☀︎</span><span class="moon">☾</span></button>
+  <a class="pill" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.5.0-hackathon">Download</a>
+</nav></header>
+
+<a class="strip" href="index.html"><b>New: EDMORE 1.0.</b> The app from the hackathon, now with voice control ›</a>
+
+<main>
+<section class="hero">
+  <a class="corner" href="schedule.html">Berlin schedule ›</a>
+  <p class="eyebrow">Exclusive for Microscopy Hackathon 3 · Berlin, 15–17 December 2026</p>
+  <h1>One installer.<span class="grad">Everything ready for Microscopy Hackathon&nbsp;3.</span></h1>
+  <p class="site">(Berlin local site)</p>
+  <p class="lead">A TEM twin, an SEM twin, their MCP servers, an AI assistant, a Python Workbench, JupyterLab and the challenges. In one app.</p>
+  <p class="ctas"><a class="btn" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.5.0-hackathon">Download v0.5.0</a><a class="arrow" href="cookbook-README.html">Open the cookbook</a></p>
+  <p class="fine">macOS (Apple Silicon) · Windows · Linux in one command</p>
+  <figure class="stage grow"><video src="media/layouts.mp4" poster="media/layouts.jpg" autoplay muted loop playsinline></video></figure>
+  <p class="fine">Both twins, captured live: their own look, JEOL-, Hitachi-, Zeiss-, Thermo-, Tescan- and Nion-like layouts and floating panels, each on a different specimen.</p>
+</section>
+
+<section class="facts">
+  <div class="row reveal">
+    <div><b data-count="1">0</b><span>installer, nothing else to set up</span></div>
+    <div><b data-count="2">0</b><span>digital twins that answer the real APIs</span></div>
+    <div><b data-count="11">0</b><span>recipes, each run against the twins</span></div>
+    <div><b data-count="9">0</b><span>vendor-like layouts across both twins</span></div>
+  </div>
+  <div class="made reveal">
+    <p>Developed at the Berlin local site of Microscopy Hackathon 3</p>
+    <div class="logos">
+      <img class="edmore" src="media/logos/edmore.svg" alt="EDMORE">
+      <img class="nomad mono" src="media/logos/nomad.svg" alt="NOMAD">
+      <span class="hu"><img class="mono" src="media/logos/hu-berlin.svg" alt=""><b>Humboldt-Universität<br>zu Berlin</b></span>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="watch">
+  <h2 class="reveal">Watch it run.</h2>
+  <p class="sub reveal">Recorded in the cloud from the app and its twins. No mock-ups.</p>
+  <div class="player reveal">
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-src="media/tem-tour.mp4" data-poster="media/tem-tour.jpg" data-cap="The TEM twin with MgO cubes on lacey carbon: zoom in from 36 kx to 2.95 Mx with the beam condensed and the cube kept in the centre, then the ray diagram and STEM tabs (cookbook 11).">Tour the TEM</button>
+      <button role="tab" aria-selected="false" data-src="media/sem-live.mp4" data-poster="media/sem-live.jpg" data-cap="The SEM twin on the pollen-like 3-D stub: drive the stage there, zoom to 100 kx, focus by hand with Shift+wheel until the silica bumps are sharp, slow the scan, then acquire.">Tour the SEM</button>
+      <button role="tab" aria-selected="false" data-src="media/app-mcp.mp4" data-poster="media/app-mcp.jpg" data-cap="The assistant takes a TEM picture of MgO cubes at 245 kx, then an SEM picture at 20 kx, through the twins' MCP servers while the twin windows show the live view. Tool calls show as cards, and every picture lands in the Data panel (cookbook 2). Model: HU llm3.">Ask the twins</button>
+      <button role="tab" aria-selected="false" data-src="media/app-ext.mp4" data-poster="media/app-ext.jpg" data-cap="Install the sem-parameters plugin from the control panel, install a skill straight from GitHub in the conversation, then use the new tool (cookbook 3 and 4).">Plugins and skills</button>
+      <button role="tab" aria-selected="false" data-src="media/app-chal.mp4" data-poster="media/app-chal.jpg" data-cap="Copy the app's own Python from Twins &amp; ports, start JupyterLab with it, then run the column reverse-engineering starter notebook through to its score. Nothing else to install. Slow cells are sped up.">Do the challenge</button>
+    </div>
+    <figure class="stage"><video id="player" src="media/tem-tour.mp4" poster="media/tem-tour.jpg" autoplay muted loop playsinline controls></video></figure>
+    <p class="cap" id="cap">The TEM twin with MgO cubes on lacey carbon: zoom in from 36 kx to 2.95 Mx with the beam condensed and the cube kept in the centre, then the ray diagram and STEM tabs (cookbook 11).</p>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="reveal">Every control.<br>From Python.</h2>
+  <p class="sub reveal">Script the TEM twin with openscript, our own client, and the SEM twin with the ZEISS API of the real instrument.</p>
+  <div class="bento">
+    <div class="tile code reveal"><p class="k">TEM twin · OpenScript</p><pre><span class="c"># connect, defocus, acquire</span>
+from openscript import TemMicroscopeClient
+m = TemMicroscopeClient()
+m.connect(<span class="s">"127.0.0.1"</span>, 7524)
+m.optics.defocus = -1e-6
+img = m.acquisition.acquire_camera_image(...)</pre></div>
+    <div class="tile code reveal"><p class="k">SEM twin · ZEISS SmartSEM Remote API</p><pre><span class="c"># read magnification, autofocus</span>
+from sem_twin.client import Dispatch
+sem = Dispatch(<span class="s">"CZ.EMApiCtrl.1"</span>)
+sem.InitialiseRemoting()
+sem.Get(<span class="s">"AP_MAG"</span>, 0)[1]
+sem.Execute(<span class="s">"CMD_AUTO_FOCUS_FINE"</span>)</pre></div>
+    <figure class="tile pic wide reveal"><img src="media/tem_first_image.png" alt="The TEM twin's first image from the cookbook 1 script: gold particles on holey carbon" loading="lazy"><figcaption>What that script got back: gold particles on holey carbon, 512 px at 2 nm/px.</figcaption></figure>
+    <div class="tile reveal"><p class="k">MCP</p><h3>Two MCP servers.</h3><p>One per twin, for the built-in assistant and for Claude Code, Codex, Cursor or your own agent.</p><a class="arrow" href="cookbook-2-mcp.html">Cookbook 2</a></div>
+    <div class="tile reveal"><p class="k">Model</p><h3>Bring your own model.</h3><p>The built-in HU LLM (llm3) works only at the Berlin local site, on the HU campus network. Anywhere else, plug in any OpenAI-compatible model.</p><a class="arrow" href="getting-started.html#use-your-own-model">Use your own model</a></div>
+    <div class="tile reveal"><p class="k">Workbench</p><h3>Every function a script.</h3><p>The Python Workbench lists every twin function as code you can read, change and run.</p><a class="arrow" href="cookbook-5-workbench.html">Cookbook 5</a></div>
+  </div>
+</section>
+
+<section class="band alt" id="openscript">
+  <p class="eyebrow reveal">OpenScript and AutoScript</p>
+  <h2 class="reveal">Change the import.<br>Keep the script.</h2>
+  <p class="sub reveal">OpenScript is our open client for the TEM twin. It uses the names of the AutoScript TEM API: the same objects, methods, structures and units. Switch between them and watch what changes.</p>
+  <div class="swap reveal" id="swap" data-lib="openscript">
+    <div class="seg" role="group" aria-label="Client library">
+      <button type="button" data-lib="autoscript" aria-pressed="false">AutoScript</button>
+      <button type="button" data-lib="openscript" aria-pressed="true">OpenScript</button>
+    </div>
+    <div class="code">
+      <p class="tag diff">The import: the only lines that change</p>
+<pre class="diff">from <b><i class="a">autoscript_tem_microscope_client</i><i class="o">openscript</i></b> import TemMicroscopeClient
+from <b><i class="a">autoscript_tem_microscope_client</i><i class="o">openscript</i></b>.enumerations import CameraType
+from <b><i class="a">autoscript_tem_microscope_client</i><i class="o">openscript</i></b>.structures import StagePosition</pre>
+      <p class="tag">Everything below: identical</p>
+<pre>m = TemMicroscopeClient()
+m.connect(<span class="s">"127.0.0.1"</span>, 7524)
+m.vacuum.column_valves.open()
+m.optics.unblank()
+m.optics.defocus = -1e-6
+m.specimen.stage.absolute_move(StagePosition(x=1e-6, y=0))
+img = m.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.1)
+img.save(<span class="s">"first.tif"</span>)</pre>
+    </div>
+    <ul class="same">
+      <li><b>395</b><span>calls and properties</span></li>
+      <li><b>75</b><span>structures</span></li>
+      <li><b>45</b><span>enumerations</span></li>
+      <li><b>0</b><span>vendor packages to install</span></li>
+    </ul>
+  </div>
+  <div class="notes reveal">
+    <p><b>The small print.</b> OpenScript connects to the TEM twin only, not to a real microscope. <code>service.autoscript</code> is called <code>service.openscript</code>. The XML metadata helpers are not there yet, and calls the twin does not model return stored values.</p>
+    <p>OpenScript is independent, Apache-2.0, and not made or endorsed by Thermo Fisher Scientific. AutoScript is their product name.</p>
+  </div>
+  <p class="ctas"><a class="btn" href="cookbook-reference-tem-api.html">OpenScript API reference</a><a class="arrow" href="cookbook-1-digital-twins.html">Run your first script</a></p>
+</section>
+
+<section class="band dark" id="challenge">
+  <p class="eyebrow reveal">Hackathon challenge 2.4</p>
+  <h2 class="reveal">Install. Open the notebook.<br>Start the challenge.</h2>
+  <p class="sub reveal">The app's own Python runs every challenge: the starter notebook in JupyterLab, the tests with pytest, the scoring. Nothing else to install.</p>
+  <div class="split reveal">
+    <figure class="stage"><video src="media/challenge-column.mp4" poster="media/challenge-column.jpg" data-onscreen muted loop playsinline></video></figure>
+    <div>
+      <h3>Reverse-engineer a hidden TEM column.</h3>
+      <p>A Titan column whose as-built lens positions, field widths and gains are hidden. Drive it lens by lens and deflector by deflector, read only the camera, and work out the column. Three levels, 18 to 52 hidden parameters, scored on accuracy and honest uncertainty.</p>
+      <p class="fine">Left: the hidden column's camera image while the intermediate lens, the lower image deflector and projector lens 1 change (level L1, practice seed 3, computed with the challenge's own oracle).</p>
+      <p class="ctas left"><a class="btn" href="https://github.com/ben-mengz/EDMORE/tree/main/challenges/column-reverse-engineering">Open the challenge</a><a class="arrow" href="cookbook-9-free-lens-control.html">Free lens control</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <h2 class="reveal">Eleven recipes. All tested.</h2>
+  <p class="sub reveal">Each recipe has a complete example that was run against the twins, with the output it printed.</p>
+  <div class="cards">
+    <a class="card reveal" href="cookbook-1-digital-twins.html"><img src="cookbook/images/tem-stem-haadf.png" alt="" loading="lazy"><span>1</span><h3>Drive the twins from Python</h3><p>First TEM image, STEM and EDS, SEM focus sweep.</p></a>
+    <a class="card reveal" href="cookbook-2-mcp.html"><img src="cookbook/images/sem-autofocus-before-after.png" alt="" loading="lazy"><span>2</span><h3>Use the MCP servers</h3><p>From Claude Code, Codex, Cursor or your own agent.</p></a>
+    <a class="card reveal" href="cookbook-3-skills.html"><img src="cookbook/images/skill-install-card.png" alt="" loading="lazy"><span>3</span><h3>Import a skill</h3><p>Teach the assistant a procedure, or install one from GitHub.</p></a>
+    <a class="card reveal" href="cookbook-4-plugins.html"><img src="cookbook/images/plugin-sem-parameters.png" alt="" loading="lazy"><span>4</span><h3>Install a plugin</h3><p>Give the assistant a new tool in JavaScript.</p></a>
+    <a class="card reveal" href="cookbook-5-workbench.html"><img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="" loading="lazy"><span>5</span><h3>The Python Workbench</h3><p>Every twin function as a script. Write your own.</p></a>
+    <a class="card reveal" href="cookbook-6-tango.html"><img src="cookbook/images/tango-tem-image.png" alt="" loading="lazy"><span>6</span><h3>Control the twins through Tango</h3><p>The device layer many facilities run.</p></a>
+    <a class="card reveal" href="cookbook-7-plugin-page.html"><img src="cookbook/images/tango-page.png" alt="" loading="lazy"><span>7</span><h3>Give a plugin its own page</h3><p>A settings page inside the app.</p></a>
+    <a class="card reveal" href="cookbook-8-build-a-plugin.html"><img src="cookbook/images/tango-tool-card.png" alt="" loading="lazy"><span>8</span><h3>Build your own plugin</h3><p>JavaScript in front, Python behind, step by step.</p></a>
+    <a class="card reveal" href="cookbook-9-free-lens-control.html"><img src="cookbook/images/tem-free-lens-control.png" alt="" loading="lazy"><span>9</span><h3>Free lens control of the TEM</h3><p>Set single lenses and deflectors (challenge 2.4).</p></a>
+    <a class="card reveal" href="cookbook-10-ui-layouts.html"><img src="cookbook/images/layout-sem-zeiss.png" alt="" loading="lazy"><span>10</span><h3>Vendor-like UI layouts</h3><p>JEOL, Hitachi, Zeiss, Thermo Fisher, Tescan.</p></a>
+    <a class="card reveal" href="cookbook-11-twin-manual.html"><img src="cookbook/images/manual-tem-tab-rays.png" alt="" loading="lazy"><span>11</span><h3>User manual of the twins</h3><p>Every panel, FEG registers, drift, ground truth.</p></a>
+    <a class="card ref reveal" href="cookbook-reference-mcp-tools.html"><span>Ref</span><h3>Reference</h3><p>Every MCP tool, the TEM OpenScript API and the SEM EM API, generated from the code.</p></a>
+  </div>
+  <p class="ctas"><a class="btn" href="cookbook-README.html">Read the cookbook</a><a class="arrow" href="https://github.com/ben-mengz/EDMORE/tree/main/docs/cookbook">Cookbook on GitHub</a></p>
+</section>
+
+<section class="band" id="samples">
+  <h2 class="reveal">Real specimens to work on.</h2>
+  <p class="sub reveal">Every picture below comes straight from the twins, focused. The SEM twin holds eight stubs, four of them fully 3-D, so they look right under any tilt. The TEM twin loads composite specimens the size of a whole grid, down to atomic detail.</p>
+  <h3 class="kicker reveal">SEM twin · GeminiSEM 500</h3>
+  <div class="samples reveal">
+    <figure><img src="media/samples/sem-calibration_grid.jpg" alt="Calibration grid: Si squares with a 500 nm Au dot array, 30 kx" loading="lazy"><figcaption><b>Calibration grid</b><span>Si squares with a 500 nm Au dot array, 30 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-tin_balls.jpg" alt="Tin balls on carbon: 7 nm to 8 µm spheres, stage tilted 30°, 60 kx" loading="lazy"><figcaption><b>Tin balls on carbon</b><span>7 nm to 8 µm spheres, stage tilted 30°, 60 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-gold_on_carbon.jpg" alt="Au particles on carbon: 5–60 nm particles in clusters, 600 kx" loading="lazy"><figcaption><b>Au particles on carbon</b><span>5–60 nm particles in clusters, 600 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-paper.jpg" alt="Silk paper: 3-D filament network over open pores, 8 kx" loading="lazy"><figcaption><b>Silk paper</b><span>3-D filament network over open pores, 8 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-spheres.jpg" alt="SiO₂ spheres (3-D): 190 nm close-packed domains, 300 kx" loading="lazy"><figcaption><b>SiO₂ spheres (3-D)</b><span>190 nm close-packed domains, 300 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-cubes.jpg" alt="MgO cubes (3-D): 1–8 µm cubes on carbon tape, tilted 30°, 30 kx" loading="lazy"><figcaption><b>MgO cubes (3-D)</b><span>1–8 µm cubes on carbon tape, tilted 30°, 30 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-fracture.jpg" alt="Al₂O₃ fracture (3-D): intergranular facets with ZrO₂ grains, 100 kx" loading="lazy"><figcaption><b>Al₂O₃ fracture (3-D)</b><span>intergranular facets with ZrO₂ grains, 100 kx</span></figcaption></figure>
+    <figure><img src="media/samples/sem-pollen.jpg" alt="Pollen-like particles (3-D): polystyrene spheres with 40–70 nm silica bumps, 150 kx" loading="lazy"><figcaption><b>Pollen-like particles (3-D)</b><span>polystyrene spheres with 40–70 nm silica bumps, 150 kx</span></figcaption></figure>
+  </div>
+  <h3 class="kicker reveal">TEM twin · Titan 300, multiscale specimens</h3>
+  <div class="samples reveal">
+    <figure><img src="media/samples/tem-MgO_cubes_on_lacey_1000000.jpg" alt="MgO cube on lacey carbon: a cube across a carbon strand, 1 Mx" loading="lazy"><figcaption><b>MgO cube on lacey carbon</b><span>a cube across a carbon strand, 1 Mx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-MgO_Au_ZnO_powder_1000000.jpg" alt="MgO and Au: an Au sphere beside an MgO cube, 1 Mx" loading="lazy"><figcaption><b>MgO and Au</b><span>an Au sphere beside an MgO cube, 1 Mx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-Ag_nanoprisms_1000000.jpg" alt="Ag nanoprism: a triangular prism on ultrathin carbon, 1 Mx" loading="lazy"><figcaption><b>Ag nanoprism</b><span>a triangular prism on ultrathin carbon, 1 Mx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-Ag_nanoprisms_50000.jpg" alt="Ag prisms and hBN flakes: on lacey carbon, 50 kx" loading="lazy"><figcaption><b>Ag prisms and hBN flakes</b><span>on lacey carbon, 50 kx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-MgO_Au_ZnO_powder_50000.jpg" alt="Composite powder: MgO cubes, Au spheres and ZnO rods, 50 kx" loading="lazy"><figcaption><b>Composite powder</b><span>MgO cubes, Au spheres and ZnO rods, 50 kx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-Si_wedge_dislocations_5000.jpg" alt="Si wedge: bend contours and dislocations, 5 kx" loading="lazy"><figcaption><b>Si wedge</b><span>bend contours and dislocations, 5 kx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-SrTiO3_ion_milled_5000.jpg" alt="Ion-milled SrTiO₃: the thin edge around the hole, 5 kx" loading="lazy"><figcaption><b>Ion-milled SrTiO₃</b><span>the thin edge around the hole, 5 kx</span></figcaption></figure>
+    <figure><img src="media/samples/tem-needles_on_holey_5000.jpg" alt="ZnO needles: on holey carbon, 5 kx" loading="lazy"><figcaption><b>ZnO needles</b><span>on holey carbon, 5 kx</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="reveal">Results, straight from the twins.</h2>
+  <p class="sub reveal">Real specimens, cookbook results and the twins' own views. Click any picture to see it full size.</p>
+  <div class="layouts results reveal"><div class="track">
+    <img src="media/samples/sem-pollen.jpg" alt="SEM twin: pollen-like 3-D specimen, focused by hand" loading="lazy"><img src="cookbook/images/sem-autofocus-before-after.png" alt="SEM: before and after an autofocus called through MCP (cookbook 2)" loading="lazy"><img src="media/samples/tem-MgO_cubes_on_lacey_1000000.jpg" alt="TEM twin: MgO cubes on lacey carbon at 1 Mx" loading="lazy"><img src="cookbook/images/workbench-sem-focus-sweep.png" alt="Workbench: an SEM focus sweep (cookbook 5)" loading="lazy"><img src="media/samples/sem-tin_balls.jpg" alt="SEM twin: tin balls" loading="lazy"><img src="cookbook/images/manual-tem-tab-rays.png" alt="Ray diagram of the Titan column with the hidden misalignments (cookbook 11)" loading="lazy"><img src="media/samples/tem-Ag_nanoprisms_50000.jpg" alt="TEM twin: Ag nanoprisms at 50 kx" loading="lazy"><img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="Workbench: TEM defocus against contrast (cookbook 5)" loading="lazy"><img src="media/samples/sem-fracture.jpg" alt="SEM twin: fracture surface" loading="lazy"><img src="cookbook/images/tem-free-lens-control-page.png" alt="Free lens control shown live on the TEM page (cookbook 9)" loading="lazy"><img src="media/samples/tem-SrTiO3_ion_milled_5000.jpg" alt="TEM twin: ion-milled SrTiO3 at 5 kx" loading="lazy"><img src="cookbook/images/manual-sem-tab-rays.png" alt="Ray diagram of the Gemini column (cookbook 11)" loading="lazy"><img src="media/samples/sem-spheres.jpg" alt="SEM twin: spheres" loading="lazy"><img src="cookbook/images/manual-tem-image-viewer.png" alt="The image viewer: a 4096 × 4096 BM-Ceta image (cookbook 11)" loading="lazy"><img src="media/samples/tem-MgO_Au_ZnO_powder_50000.jpg" alt="TEM twin: MgO, Au and ZnO powder at 50 kx" loading="lazy"><img src="cookbook/images/manual-feg-registers-vendor.png" alt="FEG registers on four vendor-like layouts (cookbook 11)" loading="lazy">
+    <img src="media/samples/sem-pollen.jpg" alt="SEM twin: pollen-like 3-D specimen, focused by hand" aria-hidden="true" loading="lazy"><img src="cookbook/images/sem-autofocus-before-after.png" alt="SEM: before and after an autofocus called through MCP (cookbook 2)" aria-hidden="true" loading="lazy"><img src="media/samples/tem-MgO_cubes_on_lacey_1000000.jpg" alt="TEM twin: MgO cubes on lacey carbon at 1 Mx" aria-hidden="true" loading="lazy"><img src="cookbook/images/workbench-sem-focus-sweep.png" alt="Workbench: an SEM focus sweep (cookbook 5)" aria-hidden="true" loading="lazy"><img src="media/samples/sem-tin_balls.jpg" alt="SEM twin: tin balls" aria-hidden="true" loading="lazy"><img src="cookbook/images/manual-tem-tab-rays.png" alt="Ray diagram of the Titan column with the hidden misalignments (cookbook 11)" aria-hidden="true" loading="lazy"><img src="media/samples/tem-Ag_nanoprisms_50000.jpg" alt="TEM twin: Ag nanoprisms at 50 kx" aria-hidden="true" loading="lazy"><img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="Workbench: TEM defocus against contrast (cookbook 5)" aria-hidden="true" loading="lazy"><img src="media/samples/sem-fracture.jpg" alt="SEM twin: fracture surface" aria-hidden="true" loading="lazy"><img src="cookbook/images/tem-free-lens-control-page.png" alt="Free lens control shown live on the TEM page (cookbook 9)" aria-hidden="true" loading="lazy"><img src="media/samples/tem-SrTiO3_ion_milled_5000.jpg" alt="TEM twin: ion-milled SrTiO3 at 5 kx" aria-hidden="true" loading="lazy"><img src="cookbook/images/manual-sem-tab-rays.png" alt="Ray diagram of the Gemini column (cookbook 11)" aria-hidden="true" loading="lazy"><img src="media/samples/sem-spheres.jpg" alt="SEM twin: spheres" aria-hidden="true" loading="lazy"><img src="cookbook/images/manual-tem-image-viewer.png" alt="The image viewer: a 4096 × 4096 BM-Ceta image (cookbook 11)" aria-hidden="true" loading="lazy"><img src="media/samples/tem-MgO_Au_ZnO_powder_50000.jpg" alt="TEM twin: MgO, Au and ZnO powder at 50 kx" aria-hidden="true" loading="lazy"><img src="cookbook/images/manual-feg-registers-vendor.png" alt="FEG registers on four vendor-like layouts (cookbook 11)" aria-hidden="true" loading="lazy">
+  </div></div>
+</section>
+
+<section class="band alt">
+  <h2 class="reveal">Looks like the software you know.</h2>
+  <p class="sub reveal">Both twins can wear the look of JEOL, Hitachi, Zeiss, Thermo Fisher, Tescan or Nion Swift software, with docked or floating panels. Floating panels open in one column at the side, so the live view stays clear.</p>
+  <div class="layouts reveal"><div class="track">
+    <img src="media/layouts/tem-jeol.jpg" alt="TEM, JEOL-like" loading="lazy"><img src="media/layouts/sem-zeiss.jpg" alt="SEM, Zeiss-like" loading="lazy"><img src="media/layouts/tem-hitachi.jpg" alt="TEM, Hitachi-like" loading="lazy"><img src="media/layouts/sem-tescan.jpg" alt="SEM, Tescan-like" loading="lazy"><img src="media/layouts/tem-tfs.jpg" alt="TEM, Thermo-like" loading="lazy"><img src="media/layouts/sem-jeol.jpg" alt="SEM, JEOL-like" loading="lazy"><img src="media/layouts/tem-nion.jpg" alt="TEM, Nion Swift-like" loading="lazy"><img src="media/layouts/sem-hitachi.jpg" alt="SEM, Hitachi-like" loading="lazy"><img src="media/layouts/tem-zeiss-float.jpg" alt="TEM, Zeiss-like with floating panels" loading="lazy"><img src="media/layouts/sem-tfs.jpg" alt="SEM, Thermo-like" loading="lazy"><img src="media/layouts/tem-jeol-float.jpg" alt="TEM, JEOL-like with floating panels" loading="lazy"><img src="media/layouts/sem-zeiss-float.jpg" alt="SEM, Zeiss-like with floating panels" loading="lazy"><img src="media/layouts/tem-random-float.jpg" alt="TEM, Random with floating panels" loading="lazy"><img src="media/layouts/sem-random-float.jpg" alt="SEM, Random with floating panels" loading="lazy">
+    <img src="media/layouts/tem-jeol.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-zeiss.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-hitachi.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-tescan.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-tfs.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-jeol.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-nion.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-hitachi.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-zeiss-float.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-tfs.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-jeol-float.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-zeiss-float.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/tem-random-float.jpg" alt="" aria-hidden="true" loading="lazy"><img src="media/layouts/sem-random-float.jpg" alt="" aria-hidden="true" loading="lazy">
+  </div></div>
+  <p class="ctas"><a class="arrow" href="cookbook-10-ui-layouts.html">See all layouts</a></p>
+</section>
+
+<section class="final">
+  <img class="mark" src="media/logos/edmore.svg" alt="">
+  <h2>Install once.<br>Hack for three days.</h2>
+  <p class="sub">Free and open source. The app reaches only the two twins, never a real microscope.</p>
+  <p class="ctas"><a class="btn" href="https://github.com/ben-mengz/EDMORE/releases/tag/v0.5.0-hackathon">Download v0.5.0</a><a class="arrow" href="cookbook-README.html">Open the cookbook</a></p>
+  <p class="fine"><a href="https://github.com/ben-mengz/EDMORE/releases/download/v0.5.0-hackathon/Microscopy.Hackathon.3-0.5.0-arm64.dmg">macOS .dmg</a> · <a href="https://github.com/ben-mengz/EDMORE/releases/download/v0.5.0-hackathon/Microscopy-Hackathon-3-Setup-0.5.0.exe">Windows .exe</a> · <a href="getting-started.html#install">Linux: one command</a> · <a href="getting-started.html#install">Unsigned installers: how to open them</a></p>
+</section>
+</main>
+
+<footer class="foot"><p>Microscopy Hackathon 3 · Berlin local site · Humboldt-Universität zu Berlin · <a href="open-source.html">Open-source projects</a> · <a href="https://github.com/ben-mengz/EDMORE">GitHub</a></p></footer>
+
+<dialog id="lightbox"><img alt=""><p></p></dialog>
+<script src="showcase.js"></script>
+</body>
+</html>

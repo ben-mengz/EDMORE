@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop app · Microscopy Hackathon 3</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doc">
+<header class="bar"><nav><a class="brand" href="hackathon.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<div class="layout">
+<details class="side" open><summary>Documentation</summary><h2>Use the app</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="digital-twin.html">Digital twins</a></li><li><a href="twins-ports-and-tools.html">Ports, MCP and tool editor</a></li></ul><h2>Cookbook</h2><ul><li><a href="cookbook-README.html">Overview</a></li><li><a href="cookbook-1-digital-twins.html">1. Drive the twins from Python</a></li><li><a href="cookbook-2-mcp.html">2. Use the MCP servers</a></li><li><a href="cookbook-3-skills.html">3. Import a skill</a></li><li><a href="cookbook-4-plugins.html">4. Install a plugin</a></li><li><a href="cookbook-5-workbench.html">5. The Python Workbench</a></li><li><a href="cookbook-6-tango.html">6. Control the twins through Tango</a></li><li><a href="cookbook-7-plugin-page.html">7. Give a plugin its own page</a></li><li><a href="cookbook-8-build-a-plugin.html">8. Build your own plugin</a></li><li><a href="cookbook-9-free-lens-control.html">9. Free lens control of the TEM</a></li><li><a href="cookbook-10-ui-layouts.html">10. Vendor-like UI layouts</a></li><li><a href="cookbook-10-ui-layouts-controls.html">10a. Every control per layout</a></li><li><a href="cookbook-11-twin-manual.html">11. User manual of the twins</a></li><li><a href="cookbook-12-voice-control.html">12. Operate the twins by voice</a></li></ul><h2>Reference</h2><ul><li><a href="cookbook-reference-mcp-tools.html">MCP tools of both twins</a></li><li><a href="cookbook-reference-tem-api.html">TEM twin: OpenScript API</a></li><li><a href="cookbook-reference-sem-api.html">SEM twin: SmartSEM EM API</a></li><li><a href="cookbook-reference-README.html">How the reference is made</a></li></ul><h2>How it works</h2><ul><li><a href="architecture.html">Architecture</a></li><li><a href="harness-design.html">Harness design</a></li><li><a href="desktop-app.html" aria-current="page">Desktop app</a></li></ul><h2>Build on it</h2><ul><li><a href="cordis-plugins.html">Developing Cordis plugins</a></li><li><a href="development.html">Development</a></li><li><a href="open-source.html">Open-source projects</a></li></ul><h2>Get involved</h2><ul><li><a href="problems-to-solve.html">Problems to be solved</a></li></ul></details>
+<main><h1>Desktop app</h1><p>How the app is packaged, what first run does, and how it behaves when updated. The code is in <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop"><code>desktop/</code></a>.</p>
+<h2 id="what-is-in-the-installer">What is in the installer</h2>
+<p><a href="diagrams/installer-contents.png"><img src="diagrams/installer-contents.png" alt="What the installer holds and what downloads on first run"></a></p>
+<p>Private code ships in the installer, so users need no access to private repositories. Public dependencies download on
+first launch, pinned by <code>client/package-lock.json</code> and <code>desktop/runtime/requirements.lock</code> with hashes.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bundled official Node 24, not Electron&#39;s Node</td>
+<td>The Harness loader accepts only specific Electron builds, so sharing would tie Electron updates to it</td>
+</tr>
+<tr>
+<td><code>npm ci --ignore-scripts</code></td>
+<td>Third-party install scripts do not run on user machines; the one needed effect, a <code>node-pty</code> permission, is applied directly</td>
+</tr>
+<tr>
+<td>Install into the final folder, <code>ready.json</code> last</td>
+<td>Python environments cannot be moved. A folder without the marker is wiped on the next try</td>
+</tr>
+<tr>
+<td>Runtime <code>&lt;id&gt;</code> hashes all content</td>
+<td>A code-only change must also replace the runtime</td>
+</tr>
+</tbody></table>
+<h2 id="first-run">First run</h2>
+<p><a href="diagrams/first-run.png"><img src="diagrams/first-run.png" alt="What happens at launch"></a></p>
+<p>The installer is <a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/runtime-install.mjs"><code>desktop/runtime-install.mjs</code></a>, and the setup window is
+<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/setup.mjs"><code>desktop/setup.mjs</code></a>.</p>
+<h2 id="updates">Updates</h2>
+<p>The app updates itself from the public GitHub releases (<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/updater.mjs"><code>desktop/updater.mjs</code></a>), without a
+signing certificate and without extra files in the release:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Check</td>
+<td>At start and every 6 hours: the newest published release of this app&#39;s channel (<a href="https://github.com/ben-mengz/EDMORE/blob/main/desktop/update-channel.mjs"><code>update-channel.mjs</code></a>)</td>
+</tr>
+<tr>
+<td>Download</td>
+<td>The installer for this computer, into <code>updates/</code> in the data folder; size and SHA-256 must match the <code>digest</code> GitHub publishes for the asset</td>
+</tr>
+<tr>
+<td>Install, macOS</td>
+<td>The <code>.app</code> in the dmg (bundle ID and version are checked) is copied next to the installed one; after the app quit, a script swaps the two and opens the app. The old app returns if the swap fails; <code>update.log</code> in the data folder says why</td>
+</tr>
+<tr>
+<td>Install, Windows</td>
+<td>After the app quit, the NSIS installer runs silently over the installed version, in the same folder, and opens the app</td>
+</tr>
+<tr>
+<td>Next start</td>
+<td>Says whether the update went in, and removes the download</td>
+</tr>
+</tbody></table>
+<p>The checksum guards against a broken or swapped download. It does not guard against someone who can publish releases in
+the repository; only a signing certificate would.</p>
+<p><strong>What a release needs</strong>, or installed apps do not see it:</p>
+<ul>
+<li>published (not a draft, not a pre-release), with a tag such as <code>v1.0.0</code> and the same version in
+<code>desktop/package.json</code>; &quot;Latest&quot; does not matter</li>
+<li>installers whose names start with <code>EDMORE</code>, end in <code>-arm64.dmg</code> (macOS) or contain <code>Setup</code> and end in <code>.exe</code> (Windows)</li>
+<li>the app id <code>org.edmore.desktop</code></li>
+</ul>
+<p>The <code>hackathon</code> branch has its own channel and takes hackathon releases only; on <code>nomad</code> the update is off.</p>
+<p>To try an update before publishing, start the installed app with <code>EDMORE_UPDATE_FEED=http://127.0.0.1:&lt;port&gt;/releases.json</code>:
+a JSON list in the form of GitHub&#39;s releases API, whose files come from the same local server.</p>
+<p>Any content change gives a new runtime, so opening a new version repeats the download. On that launch the app also:</p>
+<ul>
+<li>points the profile at the new runtime, which the client otherwise refuses</li>
+<li>reinstalls your plugins, and lists any that failed on the Plugins page</li>
+<li>keeps sessions, settings, credentials, ports, edited MCP tools and skills</li>
+</ul>
+<h2 id="windows">Windows</h2>
+<table>
+<thead>
+<tr>
+<th>Window</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Control panel</td>
+<td>The app&#39;s home, opened at launch: twins and ports, MCP servers, plugins, skills, models, settings; <code>Cmd+,</code> or the menu bar icon</td>
+</tr>
+<tr>
+<td>Workspace</td>
+<td>Conversation, opened at launch</td>
+</tr>
+<tr>
+<td>TEM digital twin</td>
+<td>Its page holds the simulation; hidden, shown with <strong>Open twin</strong></td>
+</tr>
+<tr>
+<td>SEM digital twin</td>
+<td>A view of the simulation; shown with <strong>Open twin</strong></td>
+</tr>
+<tr>
+<td>Python Workbench</td>
+<td>One per twin, opened from its card</td>
+</tr>
+</tbody></table>
+<p>The app keeps running in the menu bar after its windows close. To stop everything, use <strong>Quit Completely</strong> in the
+menu bar (Windows: system tray) icon or the app menu, or press <code>Cmd+Q</code> (Windows: <code>Ctrl+Q</code>).</p>
+<h2 id="design-system">Design system</h2>
+<p>Colours and fonts are defined once, in <code>client/packages/webui/static/tokens.css</code>, and <code>desktop/renderer/tokens.css</code> is
+an identical copy, which a test enforces. Components use tokens only, so dark mode follows the system.</p>
+<p>Interface text is English by default. The control panel uses <code>desktop/locale.mjs</code>. The workspace translates by exact
+source text in <code>client/packages/webui/static/i18n.js</code>, and never translates user content, model output or logs.</p>
+<h2 id="build">Build</h2>
+<p>Build each installer on its own platform:</p>
+<pre><code class="language-bash">cd desktop &amp;&amp; npm ci &amp;&amp; npm run package:mac -- --arm64      # on a Mac
+cd desktop &amp;&amp; npm ci &amp;&amp; npm run package:win                 # on Windows (PowerShell or cmd)
+</code></pre>
+<p><code>prepackage</code> assembles <code>desktop/payload</code> from tracked and unignored files, checks for private files, and verifies each
+tool download by SHA-256. See <a href="development.html">Development</a>.</p>
+<p>The runtime carries the two twins (<code>vendor/talos-twin</code>, <code>vendor/sem-twin</code>), the MCP launcher and client
+(<code>desktop/runtime/twin_mcp.py</code>, <code>mcp_call.py</code>) and the Python lock file, which pins <code>fastmcp</code>. Nothing else is built.</p>
+<h2 id="not-yet-done">Not yet done</h2>
+<ul>
+<li><strong>Signing:</strong> installers are not signed with a paid certificate (macOS builds are ad-hoc signed and not notarized), so
+Gatekeeper and SmartScreen warn on first open. <a href="getting-started.html#install">Getting started</a> shows users how to open
+the app anyway. No certificate is planned.</li>
+<li><strong>Windows:</strong> the build is set up for Windows; test each new installer there before sharing it.</li>
+<li><strong>Linux:</strong> the target is configured but not built or tested.</li>
+</ul>
+<a class="next" href="cordis-plugins.html"><span>Next</span>Developing Cordis plugins</a></main>
+</div>
+<script>if (matchMedia('(max-width: 760px)').matches) document.querySelector('.side').open = false</script>
+</body>
+</html>
