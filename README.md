@@ -1,5 +1,7 @@
 # EDMORE
 
+**[EDMORE homepage](https://ben-mengz.github.io/EDMORE/) · [MicDive homepage](https://ben-mengz.github.io/micdive/)**
+
 An assistant for electron microscopy, in one desktop app, with two digital twins to play with: a simulated Thermo
 Fisher Titan 300 (TEM, or a Talos F200X) and a simulated ZEISS GeminiSEM 500 (SEM). Ask the assistant to work with them in plain
 language, drive them from your own scripts or another harness, edit the tools they expose, and extend the assistant with
