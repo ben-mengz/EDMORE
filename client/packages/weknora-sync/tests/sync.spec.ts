@@ -72,7 +72,7 @@ describe('plugin lifecycle', () => {
     const warnings: string[] = []
     const ctx = {
       skills: { list: async () => [], get: async () => undefined },
-      tools: { schemas: () => [], register: vi.fn() },
+      tools: { getAll: () => [], register: vi.fn() },
       logger: { info: () => {}, warn: (message: string) => warnings.push(message) },
       on: () => () => {},
       effect: (factory: () => unknown) => factory(),

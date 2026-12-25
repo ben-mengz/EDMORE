@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { EdmoreEvent } from '@deepseek-ai/dsh-edmore-contracts'
 import type { EdmoreEventHub } from '@deepseek-ai/dsh-edmore-core/events'
 import type {} from '@deepseek-ai/dsh-edmore-core'
@@ -13,7 +14,7 @@ import z from '@deepseek-ai/schemastery'
 import { createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
-import type { AgentHandle, AssistantStreamFrame, ModelSelectionRef } from '@deepseek-ai/dsh-agent'
+import type { AgentHandle, AssistantStreamFrame, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
@@ -957,7 +958,6 @@ export class EdmoreAgentLoopBridge {
   private handledTriggers = new Set<string>()
   private agents = new Map<string, {
     handle: AgentHandle
-    selection: ModelSelectionRef
     configSignature: string
   }>()
 
@@ -1033,6 +1033,24 @@ export class EdmoreAgentLoopBridge {
     return await this.ctx.edmoreTasks.run(sessionId, role, signal => this.runPrompt(sessionId, role, prompt, event, undefined, 0, options, signal))
   }
 
+  /** The agent of a conversation, on the model selected for it. Slash commands run against it. */
+  async conversationAgent(sessionId: string) {
+    const { handle } = await this.ensureAgent(sessionId, 'orchestrator')
+    handle.agent.model.select(await this.modelSelection(await this.roles.configFor('orchestrator', sessionId)))
+    return handle.agent
+  }
+
+  /** The Harness route for a role. A model that does not offer the configured effort runs without one instead of failing. */
+  private async modelSelection(config: AssistantConfig): Promise<ModelSelection> {
+    const selection = { provider: harnessProvider(config.provider), model: config.model }
+    if (config.reasoningEffort === undefined) return selection
+    const effort = ReasoningEffortId(config.reasoningEffort)
+    // An unknown route has no information; the request itself then reports what is wrong.
+    const info = await this.ctx.llm.resolveModelInfo(selection.provider, selection.model).catch(() => undefined)
+    if (info !== undefined && !info.reasoning?.efforts.some(offered => offered.id === effort)) return selection
+    return { ...selection, reasoningEffort: effort }
+  }
+
   async skillView(sessionId: string, role: string) {
     const { handle } = await this.ensureAgent(sessionId, role)
     return { cwd: handle.agent.session.header.cwd, scope: handle.agent }
@@ -1062,11 +1080,7 @@ export class EdmoreAgentLoopBridge {
     const config = await this.roles.configFor(role, sessionId)
     signal?.throwIfAborted()
     if (superseded()) return ''
-    entry.selection.current = {
-      provider: harnessProvider(config.provider),
-      model: config.model,
-      ...config.reasoningEffort === undefined ? {} : { reasoningEffort: ReasoningEffortId(config.reasoningEffort) },
-    }
+    entry.handle.agent.model.select(await this.modelSelection(config))
     const responseId = randomUUID()
     const firstSeq = entry.handle.agent.session.seq
     const transcript = new Map<string, string>()
@@ -1249,7 +1263,6 @@ export class EdmoreAgentLoopBridge {
 
   private async ensureAgent(sessionId: string, role: string, options: WorkflowRunOptions = {}): Promise<{
     handle: AgentHandle
-    selection: ModelSelectionRef
     configSignature: string
   }> {
     const key = this.agentKey(sessionId, role)
@@ -1263,23 +1276,10 @@ export class EdmoreAgentLoopBridge {
       await existing.handle.dispose()
       this.agents.delete(key)
     }
-    const selection: ModelSelectionRef = {
-      current: {
-        provider: harnessProvider(config.provider),
-        model: config.model,
-        ...config.reasoningEffort === undefined ? {} : { reasoningEffort: ReasoningEffortId(config.reasoningEffort) },
-      },
-      assembled: undefined,
-    }
     const harnessSessionId = SessionId(`edmore-${normalizeSessionId(sessionId)}-${normalizeSessionId(role)}`)
-    const agentOptions = {
-      provider: harnessProvider(config.provider),
-      model: config.model,
-      ...config.reasoningEffort === undefined ? {} : { reasoningEffort: ReasoningEffortId(config.reasoningEffort) },
-      maxTokens: config.maxTokens,
-    }
+    const agentOptions = { ...await this.modelSelection(config), maxTokens: config.maxTokens }
     const setup = (agentCtx: Context) => {
-        installModelSelection(agentCtx, selection)
+        installModelSelection(agentCtx)
         agentCtx.tools.guard(exec => this.ctx.get('edmoreConversationExtensions')?.denial(sessionId, exec.name, exec.arguments))
         agentCtx.systemPrompt.section({
           name: 'edmore:conversation-extensions',
@@ -1301,7 +1301,7 @@ export class EdmoreAgentLoopBridge {
         }
         registerDataTools(agentCtx, this.ctx.get('edmoreDataset' as any) as unknown as DatasetService | undefined)
         if (!role.includes('@')) registerSkillInstallTool(agentCtx, this.ctx.get('edmoreSkillInstaller' as any) as unknown as SkillInstallService | undefined, sessionId)
-        const allow = allowedToolNamesForRole(role, agentCtx.tools.schemas().map(schema => schema.name))
+        const allow = allowedToolNamesForRole(role, toolSchemas(agentCtx.tools).map(schema => schema.name))
         if (allow !== undefined) agentCtx.tools.restrict({ allow })
         if (options.retryToolName) agentCtx.tools.restrict({ allow: [options.retryToolName, 'skill', 'edmore_read_evidence'] })
         agentCtx.on('tools/pre-execute', async (exec, next) => {
@@ -1347,7 +1347,7 @@ export class EdmoreAgentLoopBridge {
         setup,
       })
     }
-    const entry = { handle, selection, configSignature }
+    const entry = { handle, configSignature }
     this.agents.set(key, entry)
     this.scheduling.bindSession(String(handle.agent.id), sessionId)
     await this.hub.append({
@@ -1502,11 +1502,7 @@ export class EdmoreAgentLoopBridge {
     }
     if (sessionEvent.type === 'tool/result') {
       if (hidden) return
-      // A tool message carries its result blocks directly; older sessions wrapped them in one tool-result block.
       const message = sessionEvent.data.message
-      const block = message.content[0]
-      const wrapped = block?.type === 'tool-result'
-      const content = wrapped ? block.content : message.content
       await this.hub.append(withOptionalSession({
         type: 'edmore.custom.harness_tool_result',
         source: 'edmore-agent-loop',
@@ -1518,9 +1514,9 @@ export class EdmoreAgentLoopBridge {
           turn: sessionEvent.data.turn,
           step: sessionEvent.data.step,
           call_id: sessionEvent.data.message.source.callId,
-          is_error: wrapped ? block.isError : message.isError === true,
-          content,
-          text: explainToolError(contentText([...content])),
+          is_error: message.isError === true,
+          content: message.content,
+          text: explainToolError(contentText([...message.content])),
         },
       }, event.session_id))
     }

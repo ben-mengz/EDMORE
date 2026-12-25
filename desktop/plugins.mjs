@@ -1,3 +1,4 @@
+import { pluginPermissions } from './permissions.mjs'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readFile, writeFile, rename, mkdir, cp, rm } from 'node:fs/promises'
@@ -140,6 +141,13 @@ export async function stageLocalPlugin(target, name, directory, base, platform =
   return `file:${copy}`
 }
 
+// A half-written file must never replace a good one. Plugin settings can hold secrets, hence the mode.
+async function replaceFile(path, text) {
+  const temporary = `${path}.${randomUUID()}.tmp`
+  await writeFile(temporary, text, { mode: 0o600 })
+  await rename(temporary, path)
+}
+
 export class PluginManager {
   // Features a build leaves out; user settings cannot turn them back on.
   forcedOff = []
@@ -217,9 +225,7 @@ export class PluginManager {
     validatePluginDependencies(inventory.rows.map(row => ({ ...row, disabled: Object.hasOwn(state.disabled, row.id) ? state.disabled[row.id] : row.disabled })))
     await mkdir(this.directory, { recursive: true })
     // The patch is derived on launch as well, so interrupted metadata writes cannot activate a partial edit.
-    const temporary = `${this.statePath}.${randomUUID()}.tmp`
-    await writeFile(temporary, JSON.stringify(state, null, 2), { mode: 0o600 })
-    await rename(temporary, this.statePath)
+    await replaceFile(this.statePath, JSON.stringify(state, null, 2))
     await this.writePatch(state)
   }
 
@@ -230,9 +236,7 @@ export class PluginManager {
     validatePluginDependencies(inventory.rows.map(row => ({ ...row,
       disabled: Object.hasOwn(state.disabled, row.id) ? state.disabled[row.id] : row.disabled })))
     await mkdir(this.directory, { recursive: true })
-    const temporary = `${this.path}.${randomUUID()}.tmp`
-    await writeFile(temporary, JSON.stringify(pluginPatch(state, this.builtinMcp()), null, 2), { mode: 0o600 })
-    await rename(temporary, this.path)
+    await replaceFile(this.path, JSON.stringify(pluginPatch(state, this.builtinMcp()), null, 2))
     return this.path
   }
 
@@ -251,6 +255,12 @@ export class PluginManager {
     catch { return undefined }
   }
 
+  /** The macOS permissions that the installed plugins ask for (permissions.mjs). */
+  async permissions() {
+    const state = await this.read()
+    const rows = await Promise.all(state.added.filter(row => !state.disabled[row.id]).map(async row => ({ name: row.name, permissions: pluginPermissions(await this.manifest(row.name)) })))
+    return rows.filter(row => row.permissions.length)
+  }
   async list() {
     const state = await this.read()
     const inventory = JSON.parse(await this.command('list'))
@@ -319,6 +329,27 @@ export class PluginManager {
       catch { failed.push(name) }
     }
     return failed
+  }
+
+  /** Forgets an installed plugin that now comes with the app, without running pnpm: its row, its package and its bundle. */
+  async retire(name, rowId) {
+    const state = await this.read()
+    const ids = [rowId, `package:${name}`, ...state.added.filter(row => row.name === name).map(row => row.id)]
+    if (state.packages.includes(name) || state.added.some(row => row.name === name) || ids.some(id => id in state.disabled)) {
+      state.added = state.added.filter(row => row.name !== name)
+      state.packages = state.packages.filter(item => item !== name)
+      for (const id of ids) delete state.disabled[id]
+      await replaceFile(this.statePath, JSON.stringify(state, null, 2))
+    }
+    const path = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'profiles', this.config.profile, 'package.json')
+    let manifest
+    try { manifest = JSON.parse(await readFile(path, 'utf8')) }
+    catch (error) { if (error.code === 'ENOENT') return; throw error }
+    const profile = manifest.dsh?.profile, bundles = profile?.bundles ?? []
+    if (!manifest.dependencies?.[name] && !bundles.includes(name)) return
+    delete manifest.dependencies?.[name]
+    if (profile) profile.bundles = bundles.filter(item => item !== name)
+    await replaceFile(path, JSON.stringify(manifest, null, 2) + '\n')
   }
 
   async remove(id) {

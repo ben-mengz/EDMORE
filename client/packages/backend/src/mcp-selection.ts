@@ -1,6 +1,7 @@
 // Per-conversation choice of MCP servers, shown in the workspace's left column like an instrument list.
 // Every server is on in a new conversation; the user switches servers off for one conversation. A switched-off
 // server's tools are refused for that conversation, and the model is told which servers are off.
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -59,7 +60,7 @@ export class McpSelection {
 export async function apply(ctx: Context & { tools: any, edmoreConversationExtensions: any }) {
   const servers = () => {
     const counts = new Map<string, number>()
-    for (const tool of ctx.tools.schemas()) {
+    for (const tool of toolSchemas(ctx.tools)) {
       const match = /^mcp__(.+?)__/.exec(tool.name)
       if (match) counts.set(match[1]!, (counts.get(match[1]!) ?? 0) + 1)
     }

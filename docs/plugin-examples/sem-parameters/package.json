@@ -5,5 +5,5 @@
   "type": "module",
   "main": "index.js",
   "exports": { ".": "./index.js" },
-  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.4" }
 }

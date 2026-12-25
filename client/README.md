@@ -1,7 +1,7 @@
 # EDMORE Client
 
 This directory is the resident MCP client and NionSwift backend. Start with
-`npm ci` and `npm start` using Node 22.19+ (22.x) or 24+.
+`npm ci` and `npm start` using Node 24.22.3+ (24.x) or 26.13.1+.
 See [the EDMORE README](../README.md) for configuration, data paths and APIs.
 
 ## Ownership

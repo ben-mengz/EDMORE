@@ -4,5 +4,5 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
-  "peerDependencies": { "@deepseek-ai/cordis": "4.0.5", "@deepseek-ai/dsh-host-webserver": "0.2.1-rc.5", "@deepseek-ai/schemastery": "3.18.5" }
+  "peerDependencies": { "@deepseek-ai/cordis": "4.2.1", "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.4", "@deepseek-ai/schemastery": "3.20.1" }
 }

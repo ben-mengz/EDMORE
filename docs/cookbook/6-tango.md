@@ -23,8 +23,8 @@ the app's own Python and uv into `<data folder>/plugins/tango-twins`, then start
 It reads the twins' ports from **Twins & ports**. Uninstalling the plugin (or quitting the app) stops the server.
 
 If a call says the device server stopped, start both twins and ask again. To remove PyTango as well, delete the
-`plugins/tango-twins` folder in the data folder (macOS `~/Library/Application Support/Microscopy Hackathon 3`,
-Windows `%APPDATA%\Microscopy Hackathon 3`).
+`plugins/tango-twins` folder in the data folder (macOS `~/Library/Application Support/EDMORE Desktop`,
+Windows `%APPDATA%\EDMORE Desktop`).
 
 The plugin has its own settings page: **Plugins** → **Installed** → **Open page: Tango**. There you choose how the
 assistant reaches the devices (the `tango_twin` tool, the Tango MCP server of [A](#a-through-an-mcp-server), or both),
@@ -79,8 +79,8 @@ py -m venv tango-env
 tango-env\Scripts\pip install pytango==10.1.2 fastmcp pillow numpy
 ```
 
-`<data folder>` is `~/Library/Application Support/Microscopy Hackathon 3` on macOS and
-`%APPDATA%\Microscopy Hackathon 3` on Windows; `<id>` is the one folder under its `runtime`. **Twins & ports** shows
+`<data folder>` is `~/Library/Application Support/EDMORE Desktop` on macOS and
+`%APPDATA%\EDMORE Desktop` on Windows; `<id>` is the one folder under its `runtime`. **Twins & ports** shows
 the app's Python, whose path contains both. The TEM client is the folder
 `openscript` in the app's `runtime/<id>/twin`, the SEM client the file `sem_twin/client.py` in `runtime/<id>/sem`; point
 `PYTHONPATH` at both folders, or copy the clients next to your script.
@@ -127,7 +127,7 @@ PYTHONPATH="<data folder>/runtime/<id>/sem" tango-env/bin/python twin_devices.py
 ```
 
 ```powershell
-$env:PYTHONPATH = "$env:APPDATA\Microscopy Hackathon 3\runtime\<id>\sem"
+$env:PYTHONPATH = "$env:APPDATA\EDMORE Desktop\runtime\<id>\sem"
 tango-env\Scripts\python twin_devices.py
 ```
 
@@ -239,13 +239,13 @@ Try it before installing (needs `twin_devices.py` running):
 
 ```sh
 cd docs/plugin-examples/tango-twins
-npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+npm install --no-save @deepseek-ai/dsh-tools@0.3.0-rc.4
 PYTHON=~/tango-env/bin/python node try.mjs
 ```
 
 ```powershell
 cd docs\plugin-examples\tango-twins
-npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+npm install --no-save @deepseek-ai/dsh-tools@0.3.0-rc.4
 $env:PYTHON = "$HOME\tango-env\Scripts\python.exe"; node try.mjs
 ```
 

@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import type { EdmoreEventHub } from '@deepseek-ai/dsh-edmore-core/events'
 import type {} from '@deepseek-ai/dsh-edmore-core'
@@ -153,7 +154,7 @@ export class EdmoreHarnessMcpToolBridge {
   }
 
   schemas(): unknown[] {
-    return this.ctx.tools.schemas()
+    return toolSchemas(this.ctx.tools)
       .filter(schema => schema.name.startsWith('mcp__nionswift_'))
       .map(schema => ({
         name: schema.name,

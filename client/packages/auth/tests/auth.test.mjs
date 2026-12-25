@@ -130,7 +130,7 @@ test('two real Harness workers isolate API data, credentials, plugins and sessio
     const disabledModelWorker = await gateway.workers.get('alice')
     assert.equal((await fetch(gateway.workers.modelUrl + '/llm3-hu/v1/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${disabledModelWorker.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: 'llm3', messages: [] }) })).status, 403)
     assert.equal((await call('/auth/plugins', alice, { id: 'edmore-tango', enabled: false })).status, 200)
-    assert.deepEqual((await call('/api/edmore/extensions', alice).then(r => r.json())).extensions, [])
+    assert.ok(!(await call('/api/edmore/extensions', alice).then(r => r.json())).extensions.some(row => row.id === 'tango'))
     assert.equal((await call('/api/edmore/extensions/tango/panel.js', alice)).status, 404)
     assert.equal((await call('/api/edmore/extensions/tango/state', alice, { session_id: 'test', devices: [] })).status, 404)
     assert.equal((await call('/edmore/', alice)).status, 200)

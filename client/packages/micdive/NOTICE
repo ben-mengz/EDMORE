@@ -1,0 +1,36 @@
+MicDive
+Copyright 2026 ben-mengz and contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE)
+
+MicDive is built on the work of others.
+
+Part of this repository
+-----------------------
+MiniSkydive, https://github.com/MiG-NJU/MiniSkydive, commit 5af5911, Apache License 2.0
+  Nie et al., arXiv:2612.35593. Screenshots, mouse and keyboard, the agent, the voice session and the MCP server in
+  src/skydive_agent come from it. Changed here: mcp_server.py, actions/, agent/, api/, audio/__init__.py, config.py,
+  context/, types.py. New here: controls/, overlay/, voice.py and the folder dsh/.
+MacOS-MCP, https://github.com/CursorTouch/MacOS-MCP, commit d3e4df7, MIT
+  Reads the controls on macOS (src/skydive_agent/_vendor/macos_ax, unchanged).
+Windows-MCP, https://github.com/CursorTouch/Windows-MCP, commit 6c228e1, MIT
+  Reads the controls on Windows (src/skydive_agent/_vendor/windows_uia, unchanged). Itself based on
+  Python-UIAutomation-for-Windows, https://github.com/yinkaisheng/Python-UIAutomation-for-Windows, Apache License 2.0
+
+Downloaded at the first start, not part of this repository
+----------------------------------------------------------
+SenseVoice Small, https://github.com/FunAudioLLM/SenseVoice, by the FunASR / FunAudioLLM team of Alibaba Group
+  The speech recognition model. FunASR Model Open Source License Agreement 1.1, which asks for this attribution:
+  https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE. Used in the ONNX form published by the sherpa-onnx project.
+Silero VAD, https://github.com/snakers4/silero-vad, by the Silero Team, MIT
+  The speech detection model.
+sherpa-onnx, https://github.com/k2-fsa/sherpa-onnx, Apache License 2.0, runs SenseVoice; ONNX Runtime, MIT, runs Silero VAD.
+The other Python packages are listed in dsh/requirements.txt and dsh/requirements-voice.txt and keep their own licences.
+
+Ideas, no code or graphics
+--------------------------
+The way of working and the idea of a living shape with a line of text below it come from OpenAI's Skydive. The drop, the
+light at the pointer and their motion are drawn by code written for MicDive (src/skydive_agent/overlay). The colours follow
+the palette of Anthropic's Claude.
+
+MicDive is not a product of OpenAI, Anthropic, DeepSeek, Alibaba or the MiniSkydive authors, and none of them endorses it.
+Skydive is a product of OpenAI, Claude is a product of Anthropic.

@@ -1,7 +1,7 @@
 {
   "name": "edmore-desktop",
-  "version": "0.4.2",
-  "description": "Microscopy Hackathon 3: the assistant with the TEM and SEM digital twins",
+  "version": "1.0.0",
+  "description": "EDMORE: the assistant with the TEM and SEM digital twins",
   "private": true,
   "type": "module",
   "main": "main.mjs",
@@ -22,8 +22,8 @@
   },
   "build": {
     "asar": false,
-    "appId": "org.edmore.microscopy-hackathon-3",
-    "productName": "Microscopy Hackathon 3",
+    "appId": "org.edmore.desktop",
+    "productName": "EDMORE",
     "directories": {
       "output": "release"
     },
@@ -40,7 +40,12 @@
         "dmg"
       ],
       "identity": "-",
-      "icon": "assets/icon.icns"
+      "icon": "assets/icon.icns",
+      "entitlements": "entitlements.mac.plist",
+      "entitlementsInherit": "entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "EDMORE listens while you use voice control (/talk), so you can operate the twins by speaking. Plugins you install can listen too."
+      }
     },
     "win": {
       "target": [

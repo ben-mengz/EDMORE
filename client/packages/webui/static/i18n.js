@@ -16,7 +16,7 @@ const zh = {
   'model name the endpoint serves': '该接口提供的模型名', 'optional embedding model': '可选的向量模型', 'leave blank to keep existing key': '留空则保留已保存的密钥',
   'Works with any OpenAI-compatible chat completions API (vLLM, Ollama, LM Studio, OpenRouter, your university\'s gateway). The key is saved only on this computer.': '适用于任何 OpenAI 兼容的 Chat Completions 接口（vLLM、Ollama、LM Studio、OpenRouter、学校自己的网关等）。密钥只保存在本机。', 'Language': '语言', 'No Workflows or Skills discovered': '没有发现技能',
   'Select or create a project first': '请先选择或新建项目', 'Could not create conversation': '无法创建对话', 'What should we look at today?': '今天想看点什么？',
-  'Ask anything about your microscope': '问问关于显微镜的任何事', 'No conversations yet.': '还没有对话。', 'Select a project first.': '请先选择项目。',
+  'Ask anything about your microscope, or type /talk to operate it by voice': '问问关于显微镜的任何事，或输入 /talk 用语音操控', 'No conversations yet.': '还没有对话。', 'Select a project first.': '请先选择项目。',
   'Digital twin': '数字孪生', 'Starting…': '正在启动…', 'Could not open the digital twin': '无法打开数字孪生',
   'Instruments': '仪器', 'Refresh instruments': '刷新仪器', 'No instruments available. Check the connection and refresh.': '没有可用的仪器。请检查连接后刷新。',
   'Cannot load instruments. Refresh to retry.': '无法加载仪器，请刷新重试。', 'Saving...': '保存中…', 'Send': '发送', 'Close settings': '关闭设置',

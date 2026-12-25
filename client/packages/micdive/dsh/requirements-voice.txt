@@ -1,0 +1,8 @@
+# Added to requirements.txt when voice control is switched on.
+-r requirements.txt
+numpy>=1.26
+onnxruntime>=1.18
+sherpa-onnx>=1.10
+sounddevice>=0.4.7
+starlette>=0.37
+websockets>=12.0

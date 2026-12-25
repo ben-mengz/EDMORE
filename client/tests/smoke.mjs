@@ -109,7 +109,7 @@ try {
   await api('/api/edmore/extensions/tango/state', { session_id: 'instrument-smoke', devices: [] })
   const roles = await api('/api/edmore/agent-roles')
   assert.equal(roles.roles.planner.timeoutMs, 300000)
-  assert.equal(roles.roles.orchestrator.timeoutMs, 60000)
+  assert.equal(roles.roles.orchestrator.timeoutMs, 1800000)
   await api('/api/edmore/agent-roles', { role: 'planner', timeoutMs: 120000 })
   assert.equal((await api('/api/edmore/agent-roles')).roles.planner.timeoutMs, 120000)
   const projects = await api('/api/edmore-workspace/projects')
@@ -139,7 +139,7 @@ try {
   await stop()
   await writeFile(noTangoHome, JSON.stringify({ version: 1, disabled: ['tango'] }))
   await start()
-  assert.deepEqual((await api('/api/edmore/extensions')).extensions, [])
+  assert.ok(!(await api('/api/edmore/extensions')).extensions.some(row => row.id === 'tango'))
   assert.equal((await fetch(base + '/edmore/')).status, 200)
   assert.equal((await fetch(base + '/api/edmore/extensions/tango/panel.js')).status, 404)
   await stop()
@@ -158,7 +158,7 @@ try {
   await writeFile(judgeProbe, `export const inject = ['webServer', 'edmorePlanJudge', 'tools'];
 export function apply(ctx) { ctx.effect(() => ctx.webServer.register({kind:'prefix',path:'/test-judge',handler:async (req,res)=>{
 if(req.url.endsWith('/disable')) await ctx.edmorePlanJudge.disable('Injected Judge failure');
-res.setHeader('content-type','application/json'); res.end(JSON.stringify({tools:ctx.tools.schemas().map(tool=>tool.name)}));
+res.setHeader('content-type','application/json'); res.end(JSON.stringify({tools:ctx.tools.getAll().map(tool=>tool.name)}));
 }}), 'test.judge-failure'); }`)
   await writeFile(jevPatch, JSON.stringify([{ id: 'edmore-jev-decisions', disabled: false }, { insert: [{ id: 'judge-probe', name: judgeProbe }] }]))
   await start(['--patch', jevPatch])
@@ -216,11 +216,20 @@ export function apply(ctx) { ctx.effect(() => ctx.webServer.register({ kind: 'pr
 try { const text = await ctx.edmoreAgentLoop.runRoleOnce('review-test', 'orchestrator', 'ISOLATED_REVIEW_TEST', {event_id:'review-test',cursor:0,timestamp:new Date().toISOString(),source:'test',type:'test',scope:'workflow',session_id:'review-test',payload:{}});
 res.writeHead(200, {'content-type':'application/json'}); res.end(JSON.stringify({text})); } catch(error) {res.writeHead(500);res.end(String(error));}
 } }), 'test.review'); }`)
+  const commandProbe = join(home, 'command-probe.mjs')
+  await writeFile(commandProbe, `export const inject = ['commands'];
+export function apply(ctx) { ctx.commands.register({ name: 'probe', description: 'Test command', handler: ({ agent, rawInput }) => ({ kind: 'success', text: agent.model.current().model + rawInput }) }); }`)
   const reviewPatch = join(home, 'review-patch.json')
-  await writeFile(reviewPatch, JSON.stringify([{ id: 'edmore-plan-judge', disabled: true }, { insert: [{ id: 'review-probe', name: reviewProbe }] }]))
+  await writeFile(reviewPatch, JSON.stringify([{ id: 'edmore-plan-judge', disabled: true }, { insert: [{ id: 'review-probe', name: reviewProbe }, { id: 'command-probe', name: commandProbe }] }]))
   await start(['--patch', reviewPatch])
   assert.equal((await api('/api/edmore/conversation-model?session_id=model-choice-test')).override.model, 'gpt-5-mini')
   for (let i = 0; i < 2; i++) assert.equal((await fetch(`${base}/review-probe`)).status, 200)
+  const modelCalls = modelRequests.length
+  const command = await api('/api/edmore/actions/command', { session_id: 'command-test', line: '/probe now' })
+  assert.deepEqual([command.handled, command.kind, command.text], [true, 'success', 'gpt-5-mini now'])
+  assert.equal((await api('/api/edmore/actions/command', { session_id: 'command-test', line: '/missing' })).handled, false)
+  assert.equal(modelRequests.length, modelCalls)
+  console.log('PASS: a plugin slash command runs in the conversation without a model call')
   const reviewEvents = (await api('/api/edmore/events?session_id=review-test&after=0&limit=1000')).events
   const reviewSessions = reviewEvents.filter(event => event.type === 'edmore.custom.agent_loop_session.created')
   assert.equal(new Set(reviewSessions.map(event => event.payload.harness_session_id)).size, 2)

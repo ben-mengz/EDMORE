@@ -37,6 +37,15 @@ and [`desktop/runtime/requirements.lock`](../desktop/runtime/requirements.lock).
 | [pnpm](https://github.com/pnpm/pnpm) | Installs Cordis plugins |
 | [bubblewrap](https://github.com/containers/bubblewrap) | Sandbox for skill scripts on Linux |
 
+## MicDive (voice control)
+
+| Project | Role |
+|---|---|
+| [MiniSkydive](https://github.com/MiG-NJU/MiniSkydive) | `/talk` is built on it: mouse, keyboard, screenshots, voice session |
+| [MacOS-MCP](https://github.com/CursorTouch/MacOS-MCP), [Windows-MCP](https://github.com/CursorTouch/Windows-MCP) | Read the buttons and fields of the window in front |
+| [SenseVoice](https://github.com/FunAudioLLM/SenseVoice), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Speech recognition on the computer |
+| [Silero VAD](https://github.com/snakers4/silero-vad) | Tells speech from silence |
+
 ## Twin layer
 
 | Project | Role |

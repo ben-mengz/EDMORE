@@ -1,13 +1,11 @@
 # Cookbook
 
-*One installer. Everything ready for Microscopy Hackathon 3 (Berlin local site).*
-
 [Documentation home](../../README.md) · [Getting started](../getting-started.md) · [Ports, MCP servers and the MCP tools](../twins-ports-and-tools.md)
 
 Authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik and Christoph T. Koch (Humboldt-Universität zu Berlin). The TEM twin is the
 [TEM Alignment Twin](https://github.com/ManishKumarDhillon/tem-alignment-twin) (`tem_twin3`) by Manish Kumar and Meng Zhao.
 
-Ten recipes, one for each way to use the app, and a user manual of the twins. Each has a complete example that was run against the twins, with the
+Eleven recipes, one for each way to use the app, and a user manual of the twins. All but the voice recipe have a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 > **Which model?** The default model, **HU LLM (llm3)**, is for the Berlin local site only: it answers only inside the
@@ -28,6 +26,7 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Set single TEM lenses and deflectors myself (challenge 2.4: column reverse engineering) | [9. Free lens control of the TEM twin](9-free-lens-control.md) | Python |
 | Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI | [10. Vendor-like UI layouts of the twins](10-ui-layouts.md) | nothing |
 | Learn every panel and setting of the twins: first image, column stability, FEG registers, drift, Workbench, MCP | [11. User manual of the digital twins](11-twin-manual.md) | nothing |
+| Work the twins by speaking, while the assistant moves the mouse | [12. Operate the twins by voice](12-voice-control.md) | nothing |
 
 **Reference:** [every MCP tool of both twins](reference/mcp-tools.md), [the TEM twin's OpenScript API](reference/tem-api.md)
 and [the SEM twin's EM API, with every parameter and command](reference/sem-api.md). They are generated from the code
@@ -40,7 +39,7 @@ All example files are in [`examples/`](examples), [`../plugin-examples/sem-param
 Install it as in [Getting started](../getting-started.md#install). The installers are not signed, so the first start
 needs one extra step.
 
-**Windows.** Running `Microscopy Hackathon 3 Setup <version>.exe` shows a blue **Windows protected your PC** window with
+**Windows.** Running `EDMORE Setup <version>.exe` shows a blue **Windows protected your PC** window with
 only **Don't run**. Select **More info**:
 
 ![SmartScreen at first: only Don't run, and the More info link](images/windows-smartscreen-1.png)
@@ -63,13 +62,13 @@ tested yet**: an installer built on the developers' own Mac carries no download 
 Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
 ```sh
-"/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/<id>/venv/bin/python" my_script.py
+"/Users/you/Library/Application Support/EDMORE Desktop/runtime/<id>/venv/bin/python" my_script.py
 ```
 
 On Windows the path ends in `venv\Scripts\python.exe` and **Copy** puts PowerShell's `&` in front of it:
 
 ```powershell
-& "C:\Users\you\AppData\Roaming\Microscopy Hackathon 3\runtime\<id>\venv\Scripts\python.exe" my_script.py
+& "C:\Users\you\AppData\Roaming\EDMORE Desktop\runtime\<id>\venv\Scripts\python.exe" my_script.py
 ```
 
 In PowerShell, a quoted path runs only with `&` in front of it. The path
@@ -105,7 +104,7 @@ installs a fresh Python.
 ## The data folder
 
 Your own things live in the app's data folder and are kept when you install a new version:
-`~/Library/Application Support/Microscopy Hackathon 3` on a Mac, `%APPDATA%\Microscopy Hackathon 3` on Windows.
+`~/Library/Application Support/EDMORE Desktop` on a Mac, `%APPDATA%\EDMORE Desktop` on Windows.
 
 | Folder | What |
 |---|---|

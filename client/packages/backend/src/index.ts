@@ -1,8 +1,10 @@
+import { runCommand } from './commands.ts'
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import { CapabilityUnavailableError } from '@deepseek-ai/dsh-edmore-contracts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { compactProfile, stringField, withOptionalSession, type AgentRoleConfigInput, type LlmProviderInput } from '@deepseek-ai/dsh-edmore-runtime/services'
+import { compactProfile, harnessProvider, stringField, withOptionalSession, type AgentRoleConfigInput, type LlmProviderInput } from '@deepseek-ai/dsh-edmore-runtime/services'
 import { listDataItems, listPictures, picturesRoot, readPicture } from './tool-pictures.ts'
 import { deleteItem, exportItem, importUpload, originalFile, planeBody, readPlane, virtualImage } from './data-import.ts'
 import { createReadStream } from 'node:fs'
@@ -150,7 +152,7 @@ export async function apply(ctx: Context): Promise<void> {
           return
         }
         if (req.method === 'GET' && url.pathname === '/api/edmore/harness/tools') {
-          const tools = ctx.tools.schemas()
+          const tools = toolSchemas(ctx.tools)
             .filter(tool => url.searchParams.get('include') === 'all' || tool.name.startsWith('mcp__') || (url.searchParams.get('include') === 'wiki' && tool.name.startsWith('weknora_')))
             .map(tool => ({ name: tool.name, description: tool.description, parameters: tool.parameters }))
           sendJson(res, 200, { ok: true, tools })
@@ -175,7 +177,10 @@ export async function apply(ctx: Context): Promise<void> {
           return
         }
         if (url.pathname === '/api/edmore/conversation-model' && req.method === 'GET') {
-          sendJson(res, 200, await agentRoles.conversationModel(stringField(url.searchParams.get('session_id'), 'session_id')))
+          const choice = await agentRoles.conversationModel(stringField(url.searchParams.get('session_id'), 'session_id'))
+          // Whether the model is sent the pictures that tools return; unknown for a route without information.
+          const info = await ctx.get('llm')?.resolveModelInfo(harnessProvider(choice.effective.provider), choice.effective.model).catch(() => undefined)
+          sendJson(res, 200, { ...choice, images: info?.inputModalities?.includes('image') })
           return
         }
         if (url.pathname === '/api/edmore/conversation-model' && req.method === 'POST') {
@@ -286,6 +291,14 @@ export async function apply(ctx: Context): Promise<void> {
           void _actionId
           const result = await actions.run(actionId, 'trigger', sessionId, async () => ({ event: await hub.append(withOptionalSession({ type: 'edmore.trigger.requested', source: 'edmore-client-api', scope: 'workflow', payload: { ...payload, prompt } }, sessionId)) }), body)
           sendJson(res, 200, { ok: true, action_id: result.action_id, replayed: result.replayed, ...result.result })
+          return
+        }
+        if (req.method === 'POST' && url.pathname === '/api/edmore/actions/command') {
+          const body = await readJsonBody(req)
+          const abort = new AbortController()
+          res.on('close', () => { if (!res.writableEnded) abort.abort() })
+          sendJson(res, 200, { ok: true, ...await runCommand(ctx, hub, id => agentLoop.conversationAgent(id),
+            stringField(body.session_id, 'session_id'), stringField(body.line, 'line'), abort.signal) })
           return
         }
         if (req.method === 'POST' && url.pathname === '/api/edmore/actions/cancel-workflow') {

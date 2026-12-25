@@ -39,7 +39,7 @@ function fixture() {
   const cleanup: (() => unknown)[] = []
   const skill = { name: 'custom', content: 'Original instructions', invocation: {}, description: 'Custom', provider: 'test' }
   const ctx = {
-    skills: { list: async () => [skill], get: async () => skill }, tools: { schemas: () => [], register: vi.fn() },
+    skills: { list: async () => [skill], get: async () => skill }, tools: { getAll: () => [], register: vi.fn() },
     logger: { info: vi.fn(), warn: vi.fn() },
     on: (name: string, fn: () => void) => { handlers.set(name, fn); return () => handlers.delete(name) },
     effect: (factory: () => () => unknown) => cleanup.push(factory()),

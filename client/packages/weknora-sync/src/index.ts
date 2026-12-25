@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SkillDefinition } from '@deepseek-ai/dsh-skill'
 import type { ToolSchema } from '@deepseek-ai/dsh-llm'
@@ -489,7 +490,7 @@ export async function collectCapabilities(ctx: Context, cwd: string): Promise<Ca
     const workflow = await readOptionalFile(join(skill.resourceBase.path, 'references', 'workflow.yaml'))
     if (workflow !== undefined) workflows.set(skill.name, workflow)
   }))
-  const mcpTools = ctx.tools.schemas()
+  const mcpTools = toolSchemas(ctx.tools)
     .filter(tool => tool.name.startsWith('mcp__'))
     .sort((left, right) => left.name.localeCompare(right.name))
   return {

@@ -17,4 +17,10 @@ Digital twins
   The SEM twin (vendor/sem-twin) and the TEM twins (vendor/talos-twin, vendor/tem-alignment-twin) are licensed under
   the Apache License, Version 2.0, like the rest of EDMORE. See vendor/sem-twin/NOTICE and vendor/talos-twin/NOTICE.
 
+MicDive, the voice control (client/packages/micdive)
+  Built on MiniSkydive (https://github.com/MiG-NJU/MiniSkydive, Nie et al.), Apache License, Version 2.0, changed.
+  Contains MacOS-MCP and Windows-MCP (CursorTouch, MIT). Downloads SenseVoice Small (FunASR / FunAudioLLM team of Alibaba
+  Group) and Silero VAD (MIT) at the first start. The full list is in client/packages/micdive/NOTICE.
+  Not a product of OpenAI, Anthropic, DeepSeek, Alibaba or the MiniSkydive authors.
+
 Third-party parts (imported packages and files) keep their own terms, under their own licences.

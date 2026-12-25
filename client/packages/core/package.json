@@ -5,5 +5,5 @@
   "type": "module",
   "exports": { ".": "./src/index.ts", "./events": "./src/events.ts" },
   "dependencies": { "@deepseek-ai/dsh-edmore-contracts": "0.0.0", "@deepseek-ai/dsh-edmore-runtime": "0.0.0" },
-  "peerDependencies": { "@deepseek-ai/cordis": "4.0.5", "@deepseek-ai/schemastery": "3.18.5" }
+  "peerDependencies": { "@deepseek-ai/cordis": "4.2.1", "@deepseek-ai/schemastery": "3.20.1" }
 }

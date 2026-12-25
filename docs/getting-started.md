@@ -21,10 +21,10 @@ the Python environment.
 
 _Not tested yet with a downloaded installer: these are the usual steps for an unsigned app._
 
-1. Open `Microscopy Hackathon 3-<version>-arm64.dmg` and drag the app to **Applications**.
+1. Open `EDMORE-<version>-arm64.dmg` and drag the app to **Applications**.
 2. Open the app from **Applications**. macOS says it cannot verify the app. Select **Done** (or **Cancel**), not
    **Move to Trash**.
-3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to *"Microscopy Hackathon 3" was
+3. Open **System Settings → Privacy & Security** and scroll down to **Security**. Next to *"EDMORE" was
    blocked*, select **Open Anyway**, then **Open Anyway** again and enter your Mac password.
 
 On macOS 14 or earlier you can instead right-click (or Control-click) the app in **Applications**, choose **Open**, then
@@ -33,14 +33,14 @@ On macOS 14 or earlier you can instead right-click (or Control-click) the app in
 If macOS says the app **is damaged and can't be opened**, or **Open Anyway** does not appear, open **Terminal** and run:
 
 ```sh
-xattr -dr com.apple.quarantine "/Applications/Microscopy Hackathon 3.app"
+xattr -dr com.apple.quarantine "/Applications/EDMORE.app"
 ```
 
 Then open the app normally.
 
 ### Windows
 
-1. Run `Microscopy Hackathon 3 Setup <version>.exe`.
+1. Run `EDMORE Setup <version>.exe`.
 2. If a blue **Windows protected your PC** window appears, it shows only **Don't run** at first. Select **More info**
    (the link under the text), then the **Run anyway** button that appears.
 3. Follow the installer. You can change the install folder.
@@ -58,7 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh 
 ```
 
 The first run downloads the source, a pinned Node.js and Electron into
-`~/.local/share/microscopy-hackathon-3`, prepares the app and starts it; on its first start the app installs its own Python. Plan for about 3 GB of disk.
+`~/.local/share/edmore`, prepares the app and starts it; on its first start the app installs its own Python. Plan for about 3 GB of disk.
 Nothing goes outside your home folder and no
 `sudo` is needed. Run the same command again to start the app later: it pulls the newest version first, so it also is
 the update. From a clone of the repository, `./run-linux.sh` uses that clone instead.
@@ -71,7 +71,7 @@ run as root), the script starts it with `--no-sandbox`.
 
 Settings are environment variables in front of `bash`, e.g. `curl … | EDMORE_UPDATE=0 bash`: `EDMORE_HOME` (install
 folder), `EDMORE_BRANCH`, `EDMORE_UPDATE=0` (start without pulling) and `EDMORE_NO_SANDBOX=1`. To remove everything:
-`rm -rf ~/.local/share/microscopy-hackathon-3 "$HOME/.config/Microscopy Hackathon 3"` (the second folder is your data).
+`rm -rf ~/.local/share/edmore "$HOME/.config/EDMORE Desktop"` (the second folder is your data).
 
 ### First launch
 
@@ -169,6 +169,11 @@ click one to enlarge it. If the model thinks, its thinking appears folded above 
 
 Plugins and skills are kept when you install a new version of the app.
 
+## Operate the twins by voice
+
+Type `/talk` in a conversation and speak; the assistant works the twins' pages with the mouse while you talk. It needs a
+model that sees pictures and, on macOS, three permissions: [recipe 12](cookbook/12-voice-control.md).
+
 ## Get a new version
 
 The app updates itself on macOS and Windows. It looks for a new version at start and every 6 hours:
@@ -183,7 +188,9 @@ app follows EDMORE releases; the frozen hackathon version is a separate app with
 
 ### By hand
 
-Needed once if your version has no **Updates** section in Settings, or if an update fails:
+Needed if an update fails, and once if you have "Microscopy Hackathon 3" (0.5.0 or older), which does not update to
+EDMORE. EDMORE takes over its data (models, keys, conversations, plugins, skills, ports). Do not go back to the old app
+afterwards; remove it (Mac: move it to the Trash; Windows: **Settings → Apps**):
 
 1. Quit the app completely: menu bar (Windows: system tray) icon → **Quit Completely**.
 2. Install the new version the same way as above (Linux: run the command again, it updates itself). On a Mac, replace the old app in **Applications**; on Windows, run

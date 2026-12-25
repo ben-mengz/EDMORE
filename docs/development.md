@@ -27,7 +27,7 @@ git submodule update --init   # optional: a build needs only vendor/talos-twin a
 
 ## Run the client from source
 
-Requires Node.js 22.19+ (22.x) or 24+.
+Requires Node.js 24.22.3+ (24.x) or 26.13.1+.
 
 ```sh
 cd client

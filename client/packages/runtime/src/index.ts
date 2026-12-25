@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import { workflowMcpView } from './workflow-mcp.ts'
 import { Config, EdmoreLlmProviderManager, EdmoreAgentRoleManager, EdmoreSkillContext, EdmoreAgentLoopBridge, asRecord, isLegacyNionSwiftTrigger, textOf, isLegacyWorkflowConfirmation, confirmationContextFromLegacyNionSwiftTrigger, withOptionalSession, promptFromLegacyNionSwiftTrigger, displayTextFromLegacyNionSwiftTrigger } from './services.ts'
@@ -7,7 +8,7 @@ export const inject = ['agents', 'sessions', 'systemPrompt', 'tools', 'skills', 
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const hub = ctx.edmoreEvents
   const actions = ctx.edmoreActions
-  const nionSwift = workflowMcpView(ctx.edmoreNionSwift, () => ctx.tools.schemas())
+  const nionSwift = workflowMcpView(ctx.edmoreNionSwift, () => toolSchemas(ctx.tools))
   const llmProviders = new EdmoreLlmProviderManager(ctx, hub, config.llmProviderStorePath, {
     provider: config.assistantProvider,
     model: config.assistantModel,

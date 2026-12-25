@@ -1,6 +1,7 @@
 import { messages, explain } from '../locale.mjs'
 import { contributorsOf } from '../contributors.mjs'
 import { skillsView } from './skills.js'
+import { permissionsView } from './permissions.js'
 import { mcpEditor } from './mcp.js'
 const $ = id => document.getElementById(id)
 let busy = false, current, language = 'en', inventory, pluginBusy = false, pluginNotice = '', ports, defaults, python = ''
@@ -18,6 +19,7 @@ function translate(id) {
   renderPlugins()
   renderPorts()
   renderUpdate()
+  permissions.translate()
   skillsView.translate(id)
   mcpSettings.translate()
 }
@@ -133,6 +135,7 @@ function renderUpdate(state) {
   $('update-banner').firstElementChild.textContent = update.error ? `${text} ${t(update.error)}` : text
 }
 document.querySelectorAll('[data-update]').forEach(button => button.addEventListener('click', () => window.edmore.update(button.dataset.update).then(renderUpdate, showError)))
+const permissions = permissionsView($('permissions'), { call: window.edmore.permissions, t, onError: showError })
 $('update-auto').addEventListener('change', event => window.edmore.update('auto', event.target.checked).then(renderUpdate, showError))
 window.edmore.onUpdate(renderUpdate)
 

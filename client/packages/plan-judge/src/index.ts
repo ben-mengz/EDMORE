@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import { contentText, projectMcpContent } from '@deepseek-ai/dsh-edmore-contracts/content'
 import type { EdmoreEvent, RoleRunOptions, WorkflowEvidence } from '@deepseek-ai/dsh-edmore-contracts'
 export type { EdmoreEvent, RoleRunOptions } from '@deepseek-ai/dsh-edmore-contracts'
@@ -57,7 +58,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export async function apply(ctx: Context, config: { skillsRoot: string; statePath: string; autoRepairMaxAttempts: number }): Promise<void> {
-  const mcp = workflowMcpView(ctx.edmoreNionSwift, () => ctx.tools.schemas())
+  const mcp = workflowMcpView(ctx.edmoreNionSwift, () => toolSchemas(ctx.tools))
   const workflow = new EdmoreWorkflow(ctx.edmoreEvents, mcp, config.skillsRoot, config.statePath, config.autoRepairMaxAttempts, ctx.skills, ctx.edmoreAgentLoop, ctx.edmoreSessionState)
   await workflow.ready()
   await workflow.migrateLegacyEvidence()

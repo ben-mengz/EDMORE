@@ -1,3 +1,4 @@
+import { toolSchemas } from '@deepseek-ai/dsh-edmore-contracts/tools'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { EdmoreEventHub, EdmoreActionRegistry } from './events.ts'
@@ -45,7 +46,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.provide('edmoreTasks', new TaskQueues())
   ctx.provide('edmoreConversationExtensions', new ConversationExtensions())
   ctx.provide('edmoreToolBridge', {
-    schemas: () => ctx.tools.schemas().filter(tool => tool.name.startsWith('mcp__nionswift_')).map(tool => ({ name: tool.name, description: tool.description, parameters: tool.parameters })),
+    schemas: () => toolSchemas(ctx.tools).filter(tool => tool.name.startsWith('mcp__nionswift_')).map(tool => ({ name: tool.name, description: tool.description, parameters: tool.parameters })),
   })
   const tracked = new Map<string, () => { status: string; error?: string }>()
   ctx.provide('edmoreCapabilities', {

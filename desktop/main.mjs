@@ -1,13 +1,14 @@
-// Microscopy Hackathon 3: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
+// EDMORE: the assistant and two digital twins (TEM and SEM), on one computer, for one person.
 // Each twin has its own MCP server and its own direct API, on ports the person chooses (ports.mjs, Twins tab).
 // There is no login, no cloud mode, no Wiki and no Tango.
-import { app, BrowserWindow, Menu, net, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker, session } from 'electron'
+import { app, BrowserWindow, Menu, net, Tray, nativeImage, ipcMain, dialog, shell, clipboard, powerSaveBlocker, session, desktopCapturer, systemPreferences } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Supervisor } from './supervisor.mjs'
 import { PluginManager, resolvePluginSpec } from './plugins.mjs'
+import { Permissions, permissionIds } from './permissions.mjs'
 import { SkillManager } from './skills.mjs'
 import { explain, messages } from './locale.mjs'
 import { trayTemplate } from './menus.mjs'
@@ -25,18 +26,21 @@ import { ToolEditor, editedPath } from './tool-editor.mjs'
 import { watchEditedTools } from './mcp-tools-watch.mjs'
 import { releasesPage, testFeed, Updater } from './updater.mjs'
 import { updateChannel } from './update-channel.mjs'
+import { dataFolder, productName } from './product.mjs'
 import { defaultPorts, mcpUrl, onlyViewChanged, readPorts, savePorts } from './ports.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const appName = 'Microscopy Hackathon 3'
+const appName = productName
 app.setName(appName)
+// The former name's folder, if there is one. A folder given as --user-data-dir wins.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', dataFolder(app.getPath('appData')))
 if (!app.isPackaged && process.env.EDMORE_DESKTOP_TEST_DATA_DIR) app.setPath('userData', process.env.EDMORE_DESKTOP_TEST_DATA_DIR)
 let panel, workspace, tray, supervisor, plugins, quitting = false, timer, quittingTask, workspaceLoadFailed = false
 let language = 'en', scriptPython = '', preferencesPath, mutationBusy = false, twin, semTwin, ports, dataDir, bundled = false, toolEditor, updater, launchUpdate
 const editedTools = key => editedPath(join(dataDir, 'tools'), key)
 const panelUrl = pathToFileURL(join(here, 'renderer/index.html')).href
 const t = key => messages(language)[key] ?? key
-// Features of the full EDMORE client the hackathon app leaves out. Models stay: HU, Bonsai, Strata, Claude.
+// Features of the full EDMORE client this app leaves out. Models stay: HU, Bonsai, Strata, Claude.
 const featurePackages = ['hu', 'bonsai', 'strata', 'claude'].map(id => `@edmore/plugin-${id}`)
 const forcedOff = ['edmore-plan-judge', 'edmore-jev-decisions', 'computer-use', 'computer-use-cua-driver-mcp']
 
@@ -184,7 +188,7 @@ function publish() {
   if (!tray) return
   const state = supervisor.state
   tray.setToolTip(`${appName} · ${t(state.phase)}`)
-  if (process.platform === 'darwin') tray.setTitle(`MH3 · ${t(state.phase)}`)
+  if (process.platform === 'darwin') tray.setTitle(`${appName} · ${t(state.phase)}`)
   tray.setContextMenu(Menu.buildFromTemplate(trayTemplate(state, language, {
     action: name => void action(name), panel: () => showPanel(), tab: id => showPanel(id),
     language: id => void changeLanguage(id), background, quit: () => app.quit(), about: showAbout, updates: () => void showUpdates(),
@@ -204,6 +208,21 @@ function showAbout() {
 const updateText = (key, values = {}) => t(key).replace(/\{(\w+)\}/g, (_match, name) => values[name] ?? '')
 const updateValues = () => ({ version: updater.state.latest, installed: updater.state.version, size: Math.round(updater.state.size / 1e6) })
 const openReleasePage = () => shell.openExternal(updater?.state.notesUrl || releasesPage(updateChannel ?? { repository: 'ben-mengz/EDMORE' }))
+
+const permissions = new Permissions({ system: systemPreferences, open: url => shell.openExternal(url),
+  capture: () => desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }) })
+
+// Asks at start and after a plugin was installed, when a plugin needs a macOS permission that the app does not have (an
+// update can take a permission away as well: the app has no paid Apple signature).
+async function remindPermissions() {
+  if (!permissions.supported) return
+  const missing = permissions.missing(await plugins.permissions())
+  if (!missing.length) return
+  const names = missing.map(row => t(`permission_${row.id}`)).join(', ')
+  const { response } = await dialog.showMessageBox({ type: 'info', message: t('permissionsMissing'), buttons: [t('permissionsShow'), t('updateLater')], defaultId: 0, cancelId: 1,
+    detail: `${[...new Set(missing.flatMap(row => row.plugins))].join(', ')}: ${names}\n\n${t('permissionsMissingBody')}` })
+  if (response === 0) showPanel('settings')
+}
 
 async function showUpdates() {
   showPanel('settings')
@@ -392,7 +411,7 @@ async function main() {
     await moveProjectsOutOfRuntime(join(process.env.DSH_HOME, 'edmore', 'workspace.json'), join(dataDir, 'runtime'), process.env.EDMORE_WORKSPACE)
     await applyModelDefault(process.env.DSH_HOME)
   }
-  // The hackathon app is English only; an older install's language preference is ignored.
+  // The app is English only; an older install's language preference is ignored.
   const { path: configPath, config } = await loadDesktopConfig(dataDir, app.isPackaged ? '' : resolve(here, '../client'))
   config.mode = 'local'
   // Packaged builds run the installed runtime; EDMORE_DESKTOP_PAYLOAD_ROOT exercises the same path from source.
@@ -431,6 +450,8 @@ async function main() {
     // `python` in the assistant's shell is the app's Python (twins' packages, numpy, Pillow …): skills' scripts run with it.
     const pathKey = Object.keys(process.env).find(name => name.toLowerCase() === 'path') ?? 'PATH'
     process.env[pathKey] = [dirname(python), process.env[pathKey]].filter(Boolean).join(delimiter)
+    // Voice control (/talk) runs on it as well; on Linux only the system's Python can read other programs' controls.
+    if (process.platform !== 'linux') process.env.EDMORE_MICDIVE_PYTHON = python
     process.env.EDMORE_DATA_SCRIPT = join(runtime.paths.mcp, 'edmore_data.py')
     // New Workbench functions are saved in the data folder, so they survive an app update (the runtime is replaced).
     const workbenchEnv = { ...process.env, TEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'tem'), SEM_TWIN_PLUGINS: join(dataDir, 'workbench', 'sem'),
@@ -484,6 +505,9 @@ async function main() {
       })
     })
   }
+  // MicDive comes with the app. Installed as a plugin as well (dsh-click-by-number is its former name), /talk would be
+  // registered twice.
+  if (bundled) for (const [name, row] of [['micdive', 'micdive'], ['dsh-click-by-number', 'click-by-number']]) await plugins.retire(name, row)
   const lostPlugins = runtimeChanged ? await plugins.restorePackages(join(process.env.DSH_HOME, 'profiles', 'edmore-client')) : []
   const assertSender = event => {
     if (event.senderFrame !== panel?.webContents.mainFrame || event.senderFrame.url !== panelUrl) throw new Error('Untrusted desktop IPC sender')
@@ -553,6 +577,14 @@ async function main() {
   })
   ipcMain.handle('edmore:read', event => { assertSender(event); return { config: supervisor.config, state: fullState(), bundled, language, defaultPorts } })
   ipcMain.handle('edmore:language', (event, id) => { assertSender(event); return changeLanguage(id) })
+  ipcMain.handle('edmore:permissions', async (event, operation, id) => {
+    assertSender(event)
+    if (operation === 'request') await permissions.request(id)
+    else if (operation === 'restart') { app.relaunch(); app.quit() }
+    else if (operation !== 'read') throw new Error('Unknown permission operation')
+    // Voice control asks by itself when it is first used, so it is shown here but not in remindPermissions.
+    return permissions.state(permissions.supported ? [{ name: t('voiceControl'), permissions: permissionIds }, ...await plugins.permissions()] : [])
+  })
   ipcMain.handle('edmore:update', async (event, operation, value) => {
     assertSender(event)
     if (operation === 'read') return updater.state
@@ -603,7 +635,9 @@ async function main() {
       const answer = await dialog.showMessageBox(panel, { type: 'warning', message: t('pluginTrustTitle'), detail: `${name}\n\n${t('pluginTrustBody')}`,
         buttons: [t('install'), t('cancel')], defaultId: 1, cancelId: 1 })
       if (answer.response !== 0) throw new Error('pluginCancelled')
-      return await withAssistantStopped(() => plugins.install(value?.spec, value?.config))
+      const installed = await withAssistantStopped(() => plugins.install(value?.spec, value?.config))
+      void remindPermissions().catch(error => console.error(`Permissions: ${error.message}`))
+      return installed
     } catch (error) { throw new Error(t(error.message)) }
     finally { mutationBusy = false }
   })
@@ -708,6 +742,7 @@ async function main() {
   const autoCheck = () => { if (updater.state.autoCheck) void offerUpdate().catch(error => console.error(`Update: ${error.message}`)) }
   if (!lastUpdate) autoCheck()
   setInterval(autoCheck, 6 * 3600 * 1000).unref()
+  void remindPermissions().catch(error => console.error(`Permissions: ${error.message}`))
   let ticks = 0
   timer = setInterval(() => {
     void (async () => {

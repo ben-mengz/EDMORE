@@ -1,12 +1,12 @@
-# Microscopy Hackathon 3
+# EDMORE
 
 An assistant for electron microscopy, in one desktop app, with two digital twins to play with: a simulated Thermo
 Fisher Titan 300 (TEM, or a Talos F200X) and a simulated ZEISS GeminiSEM 500 (SEM). Ask the assistant to work with them in plain
 language, drive them from your own scripts or another harness, edit the tools they expose, and extend the assistant with
-your own plugins, skills, MCP servers and models.
+your own plugins, skills, MCP servers and models. Or use [MicDive](https://github.com/ben-mengz/micdive) with `/talk` to [operate the twins by voice](docs/cookbook/12-voice-control.md).
 
-Built on [EDMORE](docs/harness-design.md#edmore-on-the-harness) (Event-Driven Multi-agent Orchestration for Research
-Microscopy) and [DeepSeek Harness](docs/harness-design.md#what-deepseek-harness-is).
+EDMORE stands for [Event-Driven Multi-agent Orchestration for Research Microscopy](docs/harness-design.md#edmore-on-the-harness).
+This app was called "Microscopy Hackathon 3" up to version 0.5.0. It is built on [DeepSeek Harness](docs/harness-design.md#what-deepseek-harness-is).
 
 EDMORE authors: Meng Zhao, Manish Kumar, Tolga Wagner, Hüseyin Çelik, Anton Gladyshev, Sherjeel Shabih, Christoph T. Koch.
 
@@ -24,7 +24,7 @@ Read the [architecture](docs/architecture.md) for the full picture.
 
 ## Cookbook
 
-Ten recipes, one for each way to use the app. Each has a complete example that was run against the twins, with the
+Eleven recipes, one for each way to use the app. All but the voice recipe have a complete example that was run against the twins, with the
 output it printed. Start the app first: every recipe needs it open, with both twins running (green on **Overview**).
 
 | I want to | Recipe | You write |
@@ -39,6 +39,7 @@ output it printed. Start the app first: every recipe needs it open, with both tw
 | Build a plugin for my own instrument or code, with Python behind it | [8. Build your own plugin, step by step](docs/cookbook/8-build-a-plugin.md) | JavaScript and Python |
 | Set single TEM lenses and deflectors myself (challenge 2.4: column reverse engineering) | [9. Free lens control of the TEM twin](docs/cookbook/9-free-lens-control.md) | Python |
 | Make the twin pages look like a JEOL, Hitachi, Zeiss, Thermo Fisher or Tescan GUI | [10. Vendor-like UI layouts of the twins](docs/cookbook/10-ui-layouts.md) | nothing |
+| Work the twins by speaking, while the assistant moves the mouse | [12. Operate the twins by voice](docs/cookbook/12-voice-control.md) | nothing |
 
 All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`docs/plugin-examples/sem-parameters`](docs/plugin-examples/sem-parameters) and [`docs/plugin-examples/tango-twins`](docs/plugin-examples/tango-twins).
 
@@ -49,7 +50,7 @@ All example files are in [`docs/cookbook/examples/`](docs/cookbook/examples), [`
 Control panel → **Twins & ports** → **Your own Python scripts** shows the command with its full path and a **Copy** button, for example:
 
 ```sh
-"/Users/you/Library/Application Support/Microscopy Hackathon 3/runtime/<id>/venv/bin/python" my_script.py
+"/Users/you/Library/Application Support/EDMORE Desktop/runtime/<id>/venv/bin/python" my_script.py
 ```
 
 On Windows the path ends in `venv\Scripts\python.exe`. In PowerShell, put `&` in front of the quoted path. The path
@@ -85,7 +86,8 @@ installs a fresh Python.
 ### The data folder
 
 Your own things live in the app's data folder and are kept when you install a new version:
-`~/Library/Application Support/Microscopy Hackathon 3` on a Mac, `%APPDATA%\Microscopy Hackathon 3` on Windows.
+`~/Library/Application Support/EDMORE Desktop` on a Mac, `%APPDATA%\EDMORE Desktop` on Windows.
+If you had "Microscopy Hackathon 3" before, EDMORE goes on using that folder, with the former name.
 
 | Folder | What |
 |---|---|
@@ -103,7 +105,7 @@ Your own things live in the app's data folder and are kept when you install a ne
 curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
 ```
 
-It downloads the source, Node.js and Electron into `~/.local/share/microscopy-hackathon-3` and starts the app; run the
+It downloads the source, Node.js and Electron into `~/.local/share/edmore` and starts the app; run the
 same command again to update and start it. Details: [Getting started on Linux](docs/getting-started.md#linux).
 See the [Ubuntu test report and screenshots](docs/manual-tests/linux-2026-12-07.md).
 macOS and Windows: download the installer from the [latest release](https://github.com/ben-mengz/EDMORE/releases/latest).
@@ -123,7 +125,7 @@ macOS and Windows: download the installer from the [latest release](https://gith
 - [Getting started](docs/getting-started.md): install (including the unsigned-app warnings), the control panel, ask the
   assistant, use your own model, install plugins and skills, get a new version
 - [Digital twins](docs/digital-twin.md): the TEM (Titan 300 / Talos F200X) and SEM (GeminiSEM 500) twins, what they simulate and how to open them
-- [Cookbook](docs/cookbook/README.md): seven recipes with tested examples: drive the twins from Python, use the MCP
+- [Cookbook](docs/cookbook/README.md): recipes with tested examples: drive the twins from Python, use the MCP
   servers, import a skill, install a plugin, the Python Workbench, control the twins through Tango, give a plugin its
   own page
 - [Ports, MCP servers and the MCP tools](docs/twins-ports-and-tools.md): every port, connecting other harnesses,
@@ -154,11 +156,11 @@ macOS and Windows: download the installer from the [latest release](https://gith
 ## Status
 
 Built for macOS 14 or later on Apple Silicon and Windows; on Linux the app runs from source with one command (tested on Ubuntu 24.04, x64). The app reaches only the two digital
-twins, never a real microscope. The installers are unsigned, so macOS and Windows warn on first open:
-[Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app [updates itself](docs/getting-started.md#get-a-new-version); 0.4.2 and older cannot. See [what is not done yet](docs/desktop-app.md#not-yet-done).
+twins, never a real microscope; only voice control works outside them, with the mouse, in any program on the screen. The installers are unsigned, so macOS and Windows warn on first open:
+[Getting started](docs/getting-started.md#install) shows how to open the app anyway. The app [updates itself](docs/getting-started.md#get-a-new-version); "Microscopy Hackathon 3" does not update to EDMORE: install EDMORE once by hand. See [what is not done yet](docs/desktop-app.md#not-yet-done).
 
 **Safety:** the twins' MCP servers and Workbenches listen on this computer only and need no token, and the Workbenches
-(with their MCP tools tab) run any Python you give them. See [trust boundaries](docs/architecture.md#trust-boundaries).
+(with their MCP tools tab) run any Python you give them. `/talk` moves the real mouse in whatever program is in front, so do not use it where software of a real instrument is open. See [trust boundaries](docs/architecture.md#trust-boundaries).
 
 ## Licence
 

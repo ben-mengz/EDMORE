@@ -9,7 +9,7 @@ Linux.
 --no-start uses twins that are already running (for example the app's, on the default ports) instead of starting them.
 It then copies the cookbook's two Workbench functions into the app's data folder (workbench/tem, workbench/sem; a file
 of yours with the same name is kept) and reloads the Workbenches. --app-data names that folder if it is not the default
-(macOS ~/Library/Application Support/Microscopy Hackathon 3, Windows %APPDATA%\\Microscopy Hackathon 3).
+(macOS ~/Library/Application Support/EDMORE Desktop, Windows %APPDATA%\\EDMORE Desktop, or "Microscopy Hackathon 3" if you had that app).
 The run uses the default ports, so quit the app first unless you pass --no-start.
 
 What it checks (each line prints PASS or FAIL):
@@ -166,12 +166,14 @@ def sem_workbench_sweep():
 
 
 def default_app_data():
-    name = "Microscopy Hackathon 3"
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / name
-    if os.name == "nt":
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / name
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / name
+        base = Path.home() / "Library" / "Application Support"
+    elif os.name == "nt":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    folder, former = base / "EDMORE Desktop", base / "Microscopy Hackathon 3"    # as desktop/product.mjs
+    return former if former.is_dir() and not folder.is_dir() else folder
 
 
 def install_workbench_functions(app_data):

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
-<title>Microscopy Hackathon 3</title>
+<title>EDMORE</title>
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="skills.css"><link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="vendor/codemirror.css"><link rel="stylesheet" href="panel.css">
 <script src="vendor/codemirror.js"></script><script src="vendor/python.js"></script><script src="vendor/matchbrackets.js"></script></head>
-<body><header><strong>Microscopy Hackathon 3</strong><button id="open" data-action="open" data-i18n="open">Open Workspace</button></header>
+<body><header><strong>EDMORE</strong><button id="open" data-action="open" data-i18n="open">Open Workspace</button></header>
 <nav role="tablist">
 <button role="tab" data-tab="overview" aria-selected="true" data-i18n="overview">Overview</button>
 <button role="tab" data-tab="twins" aria-selected="false" data-i18n="twins">Twins &amp; ports</button>
@@ -65,7 +65,7 @@
 <ol class="steps"><li data-i18n="modelsStep1"></li><li data-i18n="modelsStep2"></li><li data-i18n="modelsStep3"></li></ol>
 <button id="models-open" class="primary" data-action="models" data-i18n="modelsOpen">Open model settings</button></div>
 
-<div id="view-settings" role="tabpanel" hidden><h1 data-i18n="updates">Updates</h1>
+<div id="view-settings" role="tabpanel" hidden><section id="permissions" hidden></section><h1 data-i18n="updates">Updates</h1>
 <section id="updates"><p><span data-i18n="updateInstalled">Installed version</span> <strong id="update-version"></strong></p>
 <p id="update-status" role="status"></p><progress id="update-progress" max="100" hidden></progress><p id="update-error" role="alert" hidden></p>
 <div class="actions"><button type="button" id="update-check" data-update="check" data-i18n="updateCheck">Check now</button><button type="button" class="primary" id="update-download" data-update="download" data-i18n="updateDownload">Download update</button><button type="button" id="update-cancel" data-update="cancel" data-i18n="cancel">Cancel</button><button type="button" class="primary" id="update-install" data-update="install" data-i18n="updateRestart">Restart and update</button><button type="button" id="update-page" data-update="page"></button></div>

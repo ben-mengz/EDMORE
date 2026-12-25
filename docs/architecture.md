@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md) · Next: [Digital twins](digital-twin.md) · [Ports, MCP servers and the MCP tools](twins-ports-and-tools.md) · [Harness design](harness-design.md)
 
-Microscopy Hackathon 3 is one desktop app with two parts: an **assistant** (the Harness) and **two digital twins**, a
+EDMORE is one desktop app with two parts: an **assistant** (the Harness) and **two digital twins**, a
 simulated TEM and a simulated SEM. Each twin brings its own MCP server, and the assistant reaches the twins only through
 those servers. Other harnesses can use the same servers, and scripts can drive each twin through its own API.
 
@@ -10,7 +10,7 @@ those servers. Other harnesses can use the same servers, and scripts can drive e
 
 ```mermaid
 flowchart LR
-  subgraph app[Microscopy Hackathon 3]
+  subgraph app[EDMORE]
     panel[Control panel]
     assistant[Assistant<br/>127.0.0.1:7480]
     subgraph tem[TEM twin]
@@ -59,8 +59,11 @@ At launch both twins and their MCP servers start first, so the assistant finds b
 
 ## Where data lives
 
-Under `Application Support/Microscopy Hackathon 3` on macOS (the Electron user data folder on other systems, for
-example `%APPDATA%\Microscopy Hackathon 3` on Windows):
+Under `Application Support/EDMORE Desktop` on macOS (the Electron user data folder on other systems, for
+example `%APPDATA%\EDMORE Desktop` on Windows):
+
+If the app was installed as "Microscopy Hackathon 3" (up to 0.5.0) before, it goes on using the folder of that name
+([`desktop/product.mjs`](../desktop/product.mjs)).
 
 | Path | Contents | Survives an update |
 |---|---|---|
@@ -79,6 +82,8 @@ The app never reads or writes `~/.dsh`, which belongs to a source checkout of ED
 - **Everything is local.** Every port listens on `127.0.0.1`, and the MCP servers and Workbenches need no token. Any
   program on this computer running as you can drive the twins. That is the point of a playground, and the twins reach no
   hardware.
+- **Voice control works outside the twins.** `/talk` uses the real mouse and keyboard in any program on the screen, from
+  the moment the user types it until they end it ([recipe 12](cookbook/12-voice-control.md)).
 - **The Workbenches (with their MCP tools tab) run arbitrary Python** on this computer, as you.
 - **There is no per-call confirmation.** The assistant runs twin tools without asking.
 - **User plugins are trusted code.** They run inside the assistant process. See
@@ -95,7 +100,7 @@ of the app (`desktop/main.mjs` forces them off or does not load them):
 | Wiki, remote connection, login and multiple users | One local user, no knowledge base |
 | Plan Judge, also called the Workflow Engine | No plans, approvals of plans, or workflow UI |
 | Jev decisions | No calls to the external Jev service |
-| Computer use (`cua-driver`) | The assistant cannot see or drive your desktop |
+| Computer use (`cua-driver`) | The assistant sees and drives your desktop only through `/talk`, which you start |
 | OpenAI provider | Hidden from the model list; use an OpenAI-compatible model instead |
 
 ## Read next

@@ -9,7 +9,7 @@ from openscript.enumerations import CameraType
 from openscript.structures import StagePosition
 
 m = TemMicroscopeClient()
-m.connect("127.0.0.1", 7524)                       # the TEM twin (Microscopy Hackathon 3 app)
+m.connect("127.0.0.1", 7524)                       # the TEM twin (EDMORE app)
 m.optics.magnification.value = m.optics.magnification.available_values[20]
 m.specimen.stage.absolute_move(StagePosition(x=1e-6, y=0))
 img = m.acquisition.acquire_camera_image(CameraType.BM_CETA, 512, 0.1)

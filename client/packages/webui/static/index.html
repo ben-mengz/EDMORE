@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Microscopy Hackathon 3</title>
+    <title>EDMORE</title>
     <link rel="stylesheet" href="/edmore/tokens.css">
     <link rel="stylesheet" href="/edmore/style.css">
     <link rel="stylesheet" href="/edmore/theme.css">
@@ -53,12 +53,13 @@
           <div id="processStatus" class="process-status" hidden></div>
           <form id="triggerForm" class="composer">
             <div id="planModeIndicator" class="plan-mode-indicator" role="status" hidden><strong>Plan mode</strong><button type="button" id="exitPlanMode" aria-label="Exit plan mode" title="Exit plan mode">&#215;</button></div>
-            <input id="prompt" placeholder="Ask anything about your microscope" autocomplete="off">
+            <input id="prompt" placeholder="Ask anything about your microscope, or type /talk to operate it by voice" autocomplete="off">
             <button type="submit" aria-label="Send" title="Send">Send</button>
             <button id="stopGeneration" class="stop-generation" type="button" disabled title="Stop the current response and keep this session">
               <span class="stop-icon" aria-hidden="true"></span>Stop
             </button>
             <label class="conversation-model">Model<select id="conversationModel" aria-label="Conversation model"><option value="">Default</option></select></label>
+            <button id="modelPictures" class="model-pictures" type="button" hidden title="The model reads the numbers a tool returns, not its pictures. Settings, Models: test the model and switch on its pictures, or choose another model.">No pictures for this model</button>
             <span id="modelStatus" role="status"></span>
           </form>
           </div>

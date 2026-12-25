@@ -124,6 +124,19 @@ export function projectUiEvents(raw: EdmoreEvent): EdmoreUiEvent[] {
     return []
   }
 
+  if (raw.type === 'edmore.custom.command.requested') {
+    return [
+      toUiEvent(raw, 'edmore.ui.conversation.user_message', { text: payload.line }),
+      toUiEvent(raw, 'edmore.ui.process.started', { label: `Running /${textOf(payload.name)}` }, 'process'),
+    ]
+  }
+  if (raw.type === 'edmore.custom.command.completed') {
+    const failed = payload.kind === 'error'
+    return [
+      toUiEvent(raw, 'edmore.ui.conversation.assistant_message', { text: textOf(payload.text) || (failed ? 'The command failed.' : 'Done.'), response_id: raw.event_id }),
+      toUiEvent(raw, 'edmore.ui.process.completed', failed ? { label: 'Failed', status: 'failed' } : { label: 'Done' }, 'process'),
+    ]
+  }
   if (raw.type === 'edmore.trigger.requested') {
     return [
       toUiEvent(raw, 'edmore.ui.conversation.user_message', {

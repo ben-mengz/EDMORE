@@ -56,7 +56,8 @@ a { color: inherit; }
 #prompt::placeholder { color: var(--faint); }
 .conversation-model { grid-column: 1; grid-row: 2; color: var(--muted); }
 .conversation-model select { border: 0; padding: 3px 2px; background: transparent; color: var(--muted); }
-#modelStatus { grid-column: 1 / -1; grid-row: 3; color: var(--muted); }
+.model-pictures { grid-row: 3; color: var(--muted); text-decoration: underline; }
+#modelStatus { grid-column: 1 / -1; grid-row: 4; color: var(--muted); }
 .composer button[type="submit"] { grid-column: 3; grid-row: 2; width: 32px; min-height: 32px; border: 0; border-radius: var(--radius); padding: 0; background: var(--fill); color: transparent; font-size: 0; }
 .composer button[type="submit"]::before { content: "\2191"; color: var(--on-fill); font-size: 16px; }
 .composer button[type="submit"]:hover:not(:disabled) { background: var(--fill); opacity: .85; }

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('edmore', {
   twins: (operation, value) => ipcRenderer.invoke('edmore:twins', operation, value),
   tools: (operation, value) => ipcRenderer.invoke('edmore:tools', operation, value),
   update: (operation, value) => ipcRenderer.invoke('edmore:update', operation, value),
+  permissions: (operation, id) => ipcRenderer.invoke('edmore:permissions', operation, id),
   onUpdate: listen('edmore:update-state'),
   onLanguage: listen('edmore:language'),
   onTab: listen('edmore:tab'),

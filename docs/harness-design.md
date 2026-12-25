@@ -5,7 +5,7 @@
 This document explains the assistant side of the app: what DeepSeek Harness is, how EDMORE is built on it, and how the
 pieces fit. It is for people changing or extending the assistant.
 
-Versions described here: `@deepseek-ai/dsh` 0.2.1-rc.5 and `@deepseek-ai/cordis` 4.0.5, pinned in
+Versions described here: `@deepseek-ai/dsh` 0.3.0-rc.4 and `@deepseek-ai/cordis` 4.2.1, pinned in
 [`client/package-lock.json`](../client/package-lock.json). Each Harness package has its own README under
 `client/node_modules/@deepseek-ai/<package>/README.md`, and those are the authority for package behaviour.
 

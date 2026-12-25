@@ -43,13 +43,10 @@ the repository; only a signing certificate would.
 
 **What a release needs**, or installed apps do not see it:
 
-- published (not a draft, not a pre-release), with a tag such as `v0.6.0` and the same version in
+- published (not a draft, not a pre-release), with a tag such as `v1.0.0` and the same version in
   `desktop/package.json`; "Latest" does not matter
 - installers whose names start with `EDMORE`, end in `-arm64.dmg` (macOS) or contain `Setup` and end in `.exe` (Windows)
 - the app id `org.edmore.desktop`
-
-The app built from `main` still carries the name and app id of the hackathon app. Change `productName` and `appId` in
-`desktop/package.json` before the first EDMORE release, or it would replace an installed hackathon app.
 
 The `hackathon` branch has its own channel and takes hackathon releases only; on `nomad` the update is off.
 

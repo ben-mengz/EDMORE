@@ -28,7 +28,7 @@ function fixture(attempts: Attempt[]) {
     const attempt = attempts[agents.length]
     if (!attempt) throw new Error('Unexpected extra attempt')
     const sessionEvents: any[] = []
-    const agent = { id: `h-${agents.length}`, session: { seq: 0, snapshotEvents: () => sessionEvents },
+    const agent = { id: `h-${agents.length}`, session: { seq: 0, snapshotEvents: () => sessionEvents }, model: { select: vi.fn() },
       cancel: vi.fn(), followup: (message: any) => prompts.push({ role, options, message }), whenIdle: async () => {
         await attempt.wait?.()
         if (attempt.error) throw new Error(attempt.error)
@@ -40,7 +40,7 @@ function fixture(attempts: Attempt[]) {
         } })
       } }
     agents.push(agent)
-    return { handle: { agent, dispose: vi.fn() }, selection: {} }
+    return { handle: { agent, dispose: vi.fn() } }
   })
   return { bridge, events, prompts, agents, ensure, scheduling, tasks, hub }
 }

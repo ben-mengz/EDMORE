@@ -92,8 +92,8 @@ own error text instead of PyTango's long dump. Use the same pattern for any Pyth
   "files": ["index.js", "page", "settings.js", "tango_call.py", "tango_mcp.py", "tango_server.py", "twin_devices.py"],
   "edmore": { "page": { "title": "Tango", "path": "/plugins/tango-twins/" } },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-mcp-client": "0.2.1-rc.5"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-mcp-client": "0.3.0-rc.4"
   }
 }
 ```
@@ -241,7 +241,7 @@ the page safe from other web sites.
 
    ```sh
    cd docs/plugin-examples/tango-twins
-   npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+   npm install --no-save @deepseek-ai/dsh-tools@0.3.0-rc.4
    PYTHON=~/tango-env/bin/python node try.mjs
    ```
 

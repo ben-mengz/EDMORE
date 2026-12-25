@@ -35,6 +35,11 @@ img, video { display: block; max-width: 100%; }
 .theme:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 [data-theme="light"] .theme .sun, [data-theme="dark"] .theme .moon { display: none; }
 
+/* strip above the page: the way to the EDMORE page */
+.strip { display: block; padding: 12px 22px; text-align: center; font-size: 15px; background: #262522; color: #faf9f5; }
+.strip b { color: #f4bea4; }
+.strip:hover { text-decoration: none; background: #38352f; }
+
 /* shared type */
 .eyebrow { margin: 0 0 10px; font-size: 17px; font-weight: 600; color: #bf4800; }
 [data-theme="dark"] .eyebrow { color: #ff9f0a; }

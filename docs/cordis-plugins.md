@@ -23,7 +23,7 @@ The complete example is in [`docs/plugin-examples/hello-tool`](plugin-examples/h
   "type": "module",
   "main": "index.js",
   "exports": { ".": "./index.js" },
-  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.4" }
 }
 ```
 
@@ -82,6 +82,7 @@ Ask for services by name in `inject`, then use them on `ctx`.
 | `tools` | `dsh-tools` | Register tools, restrict, guard |
 | `agents`, `sessions` | `dsh-agent`, `dsh-session` | Agents and persisted sessions |
 | `skills` | `dsh-skill` | The skill catalog |
+| `commands` | `dsh-commands` | Slash commands: a user who types `/name` in the conversation runs yours without a model call |
 | `settings`, `credentials` | `dsh-settings`, `dsh-credentials` | Configuration and secrets |
 | `logger` | `cordis` | Logging, through `ctx.logger` |
 | `edmoreEvents` | EDMORE core | The EDMORE event hub |

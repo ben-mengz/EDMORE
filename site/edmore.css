@@ -1,0 +1,29 @@
+/* EDMORE page: show.css with the clay accent of the voice control */
+.edmore { --clay: #d97757; --peach: #f4bea4; --ember: #b84e2e; --grad: linear-gradient(90deg, #d97757, #b84e2e); --btn: #b84e2e; --link: #a8472a; }
+[data-theme="dark"] .edmore, .edmore .band.dark { --grad: linear-gradient(90deg, #f4bea4, #d97757); --link: #f0a184; }
+.edmore .eyebrow { color: var(--ember); }
+[data-theme="dark"] .edmore .eyebrow, .edmore .band.dark .eyebrow { color: #f0a184; }
+.edmore .band.dark .stage { box-shadow: 0 30px 90px rgba(217, 119, 87, .35); }
+[data-theme="dark"] .edmore .band.dark { background: linear-gradient(180deg, #000, #1a0f0a); }
+.edmore .band.dark { --ink: #f5f5f7; }
+.edmore .band.dark .seg button[aria-selected="true"] { background: #48484a; }
+.edmore .card.ref { background: var(--ember); }
+.edmore .bento.three .tile { background: var(--tile); box-shadow: var(--shadow); }
+.edmore .tile code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; color: var(--ink); }
+
+.talk { position: relative; }
+.sound { position: absolute; top: 16px; right: 16px; border: 0; border-radius: 980px; padding: 9px 18px; font: inherit; font-size: 15px; font-weight: 600; color: #262522; background: #faf9f5; box-shadow: 0 2px 12px rgba(0, 0, 0, .35); cursor: pointer; }
+.sound:hover { background: #fff; }
+.sound[aria-pressed="true"] { background: #b84e2e; color: #fff; }
+
+.say { max-width: 860px; margin: 28px auto 0; font-size: clamp(21px, 2.4vw, 28px); line-height: 1.3; font-weight: 600; color: var(--ink); }
+.say::before { content: "“"; } .say::after { content: "”"; }
+.say + .cap { margin-top: 10px; }
+
+.steps { list-style: none; max-width: 1080px; margin: 56px auto 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; text-align: left; }
+.steps li { border-top: 1px solid #48484a; padding-top: 18px; }
+.steps h3 { font-size: 21px; margin-bottom: 8px; }
+.steps p { margin: 0; font-size: 15px; color: var(--muted); }
+.edmore .voice .notes { margin-top: 56px; }
+@media (max-width: 860px) { .steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .sound { top: 10px; right: 10px; padding: 7px 14px; font-size: 14px; } }

@@ -5,7 +5,6 @@ export function contentText(content: ContentBlock[]): string {
   const parts = content.map((block) => {
     if (block.type === 'text' || block.type === 'reasoning') return block.text
     if (block.type === 'tool-call') return `${block.name}(${block.arguments})`
-    if (block.type === 'tool-result') return contentText(block.content)
     return `[${block.type}]`
   })
   return parts.join('\n').trim()

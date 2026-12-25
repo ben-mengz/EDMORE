@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Microscopy Hackathon 3 on Linux, with one command and no installer:
+# EDMORE on Linux, with one command and no installer:
 #
 #   curl -fsSL https://raw.githubusercontent.com/ben-mengz/EDMORE/main/run-linux.sh | bash
 #
@@ -8,13 +8,13 @@
 # and Windows installers do. Later runs update the source and start the app again in seconds.
 #
 # Settings (environment variables):
-#   EDMORE_HOME     where the source and tools go       (default ~/.local/share/microscopy-hackathon-3)
+#   EDMORE_HOME     where the source and tools go       (default ~/.local/share/edmore)
 #   EDMORE_REPO     git repository                      (default https://github.com/ben-mengz/EDMORE.git)
 #   EDMORE_BRANCH   branch                              (default main)
 #   EDMORE_UPDATE=0 do not pull the source on start
 #   EDMORE_NO_SANDBOX=1  start Electron with --no-sandbox (set automatically where the kernel forbids its sandbox)
 # Run from inside a checkout (./run-linux.sh), it uses that checkout instead of cloning.
-# Remove everything:  rm -rf ~/.local/share/microscopy-hackathon-3 "$HOME/.config/Microscopy Hackathon 3"
+# Remove everything:  rm -rf ~/.local/share/edmore "$HOME/.config/EDMORE Desktop"
 set -euo pipefail
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -30,7 +30,7 @@ for tool in git curl tar sha256sum; do
   command -v "$tool" >/dev/null || die "'$tool' is missing. Install it first, e.g. sudo apt install git curl tar coreutils"
 done
 
-home=${EDMORE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/microscopy-hackathon-3}
+home=${EDMORE_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/edmore}
 mkdir -p "$home"
 
 # Source: the checkout this script sits in, else a clone under $home/src (updated on every run).
@@ -54,7 +54,7 @@ else
   fi
 fi
 desktop=$src/desktop
-[ -f "$desktop/runtime/tools.json" ] || die "$desktop does not look like the hackathon app's source."
+[ -f "$desktop/runtime/tools.json" ] || die "$desktop does not look like the EDMORE app's source."
 
 # Node.js: the version the app itself bundles (desktop/runtime/tools.json), checked against its sha256.
 tools_json=$desktop/runtime/tools.json
@@ -131,6 +131,6 @@ fi
 # The assistant runs skill scripts in a sandboxed shell: bubblewrap, or a Landlock kernel. Without either it refuses.
 command -v bwrap >/dev/null || echo "   Note: install bubblewrap (sudo apt install bubblewrap) so the assistant can run skill scripts."
 
-say "Starting Microscopy Hackathon 3 (the first start installs the app's Python, a few minutes)"
+say "Starting EDMORE (the first start installs the app's Python, a few minutes)"
 export EDMORE_DESKTOP_PAYLOAD_ROOT=$desktop
 exec node_modules/.bin/electron . "${flags[@]}" "$@"

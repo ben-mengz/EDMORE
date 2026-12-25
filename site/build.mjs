@@ -17,7 +17,7 @@ export const sections = [
     ['cookbook/6-tango', '6. Control the twins through Tango'], ['cookbook/7-plugin-page', '7. Give a plugin its own page'],
     ['cookbook/8-build-a-plugin', '8. Build your own plugin'], ['cookbook/9-free-lens-control', '9. Free lens control of the TEM'],
     ['cookbook/10-ui-layouts', '10. Vendor-like UI layouts'], ['cookbook/10-ui-layouts-controls', '10a. Every control per layout'],
-    ['cookbook/11-twin-manual', '11. User manual of the twins']]],
+    ['cookbook/11-twin-manual', '11. User manual of the twins'], ['cookbook/12-voice-control', '12. Operate the twins by voice']]],
   ['Reference', [['cookbook/reference/mcp-tools', 'MCP tools of both twins'], ['cookbook/reference/tem-api', 'TEM twin: OpenScript API'],
     ['cookbook/reference/sem-api', 'SEM twin: SmartSEM EM API'], ['cookbook/reference/README', 'How the reference is made']]],
   ['How it works', [['architecture', 'Architecture'], ['harness-design', 'Harness design'], ['desktop-app', 'Desktop app']]],
@@ -34,7 +34,7 @@ export function rewriteLink(href, from = 'docs') {
   const [path, anchor] = href.split('#')
   const target = normalize(join(from, path))
   const hash = anchor ? `#${anchor}` : ''
-  if (target === 'README.md') return `index.html${hash}`
+  if (target === 'README.md') return `hackathon.html${hash}`
   const page = /^docs\/(.+)\.md$/.exec(target)?.[1]
   if (page && pages.some(([id]) => id === page)) return `${file(page)}${hash}`
   if (target.startsWith('docs/diagrams/') || target.startsWith('docs/cookbook/images/')) return target.slice('docs/'.length)
@@ -70,7 +70,7 @@ function renderPage(id, title, markdown) {
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="doc">
-<header class="bar"><nav><a class="brand" href="index.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
+<header class="bar"><nav><a class="brand" href="hackathon.html">Microscopy Hackathon 3</a><a href="getting-started.html">Get started</a><a href="cookbook.html">Cookbook</a><a href="architecture.html">Architecture</a><a href="cordis-plugins.html">Plugins</a><a href="problems-to-solve.html">Problems to be solved</a></nav></header>
 <div class="layout">
 <details class="side" open><summary>Documentation</summary>${nav}</details>
 <main><h1>${title}</h1>${html}${next ? `<a class="next" href="${file(next[0])}"><span>Next</span>${next[1]}</a>` : ''}</main>
@@ -85,7 +85,7 @@ export async function build() {
   await rm(dist, { recursive: true, force: true })
   await mkdir(join(dist, 'diagrams'), { recursive: true })
   await cp(join(site, 'index.html'), join(dist, 'index.html'))
-  for (const page of ['style.css', 'show.css', 'cookbook.html', 'schedule.html', 'showcase.js']) await cp(join(site, page), join(dist, page))
+  for (const page of ['style.css', 'show.css', 'cookbook.html', 'hackathon.html', 'edmore.css', 'schedule.html', 'showcase.js']) await cp(join(site, page), join(dist, page))
   await cp(join(site, 'media'), join(dist, 'media'), { recursive: true })
   await cp(join(docs, 'cookbook', 'images'), join(dist, 'cookbook', 'images'), { recursive: true })
   await cp(join(docs, 'diagrams'), join(dist, 'diagrams'), { recursive: true, filter: file => !file.endsWith('.excalidraw') })

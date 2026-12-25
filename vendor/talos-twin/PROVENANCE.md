@@ -3,7 +3,7 @@
 Licence (2026-12-16): Apache License 2.0 like the rest of EDMORE, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 This folder is the Talos twin of EDMORE `main-dev` (`client/packages/plugin-talos/twin` at 8761762, 2026-11-28:
-calibrated to the real Talos F200X, misalignment levels, beam-tilt autofocus fix). The Microscopy Hackathon 3 app runs it instead of the `vendor/tem-alignment-twin`
+calibrated to the real Talos F200X, misalignment levels, beam-tilt autofocus fix). The EDMORE app runs it instead of the `vendor/tem-alignment-twin`
 submodule (desktop/scripts/prepare-payload.mjs). The notes below are the original ones from main-dev.
 
 Hackathon change (2026-11-30): `tem_twin3/autofunctions.py` objective auto-stigmator leaves the stigmator unchanged

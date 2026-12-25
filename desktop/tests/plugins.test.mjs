@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { PluginManager, packageName, resolvePluginSpec, validatePluginDependencies, planPluginToggle } from '../plugins.mjs'
@@ -193,4 +193,20 @@ test('a local plugin on another Windows drive is copied to the data drive before
     assert.equal(staged, `file:${join(data, 'sources', '_scope_p')}`)
     assert.equal(await readFile(join(data, 'sources', '_scope_p', 'package.json'), 'utf8'), '{"name":"p"}')
   } finally { await rm(source, { recursive: true, force: true }); await rm(data, { recursive: true, force: true }) }
+})
+
+test('a plugin that now comes with the app is forgotten; the others stay', async t => {
+  const { manager, operations } = await fixture(t)
+  const home = process.env.DSH_HOME
+  process.env.DSH_HOME = join(manager.directory, 'dsh')
+  t.after(() => { if (home === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = home })
+  await manager.retire('old-voice', 'voice')                      // a new installation has neither file
+  const profile = join(process.env.DSH_HOME, 'profiles', 'test')
+  await mkdir(profile, { recursive: true })
+  await writeFile(manager.statePath, JSON.stringify({ added: [{ id: 'desktop-1', name: 'mine', config: {} }], disabled: { voice: true, other: true }, packages: ['old-voice', 'mine'], mcp: [{ id: 'm' }] }))
+  await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'edmore-client-profile', dependencies: { 'old-voice': 'file:/x.tgz', mine: '1.0.0' }, dsh: { profile: { bundles: ['base', 'old-voice'] } } }))
+  await manager.retire('old-voice', 'voice')
+  assert.deepEqual(await manager.read(), { added: [{ id: 'desktop-1', name: 'mine', config: {} }], disabled: { other: true }, packages: ['mine'], mcp: [{ id: 'm' }] })
+  assert.deepEqual(JSON.parse(await readFile(join(profile, 'package.json'), 'utf8')), { name: 'edmore-client-profile', dependencies: { mine: '1.0.0' }, dsh: { profile: { bundles: ['base'] } } })
+  assert.deepEqual(operations, [])
 })

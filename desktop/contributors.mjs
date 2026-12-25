@@ -25,5 +25,5 @@ export const aboutDetail = () => [
   '',
   ...Object.entries(twinNames).map(([id, name]) => `${name}: ${twinContributors[id].join(', ')}`),
   '',
-  'A playground for the Microscopy Hackathon 3. Simulations only: it never drives a real microscope.',
+  'Began as the app of the Microscopy Hackathon 3. Two simulated microscopes, no connection to a real one.',
 ].join('\n')

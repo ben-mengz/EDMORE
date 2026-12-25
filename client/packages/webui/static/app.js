@@ -109,7 +109,9 @@ async function refreshConversationModel() {
   const value = data.override ? JSON.stringify([data.override.provider, data.override.model]) : ''
   if (value && ![...conversationModel.options].some(option => option.value === value)) conversationModel.add(new Option(`${data.override.provider} · ${data.override.model}`, value))
   conversationModel.value = value
+  document.querySelector('#modelPictures').hidden = data.images !== false
 }
+document.querySelector('#modelPictures').onclick = () => document.querySelector('#openSettings').click()
 conversationModel.onchange = async () => {
   const targetSession = sessionId
   const [provider, model] = conversationModel.value ? JSON.parse(conversationModel.value) : [null, null]
@@ -1794,6 +1796,13 @@ document.querySelector('#triggerForm').addEventListener('submit', async (event) 
   promptInput.value = ''
   promptInput.placeholder = prompt
   await touchConversation({ title: prompt, last_message_preview: prompt })
+  // A slash command that a plugin registered (such as /talk) runs directly. Any other text goes to the assistant.
+  // With a Chinese input method the slash key types "、" or "\\" (commandLine in the backend).
+  if (/^[/\\、／]/.test(prompt)) {
+    try {
+      if ((await api('/api/edmore/actions/command', { method: 'POST', body: JSON.stringify({ session_id: sessionId, line: prompt }) })).handled) return
+    } catch (error) { addMessage('gui', `Could not run ${prompt.split(/\s/)[0]}: ${error.message}`); return }
+  }
   const sourceDraftId = requestedPlanMode ? sessionStorage.getItem(`edmore-source-draft:${sessionId}`) : null
   await sendAction('trigger', '/api/edmore/actions/trigger', { prompt, session_id: sessionId, plan_mode: requestedPlanMode,
     ...(sourceDraftId ? { source_draft_id: sourceDraftId } : {}) })

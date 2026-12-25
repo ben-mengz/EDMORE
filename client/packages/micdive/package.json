@@ -1,0 +1,23 @@
+{
+  "name": "@edmore/micdive",
+  "version": "0.3.2-dobby.1",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ben-mengz/micdive.git"
+  },
+  "main": "./dsh/index.mjs",
+  "exports": {
+    ".": "./dsh/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "edmore": {
+    "permissions": [
+      "accessibility",
+      "screen",
+      "microphone"
+    ]
+  }
+}

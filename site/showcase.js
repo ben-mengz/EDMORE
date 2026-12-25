@@ -30,12 +30,33 @@ const onScroll = () => grow.forEach(el => {
 })
 addEventListener('scroll', onScroll, { passive: true }); onScroll()
 
-const player = document.getElementById('player'), cap = document.getElementById('cap')
-document.querySelectorAll('.player .seg button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.player .seg button').forEach(o => o.setAttribute('aria-selected', String(o === b)))
-  player.poster = b.dataset.poster; player.src = b.dataset.src; player.play().catch(() => {})
-  cap.textContent = b.dataset.cap
-}))
+document.querySelectorAll('.player').forEach(box => {
+  const video = box.querySelector('video'), cap = box.querySelector('.cap'), say = box.querySelector('.say')
+  const tabs = box.querySelectorAll('.seg button')
+  tabs.forEach(b => b.addEventListener('click', () => {
+    tabs.forEach(o => o.setAttribute('aria-selected', String(o === b)))
+    video.poster = b.dataset.poster; video.src = b.dataset.src; video.play().catch(() => {})
+    cap.textContent = b.dataset.cap
+    if (say) say.textContent = b.dataset.say
+  }))
+})
+
+// clips with speech start muted; one button gives the sound, for one clip at a time
+document.querySelectorAll('.sound').forEach(button => {
+  const video = document.getElementById(button.dataset.for)
+  button.addEventListener('click', () => {
+    if (video.muted) {
+      document.querySelectorAll('.sound').forEach(o => { document.getElementById(o.dataset.for).muted = true })
+      video.currentTime = 0
+    }
+    video.muted = !video.muted
+    video.play().catch(() => {})
+  })
+  video.addEventListener('volumechange', () => {
+    button.setAttribute('aria-pressed', String(!video.muted))
+    button.textContent = video.muted ? 'Sound on' : 'Sound off'
+  })
+})
 
 // one script, two imports: AutoScript or OpenScript
 const swap = document.getElementById('swap')

@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   release-build:
+    # v1.0.0 is a desktop-only release. The PyPI job depends on this build.
+    if: github.event.release.tag_name != 'v1.0.0'
     runs-on: ubuntu-latest
 
     steps:

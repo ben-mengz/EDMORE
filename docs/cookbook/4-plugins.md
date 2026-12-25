@@ -25,7 +25,7 @@ needs no Python and no MCP server.
   "type": "module",
   "main": "index.js",
   "exports": { ".": "./index.js" },
-  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.1-rc.5" }
+  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.3.0-rc.4" }
 }
 ```
 
@@ -59,6 +59,19 @@ export function apply(ctx, config = {}) {
 `name`, `inject` and `apply(ctx, config)` are the whole contract. `config` is the JSON you give at install time; this
 plugin reads `host` and `port` from it (defaults `127.0.0.1` and `8300`).
 
+## Ask for macOS permissions
+
+A plugin that controls other programs, records the screen or listens needs the user's permission on macOS. Plugins run
+inside the app, so the permission belongs to the app. Name what the plugin needs in its `package.json`:
+
+```json
+"edmore": { "permissions": ["accessibility", "screen", "microphone"] }
+```
+
+The app then reminds the user at start and after the plugin is installed if one of them is missing, and the control
+panel's **Settings** tab shows each permission with an **Allow…** button. After a new Screen Recording permission the
+app has to be restarted. Other names in the list are ignored, and Windows and Linux do not need this.
+
 ## Try it before installing
 
 [`try.mjs`](../plugin-examples/sem-parameters/try.mjs) gives `apply` a small stand-in for `ctx.tools` and runs the tool
@@ -66,7 +79,7 @@ once. With Node 22 or newer and the app open:
 
 ```sh
 cd docs/plugin-examples/sem-parameters
-npm install --no-save @deepseek-ai/dsh-tools@0.2.1-rc.5
+npm install --no-save @deepseek-ai/dsh-tools@0.3.0-rc.4
 node try.mjs
 ```
 

@@ -7,9 +7,9 @@
   "types": "src/index.ts",
   "peerDependencies": {
     "@deepseek-ai/dsh-edmore-plan-judge": "0.0.0",
-    "@deepseek-ai/dsh-credentials": "0.2.1-rc.5",
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/schemastery": "3.18.5"
+    "@deepseek-ai/dsh-credentials": "0.3.0-rc.4",
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/schemastery": "3.20.1"
   },
   "exports": { ".": "./src/index.ts", "./package.json": "./package.json" }
 }

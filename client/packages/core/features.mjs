@@ -7,6 +7,7 @@ export const features = {
   'edmore-session-state-api': { requires: ['webserver', 'edmore-session-state'], service: 'edmoreSessionStateApi' },
   'edmore-plan-judge': { displayName: 'Workflow Engine', requires: ['skills', 'edmore-session-state', 'edmore-core'], service: 'edmorePlanJudge' },
   'edmore-jev-decisions': { requires: ['edmore-plan-judge', 'credentials'], service: 'edmoreJevDecisions' },
+  'edmore-micdive': { displayName: 'MicDive: voice control (/talk)', requires: ['edmore-core', 'commands', 'attachments', 'llm', 'tools'] },
   'edmore-workspace': { requires: [], service: 'edmoreWorkspace' },
   'edmore-workspace-api': { requires: ['webserver', 'edmore-workspace'], service: 'edmoreWorkspaceApi' },
   'edmore-mcp-bridge': { requires: ['edmore-core', 'tools'], service: 'edmoreMcpBridge' },

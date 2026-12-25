@@ -6,7 +6,7 @@ openscript: an open client for the TEM twin's scripting API.
     from openscript.structures import StagePosition
 
     m = TemMicroscopeClient()
-    m.connect("127.0.0.1", 7524)            # the TEM twin of the Microscopy Hackathon 3 app
+    m.connect("127.0.0.1", 7524)            # the TEM twin of the EDMORE app
 
 or, in one call, m = openscript.connect("127.0.0.1", 7524).
 
