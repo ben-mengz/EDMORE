@@ -165,7 +165,7 @@ print(tem.set_magnification(74000))  # SA 74000 x
 fmt, data = tem.acquire_image(512)   # (&#39;png&#39;, 120 kB), BM-Ceta camera
 print(sem.get_status())              # {&quot;AP_MAG&quot;: 1137.0, &quot;AP_WD&quot;: 0.0054073, &quot;AP_MANUALKV&quot;: 5000.0, &quot;DP_DETECTOR_TYPE&quot;: &quot;InLens&quot;}
 </code></pre>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-tem-image.png" alt="TEM image from the TEM twin's BM-Ceta camera, through its Tango device"></p>
+<p><img src="cookbook/images/tango-tem-image.png" alt="TEM image from the TEM twin's BM-Ceta camera, through its Tango device"></p>
 <h2 id="a-through-an-mcp-server">A. Through an MCP server</h2>
 <p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/tango/tango_mcp.py"><code>examples/tango/tango_mcp.py</code></a> turns every command of each device into an MCP tool, and
 every attribute into a read tool (and a write tool when writable). A command that returns <code>(&#39;png&#39;, bytes)</code> comes back
@@ -178,7 +178,7 @@ as a picture. It is the idea of asyncroscopy&#39;s <code>run_mcp.py</code>, cut 
 </code></pre>
 <p>Then in the app: control panel → <strong>MCP servers</strong> → <strong>+ Connect an MCP server</strong>, name <code>tango</code>, transport HTTP, URL
 <code>http://127.0.0.1:8010/mcp</code>, <strong>Save</strong>. The assistant restarts and <strong>Check Connections</strong> shows 12 tools:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-mcp-servers.png" alt="The tango MCP server next to the two built-in ones"></p>
+<p><img src="cookbook/images/tango-mcp-servers.png" alt="The tango MCP server next to the two built-in ones"></p>
 <pre><code class="language-text">twin_tem_1_acquire_image          {&quot;value&quot;: integer}   twin_sem_1_get_status
 twin_tem_1_get_status                                  twin_sem_1_grab              {&quot;value&quot;: integer}
 twin_tem_1_prepare_column                              twin_sem_1_read_working_distance
@@ -197,7 +197,7 @@ twin_sem_1_grab {&quot;value&quot;: 512}              -&gt; &lt;image image/png&
 <p>In the workspace the server appears in the conversation&#39;s <strong>MCP servers</strong> list, with its own check box. Ask for
 example <code>Use the tango tools to set the SEM to 20 kx and grab a frame.</code> A tool from this server shows <code>tango</code> on its
 card:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-mcp-tool-card.png" alt="The assistant reads the SEM magnification with the tango MCP tool twin_sem_1_read_magnification"></p>
+<p><img src="cookbook/images/tango-mcp-tool-card.png" alt="The assistant reads the SEM magnification with the tango MCP tool twin_sem_1_read_magnification"></p>
 <p>The same server works in Claude Code: <code>claude mcp add --transport http tango http://127.0.0.1:8010/mcp</code>.</p>
 <h2 id="b-through-a-cordis-plugin">B. Through a Cordis plugin</h2>
 <p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/plugin-examples/tango-twins"><code>docs/plugin-examples/tango-twins</code></a> adds one tool, <code>tango_twin</code>, to the assistant.
@@ -262,7 +262,7 @@ Netdisk does). If the port is taken anyway, the device server says <code>Port ..
 choose another Tango port on the plugin&#39;s page. Addresses on <code>127.0.0.1</code> follow the new port.</p>
 <p>After the assistant restarts, workspace <strong>Settings → Tools</strong> lists <code>tango_twin</code>. Asked
 <code>Use tango_twin to get the status of the tem device.</code>, the assistant makes one <code>tango_twin</code> call:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-tool-card.png" alt="The assistant reads the TEM status through the tango_twin plugin tool"></p>
+<p><img src="cookbook/images/tango-tool-card.png" alt="The assistant reads the TEM status through the tango_twin plugin tool"></p>
 <p>Tested from the installed copy:
 <code>{&quot;device&quot;: &quot;sem&quot;, &quot;command&quot;: &quot;grab&quot;, &quot;value&quot;: 512}</code> returned <code>{&quot;image&quot;: &quot;.../tango-grab-1796219427564.png&quot;, &quot;bytes&quot;: 161154}</code>.
 In the app the picture also shows on the tool&#39;s card and in the Data panel: <code>index.js</code> adds the PNG to the result as

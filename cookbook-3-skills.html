@@ -90,9 +90,9 @@ A link to the repository, a folder (<code>…/tree/…</code>) or a <code>SKILL.
 <code>install_skill</code>; the conversation shows the skill&#39;s name, description and every file it brings, with <strong>Install</strong> and
 <strong>Don&#39;t install</strong>. Nothing is installed until you press <strong>Install</strong>. If the repository holds several skills, the
 assistant asks which one. For example, <code>Install this skill: https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design</code> shows this card:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-install-card.png" alt="The install card for codebase-design"></p>
+<p><img src="cookbook/images/skill-install-card.png" alt="The install card for codebase-design"></p>
 <p>After <strong>Install</strong>, the assistant says where the skill went and which files it brought:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-installed.png" alt="codebase-design installed under dsh/edmore/skills"></p>
+<p><img src="cookbook/images/skill-installed.png" alt="codebase-design installed under dsh/edmore/skills"></p>
 </li>
 <li><p><strong>In the control panel</strong>: <strong>Skills</strong> → <strong>Import folder / zip</strong> (on Windows: <strong>Import folder</strong> or <strong>Import zip</strong>),
 choose the folder or the <code>.zip</code> (a GitHub <em>Download ZIP</em> works), and confirm.</p>
@@ -121,7 +121,7 @@ The assistant runs, with its <code>bash</code> tool,</p>
 <p>in the skill&#39;s folder, and answers that the script has two subcommands: <code>inventory</code> (find every figure and table
 in a PDF and save candidate crops) and <code>crop</code> (cut one region of a page by hand). On Windows the assistant uses
 its <code>pwsh</code> tool and <code>python</code> instead of <code>python3</code>:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/skill-script-run.png" alt="On Windows the assistant runs the skill's script with its pwsh tool"></p>
+<p><img src="cookbook/images/skill-script-run.png" alt="On Windows the assistant runs the skill's script with its pwsh tool"></p>
 </li>
 </ol>
 <p>To use it on a paper, attach the PDF or give its link, DOI or title, and ask <code>Explain this paper with paper-deep-reader.</code> The figure crops need PyMuPDF, which the app&#39;s Python does not have. Without it the script

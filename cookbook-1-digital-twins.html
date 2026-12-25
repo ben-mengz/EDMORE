@@ -110,7 +110,7 @@ defocus (nm)  contrast
          500  0.0676
 Defocus restored.
 </code></pre>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-first-image.png" alt="The TEM twin's first image: gold particles on holey carbon at 58 kx"></p>
+<p><img src="cookbook/images/tem-first-image.png" alt="The TEM twin's first image: gold particles on holey carbon at 58 kx"></p>
 <p>Whichever microscope you pick (Titan 300 is the default), the TEM twin follows the rules and calibration of the
 real Talos F200X. Things it does like the real Talos, which a script must handle:</p>
 <ul>
@@ -165,7 +165,7 @@ EDS (SuperX): 4096 channels of 10 eV, 11505 counts. Counts within 100 eV of a li
   Au L   9.713 keV    1653
 Back to Tem
 </code></pre>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-stem-haadf.png" alt="HAADF STEM image of the twin's gold particles on carbon, 1 µm field"></p>
+<p><img src="cookbook/images/tem-stem-haadf.png" alt="HAADF STEM image of the twin's gold particles on carbon, 1 µm field"></p>
 <p><strong>Not calibrated.</strong> The STEM and EDS numbers are the Talos F200X profile&#39;s (STEM magnifications, camera lengths,
 detector collection angles, convergence per C2 aperture, Super-X) and the twin&#39;s own model; the Titan borrows them
 too. Nothing in STEM has been measured against either real microscope: the twin&#39;s calibration (the alignment
@@ -202,7 +202,7 @@ Working distance and magnification restored.
 </code></pre>
 <p>The sharpness peaks at the twin&#39;s true focus (5.407 mm here). The sweep runs at 20 kx (a 50 µm field): at the lowest
 magnification, 1137 x, the field is almost 1 mm wide, as on the real GeminiSEM, and 40 µm of defocus barely shows.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/sem-first-image.png" alt="The SEM twin's first frame: tin balls at 1137 x"></p>
+<p><img src="cookbook/images/sem-first-image.png" alt="The SEM twin's first frame: tin balls at 1137 x"></p>
 <p>Every parameter and command the twin knows, with units and whether the name is verified on a real ZEISS, is in
 <a href="cookbook-reference-sem-api.html#parameters-states-and-commands">the SEM API reference</a>. The same list comes from
 <code>python -m sem_twin.catalog</code> with the app&#39;s Python, or from the <code>list_parameters</code> MCP tool (<a href="cookbook-2-mcp.html">recipe 2</a>).</p>

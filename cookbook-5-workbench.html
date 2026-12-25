@@ -45,7 +45,7 @@ and edit each script, and write your own. Your own functions can also be called 
 </tbody></table>
 <p>The Workbench runs any Python you give it, as you, without a login. That is why it listens on <code>127.0.0.1</code> only.</p>
 <h2 id="the-page">The page</h2>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-sem-focus-sweep.png" alt="The SEM Workbench running the cookbook's focus sweep"></p>
+<p><img src="cookbook/images/workbench-sem-focus-sweep.png" alt="The SEM Workbench running the cookbook's focus sweep"></p>
 <ul>
 <li><strong>Top bar:</strong> the connection (<code>twin · 127.0.0.1:8300</code>) and the live column state (EHT or HT, beam, magnification,
 WD or defocus, current, aperture, detector, stage). <strong>Reload</strong> reads every script again; <strong>New function</strong> starts
@@ -68,7 +68,7 @@ procedure as on the real instrument, a live image, and the Python of the step; <
 The TEM has no automatic alignment in this app: its pages have the manual controls, the procedure and the live camera,
 and you align by hand (or write your own alignment as a Workbench function). The TEM&#39;s only auto function is the
 beam-tilt autofocus.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-sem-alignments.png" alt="The SEM Workbench's alignment view"></p>
+<p><img src="cookbook/images/workbench-sem-alignments.png" alt="The SEM Workbench's alignment view"></p>
 <h2 id="run-a-built-in-function">Run a built-in function</h2>
 <ol>
 <li>Open the Workbench from the twin&#39;s card.</li>
@@ -84,7 +84,7 @@ beam blanked, as the real column would be.</p>
 (<em>Created in .../workbench/sem</em>) and named after the title (<em>My analysis</em> becomes <code>my_analysis.py</code>). The
 <strong>Category</strong> box suggests the existing categories that match what is typed; clear it to see them all, or type a new
 one.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-new-function.png" alt="New function: title, category, template"></p>
+<p><img src="cookbook/images/workbench-new-function.png" alt="New function: title, category, template"></p>
 </li>
 <li><p>Replace the template with your code and press <strong>Save</strong>. The function appears in its category, marked <strong>your file</strong>.</p>
 </li>
@@ -129,7 +129,7 @@ returns <code>start_wd_mm 5.4373, best_wd_mm 5.4073, moved_um -30</code> (screen
 <p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/workbench/tem_defocus_contrast.py"><code>examples/workbench/tem_defocus_contrast.py</code></a> takes one camera image per
 defocus step, plots contrast (std / mean) against defocus, shows the image with the most contrast, and restores the
 defocus. Tested at 58 kx with the beam spread (C2 0.55): the most contrast was at +1500 nm.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/workbench-tem-defocus-contrast.png" alt="The TEM Workbench running the cookbook's defocus-contrast function"></p>
+<p><img src="cookbook/images/workbench-tem-defocus-contrast.png" alt="The TEM Workbench running the cookbook's defocus-contrast function"></p>
 <h3 id="what-ctx-gives-you">What <code>ctx</code> gives you</h3>
 <table>
 <thead>

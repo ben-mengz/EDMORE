@@ -99,7 +99,7 @@ the twin, <code>twin.column</code> calls and BM-Ceta acquisitions keep working.<
 <p>The page gets only what you set and the images. The hidden column (lens positions, field widths, gains, deflector
 rotations) never reaches it. After <code>{&quot;stop&quot;: true}</code> the banner goes, the controls work again and the live view shows
 the twin as before.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-free-lens-control-page.png" alt="The TEM twin page (Zeiss-like layout) while free lens control is on: the banner with the values set, the hidden column's image in the live view, cropped to the spot, with its place on the camera in the corner map, the controls locked"></p>
+<p><img src="cookbook/images/tem-free-lens-control-page.png" alt="The TEM twin page (Zeiss-like layout) while free lens control is on: the banner with the values set, the hidden column's image in the live view, cropped to the spot, with its place on the camera in the corner map, the controls locked"></p>
 <h2 id="run-the-example">Run the example</h2>
 <p><a href="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/examples/tem_free_lens_control.py"><code>examples/tem_free_lens_control.py</code></a> switches free lens control on (L1, seed 3),
 spreads the beam, measures the magnification and image rotation from the grating, changes projector lens 1 and the
@@ -127,7 +127,7 @@ Saved tem-free-lens-control.png
 </code></pre>
 <p>The numbers agree with the challenge&#39;s own quickstart for L1 seed 3 (magnification 1457, rotation 81.7°, shift
 -0.123, 0.218 mm), which refines the grating peak more finely.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tem-free-lens-control.png" alt="The hidden column's cross grating: with C3 weakened, after projector lens 1 at 1.02 (smaller), and with the lower image deflector on (shifted)"></p>
+<p><img src="cookbook/images/tem-free-lens-control.png" alt="The hidden column's cross grating: with C3 weakened, after projector lens 1 at 1.02 (smaller), and with the lower image deflector on (shifted)"></p>
 <h2 id="from-the-assistant">From the assistant</h2>
 <p>The TEM twin&#39;s MCP server has the tool <code>free_lens_control</code> (it is among the 18 tools under <strong>MCP servers</strong> → Check
 connections). Its one argument, <code>request</code>, is the JSON of a <code>twin.column</code> call. Ask in the workspace, for example:</p>

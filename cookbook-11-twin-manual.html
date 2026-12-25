@@ -123,10 +123,10 @@ In the app it offers TEM imaging and diffraction; STEM and EDS are switched off.
 <p>The same in one call: the Workbench function <strong>Column → Prepare column</strong>, the MCP tool <code>specimen_holder</code> then
 <code>beam_control</code>, or <a href="cookbook-1-digital-twins.html">recipe 1</a>&#39;s <code>tem_first_image.py</code>.</p>
 <h3 id="the-tem-page">The TEM page</h3>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-page.png" alt="The TEM twin page in its own layout (Titan 300, 59 kx, camera in Search): top bar, tabs, the Imaging tab, the live view, the acquired images and the alignment procedure"></p>
+<p><img src="cookbook/images/manual-tem-page.png" alt="The TEM twin page in its own layout (Titan 300, 59 kx, camera in Search): top bar, tabs, the Imaging tab, the live view, the acquired images and the alignment procedure"></p>
 <p>The page has five parts, from the top:</p>
 <p><strong>1. Top bar: the twin&#39;s own settings</strong> (things a real microscope does not have):</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-topbar.png" alt="Top bar: step size, Ray view, Guide cues, Simulate drift, New misalignment, Column stability, Segmentation, Python workbench, Acquired images"></p>
+<p><img src="cookbook/images/manual-tem-topbar.png" alt="Top bar: step size, Ray view, Guide cues, Simulate drift, New misalignment, Column stability, Segmentation, Python workbench, Acquired images"></p>
 <table>
 <thead>
 <tr>
@@ -190,7 +190,7 @@ button in the header shows it again). See <a href="cookbook-10-ui-layouts.html#l
 column.</p>
 <p><strong>Specimen.</strong> Holder in / out (with the airlock and the pressures), the specimen in the holder, and the specimen
 builders (<a href="#specimens">Specimens</a>).</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-spec.png" alt="Specimen tab"></p>
+<p><img src="cookbook/images/manual-tem-tab-spec.png" alt="Specimen tab"></p>
 <p><strong>Column.</strong> Holder, <strong>High tension</strong>, <strong>Beam on</strong>, <strong>Spot size</strong> 1-9, <strong>Column valves</strong>, <strong>Vacuum</strong> (gun, column and
 projection pressures), the <strong>FEG registers</strong> (<a href="#feg-registers">below</a>), <strong>Normalize</strong> the lenses, <strong>Drift &amp;
 hysteresis</strong> and <strong>Image rotation &amp; distortion</strong> on / off (<a href="#drift-hysteresis-and-distortion">below</a>), and the
@@ -203,7 +203,7 @@ at spot 3). <strong>Beam shift</strong> moves it on the screen.</p>
 
 <p><strong>Apertures.</strong> Choose <strong>Condenser (C2)</strong>, <strong>Objective</strong> or <strong>Selected area (SA)</strong>, its <strong>Size</strong>, <strong>Insert</strong> /
 <strong>Retract</strong>, and centre it with the pad.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-ap.png" alt="Apertures tab"></p>
+<p><img src="cookbook/images/manual-tem-tab-ap.png" alt="Apertures tab"></p>
 <p><strong>Stigmators.</strong> <strong>Condenser</strong>, <strong>Objective</strong> or <strong>Diffraction</strong> stigmator, on the pad.</p>
 <img src="cookbook/images/manual-tem-tab-stig.png" width="370" alt="Stigmators tab">
 
@@ -214,21 +214,21 @@ belongs to a step runs while it is selected, as on the microscope.</p>
 
 <p><strong>Stage.</strong> X / Y pad, height Z (− Z / + Z), tilt α and β (double tilt), <strong>α = β = 0</strong> and the <strong>Reset</strong> buttons
 (Z = 0 is the stage zero, not the eucentric height of the specimen).</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-stage.png" alt="Stage tab"></p>
+<p><img src="cookbook/images/manual-tem-tab-stage.png" alt="Stage tab"></p>
 <p><strong>Imaging.</strong> <strong>Imaging</strong> / <strong>Diffraction</strong>; magnification (ranges <strong>LM</strong>, <strong>Mi</strong>, <strong>SA</strong>, <strong>Mh</strong>, − / +) or camera
 length; <strong>Objective focus</strong> (− focus, + focus, <strong>Eucentric focus</strong>); fluorescent screen <strong>Inserted · SmartCam</strong> /
 <strong>Lifted · Ceta</strong> and the display; <strong>Camera view</strong> (full field, or 1:1 camera pixels); <strong>Wobbler</strong> (image, focus,
 HT); <strong>Live FFT</strong>; <strong>Beam stop</strong>; <strong>Acquire</strong>.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-imaging.png" alt="Imaging tab"></p>
+<p><img src="cookbook/images/manual-tem-tab-imaging.png" alt="Imaging tab"></p>
 <p><strong>Camera.</strong> The BM-Ceta (Ceta 16M, 4096 × 4096, 14 µm pixels): <strong>Search</strong> / <strong>Preview</strong> / <strong>Stop</strong> live modes,
 readout area, exposure and binning for Search, Preview and Acquire, frames summed (low, medium, high dose), <strong>Image
 correction</strong> (dark + gain corrected, or raw with bias and fixed pattern), contrast (auto, black, white, gamma, show
 saturation), the histogram in counts per pixel and frame, and <strong>Acquire</strong>.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-cam.png" alt="Camera tab"></p>
+<p><img src="cookbook/images/manual-tem-tab-cam.png" alt="Camera tab"></p>
 <p><strong>Ray diagram.</strong> First-order rays through the column, driven by the live controls: x–z, y–z or both, animations
 (focus wobble, beam-tilt wobble, intensity sweep), rays per fan, <strong>Show the hidden misalignments</strong>, scattered beams,
 <strong>Save SVG / PNG</strong>. The table on the right lists every error the rays show.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-rays.png" alt="Ray diagram tab: the Titan column in x-z and y-z with the hidden misalignments shown"></p>
+<p><img src="cookbook/images/manual-tem-tab-rays.png" alt="Ray diagram tab: the Titan column in x-z and y-z with the hidden misalignments shown"></p>
 <p><strong>Ground truth</strong>, <strong>Scripting</strong> and <strong>Controls</strong>: the hidden misalignments (<a href="#checking-your-alignment">below</a>), the
 page&#39;s JavaScript API (<code>TEM.get()</code>, <code>TEM.set(...)</code>, <code>TEM.acquire()</code>, ... with units), and a hardware control panel
 in the browser (WebHID: connect it and assign its knobs and buttons to twin functions).</p>
@@ -403,7 +403,7 @@ aligned column drift away; or <strong>Almost perfect</strong>, and find what is 
 <td><strong>Set</strong></td>
 </tr>
 </tbody></table>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-feg-registers-vendor.png" alt="The FEG registers on the high-tension panel of the JEOL-, Hitachi-, Zeiss- and Thermo-like layouts, each showing 'Perfect align'"></p>
+<p><img src="cookbook/images/manual-feg-registers-vendor.png" alt="The FEG registers on the high-tension panel of the JEOL-, Hitachi-, Zeiss- and Thermo-like layouts, each showing 'Perfect align'"></p>
 <h3 id="drift-hysteresis-and-distortion">Drift, hysteresis and distortion</h3>
 <p>What moves by itself in the twin, as on a real TEM. How much of each: <strong>Column stability</strong> above.</p>
 <table>
@@ -478,7 +478,7 @@ line) and starts the alignment procedure from the first step.</li>
 that alignment step (green: within tolerance, red: not yet). An operator or an algorithm only sees the screen; this
 tab is for checking your work.</li>
 </ul>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-tab-truth.png" alt="Ground truth tab: each hidden error with its tolerance, green within tolerance, red still to do"></p>
+<p><img src="cookbook/images/manual-tem-tab-truth.png" alt="Ground truth tab: each hidden error with its tolerance, green within tolerance, red still to do"></p>
 <ul>
 <li><strong>Guide cues</strong> highlights the controls of the current step of the alignment procedure.</li>
 <li><strong>Ray diagram</strong> with <strong>Show the hidden misalignments</strong> shows where the beam really goes.</li>
@@ -503,7 +503,7 @@ tilt and the objective aperture still act live.</li>
 abTEM). The result goes to <strong>Acquired images</strong>.</li>
 </ul>
 <h3 id="images-and-files">Images and files</h3>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-tem-image-viewer.png" alt="The image viewer: a 4096 × 4096 BM-Ceta image with histogram, black / white / gamma and the metadata"></p>
+<p><img src="cookbook/images/manual-tem-image-viewer.png" alt="The image viewer: a 4096 × 4096 BM-Ceta image with histogram, black / white / gamma and the metadata"></p>
 <p>A click on an acquired image opens the viewer: <strong>Fit</strong>, <strong>1:1</strong>, <strong>4:1</strong>, pan and zoom, black / white / gamma,
 histogram, <strong>FFT</strong>, the metadata, and <strong>Save TIFF</strong> (raw counts, metadata in the ImageDescription tag), <strong>Save PNG</strong>,
 <strong>Save NeXus</strong> (NXem with every twin parameter). <strong>Upload the acquired images to NOMAD</strong> sends the session&#39;s images as
@@ -517,7 +517,7 @@ last image, and the twin&#39;s own controls are locked. See <a href="cookbook-9-
 <p>The SEM twin is <code>sem_twin</code>, a ZEISS GeminiSEM 500 (Gemini 2 column, Schottky FEG, beam booster), calibrated to a real
 GeminiSEM and scripted through the SmartSEM Remote API. It starts ready to image: vacuum OK, EHT on, 5 kV.</p>
 <h3 id="the-sem-page">The SEM page</h3>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/manual-sem-page.png" alt="The SEM twin page in its own layout: top bar, the Column tab on the left, the live image of the tin-ball stub and the acquired images on the right"></p>
+<p><img src="cookbook/images/manual-sem-page.png" alt="The SEM twin page in its own layout: top bar, the Column tab on the left, the live image of the tin-ball stub and the acquired images on the right"></p>
 <ul>
 <li><strong>Top bar:</strong> <strong>Step size</strong> Fine / Coarse, <strong>Ray view</strong>, <strong>Guide cues</strong>, <strong>Simulate drift</strong>, <strong>New misalignment</strong>,
 <strong>Workbench</strong>, the API state (port and number of clients) and, in a browser, <strong>UI layout</strong>.</li>
@@ -581,7 +581,7 @@ moves. It is on when the twin starts.</li>
 random mix, with docked or floating panels. Every control is on a panel there, under that maker&#39;s name. The twin-only
 settings of the top bar are under <strong>Tools → Twin settings (misalignment, drift, guide cues)</strong>, a window that holds
 the same controls (Column stability included):</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/twin-tem-settings-window.png" alt="TEM twin, Zeiss-like layout, with Tools → Twin settings open: step size, ray view, guide cues, simulate drift, new misalignment, column stability, segmentation, Python workbench"></p>
+<p><img src="cookbook/images/twin-tem-settings-window.png" alt="TEM twin, Zeiss-like layout, with Tools → Twin settings open: step size, ray view, guide cues, simulate drift, new misalignment, column stability, segmentation, Python workbench"></p>
 <p>The page&#39;s own tabs (for example the Column tab with <strong>Drift &amp; hysteresis</strong>) are under <strong>Window → Expert tabs (twin
 page)</strong>. The layouts, the menus and where each control is: <a href="cookbook-10-ui-layouts.html">recipe 10</a> and its
 <a href="cookbook-10-ui-layouts-controls.html">control table</a>.</p>

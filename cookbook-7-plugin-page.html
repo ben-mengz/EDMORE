@@ -26,10 +26,10 @@ device code (<code>twin_devices.py</code>), and runs a command to try it.</p>
 </li>
 <li><p>Under <strong>How the assistant reaches them</strong>, choose <strong>Both</strong> and <strong>Save</strong>. After a few seconds <strong>Devices</strong> shows
 <code>ready</code>, and workspace <strong>Settings → Tools</strong> lists <code>tango_twin</code> and the MCP tools <code>mcp__tango__twin_tem_1_…</code>.</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-page.png" alt="The Tango page on Windows: devices ready on port 10010, and the choice of plugin tool, MCP server or both"></p>
+<p><img src="cookbook/images/tango-page.png" alt="The Tango page on Windows: devices ready on port 10010, and the choice of plugin tool, MCP server or both"></p>
 </li>
 <li><p>Under <strong>Try a command</strong>: <strong>List</strong>, choose <code>get_status (command)</code>, <strong>Run</strong>. The TEM twin&#39;s status comes back as JSON:</p>
-<p><img src="https://github.com/ben-mengz/EDMORE/blob/main/docs/cookbook/cookbook/images/tango-try-command.png" alt="Try a command: get_status on the tem device"></p>
+<p><img src="cookbook/images/tango-try-command.png" alt="Try a command: get_status on the tem device"></p>
 </li>
 <li><p>Under <strong>Device code</strong>, add a command to <code>TemTwin</code>, for example</p>
 <pre><code class="language-python">    @command(dtype_out=str)
