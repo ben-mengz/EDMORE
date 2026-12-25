@@ -50,12 +50,10 @@ function renderPage(id, title, markdown) {
   const from = dirname(join('docs', id))
   const renderer = new marked.Renderer()
   const link = renderer.link.bind(renderer)
-  const image = renderer.image.bind(renderer)
   renderer.link = token => link({ ...token, href: rewriteLink(token.href, from) })
-  renderer.image = token => image({ ...token, href: rewriteLink(token.href, from) })
   renderer.heading = ({ tokens, depth, text }) =>
     `<h${depth} id="${slug(text)}">${renderer.parser.parseInline(tokens)}</h${depth}>\n`
-  // Raw HTML in the Markdown (pictures in tables) gets the same link rewriting.
+  // Every picture is rewritten here, once: Markdown images and raw HTML (pictures in tables).
   const html = marked.parse(body, { renderer, gfm: true }).replace(/(<img[^>]* src=")([^"]+)"/g, (_, tag, src) => `${tag}${rewriteLink(src, from)}"`)
   const nav = sections.map(([name, items]) => `<h2>${name}</h2><ul>${items.map(([page, label]) =>
     `<li><a href="${file(page)}"${page === id ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul>`).join('')
